@@ -1,0 +1,4702 @@
+{
+    "ExpBoard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/ExpBoard/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "CpldStatus": {
+                        "usage": [
+                            "CSR", "SHM"
+                        ]
+                    },
+                    "MultiLogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MultiLogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "PcbID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LogicVersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "CPLD2VersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "FPGAVersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "RefMCUChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefSMCChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Container": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "CpldTestReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "Count": {
+                "baseType": "U8",
+                "default": 0
+            },
+            "CpldTestNum": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 1
+            },
+            "SyncTimeSupport": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0,
+                "description": "是否支持时间同步到扩展板cpld, 0 不支持， 1支持"
+            }
+        }
+    },
+    "CpuBoard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/CpuBoard/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PSIPVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "CpldStatus": {
+                        "usage": [
+                            "CSR", "SHM"
+                        ]
+                    },
+                    "MultiLogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MultiLogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.CpuBoard": {
+                "properties": {
+                    "Platform": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BIOSVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "PcbID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LogicVersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "CPLD2VersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "RefMCUChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefSMCChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Container": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "BmcStartFlag": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "CpldTestReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "Count": {
+                "baseType": "U8",
+                "default": 0
+            },
+            "CpldTestNum": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 1
+            }
+        }
+    },
+    "NpuBoard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/NpuBoard/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "CpldStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MultiLogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MultiLogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SerialNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.NpuBoard": {
+                "properties": {
+                    "PowerWatts": {
+                        "usage": ["CSR"],
+                        "alias": "NPUPowerWatts"
+                    },
+                    "PowerCapWatts": {
+                        "usage": ["CSR"]
+                    },
+                    "MaxPowerCapWatts": {
+                        "usage": ["CSR"]
+                    },
+                    "MinPowerCapWatts": {
+                        "usage": ["CSR"]
+                    },
+                    "Model": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ComputeCapability": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                },
+                "methods": {
+                    "Reset": {
+                        "privilege": [
+                            "BasicSetting"
+                        ],
+                        "req": {
+                            "Slot": {
+                                "baseType": "U32"
+                            }
+                        },
+                        "rsp": {}
+                    }
+                }
+            }
+        },
+        "properties": {
+            "PcbID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LogicVersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "RefMCUChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefSMCChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Container": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "BmcStartFlag": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "CpldTestReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "Count": {
+                "baseType": "U8",
+                "default": 0
+            },
+            "CpldTestNum": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 1
+            },
+            "Reset": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "VRDUpgradeState" : {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0
+            },
+            "CollectMCULogFlag" : {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0
+            }
+        }
+    },
+    "NpuBoards": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/NpuBoard",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board.NpuBoards": {
+                "methods": {
+                    "SetNpuPowerCap": {
+                        "privilege":["ConfigureSelf"],
+                        "req": {
+                            "PowerCapConfigs": {
+                                "baseType": "Array"
+                            }
+                        },
+                        "rsp": {
+                            "FailedList": {
+                                "baseType": "U8[]"
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "PsuBoard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/PsuBoard/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "CpldStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MultiLogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MultiLogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "PcbID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LogicVersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "CPLD2VersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "RefMCUChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefSMCChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Container": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "CpldTestReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "Count": {
+                "baseType": "U8",
+                "default": 0
+            },
+            "CpldTestNum": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 1
+            }
+        }
+    },
+    "PeuBoard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/PeuBoard/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "CpldStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MultiLogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MultiLogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "PcbID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LogicVersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "CPLD2VersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "RefMCUChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefSMCChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Container": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "CpldTestReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "Count": {
+                "baseType": "U8",
+                "default": 0
+            },
+            "CpldTestNum": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 1
+            }
+        }
+    },
+    "HddBackplane": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/HddBackplane/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SerialNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "CpldStatus": {
+                        "usage": [
+                            "CSR", "SHM"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.HddBackplane": {
+                "properties": {
+                    "StartSlot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "PcbID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LogicVersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "RefMCUChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefSMCChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Container": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "CpldTestReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "Count": {
+                "baseType": "U8",
+                "default": 0
+            },
+            "CpldTestNum": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 1
+            }
+        }
+    },
+    "FanBoard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/FanBoard/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "CpldStatus": {
+                        "usage": [
+                            "CSR", "SHM"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "PcbID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LogicVersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "RefMCUChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefSMCChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Container": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "PowerWattsExp": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "CpldTestReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "Count": {
+                "baseType": "U8",
+                "default": 0
+            },
+            "CpldTestNum": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 1
+            }
+        }
+    },
+    "Boards": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture.Simulate": {}
+        }
+    },
+    "RiserCard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/RiserCard/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SerialNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "CpldStatus": {
+                        "usage": [
+                            "CSR", "SHM"
+                        ],
+                        "default": 255
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "PcbID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LogicVersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "RefMCUChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefSMCChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Container": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "Count": {
+                "baseType": "U8",
+                "default": 0
+            },
+            "CpldTestNum": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 1
+            }
+        }
+    },
+    "M2TransferCard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/M2TransferCard/${Id}",
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SerialNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "CpldStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.HddBackplane": {
+                "properties": {
+                    "StartSlot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.M2": {
+                "properties": {
+                    "M2SlotPresence": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "PcbID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LogicVersionID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "RefMCUChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefSMCChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Container": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "CpldTestReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "Count": {
+                "baseType": "U8",
+                "default": 0
+            },
+            "CpldTestNum": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 1
+            }
+        }
+    },
+    "BoardNICCard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/NICCard/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "alias": "BoardNICCardName"
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": 65535
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "alias": "BoardNodeId"
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.NetworkAdapter": {
+                "properties": {
+                    "Name": {
+                        "alias": "NetworkAdapterName"
+                    },
+                    "Manufacturer": {
+                        "alias": "NetworkAdapterManufacturer"
+                    },
+                    "Position": {
+                        "alias": "NetworkAdapterPosition"
+                    },
+                    "Type": {
+                        "alias": "NetworkAdapterType"
+                    },
+                    "BoardID": {
+                        "alias": "NetworkAdapterBoardID",
+                        "default": 65535
+                    },
+                    "AssociatedResource": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "alias": "NetworkAdapterDescription"
+                    },
+                    "SerialNumber": {
+                        "alias": "NetworkAdapterSerialNumber"
+                    }
+                }
+            }
+        },
+        "properties": {}
+    },
+    "BoardPCIeCard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/PCIeCard/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": 65535
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "alias": "BoardNodeId"
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {}
+                }
+            },
+            "bmc.kepler.Systems.NetworkAdapter": {
+                "properties": {
+                    "Name": {
+                        "alias": "NetworkAdapterName"
+                    },
+                    "Manufacturer": {
+                        "alias": "NetworkAdapterManufacturer"
+                    },
+                    "Position": {
+                        "alias": "NetworkAdapterPosition"
+                    },
+                    "Type": {
+                        "alias": "NetworkAdapterType"
+                    },
+                    "BoardID": {
+                        "alias": "NetworkAdapterBoardID",
+                        "default": 65535
+                    },
+                    "AssociatedResource": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "alias": "NetworkAdapterDescription"
+                    },
+                    "SerialNumber": {
+                        "alias": "NetworkAdapterSerialNumber"
+                    }
+                }
+            },
+            "bmc.kepler.Systems.NetworkAdapter.NetworkAdapterMetrics": {
+                "properties": {
+                    "LinkWidthCapability": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": "N/A"
+                    },
+                    "LinkSpeedCapability": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": "N/A"
+                    },
+                    "LinkWidth": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": "N/A"
+                    },
+                    "LinkSpeed": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": "N/A"
+                    }
+                }
+            }
+        },
+        "properties": {}
+    },
+    "BoardSlotConfig": {
+        "properties": {
+            "UID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "SlotConfigs": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Array",
+                "items": {
+                    "baseType": "Struct",
+                    "$ref": "types.json#/defs/SlotConfig"
+                }
+            }
+        }
+    },
+    "CpldReset": {
+        "properties": {
+            "Bcu": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "LogicFirmware": {
+        "properties": {
+            "UId": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "Name": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "SoftwareId": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "Manufacturer": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "Version": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "Location": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "SmcChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "I2CUpgradeChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "I2CUpgradeLockChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip"
+            },
+            "UpgradeChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "UpgradeLockChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip"
+            },
+            "ChipInfo": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.JtagTarget"
+            },
+            "Routes": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 255
+            },
+            "DefaultRoute": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "FirmwareRoute": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "ValidMode": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "ValidAction": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "SystemId": {
+                "baseType": "U8",
+                "default": 1
+            },
+            "DeviceID": {
+                "baseType": "U8[]",
+                "description": "cpld 对应的device的id列表,四个字节为一个厂商"
+            },
+            "ComponentType": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "ComponentSlot": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "ComponentID": {
+                "baseType": "U8",
+                "description": "用于区分组件，若该字段未定义则默认值为0xFF",
+                "default": 255,
+                "usage": [
+                    "CSR"
+                ]
+            },
+            "ComponentIDEx": {
+                "baseType": "U32",
+                "description": "用于区分细分组件，若该字段未定义则默认值为0xFFFFFFFF",
+                "default": 4294967295,
+                "usage": [
+                    "CSR"
+                ]
+            },
+            "FpgaTestRegR": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "FpgaTestRegW": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "FpgaCount": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0
+            }
+        }
+    },
+    "CpldValidating": {
+        "tableName": "t_cpld_validating",
+        "properties": {
+            "SystemId": {
+                "baseType": "U8",
+                "usage": [
+                    "ResetPer"
+                ],
+                "default": 1,
+                "primaryKey": true
+            },
+            "ValidatingCpldFlag": {
+                "baseType": "U8",
+                "usage": [
+                    "ResetPer"
+                ],
+                "default": 0
+            }
+        }
+    },
+    "ChassisBMC": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Boards/ChassisBMC/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {}
+                }
+            }
+        }
+    },
+    "VrdMgmt": {
+        "path": "/bmc/kepler/Systems/${SystemId}/VrdMgmt/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.VrdMgmt": {
+                "properties": {
+                    "SystemId": {
+                        "usage": ["CSR"]
+                    },
+                    "CpuId": {
+                        "usage": ["CSR"]
+                    },
+                    "Cpu0v9TACore": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "Cpu0v75DDRVDD": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "Cpu0v9TBCore": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "Cpu0v9Uncore": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "Cpu0v8NADVDD": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "Cpu0v8NBDVDD": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "Cpu1v1DDRVddq": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "CpuTACoreTemp": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "CpuDDRVDDTemp": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "CpuTBCoreTemp": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "CpuUncoreTemp": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "CpuNADVDDTemp": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "CpuNBDVDDTemp": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "CpuDDRVddqTemp": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "VrdTemperatureCelsius": {
+                        "usage": ["CSR", "SHM"]
+                    },
+                    "Health": {},
+                    "Watts": {},
+                    "Status": {
+                        "usage": ["CSR", "SHM"]
+                    }
+                }
+            }
+        }
+    },
+    "VrdChip": {
+        "parent": "VrdMgmt",
+        "path": ":parent/VrdChips/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.VrdChip": {
+                "properties": {
+                    "Name": {
+                        "usage": ["CSR"]
+                    }
+                }
+            }
+        }
+    },
+    "VrdPower": {
+        "parent": "VrdChip",
+        "path": ":parent/VrdPowers/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.VrdPower": {
+                "properties": {
+                    "SystemId": {
+                        "usage": ["CSR"]
+                    },
+                    "CpuId": {
+                        "usage": ["CSR"]
+                    },
+                    "Type": {
+                        "usage": ["CSR"]
+                    },
+                    "DieId": {
+                        "usage": ["CSR"]
+                    },
+                    "Voltage": {
+                        "usage": ["CSR"]
+                    },
+                    "CurrentAmps": {
+                        "usage": ["CSR"]
+                    },
+                    "TemperatureCelsius": {
+                        "usage": ["CSR"]
+                    }
+                }
+            }
+        }
+    },
+    "SRUpgrade": {
+        "properties": {
+            "UID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "SoftwareId": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "Type": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "StorageChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "StorageLockChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip"
+            },
+            "WriteProtect": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "WriteProtectChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "WriteProtectLockChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip"
+            },
+            "Version": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            }
+        }
+    },
+    "MCUFirmware": {
+        "properties": {
+            "UID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "SoftwareId": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "RefChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "LockChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip"
+            },
+            "Address": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "Protocol": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "Id": {
+                "baseType": "String"
+            },
+            "MajorVersion": {
+                "baseType": "String"
+            },
+            "MinorVersion": {
+                "baseType": "String"
+            },
+            "Revision": {
+                "baseType": "String"
+            },
+            "LibMaxSize": {
+                "baseType": "U32"
+            },
+            "BinMaxSize": {
+                "baseType": "U32"
+            },
+            "SubCompList": {
+                "baseType": "Array",
+                "items": {
+                    "baseType": "Struct",
+                    "$ref": "types.json#/defs/SubCompItem"
+                }
+            },
+            "BoardType": {
+                "baseType": "String",
+                "usage": [
+                    "CSR"
+                ],
+                "descriptions": "mcu固件所在板子的类型"
+            }
+        }
+    },
+    "Retimer": {
+        "path": "/bmc/kepler/Systems/:SystemId/Retimers/:Id",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Retimer": {
+                "properties": {
+                    "ChipName": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "baseType": "String"
+                    },
+                    "ChipType": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "baseType": "U8"
+                    },
+                    "FirmwareVersion": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "baseType": "String"
+                    },
+                    "TemperatureCelsius": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "baseType": "U16"
+                    },
+                    "ChipLocation": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "baseType": "String"
+                    },
+                    "DieID": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "baseType": "String"
+                    },
+                    "HealthStatus": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "baseType": "U8",
+                        "default": 0                 
+                    }
+                }
+            }
+        },
+        "properties": {
+            "RetimerId": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LoadSequence": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "RefChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "LockChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip"
+            },
+            "ChipVersion": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "UpgradeGroup": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "ReqAccNotify": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "Reset": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "LinkStatus": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "Switch": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "IpmiChannelId": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "SecurityModule": {
+        "path": "/bmc/kepler/Systems/${SystemId}/SecurityModule/${Id}",
+        "privilege": ["ReadOnly"],
+        "tableName": "t_hardware_security_module",
+        "interfaces": {
+            "bmc.kepler.Systems.SecurityModule": {
+                "properties": {
+                    "Presence": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "baseType": "U8",
+                        "readOnly": true
+                    },
+                    "Health": {
+                        "usage": [
+                            "CSR",
+                            "PoweroffPer"
+                        ],
+                        "baseType": "U8",
+                        "readOnly": true,
+                        "default": 255
+                    },
+                    "Protocol": {
+                        "usage": [
+                            "CSR",
+                            "PoweroffPer"
+                        ],
+                        "baseType": "String",
+                        "readOnly": true,
+                        "default": "TPM/TCM"
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR",
+                            "PoweroffPer"
+                        ],
+                        "baseType": "String",
+                        "readOnly": true,
+                        "default": "N/A"
+                    },
+                    "ProtocolVersion": {
+                        "usage": [
+                            "CSR",
+                            "PoweroffPer"
+                        ],
+                        "baseType": "String",
+                        "readOnly": true,
+                        "default": "N/A"
+                    },
+                    "FirmwareVersion": {
+                        "usage": [
+                            "CSR",
+                            "PoweroffPer"
+                        ],
+                        "baseType": "String",
+                        "readOnly": true,
+                        "default": "N/A"
+                    }
+                }
+            }
+        },
+        "properties": {
+            "Id": {
+                "usage": [
+                    "PoweroffPer"
+                ],
+                "primaryKey": true,
+                "baseType": "U8"
+            }
+        }
+    },
+    "DPUCard": {
+        "path": "/bmc/kepler/Systems/${SystemId}/PCIeDevices/PCIeCards/DPUCards/${Id}",
+        "privilege": ["ReadOnly"],
+        "tableName": "t_dpucard",
+        "interfaces": {
+            "bmc.kepler.Systems.DPUCard": {
+                "properties": {
+                    "BootSourceOverrideMode": {
+                        "default": 255
+                    },
+                    "PxeOption": {
+                        "baseType": "String",
+                        "default": "UefiIpv4",
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ],
+                            "write": [
+                                "BasicSetting"
+                            ]
+                        }
+                    },
+                    "UUID": {
+                        "baseType": "String"
+                    },
+                    "BootSourceOverrideEnabled": {
+                        "default": 255
+                    },
+                    "M2SlotMaxCount": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NetworkAdapterMaxCount": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Model": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SystemLoadedStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MRCLogLevel": {
+                        "usage": [
+                            "ResetPer"
+                        ],
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ],
+                            "write": [
+                                "BasicSetting"
+                            ]
+                        }
+                    },
+                    "UEFILogLevel": {
+                        "usage": [
+                            "ResetPer"
+                        ],
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ],
+                            "write": [
+                                "BasicSetting"
+                            ]
+                        }
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerState": {},
+                    "MPUBusyStatus": {
+                        "baseType": "U8",
+                        "default": 0
+                    },
+                    "VrdVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "OSSupported": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": true
+                    }
+                }
+            },
+            "bmc.kepler.Systems.PCIeDevices.PCIeCard": {
+                "properties": {
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SlotID": {
+                        "primaryKey": true,
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Model": {
+                        "alias": "PCIeModel"
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FunctionClass": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "VendorID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SubVendorID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SubDeviceID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LaneOwner": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FirmwareVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Health": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SerialNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.DPUCard.Fault": {
+                "properties": {
+                    "HeartBeatLoss": {
+                        "usage": [
+                            "CSR",
+                            "SHM"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.DPUCard.Metrics": {
+                "properties": {
+                    "CPUTemperatureCelsius": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SFP1TemperatureCelsius": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SFP2TemperatureCelsius": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Inlet1TemperatureCelsius": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Outlet1TemperatureCelsius": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NetworkAdapterChipTemperatureCelsius": {
+                        "baseType": "S16"
+                    }
+                }
+            },
+            "bmc.kepler.Systems.DPUCard.Processor": {
+                "properties": {
+                    "Architecture": {
+                        "baseType": "String"
+                    },
+                    "TotalCores": {
+                        "baseType": "U8"
+                    }
+                }
+            },
+            "bmc.kepler.Systems.DPUCard.System": {
+                "properties": {
+                    "BIOSVersion": {
+                        "baseType": "String"
+                    },
+                    "MemorySizeGiB": {
+                        "baseType": "U16"
+                    },
+                    "DiskCapacityGiB": {
+                        "baseType": "U16"
+                    },
+                    "SecureBootOptionEnabled": {
+                        "baseType": "Boolean",
+                        "default": false,
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ],
+                            "write": [
+                                "BasicSetting"
+                            ]
+                        }
+                    }
+                }
+            },
+            "bmc.kepler.Inventory.Hardware": {
+                "properties": {
+                    "AssetType": {},
+                    "AssetName": {},
+                    "SerialNumber": {
+                        "alias": "InventorySerialNumber"
+                    },
+                    "FirmwareVersion": {
+                        "alias": "InventoryFirmwareVersion"
+                    },
+                    "PCBVersion": {
+                        "alias": "InventoryPCBVersion"
+                    },
+                    "Manufacturer": {
+                        "alias": "InventoryManufacturer"
+                    },
+                    "AssetTag": {
+                        "usage": ["CSR"]
+                    },
+                    "PartNumber": {
+                        "alias": "InventoryPartNumber"
+                    },
+                    "ManufactureDate": {
+                        "usage": ["CSR"]
+                    },
+                    "Slot": {},
+                    "UUID": {
+                        "alias": "InventoryUUID"
+                    }
+                }
+            }
+        },
+        "properties": {
+            "RefChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "LockChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip"
+            },
+            "RefIdChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefWPChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "SerialRecordConnect": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Array",
+                "items": {
+                    "baseType": "Struct",
+                    "$ref": "types.json#/defs/Connection"
+                }
+            },
+            "RefFrudata": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.FrudataService.Frudata"
+            },
+            "IgnoreSerialCableAlarm": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Boolean",
+                "default": false
+            }
+        }
+    },
+    "DftMemoryVolt": {
+        "path": "/bmc/kepler/Manufacture/SelfTest/DftMemoryVolt/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            },
+            "bmc.kepler.Manufacture.Extension": {
+                "properties": {
+                    "SystemId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "VoltValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Double"
+            },
+            "LowThreshold": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Double"
+            },
+            "HighThreshold": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Double"
+            },
+            "DevPowerStatus": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "Dft12V0Vlot": {
+        "path": "/bmc/kepler/Manufacture/SelfTest/Dft12V0Vlot/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            }
+        },
+        "properties": {
+            "VoltValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "PowOnStandValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "PowOffStandValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "HystValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "DevPowerStatus": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "Dft5V0Vlot": {
+        "path": "/bmc/kepler/Manufacture/SelfTest/Dft5V0Vlot/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            }
+        },
+        "properties": {
+            "VoltValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "PowOnStandValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "PowOffStandValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "HystValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "DevPowerStatus": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "Dft3V3Vlot": {
+        "path": "/bmc/kepler/Manufacture/SelfTest/Dft3V3Vlot/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            }
+        },
+        "properties": {
+            "VoltValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "PowOnStandValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "PowOffStandValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "HystValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "DevPowerStatus": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "DftCardPresence": {
+        "path": "/bmc/kepler/Manufacture/SelfTest/DftCardPresence/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            }
+        },
+        "properties": {
+            "ExpectVal": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "Presence": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "DftButtonCell": {
+        "path": "/bmc/kepler/Manufacture/SelfTest/DftButtonCell/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            }
+        },
+        "properties": {
+            "VoltValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "PowOnStandValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "PowOffStandValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "HystValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "DevPowerStatus": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "DftCpld": {
+        "path": "/bmc/kepler/Manufacture/SelfTest/DftCpld/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            },
+            "bmc.kepler.Manufacture.Extension": {
+                "properties": {
+                    "SystemId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "CpldStatus": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "Count": {
+                "baseType": "U8",
+                "default": 0
+            }
+        }
+    },
+    "DftHwChannel": {
+        "path": "/bmc/kepler/Manufacture/PrepareTest/DftHwChannel/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            }
+        },
+        "properties": {
+            "IFType": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "TestType": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "Input": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "Output": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "InputValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]"
+            },
+            "OutputValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]"
+            },
+            "InputChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO",
+                "description": "输出Chip"
+            },
+            "OutputChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO",
+                "description": "输入Chip"
+            },
+            "InputSize": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "输出字段长度"
+            },
+            "OutputSize": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "输入字段长度"
+            },
+            "InputOffset": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32",
+                "description": "输出偏移"
+            },
+            "OutputOffset": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32",
+                "description": "输入偏移"
+            },
+            "InputMask": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "description": "读取值掩码"
+            },
+            "SleepTime": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U16",
+                "default": 10,
+                "description": "写入后读取的间隔时间(*10ms)"
+            },
+            "Operator": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "DftFlash": {
+        "path": "/bmc/kepler/Manufacture/SelfTest/DftFlash/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            }
+        }
+    },
+    "DftJTAG": {
+        "path": "/bmc/kepler/Manufacture/PrepareTest/DftJTAG/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            },
+            "bmc.kepler.Manufacture.Extension": {
+                "properties": {
+                    "SystemId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "SwitchAccessor": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "SwitchData": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "InputChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Channel": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "DftIOTest": {
+        "path": "/bmc/kepler/Manufacture/PrepareTest/DftIOTest/${Id}",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Manufacture": {
+                "properties": {
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Id": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceNum": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Param": {},
+                    "ItemName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteReady": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PrompteFinish": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProcessPeriod": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Status": {}
+                }
+            },
+            "bmc.kepler.Manufacture.Extension": {
+                "properties": {
+                    "SystemId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        },
+        "properties": {
+            "Destination": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "Data": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "ActionType": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            }
+        }
+    },
+    "FwUpdateCfgTable": {
+        "tableName": "t_fw_cfg_info",
+        "tableType": "PoweroffPer",
+        "properties": {
+            "Id": {
+                "primaryKey": true,
+                "baseType": "String"
+            },
+            "ComponentId": {
+                "primaryKey": true,
+                "baseType": "U32"
+            },
+            "ComponentIdex": {
+                "primaryKey": true,
+                "baseType": "U32"
+            },
+            "Uid": {
+                "baseType": "String"
+            }
+        }
+    },
+    "SystemInfoList": {
+        "tableName": "t_system_info_list",
+        "properties": {
+            "Id": {
+                "primaryKey": true,
+                "baseType": "String",
+                "usage": [
+                    "PoweroffPer"
+                ]
+            },
+            "SystemInfo": {
+                "baseType": "String",
+                "usage": [
+                    "PoweroffPer"
+                ]
+            }
+        }
+    },
+    "CustomizeSign": {
+        "tableName": "t_customsize_sign",
+        "properties": {
+            "Id": {
+                "primaryKey": true,
+                "baseType": "String",
+                "usage": [
+                    "PoweroffPer"
+                ]
+            },
+            "StartSlot": {
+                "baseType": "Boolean",
+                "default": false,
+                "usage": [
+                    "PoweroffPer"
+                ]
+            },
+            "StartSlotItems": {
+                "baseType": "Array",
+                "items": {
+                    "baseType": "Struct",
+                    "$ref":"types.json#/defs/StartSlotItem"
+                },
+                "usage": [
+                    "PoweroffPer"
+                ]
+            },
+            "ActiveCondition": {
+                "baseType": "String",
+                "default": "PowerOff",
+                "usage": [
+                    "PoweroffPer"
+                ]
+            }
+        }
+    },
+    "VrdIPMIChannelConfig": {
+        "properties": {
+            "Maps": {
+                "usage": ["CSR"],
+                "baseType": "Array",
+                "items": {
+                    "baseType": "Struct",
+                    "$ref": "types.json#/defs/IPMIChannelConfig"
+                }
+            }
+        }
+    },
+    "GPU": {
+        "path": "/bmc/kepler/Systems/${SystemId}/Processors/GPU/${Id}",
+        "privilege":["ConfigureSelf"],
+        "interfaces": {
+            "bmc.kepler.Systems.Processor": {
+                "properties": {
+                    "ProcessorType": {
+                        "usage": ["CSR"]
+                    },
+                    "SystemId": {
+                        "usage": ["CSR"]
+                    },
+                    "Presence": {
+                        "usage": ["CSR"]
+                    },
+                    "Id": {
+                        "usage": ["CSR"]
+                    },
+                    "Name": {
+                        "usage": ["CSR"]
+                    },
+                    "InstructionSet": {},
+                    "Architecture": {},
+                    "Manufacturer": {
+                        "usage": ["CSR"]
+                    },
+                    "Family": {},
+                    "Model": {
+                        "usage": ["CSR"]
+                    },
+                    "PartNumber": {},
+                    "SN": {
+                        "usage": ["CSR"]
+                    },
+                    "FirmwareVersion": {},
+                    "SocketDesignation": {
+                        "usage": ["CSR"]
+                    },
+                    "Position": {
+                        "usage": ["CSR"]
+                    },
+                    "Health": {
+                        "usage": ["CSR"]
+                    },
+                    "Replaceable": {
+                        "usage": ["CSR"],
+                        "default": true
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Processor.GPU": {
+                "properties": {
+                    "InfoRomVersion": {},
+                    "BoardPartNumber": {},
+                    "MemoryVendor": {},
+                    "MemoryPartNumber": {},
+                    "BuildDate": {},
+                    "UUID": {},
+                    "Slot": {
+                        "usage": ["CSR"]
+                    },
+                    "VendorID": {
+                        "usage": ["CSR"]
+                    },
+                    "DeviceID": {
+                        "usage": ["CSR"]
+                    },
+                    "SubVendorID": {
+                        "usage": ["CSR"]
+                    },
+                    "SubDeviceID": {
+                        "usage": ["CSR"]
+                    },
+                    "GPUUtilization": {},
+                    "MemoryUtilization": {}
+                }
+            },
+            "bmc.kepler.Systems.Processor.GPU.Power": {
+                "properties": {
+                    "PowerWatts": {
+                        "usage": ["CSR"]
+                    },
+                    "PowerBrakeSet": {
+                        "default": 255
+                    },
+                    "ExternalPowerSufficient": {
+                        "default": 255
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Processor.GPU.Status": {
+                "properties": {
+                    "ECCModeEnabled": {
+                        "default": 255
+                    },
+                    "ECCModePendingEnabled": {
+                        "default": 255
+                    },
+                    "ResetRequired": {
+                        "default": 255
+                    },
+                    "DoubleBitErrorPageCount": {},
+                    "SingleBitErrorPageCount": {},
+                    "NvLinkInfo": {}
+                }
+            },
+            "bmc.kepler.Inventory.Hardware": {
+                "properties": {
+                    "AssetType": {},
+                    "AssetName": {},
+                    "SerialNumber": {
+                        "alias": "InventorySerialNumber"
+                    },
+                    "FirmwareVersion": {
+                        "alias": "InventoryFirmwareVersion"
+                    },
+                    "PCBVersion": {},
+                    "Manufacturer": {
+                        "alias": "InventoryManufacturer"
+                    },
+                    "AssetTag": {},
+                    "PartNumber": {
+                        "alias": "InventoryPartNumber"
+                    },
+                    "ManufactureDate": {},
+                    "Slot": {
+                        "alias": "InventorySlot"
+                    },
+                    "UUID" : {
+                        "alias": "InventoryUUID"
+                    }
+                }
+            }
+        },
+        "properties": {
+            "RefChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "DevBus": {
+                "usage": ["CSR"],
+                "baseType": "U8"
+            },
+            "DevDevice": {
+                "usage": ["CSR"],
+                "baseType": "U8"
+            },
+            "DevFunction": {
+                "usage": ["CSR"],
+                "baseType": "U8"
+            },
+            "SerialNumber": {
+                "usage": ["CSR"],
+                "baseType": "String"
+            },
+            "CardFirmwareVersion": {
+                "usage": ["CSR"],
+                "baseType": "String"
+            },
+            "CardPartNumber": {
+                "usage": ["CSR"],
+                "baseType": "String"
+            }
+        }
+    }
+}

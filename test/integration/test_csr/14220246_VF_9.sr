@@ -1,0 +1,91 @@
+{
+    "FormatVersion": 1.0,
+    "DataVersion": 1.0,
+    "ManagementTopology": {
+        "Anchor": {
+            "Buses": [
+            ]
+        }
+    },
+    "Objects": {
+        "Chip_Cdr5902L_0": {
+            "Address": 192,
+            "OffsetWidth": 1,
+            "AddrWidth": 1,
+            "WriteTmout": 0,
+            "ReadTmout": 0,
+            "HealthStatus":0,
+            "WriteRetryTimes": 3,
+            "ReadRetryTimes": 3
+        },
+        "Smc_ExpBoardSMC": {
+            "Name": "ExpBoardSMC",
+            "Address": 96,
+            "AddrWidth": 1,
+            "OffsetWidth": 1,
+            "WriteTmout": 0,
+            "ReadTmout": 0
+        },
+        "Accessor_Cdr5902L_AccNotify": {
+            "Chip": "#/Smc_ExpBoardSMC",
+            "Offset": 469779969,
+            "Size": 2,
+            "Mask": 512,
+            "Type": 0,
+            "Value": 0
+        },
+        "Pca9555_nic_chip": {
+            "Address": 66,
+            "OffsetWidth": 1,
+            "AddrWidth": 1,
+            "WriteTmout": 0,
+            "ReadTmout": 0,
+            "HealthStatus":0
+        },
+        "Accessor_Cdr5902L_ChSwitch": {
+            "Chip": "#/Pca9555_nic_chip",
+            "Offset": 1,
+            "Size": 1,
+            "Mask": 128,
+            "Type": 0,
+            "Value": 0
+        },
+        "Retimer_Cdr5902L_Obj_0": {
+            "RetimerId": 0,
+            "LoadSequence": 0,
+            "ChipName": "Cdr5902L_Board",
+            "ChipType": 0,
+            "RefChip": "#/Chip_Cdr5902L_0",
+            "ChipVersion": "",
+            "ChipLocation": "U1",
+            "UpgradeGroup": 0,
+            "ReqAccNotify": 0,
+            "Reset": 0,
+            "LinkStatus": 0,
+            "Switch": 0,
+            "IpmiChannelId": 255
+        },
+        "Chip_Retimer": {
+            "@Default": {},
+            "AddrWidth": 1,
+            "Address": 74,
+            "HealthStatus": 0,
+            "OffsetWidth": 0,
+            "WriteTmout": 0,
+            "ReadTmout": 0,
+            "WriteRetryTimes": 3,
+            "ReadRetryTimes": 3
+        },
+        "Retimer_M88RT51632_0": {
+            "ChipName": "M88RT51632_Board",
+            "ChipType": 3,
+            "ChipLocation": "M45",
+            "RetimerId": 5,
+            "RefChip": "#/Chip_Retimer",
+            "UpgradeGroup": 0,
+            "ReqAccNotify": 0,
+            "Switch": 0,
+            "TemperatureCelsius": 0
+        }
+    }
+}

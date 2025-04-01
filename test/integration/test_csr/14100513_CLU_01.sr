@@ -1,0 +1,33 @@
+{
+    "FormatVersion": 1.0,
+    "DataVersion": 1.0,
+    "ManagementTopology": {
+        "Anchor": {
+            "Buses": []
+        }
+    },
+    "Objects": {
+        "FanBoard_1": {
+            "Slot": 1,
+            "UID": "00000001050302023924",
+            "Name": "BC83FDCA",
+            "Manufacturer": "Huawei",
+            "Type": "CLU",
+            "Description": "FanBoard",
+            "PartNumber": "0302023924",
+            "LogicVersion": "",
+            "LogicUnit": 1,
+            "PcbID": 1,
+            "PcbVersion": "",
+            "LogicVersionID": 1,
+            "SRVersion": "1.01",
+            "BoardID": 65535,
+            "BoardType": "FanBoard",
+            "Number": 1,
+            "DeviceName": "FanBoard${Slot}",
+            "Position": "CLU${Slot}",
+            "NodeId": "CLU${Slot}FanBoard${Slot}",
+            "Container": "${Container}"
+        }
+    }
+}

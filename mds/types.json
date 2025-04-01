@@ -1,0 +1,77 @@
+{
+    "defs": {
+        "Connection": {
+            "Source": {
+                "baseType": "String"
+            },
+            "Destination": {
+                "baseType": "String"
+            }
+        },
+        "SlotConfig": {
+            "SelfSlot": {
+                "baseType": "U8"
+            },
+            "ChildSlotType": {
+                "baseType": "String"
+            },
+            "ChildSlotIndex": {
+                "baseType": "U8[]"
+            },
+            "ChildSlotNumber": {
+                "baseType": "U8[]"
+            },
+            "ChildSlotSilkText": {
+                "baseType": "String[]"
+            },
+            "ChildSlotStartSlot": {
+                "baseType": "U8[]"
+            }
+        },
+        "SubCompItem": {
+            "Index": {
+                "baseType": "U8"
+            },
+            "Type": {
+                "baseType": "String"
+            },
+            "No": {
+                "baseType": "U8"
+            },
+            "Vendor": {
+                "baseType": "U8"
+            },
+            "SKU": {
+                "baseType": "U8"
+            },
+            "MajorVersion": {
+                "baseType": "U8"
+            },
+            "MinorVersion": {
+                "baseType": "U8"
+            },
+            "Revision": {
+                "baseType": "U8"
+            }
+        },
+        "StartSlotItem": {
+            "HddBackPlaneSlot": {
+                "baseType": "U8"
+            },
+            "DriveStartSlot": {
+                "baseType": "U8"
+            }
+        },
+        "IPMIChannelConfig": {
+            "SystemId": {
+                "baseType": "U8"
+            },
+            "SocketId": {
+                "baseType": "U8"
+            },
+            "Instance": {
+                "baseType": "U8"
+            }
+        }
+    }
+}

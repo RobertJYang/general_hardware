@@ -1,0 +1,21 @@
+#! /bin/bash
+# Copyright (c) 2024 Huawei Technologies Co., Ltd.
+# openUBMC is licensed under Mulan PSL v2.
+# You can use this software according to the terms and conditions of the Mulan PSL v2.
+# You may obtain a copy of Mulan PSL v2 at:
+        #  http://license.coscl.org.cn/MulanPSL2
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+# See the Mulan PSL v2 for more details.
+ 
+# general_hardware module init
+
+chown secbox:secbox /data/backup/fpga/tmp/fpga.hpm
+chown secbox:secbox /data/backup/fpga/gold/fpga.hpm
+
+chown -R secbox:secbox /dev/shm/upgrade
+chown -R secbox:secbox /dev/shm/dump_info_tmp/dump_info/LogDump/socboard
+chown -R secbox:secbox /data/backup/vrd/up_cfg
+chown -R secbox:secbox /data/opt/bmc/up_cfg
+chown -R secbox:secbox /data/opt/bmc/hot_up_cfg

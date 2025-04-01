@@ -1,0 +1,109 @@
+{
+    "FormatVersion": 1.0,
+    "DataVersion": 1.0,
+    "ManagementTopology": {
+        "Anchor": {
+            "Buses": []
+        }
+    },
+    "Objects": {
+        "ExpBoard_1": {
+            "Slot": 0,
+            "UID": "00000001010302023922", 
+            "Name": "BC83SMMB",
+            "Manufacturer": "Huawei",
+            "Position": "EXU",
+            "Type": "EXU",
+            "Description": "Expander Board",
+            "PartNumber": "0302023922",
+            "LogicVersionID": 1,
+            "CPLD2VersionID": 1,
+            "FPGAVersionID": 1,
+            "PcbID": 1,
+            "FruID": 1,
+            "NodeId": "chassisEXU1",
+            "DeviceName": "EXU${Slot}",
+            "BoardType": "ExpBoard",
+            "SyncTimeSupport": 1
+        },
+         "Component_ExpBoard": {
+            "FruId": 255,
+            "Instance": 255,
+            "Type": 193,
+            "Location": "chassis",
+            "Name": "EXU${Slot}",
+            "Presence": 1,
+            "Health": 0,
+            "PowerState": 1,
+            "GroupId": 1,
+            "Manufacturer": "",
+            "UniqueId": "N/A",
+            "BoardID": "<=/ExpBoard_1.BoardID"
+        },
+        "Connector_BCU_1": {
+            "Bom": "14100513",
+            "Slot": 1,
+            "Position": 1,
+            "Presence": 1,
+            "Id": "BCU",
+            "AuxId": "01",
+            "Buses": [],
+            "SystemId": 1,
+            "SilkText": "BCU",
+            "IdentifyMode": 2,
+            "Container": "Component_ExpBoard"
+        },
+        "Connector_ACU_1": {
+            "Bom": "14100513",
+            "Slot": 3,
+            "Position": 3,
+            "Presence": 1,
+            "Id": "ACU",
+            "AuxId": "01",
+            "Buses": [],
+            "SystemId": 1,
+            "SilkText": "ACU",
+            "IdentifyMode": 2,
+            "Container": "Component_ExpBoard"
+        },
+        "Connector_SEU_1": {
+            "Bom": "14100513",
+            "Slot": 1,
+            "Position": 2,
+            "Presence": 1,
+            "Id": "SEU",
+            "AuxId": "01",
+            "Buses": [],
+            "SystemId": 1,
+            "SilkText": "SEU",
+            "IdentifyMode": 2,
+            "Container": "Component_ExpBoard"
+        },
+        "Connector_CLU_1": {
+            "Bom": "14100513",
+            "Slot": 1,
+            "Position": 4,
+            "Presence": 1,
+            "Id": "CLU",
+            "AuxId": "01",
+            "Buses": [],
+            "SystemId": 1,
+            "SilkText": "CLU",
+            "IdentifyMode": 2,
+            "Container": "Component_ExpBoard"
+        },
+        "Connector_LOM_1": {
+            "Bom": "14220246",
+            "Slot": 5,
+            "Position": 5,
+            "Presence": 1,
+            "Id": "VF",
+            "AuxId": "9",
+            "Buses": [],
+            "SystemId": 1,
+            "SilkText": "Connector_LOM",
+            "IdentifyMode": 2
+        },
+        "IpmiCore": {}
+    }
+}

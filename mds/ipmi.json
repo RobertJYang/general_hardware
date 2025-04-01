@@ -1,0 +1,670 @@
+{
+    "package": "GeneralHardwareIpmiCmds",
+    "cmds": {
+        "ReportTrustedModuleInfo": {
+            "netfn": "0x30",
+            "cmd": "0x92",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x50"},
+                {"data": "TrustedModuleInfo", "baseType": "String", "len": "*"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "GetSecurityModuleInfo": {
+            "netfn": "0x30",
+            "cmd": "0x92",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x62"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "Presence", "baseType": "U8", "len": "1B"},
+                {"data": "SecurityModuleInfo", "baseType": "String", "len": "*"}
+            ]
+        },
+        "GetGpuChipInfo": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+            "priority": "Default",
+            "role":"User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                { "data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                { "data": "SubCommand", "baseType": "U8", "len": "1B", "value": "0x40" },
+                { "data": "ComponentType", "baseType": "U8", "len": "1B", "value": "0x40" },
+                { "data": "Type", "baseType": "U8", "len": "1B", "value": "0x05" },
+                { "data": "Length", "baseType": "U8", "len": "1B" },
+                { "data": "Data", "baseType": "String", "len": "*" }
+            ],
+            "rsp": [
+                { "data": "CompletionCode", "baseType": "U8", "len": "1B" },
+                { "data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer" },
+                { "data": "Data", "baseType": "String", "len": "*" }
+            ]
+        },
+        "SetCpldChannel": {
+            "netfn": "0x30",
+            "cmd": "0x90",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x63"},
+                {"data": "ChannelType", "baseType": "U8", "len": "1B"},
+                {"data": "Tail", "baseType": "String", "len": "*"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "CpldChannelValue", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "GetCpldDeviceidInfo": {
+            "netfn": "0x30",
+            "cmd": "0x90",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x64"},
+                {"data": "BoardType", "baseType": "U8", "len": "1B"},
+                {"data": "Tail", "baseType": "String", "len": "*"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "CpldChannelValue", "baseType": "U8", "len": "1B"},
+                {"data": "CpldManufactureIDCount", "baseType": "U8", "len": "1B"},
+                {"data": "Data", "baseType": "String", "len": "*"}
+            ]
+        },
+        "SetDpuBootOption": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3C"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x17"},
+                {"data": "Rsvd", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Lun", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x02"},
+                {"data": "BootOrder", "baseType": "U8", "len": "1B"},
+                {"data": "BootValidType", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "RestSDI": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["PowerMgmt"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x1a"},
+                {"data": "Reserved", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Lun", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x01"},
+                {"data": "ResetFlag", "baseType": "U8", "len": "1B", "value": "0x55"}
+
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "SetDpuNMI": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["PowerMgmt"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x1c"},
+                {"data": "Reserved", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Lun", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x00"}
+
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "SetDpuPowerState": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["PowerMgmt"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x1d"},
+                {"data": "Reserved", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Lun", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x01"},
+                {"data": "PowerState", "baseType": "U8", "len": "1B"}
+
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "SetDpuResetLinkage": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "Reserved", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Lun", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x01"},
+                {"data": "ResetLinkage", "baseType": "U8", "len": "1B"}
+
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "GetDpuResetLinkage": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "Offset", "baseType": "U8", "len": "1B"},
+                {"data": "Length", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "EndOfList", "baseType": "U8", "len": "1B"},
+                {"data": "ResetLinkage", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "GetDpuBootOption": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x17"},
+                {"data": "Offset", "baseType": "U8", "len": "1B"},
+                {"data": "Length", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "EndOfList", "baseType": "U8", "len": "1B"},
+                {"data": "BootOrder", "baseType": "U8", "len": "1B"},
+                {"data": "BootValidType", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "GetHttpsEnable": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+            "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0xC1"},
+                {"data": "Offset", "baseType": "U8", "len": "1B"},
+                {"data": "Length", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B"},
+                {"data": "EndOfList", "baseType": "U8", "len": "1B"},
+                {"data": "PxeOption", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "SetHttpsEnable": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+            "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3C"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0xC1"},
+                {"data": "Rsvd", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Lun", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x02"},
+                {"data": "PxeOption", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B"}
+            ]
+        },
+        "GetDpuPxeOption": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+            "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0xC7"},
+                {"data": "Offset", "baseType": "U8", "len": "1B"},
+                {"data": "Length", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "EndOfList", "baseType": "U8", "len": "1B"},
+                {"data": "PxeOption", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "SetDpuPxeOption": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+            "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3C"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0xC7"},
+                {"data": "Rsvd", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Lun", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x02"},
+                {"data": "PxeOption", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "GetDpuSecureBoot": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+            "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x28"},
+                {"data": "Offset", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x01"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B"},
+                {"data": "EndOfList", "baseType": "U8", "len": "1B"},
+                {"data": "SecureBoot", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "SetDpuSecureBoot": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+            "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3C"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x28"},
+                {"data": "Rsvd", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Lun", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x01"},
+                {"data": "SecureBoot", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B"}
+            ]
+        },
+        "GetDpuStorageIP": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x16"},
+                {"data": "Offset", "baseType": "U8", "len": "1B"},
+                {"data": "Length", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "EndOfList", "baseType": "U8", "len": "1B"},
+                {"data": "Status", "baseType": "U8", "len": "1B"},
+                {"data": "IPv4", "baseType": "U32", "len": "4B"},
+                {"data": "VLAN", "baseType": "U16", "len": "2B"}
+            ]
+        },
+        "GetDpuSystemStatus": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x18"},
+                {"data": "Offset", "baseType": "U8", "len": "1B"},
+                {"data": "Length", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "EndOfList", "baseType": "U8", "len": "1B"},
+                {"data": "SystemStatus", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "GetAllDpuEPInitStatus": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x21"},
+                {"data": "Offset", "baseType": "U8", "len": "1B"},
+                {"data": "Length", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "EndOfList", "baseType": "U8", "len": "1B"},
+                {"data": "EPInitStatus", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "SetDpuIp": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0x19"},
+                {"data": "Reserved", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Lun", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x0a"},
+                {"data": "Ipv4", "baseType": "U32", "len": "4B"},
+                {"data": "Mask", "baseType": "U32", "len": "4B"},
+                {"data": "Vlan", "baseType": "U16", "len": "2B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "SetDpuSolSwitch": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0xc0"},
+                {"data": "Reserved", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Last", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x01"},
+                {"data": "Uart", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "SetDpuBiosLogLevel": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0xc2"},
+                {"data": "Reserved", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U16", "len": "2B"},
+                {"data": "Last", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B"},
+                {"data": "Length", "baseType": "U8", "len": "1B"},
+                {"data": "Type", "baseType": "U8", "len": "1B"},
+                {"data": "Level", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "GetDpuSolSwitch": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0xc0"},
+                {"data": "Offset", "baseType": "U8", "len": "1B"},
+                {"data": "Length", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "EndOfList", "baseType": "U8", "len": "1B"},
+                {"data": "Uart", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "GetDpuBiosLogLevel": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x27"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B", "value": "0x39"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceInfo", "baseType": "U8", "len": "1B", "value": "0xc2"},
+                {"data": "Offset", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x02"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "EndOfList", "baseType": "U8", "len": "1B"},
+                {"data": "MRC", "baseType": "U8", "len": "1B"},
+                {"data": "UEFI", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "SetSystemInfoParameters": {
+            "netfn": "0x06",
+            "cmd": "0x58",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ParameterSelector", "baseType": "U8", "len": "1B", "value": "0xC2"},
+                {"data": "Data", "baseType": "String", "len": "*"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "GetSystemInfoParameters": {
+            "netfn": "0x06",
+            "cmd": "0x59",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "Rsvd", "baseType": "U8", "len": "1B"},
+                {"data": "ParameterSelector", "baseType": "U8", "len": "1B", "value": "0xC2"},
+                {"data": "SetSelector", "baseType": "U8", "len": "1B"},
+                {"data": "BlocktSelector", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "SetSelector", "baseType": "U8", "len": "1B"},
+                {"data": "Data", "baseType": "String", "len": "*"}
+            ]
+        },
+        "SetDeviceAction": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+             "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x53"},
+                {"data": "Position", "baseType": "U32", "len": "4B", "value": "0x00000000"},
+                {"data": "Slot", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceNo", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "OperateType", "baseType": "U8", "len": "1B", "value": "0x06"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
+        },
+        "GetEyeDiagram": {
+            "netfn": "0x30",
+            "cmd": "0x90",
+             "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x6A"},
+                {"data": "Option", "baseType": "U8", "len": "1B"},
+                {"data": "DeviceType", "baseType": "U8", "len": "1B"},
+                {"data": "DataType", "baseType": "U8", "len": "1B"},
+                {"data": "ScopeSel", "baseType": "U8", "len": "1B"},
+                {"data": "CompareValue", "baseType": "U32", "len": "4B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "DataLength", "baseType": "U8", "len": "1B"},
+                {"data": "Data", "baseType": "String", "len": "*"}
+            ]
+        },
+        "GetCpuModulePower": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+            "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x11"},
+                {"data": "OperationType", "baseType": "U8", "len": "1B", "value": "0x08"},
+                {"data": "Index", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "Power", "baseType": "U32", "len": "4B"}
+            ]
+        }
+
+    }
+}

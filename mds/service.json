@@ -1,0 +1,229 @@
+{
+    "name": "general_hardware",
+    "version": "1.70.47",
+    "type": "application",
+    "deployConfig": "hardware.service",
+    "author": "Huawei",
+    "license": "Mulan PSL v2",
+    "description": "general hardware",
+    "codegen_policy":{
+        "version": "8"
+    },
+    "dependencies": {
+        "build": [
+            {
+                "conan": "libmc4lua/[>1.0.0]"
+            },
+            {
+                "conan": "libmgmt_protocol/[>=0.0.1]"
+            }
+        ],
+        "test": [
+            {
+                "conan": "mdb_interface/[>=1.70.95]"
+            },
+            {
+                "conan": "key_mgmt/[>1.0.0]"
+            },
+            {
+                "conan": "persistence/[>1.0.0]"
+            },
+            {
+                "conan": "hwdiscovery/[>1.0.0]"
+            },
+            {
+                "conan": "firmware_mgmt/[>=1.0.2]"
+            },
+            {
+                "conan": "hwproxy/[>1.0.0]"
+            },
+            {
+                "conan": "frudata/[>1.0.0]"
+            },
+            {
+                "conan": "ipmi_core/[>=1.50.23]"
+            },
+            {
+                "conan": "maca/[>1.0.0]"
+            },
+            {
+                "conan": "compute/[>1.0.0]"
+            },
+            {
+                "conan": "dtframeforlua/[>=0.0.1]"
+            },
+            {
+                "conan":"bios/[>=1.20.1]"
+            }
+        ]
+    },
+    "required": [
+        {
+            "path": "/bmc/kepler/MacaService",
+            "interface": "bmc.kepler.SystemControl",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.FruCtrl",
+            "properties": {
+                "PowerState": ["subscribe"]
+            }
+        },
+        {
+            "path": "/bmc/kepler/UpdateService",
+            "interface": "bmc.kepler.UpdateService",
+            "properties": {}
+        },
+        {
+            "path": "/bmc/kepler/UpdateService/FirmwareInventory",
+            "interface": "bmc.kepler.UpdateService.FirmwareInventory",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.UpdateService.FirmwareInfo",
+            "properties": {
+                "Version": ["subscribe"]
+            }
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Managers.Time",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Chip.BlockIO"
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Chip"
+        },
+        {
+            "path": "/bmc/kepler/Managers/:Id/EthernetInterfaces",
+            "interface": "bmc.kepler.Managers.EthernetInterfaces",
+            "properties": {
+                "VLANId": ["subscribe"]
+            }
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv4",
+            "properties": {
+                "IpAddr": ["subscribe"],
+                "SubnetMask": ["subscribe"]
+            }
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Managers.EthernetInterfaces.Ipv6",
+            "properties": {
+                "IpAddr": ["subscribe"],
+                "PrefixLength": ["subscribe"]
+            }
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Managers.SerialManagement",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Accessor"
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.Component",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.FrudataService.Frudata",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Chip.JtagTarget"
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.PowerOnLock",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.SmBios",
+            "properties": {}
+        },
+        {
+            "path": "/bmc/kepler/Systems/${SystemId}/Pmu",
+            "interface": "bmc.kepler.Systems.Pmu",
+            "properties": {
+                "Status": ["subscribe"]
+            }
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.BiosUpgradeService",
+            "properties": {}
+        },
+        {
+            "path": "/bmc/kepler/UpdateService/FirmwareActive",
+            "interface": "bmc.kepler.UpdateService.FirmwareActive",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.Events",
+            "properties": {}
+        },
+        {
+            "path": "/bmc/kepler/Managers/:ManagerId/SOC/BmcDfx",
+            "interface": "bmc.kepler.Managers.SOC.Serdes.EyeDiagram",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Chassis.PowerOnLock",
+            "properties": {},
+            "description": "整机PowerOnLock接口, 用于加整机上电锁及释放整机上电锁"
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Chassis.FruCtrl",
+            "properties": {},
+            "description": "整机Fructrl接口, 用于获取整机上下电状态及配置"
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Managers.Multihost",
+            "properties": {},
+            "description": "用于获取整机host机型接口"
+        },
+        {
+            "path": "/bmc/kepler/Managers/${Id}/Security/File",
+            "interface": "bmc.kepler.Managers.Security.File",
+            "properties": {}
+        }, 
+        {
+            "path": "/bmc/kepler/Systems/${SystemId}/Sms",
+            "interface": "bmc.kepler.Systems.Sms.SmsStatus",
+            "properties": {
+                "State" : ["subscribe"]
+            }
+        },
+        {
+            "path": "/bmc/kepler/Systems/${SystemId}/Sms",
+            "interface": "bmc.kepler.Systems.Sms",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Debug.Performance",
+            "properties": {
+                "PerformanceSamplingIntervalMinutes": ["subscribe"]
+            }
+        }
+    ]
+}

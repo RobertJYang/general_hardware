@@ -1,0 +1,239 @@
+{
+    "FormatVersion": 1.0,
+    "DataVersion": 1.0,
+    "ManagementTopology": {
+        "Anchor": {
+            "Buses": []
+        }
+    },
+    "Objects": {
+        "CpuBoard_1": {
+            "Slot": 1,
+            "PowerWatts": 160,
+            "LogicVersionID": 1,
+            "CPLD2VersionID": 1,
+            "Container": "${Container}"
+        },
+        "Pmu_1": {
+            "SystemId": 1,
+			"PmuType": 0,
+			"ResetPmu": 0,
+			"SFPMaxTemperature": 0
+        },
+        "VrdMgmt_1": {
+            "SystemId": 1,
+            "CpuId": 1,
+            "Cpu0v9TACore": 0.0,
+            "Cpu0v75DDRVDD": 0.0,
+            "Cpu0v9TBCore": 0.0,
+            "Cpu0v9Uncore": 0.0,
+            "Cpu0v8NADVDD": 0.0,
+            "Cpu0v8NBDVDD": 0.0,
+            "Cpu1v1DDRVddq": 0.0,
+            "CpuTACoreTemp": 0.0,
+            "CpuDDRVDDTemp": 0.0,
+            "CpuTBCoreTemp": 0.0,
+            "CpuUncoreTemp": 0.0,
+            "CpuNADVDDTemp": 0.0,
+            "CpuNBDVDDTemp": 0.0,
+            "CpuDDRVddqTemp": 0.0,
+            "Status": 0
+        },
+        "VrdMgmt_2": {
+            "SystemId": 1,
+            "CpuId": 2,
+            "Cpu0v9TACore": 0.0,
+            "Cpu0v75DDRVDD": 0.0,
+            "Cpu0v9TBCore": 0.0,
+            "Cpu0v9Uncore": 0.0,
+            "Cpu0v8NADVDD": 0.0,
+            "Cpu0v8NBDVDD": 0.0,
+            "Cpu1v1DDRVddq": 0.0,
+            "CpuTACoreTemp": 0.0,
+            "CpuDDRVDDTemp": 0.0,
+            "CpuTBCoreTemp": 0.0,
+            "CpuUncoreTemp": 0.0,
+            "CpuNADVDDTemp": 0.0,
+            "CpuNBDVDDTemp": 0.0,
+            "CpuDDRVddqTemp": 0.0,
+            "Status": 0
+        },
+        "SecurityModule_1": {
+            "Presence": 1,
+            "Health": 255,
+            "Protocol": "TPM/TCM",
+            "Manufacturer": "N/A",
+            "ProtocolVersion": "N/A",
+            "FirmwareVersion": "N/A"
+        },
+        "Dft12V0Vlot_1": {
+            "Type": 1,
+            "Id": 18,
+            "DeviceNum": 4,
+            "Slot": 1,
+            "ItemName": "VCC 12.0V Test",
+            "PrompteReady": "",
+            "PrompteFinish": "",
+            "ProcessPeriod": 65535,
+            "VoltValue": 800,
+            "PowOnStandValue": 1780,
+            "PowOffStandValue": 0,
+            "HystValue": 71,
+            "DevPowerStatus": 1
+        },
+        "Dft5V0Vlot_1": {
+            "Type": 1,
+            "Id": 19,
+            "DeviceNum": 3,
+            "Slot": 1,
+            "ItemName": "VCC 5V Test",
+            "PrompteReady": "",
+            "PrompteFinish": "",
+            "ProcessPeriod": 65535,
+            "VoltValue": 1900,
+            "PowOnStandValue": 1900,
+            "PowOffStandValue": 0,
+            "HystValue": 76,
+            "DevPowerStatus": 1
+        },
+        "Dft3V3Vlot_1": {
+            "Type": 1,
+            "Id": 20,
+            "DeviceNum": 1,
+            "Slot": 1,
+            "ItemName": "VCC 3.3V Test",
+            "PrompteReady": "",
+            "PrompteFinish": "",
+            "ProcessPeriod": 65535,
+            "VoltValue": 800,
+            "PowOnStandValue": 2700,
+            "PowOffStandValue": 0,
+            "HystValue": 108,
+            "DevPowerStatus": 1
+        },
+        "DftButtonCell_1": {
+            "Type": 1,
+            "Id": 7,
+            "DeviceNum": 4,
+            "Slot": 1,
+            "ItemName": "RTC Button Cell Voltage Test",
+            "PrompteReady": "",
+            "PrompteFinish": "",
+            "ProcessPeriod": 65535,
+            "VoltValue": 800,
+            "PowOnStandValue": 1638,
+            "PowOffStandValue": 1638,
+            "HystValue": 500,
+            "DevPowerStatus": 1
+        },
+        "DftCardPresence_1": {
+            "Type": 1,
+            "Id": 22,
+            "DeviceNum": 0,
+            "Slot": 1,
+            "ItemName": "03021GRU BC01TPMA Presence",
+            "PrompteReady": "",
+            "PrompteFinish": "",
+            "ProcessPeriod": 65535,
+            "ExpectVal": 1,
+            "Presence": 1
+        },
+        "DftFlash_1": {
+            "Type": 1,
+            "Id": 11,
+            "DeviceNum": 0,
+            "Slot": 1,
+            "ItemName": "Flash Test",
+            "PrompteReady": "",
+            "PrompteFinish": "",
+            "ProcessPeriod": 65535
+        },
+        "DftJTAG_1": {
+            "Type": 2,
+            "Id": 69,
+            "DeviceNum": 0,
+            "Slot": 1,
+            "ItemName": "JTAG Test",
+            "PrompteReady": "",
+            "PrompteFinish": "",
+            "ProcessPeriod": 65535
+        },
+        "DftCpld_1": {
+            "Type": 1,
+            "Id": 15,
+            "DeviceNum": 0,
+            "Slot": 1,
+            "ItemName": "CPLD Test",
+            "PrompteReady": "",
+            "PrompteFinish": "",
+            "ProcessPeriod": 65535
+        },
+        "DftIOTest_1": {
+            "Type": 2,
+            "Id": 89,
+            "DeviceNum": 1,
+            "Slot": 1,
+            "ItemName": "CpuBoard DFT ENABLE Test",
+            "PrompteReady": "",
+            "PrompteFinish": "",
+            "ProcessPeriod": 65535,
+            "Destination": 0,
+            "Data": 1,
+            "ActionType": 0
+        },
+        "DftHwChannel": {
+            "Type": 2,
+            "Id": 84,
+            "DeviceNum": 0,
+            "Slot": 1,
+            "ItemName": "I2c RISER2_SCL_CLKA_A Test",
+            "PrompteReady": "",
+            "PrompteFinish": "",
+            "ProcessPeriod": 65535,
+            "IFType": 1,
+            "TestType": 3,
+            "Input": 10,
+            "Output": 0,
+            "InputValue": [10],
+            "OutputValue": [10],
+            "Operator": 5 
+        },
+        "GPU_1": {
+            "SystemId": 1,
+            "Id": 1,
+            "Name": "Quadro P6000",
+            "Presence": 1,
+            "Manufacturer": "NVIDIA Corporation",
+            "Model": "Quadro P6000",
+            "SocketDesignation": "1",
+            "Position": "PCIe Riser1",
+            "ProcessorType": "2",
+            "RefChip": "#/Chip_TempChip"
+        },
+        "Chip_TempChip": {
+            "Address": 159,
+            "AddrWidth": 1,
+            "OffsetWidth": 1,
+            "WriteTmout": 100,
+            "ReadTmout": 100,
+            "HealthStatus": 0
+        },
+        "MCUFirmware_1": {
+        "UID": "00000001050302023924",
+        "RefChip": "#/Smc_FanBoardSMC",
+        "LockChip": "#/Smc_FanBoardSMC",
+        "Address": 96,
+        "Protocol": "SMC",
+        "SoftwareId": "MCU-BC83FDCA",
+        "BoardType": "BCU"
+        },
+		"VrdMgmt_1": {
+			"SystemId": "${Slot} |> expr(($1 + 1) // 2)",
+			"CpuId": "${Slot}"
+		},
+		"VrdChip": {
+            "@Parent": "VrdMgmt_1",
+            "Name": "VrdChip0"
+        }
+    }
+}

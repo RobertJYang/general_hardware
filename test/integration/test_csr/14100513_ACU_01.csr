@@ -1,0 +1,27 @@
+{
+    "FormatVersion": 1.0,
+    "DataVersion": 1.0,
+    "ManagementTopology": {
+        "Anchor": {
+            "Buses": []
+        }
+    },
+    "Objects": {
+        "NpuBoard_1": {
+            "Slot": 1,
+            "UID": "00000001070302055991", 
+            "Name": "IT22HMDA",
+            "Manufacturer": "Huawei",
+            "Type": "ACU",
+            "Description": "NpuBoard",
+            "SRVersion": "1.00",
+            "BoardID": 65535,
+            "BoardType": "NpuBoard",
+            "Number": 1,
+            "DeviceName": "NpuBoard${Slot}",
+            "Position": "ACU${Slot}",
+            "NodeId": "ACU${Slot}CpuBoard${Slot}",
+            "CollectMCULogFlag": 0
+        }
+    }
+}

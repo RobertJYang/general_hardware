@@ -1,0 +1,73 @@
+{
+    "FormatVersion": 1.0,
+    "DataVersion": 1.0,
+    "ManagementTopology": {
+        "Anchor": {
+            "Buses": []
+        }
+    },
+    "Objects": {
+        "HddBackplane_1": {
+            "Slot": 1,
+            "UID": "00000001030302023925",
+            "Name": "BC83HBBA",
+            "Manufacturer": "Huawei",
+            "Type": "SEU",
+            "Description": "8*2.5 SAS/SATA",
+            "PartNumber": "0302023925",
+            "LogicUnit": 11,
+            "PcbID": 1,
+            "LogicVersionID": 1,
+            "SRVersion": "1.01",
+            "BoardID": 65535,
+            "BoardType": "HddBackplane",
+            "Number": 1,
+            "DeviceName": "DiskBP${Slot}",
+            "Position": "SEU${Slot}",
+            "NodeId": "SEU${Slot}DiskBP${Slot}",
+            "Container": "${Container}"
+        },
+        "M2TransferCard_1": {
+            "Slot": 1,
+            "UID": "00000001030302023954",
+            "Name": "BC83MSMA",
+            "Manufacturer": "Huawei",
+            "Type": "SEU",
+            "Description": "M.2 Transform card, 2*PCIE interface",
+            "PartNumber": "",
+            "PcbID": 1,
+            "PcbVersion": "",
+            "LogicVersion": "N/A",
+            "SRVersion": "2.02",
+            "MCUVersion": "",
+            "BoardID": 65535,
+            "BoardType": "HddBackplane",
+            "Number": 1,
+            "DeviceName": "M2TransferCard${Slot}",
+            "Position": "chassis",
+            "NodeId": "chassisM2TransferCard${Slot}",
+            "FruID": 1,
+            "RefComponent": "#/Component_M2TransferCard",
+            "SerialNumber": "",
+            "StartSlot": 50,
+            "CpldStatus": 0,
+            "M2SlotPresence": 3
+        },
+        "Component_M2TransferCard": {
+            "FruId": 1,
+            "Instance": "${Slot}",
+            "Type": 45,
+            "Location": "<=/M2TransferCard_1.Position",
+            "Name": "<=/M2TransferCard_1.DeviceName",
+            "Presence": 1,
+            "Health": 0,
+            "PowerState": 1,
+            "GroupId": 1,
+            "UniqueId": "00000001030302023954",
+            "ReplaceFlag": 0,
+            "PreviousSN": "",
+            "SerialNumber": "<=/M2TransferCard_1.SerialNumber",
+            "NodeId": "<=/M2TransferCard_1.Position;<=/M2TransferCard_1.DeviceName |> string.format('%s%s',$1,$2)"
+          }
+    }
+}
