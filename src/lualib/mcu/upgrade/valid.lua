@@ -18,14 +18,15 @@ local utils = require 'mc.utils'
 local utils_core = require 'utils.core'
 local client = require 'general_hardware.client'
 local cmn = require 'common'
-local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
+local fructl = require 'mcu.upgrade.fructl_handler'
 
 local valid = {
     valid_list = {}
 }
 
 local LOW_VERSION<const> = 33
+local FRUCTRL_LOCK_TIME = 1000 -- 5min
 
 local function get_firmware_name(db, valid_path)
     local name_list = utils_core.dir(valid_path)
@@ -251,7 +252,8 @@ local function upgrade_task(upg_vrd_obj, valid_path, system_id)
     return valid_details.upgrade_ret_code
 end
 
-local function finish_upgrade_vrd(file_path, valid_path)
+local function finish_upgrade_vrd(file_path, valid_path, sys_id, bus)
+    fructl.set_poweron_lock_until_success(bus, sys_id, false, FRUCTRL_LOCK_TIME, defs.VRD_NAME)
     if vos.get_file_accessible(file_path) then
         utils.remove_file(file_path)
     end
@@ -280,9 +282,11 @@ local function vrd_valid_task(upg_vrd_obj, sys_id, file_path)
         return
     end
     local valid_path = package_info.FirmwareDirectory
+    -- 3.加上电锁，用于kvm展示
+    fructl.set_poweron_lock_until_success(upg_vrd_obj.bus, sys_id, true, FRUCTRL_LOCK_TIME, defs.VRD_NAME)
     if not wait_vrd_load(upg_vrd_obj) then
         log:error('[Vrd]wait vrd load fail.')
-        finish_upgrade_vrd(file_path, valid_path)
+        finish_upgrade_vrd(file_path, valid_path, sys_id, upg_vrd_obj.bus)
         return
     end
     log:notice('[Vrd]wait vrd load success.')
@@ -290,7 +294,7 @@ local function vrd_valid_task(upg_vrd_obj, sys_id, file_path)
     local ret = upgrade_task(upg_vrd_obj, valid_path, sys_id)
     log:notice('[Vrd] VRD finish upgrading. Set Flag to finish')
 
-    finish_upgrade_vrd(file_path, valid_path)
+    finish_upgrade_vrd(file_path, valid_path, sys_id, upg_vrd_obj.bus)
     if ret ~= defs.RET.OK then
         log:error('[Vrd] valid Vrd failed.')
     else

@@ -91,7 +91,7 @@ local function vrd_upgrade_poweron_lock(self)
         -- VRD下电升级且还未加上电锁的host，需加上电锁
         if self.power_state_list[sys_id] == 'OFF' and not self.poweron_lock_list[sys_id] then
             -- 当前VRD升级时间没有统一规格，有的机型升级时间甚至超过2小时，暂加永久锁;加锁后hardware异常重启需复位BMC解锁
-            fructl.set_poweron_lock_until_success(self.bus, sys_id, true, LOCK_FOREVER, 'VRD_UPGRADE')
+            fructl.set_poweron_lock_until_success(self.bus, sys_id, true, LOCK_FOREVER, defs.VRD_NAME)
             self.poweron_lock_list[sys_id] = true
         end
     end
@@ -385,7 +385,7 @@ end
 
 local function poweron_unlock(bus, poweron_lock_list)
     for sys_id, _ in pairs(poweron_lock_list) do
-        fructl.set_poweron_lock_until_success(bus, sys_id, false, LOCK_FOREVER, 'VRD_UPGRADE')
+        fructl.set_poweron_lock_until_success(bus, sys_id, false, LOCK_FOREVER, defs.VRD_NAME)
     end
 end
 
