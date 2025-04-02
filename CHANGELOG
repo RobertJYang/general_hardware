@@ -1,4 +1,7 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.48] - 2025-4-2
+支持升级vrd时，kvm展示VRD UPGRADING
+
 ## [1.70.47] - 2025-3-30
 openUBMC开源
