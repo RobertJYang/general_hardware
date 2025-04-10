@@ -32,6 +32,26 @@ local rspGetVrdInfo = bs.new('<<0xDB0700:3/unit:8, CpuId, PowerNum, InfoSize, In
 local data_parser_per_power = bs.new(
     '<<type, dieid, volt_low, volt_high, cur_low, cur_mid, cur_high, temp:16, info/binary>>')
 
+local function check_vrd_type(type)
+    if type == vrd_enums.POWER_TYPE.SERDES or type == vrd_enums.POWER_TYPE.IO_DVDD09 then
+        return true
+    end
+    if type <= vrd_enums.POWER_TYPE.HBM and type >= vrd_enums.POWER_TYPE.CORE then
+        return true
+    end
+    return false
+end
+
+local function check_vrd_dieid(dieid)
+    if dieid == vrd_enums.POWER_DIEID.D0_NOT_EXIST or dieid == vrd_enums.POWER_DIEID.D1_NOT_EXIST then
+        return true
+    end
+    if dieid <= vrd_enums.POWER_DIEID.TD and dieid >= vrd_enums.POWER_DIEID.NA then
+        return true
+    end
+    return false
+end
+    
 function vrd_object:parse_vrd_rsp_info(payload)
     if not payload then
         log:info('parse_vrd_rsp_info payload is nil')
@@ -57,7 +77,7 @@ function vrd_object:parse_vrd_rsp_info(payload)
             data_per_power.type, data_per_power.dieid, data_per_power.volt_low,
             data_per_power.volt_high, data_per_power.cur_low, data_per_power.cur_mid,
             data_per_power.cur_high, data_per_power.info
-        if dieid ~= 0xff and (type > vrd_enums.POWER_TYPE.HBM or dieid > vrd_enums.POWER_DIEID.TB) then
+        if dieid ~= 0xff and not check_vrd_type(type) and not check_vrd_dieid(dieid) then
             log:info('type(%s) or dieid(%s) error', type, dieid)
             return comp_code.ResponseError
         else
