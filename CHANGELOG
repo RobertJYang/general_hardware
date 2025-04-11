@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.50] - 2025-4-11
+解决NPU MCU升级流程收到不支持的命令字问题
+
 ## [1.70.49] - 2025-4-10
 新机型vrd管理适配
 

@@ -223,7 +223,8 @@ function upgrade_object:send_upgrade_file(file_name, upg_prog_cb)
     if delay and delay > 0 and delay ~= 255 and board_type == 'BCU' then
         send_params_list.delay = delay * 10
     end
-    local ok = obj.interface:send_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb)
+    local ok = obj.interface:send_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb,
+        board_type == 'ACU')
     if not ok then
         log:error("send_upgrade_file failed")
         return RET_ERR
@@ -307,6 +308,10 @@ function upgrade_object:query_active_mode()
         return RET_ERR
     end
 
+    if obj:get_board_type() == 'ACU' then
+        return MCU_ENUMS.ACTIVE_IMMEDIATELY
+    end
+
     local ok, active_mode = pcall(function ()
         return obj.interface:query_active_mode()
     end)
@@ -319,7 +324,7 @@ function upgrade_object:query_active_mode()
     return active_mode
 end
 
---- @function 查询生效模式
+--- @function 根据生效模式执行生效动作
 function upgrade_object:exec_valid_action_with_condition()
     -- 查询生效模式，立即生效模式直接执行生效动作
     local active_mode = self:query_active_mode()
@@ -329,10 +334,14 @@ function upgrade_object:exec_valid_action_with_condition()
     end
 end
 
---- @function 查询生效模式
+--- @function 执行生效动作
 function upgrade_object:exec_valid_action()
     local obj = self:get_ref_mcu()
     if not obj then
+        return
+    end
+
+    if obj:get_board_type() == 'ACU' then
         return
     end
 

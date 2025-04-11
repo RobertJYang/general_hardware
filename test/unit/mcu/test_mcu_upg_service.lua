@@ -28,6 +28,9 @@ local upgrade_ret = RET_OK
 local active_mode = 'None'
 local active_status = 'None'
 local mcu_obj = {}
+mcu_obj.get_board_type = function ()
+    return ''
+end
 mcu_obj.interface = smc_interface
 upgrade_obj.ref_mcu = mcu_obj
 
@@ -148,6 +151,11 @@ function TestMcuUpgService:test_on_active_mode1()
         return true, string.char(1)
     end
     lu.assertEquals(upgrade_obj:query_active_mode(), MCU_ENUMS.RESETAC)
+
+    mcu_obj.get_board_type = function ()
+        return 'ACU'
+    end
+    lu.assertEquals(upgrade_obj:query_active_mode(), MCU_ENUMS.ACTIVE_IMMEDIATELY)
 end
 
 -- smbus通道查询生效模式和执行生效动作测试
