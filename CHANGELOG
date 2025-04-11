@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.49] - 2025-4-10
+新机型vrd管理适配
+
 ## [1.70.48] - 2025-4-2
 支持升级vrd时，kvm展示VRD UPGRADING
 
