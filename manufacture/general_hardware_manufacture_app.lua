@@ -499,7 +499,7 @@ function manufacture_app:DftIOStart(obj, private_obj)
             io_res = 1
             return
         end
-        io_res = res == true and 1 or 0
+        io_res = res == true and 0 or 1
     elseif type == KEEP_ACTION then
         local ok = pcall(get_accessor, private_obj)
         if not ok then
