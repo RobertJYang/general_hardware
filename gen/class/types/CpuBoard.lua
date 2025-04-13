@@ -334,6 +334,52 @@ end
 
 MCpuBoard.RefMCUChip = TRefMCUChip
 
+---@class MCpuBoard.CPLD3VersionID
+---@field CPLD3VersionID integer
+local TCPLD3VersionID = {}
+TCPLD3VersionID.__index = TCPLD3VersionID
+TCPLD3VersionID.group = {}
+
+local function TCPLD3VersionID_from_obj(obj)
+    return setmetatable(obj, TCPLD3VersionID)
+end
+
+function TCPLD3VersionID.new(CPLD3VersionID)
+    return TCPLD3VersionID_from_obj({CPLD3VersionID = CPLD3VersionID})
+end
+---@param obj MCpuBoard.CPLD3VersionID
+function TCPLD3VersionID:init_from_obj(obj)
+    self.CPLD3VersionID = obj.CPLD3VersionID
+end
+
+function TCPLD3VersionID:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TCPLD3VersionID.group)
+end
+
+TCPLD3VersionID.from_obj = TCPLD3VersionID_from_obj
+
+TCPLD3VersionID.proto_property = {'CPLD3VersionID'}
+
+TCPLD3VersionID.default = {0}
+
+TCPLD3VersionID.struct = {{name = 'CPLD3VersionID', is_array = false, struct = nil}}
+
+function TCPLD3VersionID:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'CPLD3VersionID', self.CPLD3VersionID, 'uint8', false, errs, need_convert)
+
+    TCPLD3VersionID:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TCPLD3VersionID.proto_property, errs, need_convert)
+    return self
+end
+
+function TCPLD3VersionID:unpack(_)
+    return self.CPLD3VersionID
+end
+
+MCpuBoard.CPLD3VersionID = TCPLD3VersionID
+
 ---@class MCpuBoard.CPLD2VersionID
 ---@field CPLD2VersionID integer
 local TCPLD2VersionID = {}

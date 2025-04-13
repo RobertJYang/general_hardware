@@ -91,14 +91,24 @@ function c_cpu_board:update_logic_version(multi_logic_version)
             multi_logic_version.CPLD2 = cpld2_version_str
         end
     end
+    
+    if not multi_logic_version.CPLD3 then
+        local ok, version_number = pcall(function()
+            return self:get_prop('CPLD3VersionID')
+        end)
+        if ok and version_number and version_number ~= 0 then
+            local cpld3_version_str = logic_version_id_to_version(version_number)
+            multi_logic_version.CPLD3 = cpld3_version_str
+        end
+    end
 end
 
-local function record_get_version_log(self, cpld1_ver, cpld2_ver)
+local function record_get_version_log(self, cpld1_ver, cpld2_ver, cpld3_ver)
     local mds_obj = self:get_mds_obj()
     if mds_obj then
         log:notice("get board type is %s%s", mds_obj.BoardType, mds_obj.Slot)
     end
-    log:notice("get version CPLD1Version = %s, CPLD2Version = %s", cpld1_ver, cpld2_ver)
+    log:notice("get version CPLD1Version = %s, CPLD2Version = %s, CPLD3Version = %s", cpld1_ver, cpld2_ver, cpld3_ver)
 end
 
 function c_cpu_board:task_update_logic_version()
@@ -114,10 +124,13 @@ function c_cpu_board:task_update_logic_version()
             self:update_logic_version(multi_logic_version)
             self:set_prop('MultiLogicVersion', multi_logic_version)
             if last_multi_logic_version.CPLD1 ~= multi_logic_version.CPLD1 or
-                last_multi_logic_version.CPLD2 ~= multi_logic_version.CPLD2 then
+                last_multi_logic_version.CPLD2 ~= multi_logic_version.CPLD2 or
+                last_multi_logic_version.CPLD3 ~= multi_logic_version.CPLD3 then
                 last_multi_logic_version.CPLD1 = multi_logic_version.CPLD1
                 last_multi_logic_version.CPLD2 = multi_logic_version.CPLD2
-                record_get_version_log(self, multi_logic_version.CPLD1, multi_logic_version.CPLD2)
+                last_multi_logic_version.CPLD3 = multi_logic_version.CPLD3
+                record_get_version_log(self, multi_logic_version.CPLD1,
+                multi_logic_version.CPLD2, multi_logic_version.CPLD3)
             end
             timeout = timeout - 5
         end

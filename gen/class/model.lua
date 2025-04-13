@@ -486,6 +486,11 @@ local CpuBoard = {
             ['baseType'] = 'U8',
             ['validator'] = cpu_board_class_types.CPLD2VersionID
         },
+        ['CPLD3VersionID'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['validator'] = cpu_board_class_types.CPLD3VersionID
+        },
         ['RefMCUChip'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8[]',
@@ -517,6 +522,7 @@ local CpuBoard = {
         ['PcbID'] = cpu_board_class_types.PcbID.default[1],
         ['LogicVersionID'] = cpu_board_class_types.LogicVersionID.default[1],
         ['CPLD2VersionID'] = cpu_board_class_types.CPLD2VersionID.default[1],
+        ['CPLD3VersionID'] = cpu_board_class_types.CPLD3VersionID.default[1],
         ['RefMCUChip'] = cpu_board_class_types.RefMCUChip.default[1],
         ['RefSMCChip'] = cpu_board_class_types.RefSMCChip.default[1],
         ['Container'] = cpu_board_class_types.Container.default[1],
