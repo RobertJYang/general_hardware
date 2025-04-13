@@ -750,6 +750,13 @@
                         }
                     ]
                 },
+                "CPLD3VersionID": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
                 "RefMCUChip": {
                     "refInterface": "bmc.kepler.Chip.BlockIO",
                     "allOf": [

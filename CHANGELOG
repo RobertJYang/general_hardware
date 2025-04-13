@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.52] - 2025-4-13
+解决BMC没有显示基础板CPLD3的版本信息问题
+
 ## [1.70.51] - 2025-4-12
 修复DftIOTest的read的判断逻辑
 
