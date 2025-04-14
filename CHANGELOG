@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.53] -2025-4-14
+新增general_hardware组件支持社区qemu出包
+
 ## [1.70.52] - 2025-4-13
 解决BMC没有显示基础板CPLD3的版本信息问题
 
