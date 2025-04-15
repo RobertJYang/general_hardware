@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.54] -2025-4-15
+新增issue模板
+
 ## [1.70.53] -2025-4-14
 新增general_hardware组件支持社区qemu出包
 
