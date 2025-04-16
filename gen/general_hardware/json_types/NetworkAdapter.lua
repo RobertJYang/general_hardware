@@ -507,7 +507,7 @@ TTemperatureCelsius.struct = {{name = 'TemperatureCelsius', is_array = false, st
 function TTemperatureCelsius:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
-    validate.Optional(prefix .. 'TemperatureCelsius', self.TemperatureCelsius, 'uint16', true, errs, need_convert)
+    validate.Optional(prefix .. 'TemperatureCelsius', self.TemperatureCelsius, 'int16', true, errs, need_convert)
 
     TTemperatureCelsius:remove_error_props(errs, self)
     validate.CheckUnknowProperty(self, TTemperatureCelsius.proto_property, errs, need_convert)
@@ -2497,7 +2497,7 @@ NetworkAdapter.interface = mdb.register_interface('bmc.kepler.Systems.NetworkAda
     ReadyToRemove = {'b', nil, true, nil, false},
     AttentionHotPlugState = {'y', nil, true, nil, false},
     PreviousSerialNumber = {'s', nil, true, nil, false},
-    TemperatureCelsius = {'q', {'VOLATILE', 'EMIT_CHANGE'}, true, nil, false},
+    TemperatureCelsius = {'n', {'VOLATILE', 'EMIT_CHANGE'}, true, nil, false},
     TemperatureStatus = {'y', nil, true, nil, false},
     LLDPSupported = {'b', nil, true, nil, false},
     FruId = {'y', nil, true, nil, false},

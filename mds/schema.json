@@ -5291,7 +5291,7 @@
                 "TemperatureCelsius": {
                     "allOf": [
                         {
-                            "$ref": "base.json#/U16"
+                            "$ref": "base.json#/S16"
                         },
                         {
                             "options": {
@@ -5872,7 +5872,7 @@
                         {
                             "options": {
                                 "volatile": true,
-                                "emitsChangedSignal": "false"
+                                "emitsChangedSignal": "true"
                             },
                             "description": "\u8ba1\u7b97\u5361\u51fa\u98ce\u53e3\u6e29\u5ea6"
                         }
@@ -7677,7 +7677,7 @@
                     ]
                 },
                 "InputChip": {
-                    "refInterface": "bmc.kepler.Chip.BlockIO",
+                    "refInterface": "bmc.kepler.Chip.JtagTarget",
                     "allOf": [
                         {
                             "$ref": "base.json#/U8[]"

@@ -4378,7 +4378,7 @@ local BoardNICCard = {
                 ['validator'] = network_adapter_intf_types.PreviousSerialNumber
             },
             ['TemperatureCelsius'] = {
-                ['baseType'] = 'U16',
+                ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
                 ['description'] = '芯片温度',
@@ -5107,7 +5107,7 @@ local BoardPCIeCard = {
                 ['validator'] = network_adapter_intf_types.PreviousSerialNumber
             },
             ['TemperatureCelsius'] = {
-                ['baseType'] = 'U16',
+                ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
                 ['description'] = '芯片温度',
@@ -6589,7 +6589,7 @@ local Retimer = {
             ['TemperatureCelsius'] = {
                 ['readOnly'] = true,
                 ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
-                ['baseType'] = 'U16',
+                ['baseType'] = 'S16',
                 ['description'] = 'retimer的温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = retimer_intf_types.TemperatureCelsius
@@ -7328,7 +7328,7 @@ local DPUCard = {
             ['Outlet1TemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
                 ['description'] = '计算卡出风口温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.Outlet1TemperatureCelsius
@@ -9660,7 +9660,7 @@ local DftJTAG = {
         ['InputChip'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8[]',
-            ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
+            ['refInterface'] = 'bmc.kepler.Chip.JtagTarget',
             ['validator'] = dft_jtag_class_types.InputChip
         },
         ['Channel'] = {['usage'] = {'CSR'}, ['baseType'] = 'U8', ['validator'] = dft_jtag_class_types.Channel}

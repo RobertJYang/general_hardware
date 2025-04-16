@@ -4359,7 +4359,7 @@
                     "CSR"
                 ],
                 "baseType": "U8[]",
-                "refInterface": "bmc.kepler.Chip.BlockIO"
+                "refInterface": "bmc.kepler.Chip.JtagTarget"
             },
             "Channel": {
                 "usage": [

@@ -184,7 +184,7 @@ TTemperatureCelsius.struct = {{name = 'TemperatureCelsius', is_array = false, st
 function TTemperatureCelsius:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
-    validate.Optional(prefix .. 'TemperatureCelsius', self.TemperatureCelsius, 'uint16', true, errs, need_convert)
+    validate.Optional(prefix .. 'TemperatureCelsius', self.TemperatureCelsius, 'int16', true, errs, need_convert)
 
     TTemperatureCelsius:remove_error_props(errs, self)
     validate.CheckUnknowProperty(self, TTemperatureCelsius.proto_property, errs, need_convert)
@@ -339,7 +339,7 @@ Retimer.interface = mdb.register_interface('bmc.kepler.Systems.Retimer', {
     ChipName = {'s', nil, true, nil, false},
     ChipType = {'y', nil, true, nil, false},
     FirmwareVersion = {'s', nil, true, nil, false},
-    TemperatureCelsius = {'q', {'VOLATILE', 'EMIT_CHANGE'}, true, nil, false},
+    TemperatureCelsius = {'n', {'VOLATILE', 'EMIT_CHANGE'}, true, nil, false},
     ChipLocation = {'s', nil, true, nil, false},
     DieID = {'s', nil, true, nil, false},
     HealthStatus = {'y', {'VOLATILE', 'EMIT_CHANGE'}, true, nil, false}
