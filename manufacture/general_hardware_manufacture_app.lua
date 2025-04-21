@@ -209,18 +209,6 @@ local function set_jtag_accessor(obj)
     obj.SwitchAccessor = obj.SwitchData
 end
  
-local function access_jtag_chip(obj)
-    -- 读取Chip
-    local inputChip = obj.InputChip
-    local ok, ret = pcall(function()
-        return inputChip:Read(ctx.new(), 0, 1)
-    end)
-    if not ok or not ret then
-        log:error("read chip failed. ret[%s]", ret)
-        return ERR
-    end
-end
- 
 function manufacture_app:DftJtagStart(obj, private_obj)
     obj.Status = STATUS_TESTING
     local index = string.format("%d_%d_%d", obj.Id, obj.Slot, obj.DeviceNum)
@@ -237,24 +225,14 @@ function manufacture_app:DftJtagStart(obj, private_obj)
     if is_multihost_type() then
         skynet.sleep(200)  ---HPCjtag链路经由L1板，链路较长，延时2s保证CPLD通道切换切到对应模组板
     end
-
-    -- 2.访问chip
-    local ok = pcall(access_jtag_chip, private_obj)
-    if not ok then
-        log:error("dft_jtag: access chip fail")
-        self.hw_result[index] = RESULT_FAILED
-        return
-    end
-
-    if is_multihost_type() then
-        skynet.sleep(100)  ---延时1s保证通道稳定后再进行bypass测试
-    end
     
-    -- 3.检查bypass
-    local jtag_drv = drv.new()
-    local ok, result = pcall(jtag_drv.check_bypass_channel, jtag_drv, 0, private_obj.Channel)
-    if not ok or not result then
-        log:error("dft_jtag: check bypass channel fail. ret[%s]", result)
+    -- 2.检查bypass
+    local input_chip = private_obj.InputChip
+    local ok, ret = pcall(function()
+        return input_chip:BypassChannelTest(ctx.new(), 0, private_obj.Channel)
+    end)
+    if not ok or not ret then
+        log:error("dft_jtag: check bypass channel fail. ret[%s]", ret)
         self.hw_result[index] = RESULT_FAILED
         return
     end
