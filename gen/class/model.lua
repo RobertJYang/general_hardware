@@ -73,6 +73,7 @@ local systems_processor_intf_types = require 'general_hardware.json_types.System
 local gpu_intf_types = require 'general_hardware.json_types.GPU'
 local power_intf_types = require 'general_hardware.json_types.Power'
 local status_intf_types = require 'general_hardware.json_types.Status'
+local maintenance_intf_types = require 'general_hardware.json_types.Maintenance'
 
 local ExpBoard = {
     ['prop_configs'] = {
@@ -10734,6 +10735,94 @@ local GPU = {
     })
 }
 
+local MaintenanceCsr = {
+    ['mdb_prop_configs'] = {
+        ['bmc.kepler.UpdateService.Maintenance'] = {},
+        ['bmc.kepler.Object.Properties'] = {
+            ['ClassName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '对象类名',
+                ['validator'] = properties_intf_types.ClassName
+            },
+            ['ObjectName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '对象名',
+                ['validator'] = properties_intf_types.ObjectName
+            },
+            ['ObjectIdentifier'] = {
+                ['baseType'] = 'Struct',
+                ['$ref'] = '#/defs/StructIdentifier',
+                ['readOnly'] = true,
+                ['description'] = '对象标志符',
+                ['validator'] = properties_intf_types.ObjectIdentifier
+            }
+        }
+    },
+    ['mdb_method_configs'] = {
+        ['bmc.kepler.UpdateService.Maintenance'] = {
+            ['Import'] = {
+                ['description'] = '导入固件',
+                ['req'] = {
+                    {
+                        ['baseType'] = 'String',
+                        ['description'] = '待导入固件的组件标识',
+                        ['param'] = 'ComponentIdentifier'
+                    }, {['baseType'] = 'String', ['description'] = '固件路径', ['param'] = 'FilePath'}
+                },
+                ['rsp'] = {{['baseType'] = 'U32', ['description'] = '异步任务ID', ['param'] = 'TaskId'}},
+                ['privilege'] = {'BasicSetting'}
+            }
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['GetOptions'] = {
+                ['req'] = {
+                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
+                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
+                },
+                ['rsp'] = {
+                    {
+                        ['baseType'] = 'Struct',
+                        ['$ref'] = '#/defs/Options',
+                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
+                        ['param'] = 'Options'
+                    }
+                },
+                ['description'] = '按接口名和属性名查询属性的能力选项'
+            },
+            ['GetPropertiesByOptions'] = {
+                ['req'] = {
+                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
+                        ['baseType'] = 'Struct',
+                        ['$ref'] = '#/defs/Options',
+                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
+                        ['param'] = 'Options'
+                    }
+                },
+                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
+                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+            }
+        }
+    },
+    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/UpdateService/Maintenance/Csr'),
+    ['new_mdb_objects'] = mdb.new_objects_builder({
+        ['bmc.kepler.UpdateService.Maintenance'] = {
+            ['property_defaults'] = {},
+            ['privileges'] = {['methods'] = {['Import'] = privilege.BasicSetting}},
+            ['interface_types'] = maintenance_intf_types
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['property_defaults'] = {
+                ['ClassName'] = properties_intf_types.ClassName.default[1],
+                ['ObjectName'] = properties_intf_types.ObjectName.default[1],
+                ['ObjectIdentifier'] = properties_intf_types.ObjectIdentifier.default[1]
+            },
+            ['interface_types'] = properties_intf_types
+        }
+    })
+}
+
 local M = {}
 
 function M.init(bus)
@@ -10779,6 +10868,7 @@ function M.init(bus)
     class('CustomizeSign', CustomizeSign):set_bus(bus)
     class('VrdIPMIChannelConfig', VrdIPMIChannelConfig):set_bus(bus)
     class('GPU', GPU):set_bus(bus)
+    class('MaintenanceCsr', MaintenanceCsr):set_bus(bus)
 end
 
 -- The callback needs to be registered during app initialization
@@ -11747,6 +11837,33 @@ end
 -- The callback needs to be registered during app initialization
 function M.ImplGPUPropertiesGetPropertiesByOptions(cb)
     class('GPU')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
+        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
+        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplMaintenanceCsrMaintenanceImport(cb)
+    class('MaintenanceCsr')['bmc.kepler.UpdateService.Maintenance'].Import = function(obj, ctx, ...)
+        local req = maintenance_intf_types.ImportReq.new(...):validate(nil, nil, true)
+        local rsp = maintenance_intf_types.ImportRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplMaintenanceCsrPropertiesGetOptions(cb)
+    class('MaintenanceCsr')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
+        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
+        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplMaintenanceCsrPropertiesGetPropertiesByOptions(cb)
+    class('MaintenanceCsr')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
         local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
         local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)

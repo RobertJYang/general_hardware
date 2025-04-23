@@ -4704,5 +4704,32 @@
                 "baseType": "String"
             }
         }
+    },
+    "MaintenanceCsr": {
+        "path": "/bmc/kepler/UpdateService/Maintenance/Csr",
+        "interfaces": {
+            "bmc.kepler.UpdateService.Maintenance": {
+                "methods": {
+                    "Import": {
+                        "privilege": [
+                            "BasicSetting"
+                        ],
+                        "req": {
+                            "ComponentIdentifier": {
+                                "baseType": "String"
+                            },
+                            "FilePath": {
+                                "baseType": "String"
+                            }
+                        },
+                        "rsp": {
+                            "TaskId": {
+                                "baseType": "U32"
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

@@ -49,6 +49,7 @@ local SystemsProcessorTypes = require 'general_hardware.json_types.SystemsProces
 local GPUTypes = require 'general_hardware.json_types.GPU'
 local PowerTypes = require 'general_hardware.json_types.Power'
 local StatusTypes = require 'general_hardware.json_types.Status'
+local MaintenanceTypes = require 'general_hardware.json_types.Maintenance'
 
 local ExpBoard = mdb.register_object('/bmc/kepler/Systems/:SystemId/Boards/ExpBoard/:Id', {
     {name = 'bmc.kepler.Systems.Board', interface = BoardTypes.interface},
@@ -370,6 +371,15 @@ local GPU = mdb.register_object('/bmc/kepler/Systems/:SystemId/Processors/GPU/:I
 
 function GPU:ctor(SystemId, Id)
     self.path = '/bmc/kepler/Systems/' .. SystemId .. '/Processors/GPU/' .. Id
+end
+
+local MaintenanceCsr = mdb.register_object('/bmc/kepler/UpdateService/Maintenance/Csr', {
+    {name = 'bmc.kepler.UpdateService.Maintenance', interface = MaintenanceTypes.interface},
+    {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
+})
+
+function MaintenanceCsr:ctor()
+    self.path = '/bmc/kepler/UpdateService/Maintenance/Csr'
 end
 
 local model = require 'class.model'
@@ -970,6 +980,18 @@ function general_hardware_service:ImplGPUPropertiesGetPropertiesByOptions(cb)
     model.ImplGPUPropertiesGetPropertiesByOptions(cb)
 end
 
+function general_hardware_service:ImplMaintenanceCsrMaintenanceImport(cb)
+    model.ImplMaintenanceCsrMaintenanceImport(cb)
+end
+
+function general_hardware_service:ImplMaintenanceCsrPropertiesGetOptions(cb)
+    model.ImplMaintenanceCsrPropertiesGetOptions(cb)
+end
+
+function general_hardware_service:ImplMaintenanceCsrPropertiesGetPropertiesByOptions(cb)
+    model.ImplMaintenanceCsrPropertiesGetPropertiesByOptions(cb)
+end
+
 function general_hardware_service:get_bus()
     return self.bus
 end
@@ -1010,6 +1032,10 @@ end
 
 function general_hardware_service:init()
     general_hardware_service.super.init(self)
+    object_manage.create_object('MaintenanceCsr', '/bmc/kepler/UpdateService/Maintenance/Csr',
+        '/bmc/kepler/UpdateService/Maintenance/Csr', function(obj)
+            obj.ObjectName = 'MaintenanceCsr_0'
+        end)
 end
 
 return general_hardware_service

@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.70.55",
+    "version": "1.70.56",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -224,6 +224,10 @@
             "properties": {
                 "PerformanceSamplingIntervalMinutes": ["subscribe"]
             }
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Connector"
         }
     ],
     "options": {
