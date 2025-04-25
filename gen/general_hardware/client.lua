@@ -48,6 +48,7 @@ local File = require 'general_hardware.json_types.File'
 local SmsStatus = require 'general_hardware.json_types.SmsStatus'
 local Sms = require 'general_hardware.json_types.Sms'
 local Performance = require 'general_hardware.json_types.Performance'
+local Connector = require 'general_hardware.json_types.Connector'
 
 ---@class general_hardware_client: BasicClient
 local general_hardware_client = class(app_base.Client)
@@ -212,6 +213,14 @@ end
 
 function general_hardware_client:ForeachPerformanceObjects(cb)
     return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Debug.Performance', cb, true)
+end
+
+function general_hardware_client:GetConnectorObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Connector', true)
+end
+
+function general_hardware_client:ForeachConnectorObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Connector', cb, true)
 end
 
 function general_hardware_client:GetMacaServiceSystemControlObject()
@@ -664,6 +673,21 @@ end
 function general_hardware_client:OnPerformanceInterfacesRemoved(cb)
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
         'bmc.kepler.Debug.Performance')
+end
+
+function general_hardware_client:OnConnectorPropertiesChanged(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Connector')
+end
+
+function general_hardware_client:OnConnectorInterfacesAdded(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Connector')
+end
+
+function general_hardware_client:OnConnectorInterfacesRemoved(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Connector')
 end
 
 ---@param ResetType integer

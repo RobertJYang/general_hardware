@@ -49,6 +49,7 @@ local gpu_ipmi = require 'gpu_service.gpu_ipmi'
 local starter_ok, starter = pcall(require, 'mc.mem_collect.starter')
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 local upgrade_service_handle = require 'mcu.upgrade.upgrade_service.upgrade_service_handle'
+local maintenance_service = require 'maintenance_service.maintenance_service'
 
 local DFT_SWITCH<const> = {
     ['DftMemoryVolt'] = 1,
@@ -87,6 +88,7 @@ function gen_hw_app:ctor()
     self.gpu_ipmi = gpu_ipmi.new(self.bus)
     self.cpu_ipmi = cpu_ipmi.new()
     self.dpu_ipmi = dpu_ipmi.new(self.dpu_service)
+    self.maintenance_service = maintenance_service.new(self.bus)
 end
 
 function gen_hw_app:check_dependencies()
@@ -139,8 +141,13 @@ function gen_hw_app:register_reboot_methods()
     -- Prepare准备重启回调
     reboot_manage.on_prepare(function()
         self:on_reboot_prepare()
+        local maintenance_csr = require('maintenance_service.maintenance_csr')
         if upgrade_service_handle.get_instance():is_upgrading_or_activing() then
             log:error('Reboot iBMC failed.Vrd upgrade is progress,please wait')
+            return -1
+        end
+        if maintenance_csr:get_is_importing() then
+            log:error('Reboot iBMC failed.Csr import is progress,please wait')
             return -1
         end
         return 0
@@ -395,6 +402,9 @@ function gen_hw_app:register_rpc()
     end)
     config_manage.on_verify(function(ctx, config_data)
         return import_export.verify(ctx, config_data)
+    end)
+    self:ImplMaintenanceCsrMaintenanceImport(function(obj, ctx, ...)
+        return self.maintenance_service.maintenance_csr:import_csr(ctx, ...)
     end)
 end
 
