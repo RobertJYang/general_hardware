@@ -120,17 +120,17 @@ local function stub_functions()
     end
 
     old_function.UpdateServiceUpdateServicePrepareReply = fw_mgmt.UpdateServiceUpdateServicePrepareReply
-    fw_mgmt.UpdateServiceUpdateServicePrepareReply = function (_, _, _, _, _, prepare_ret)
+    fw_mgmt.UpdateServiceUpdateServicePrepareReply = function (_, _, _, _, _, prepare_ret, parameters)
         upgrade_ret = prepare_ret
     end
 
     old_function.UpdateServiceUpdateServiceProcessReply = fw_mgmt.UpdateServiceUpdateServiceProcessReply
-    fw_mgmt.UpdateServiceUpdateServiceProcessReply = function (_, _, _, _, process_ret)
+    fw_mgmt.UpdateServiceUpdateServiceProcessReply = function (_, _, _, _, process_ret, parameters)
         upgrade_ret = process_ret
     end
 
     old_function.UpdateServiceUpdateServiceFinishReply = fw_mgmt.UpdateServiceUpdateServiceFinishReply
-    fw_mgmt.UpdateServiceUpdateServiceFinishReply = function (_, _, _, _, finish_ret)
+    fw_mgmt.UpdateServiceUpdateServiceFinishReply = function (_, _, _, _, finish_ret, parameters)
         upgrade_ret = finish_ret
     end
 

@@ -236,7 +236,7 @@ local function vrd_update_version(self, system_id, firmware_type, upg_ret_code)
     end)
 end
 
-local function paraller_upgrade_fw(self, upgrade_details)
+local function paraller_upgrade_fw(self, upgrade_details, parameters)
     log:notice("[Vrd] paraller upgrade vrd start")
     local ok, ret_code
     local upg_obj_info, upg_obj, upg_index
@@ -273,7 +273,8 @@ local function paraller_upgrade_fw(self, upgrade_details)
         skynet.sleep(100)
         -- progress过程进度从20%到85%
         fw_mgmt:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(), upgrade_details.system_id,
-            upgrade_details.firmware_type, 0, upgrade_details.prog_stats_i:get_current_progress(), 'Running')
+            upgrade_details.firmware_type, 0, upgrade_details.prog_stats_i:get_current_progress(), 'Running',
+            parameters)
 
         -- 所有升级对象处理完成
         if upgrade_service_comm.is_upgrade_obj_proc_finish(upgrade_details) then
@@ -283,10 +284,10 @@ local function paraller_upgrade_fw(self, upgrade_details)
     log:notice("[Vrd] paraller upgrade vrd end")
 end
 
-local function serial_upgrade_fw(self, upgrade_details)
+local function serial_upgrade_fw(self, upgrade_details, parameters)
     log:notice("[Vrd] serial upgrade vrd")
     -- 更新串行升级任务进度
-    upgrade_service_comm.update_serial_upgrade_progress(upgrade_details)
+    upgrade_service_comm.update_serial_upgrade_progress(upgrade_details, parameters)
 
     for _, upg_obj_info in pairs(upgrade_details.upgrade_list) do
         -- VRD固件所在host非下电状态，则不升级并缓存升级包
@@ -337,7 +338,7 @@ local function vrd_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm
     return defs.RET.OK, self.before_upgrade_version
 end
 
-local function vrd_upgrade_task(self, system_id, firmware_type, file_path)
+local function vrd_upgrade_task(self, system_id, firmware_type, file_path, parameters)
     -- 解析出升级目录和文件名
     local dir, firmware_name = parser_cfg.parse_dir(file_path)
 
@@ -352,7 +353,8 @@ local function vrd_upgrade_task(self, system_id, firmware_type, file_path)
     -- 针对prepare阶段和process阶段上下电状态不一致的场景，避免写入固件时未加上电锁
     vrd_upgrade_poweron_lock(self)
 
-    fw_mgmt:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(), system_id, firmware_type, 0, 20, 'Running')
+    fw_mgmt:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(), system_id, firmware_type, 0, 20, 'Running',
+        parameters)
 
     -- 解压固件，最大解压限制100M
     utils.secure_tar_unzip(file_path, dir, 0x6400000, 1024)
@@ -365,9 +367,9 @@ local function vrd_upgrade_task(self, system_id, firmware_type, file_path)
 
     -- 升级处理
     if self.upgrade_list[1]:chip_lock_supported() then
-        paraller_upgrade_fw(self, upgrade_details)
+        paraller_upgrade_fw(self, upgrade_details, parameters)
     else
-        serial_upgrade_fw(self, upgrade_details)
+        serial_upgrade_fw(self, upgrade_details, parameters)
     end
 
     local upg_ret_code = upgrade_details.upgrade_ret_code
@@ -377,7 +379,7 @@ local function vrd_upgrade_task(self, system_id, firmware_type, file_path)
     if upg_ret_code == defs.RET.OK then
         log:notice("[Vrd] upgrade process finish")
         fw_mgmt:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(), system_id, firmware_type,
-            upg_ret_code, 90, 'Running')
+            upg_ret_code, 90, 'Running', parameters)
     end
 
     return upg_ret_code
@@ -407,14 +409,15 @@ local function is_need_active_vrd(is_vrd_cached)
 end
 
 -- VRD升级处理阶段响应
-local function vrd_upgrade_process_reply(self, system_id, firmware_type, ret_code)
+local function vrd_upgrade_process_reply(self, system_id, firmware_type, ret_code, parameters)
     -- 存在一个VRD缓存固件包，则需要等到finish阶段注册待生效资源树之后再返回最终结果，否则返回当前升级结果
     local process_stage_ret = is_need_active_vrd(self.is_vrd_cached) and defs.RET.OK or ret_code
     if process_stage_ret ~= defs.RET.OK then
         clear_vrd_upgrade_resource(self)
         log:error('[Vrd] upgrade process failed, firmware_type:%s, ret_code: %s', firmware_type, ret_code)
     end
-    fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, process_stage_ret)
+    fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, process_stage_ret,
+        parameters)
 end
 
 local function is_vrd(cfg, firmware_type)
@@ -459,17 +462,18 @@ function upgrade_service_vrd:register_vrd_active_action()
     log:notice('[Vrd] register active action successfully, ActiveCondition = %s', active_condition)
 end
 
-function upgrade_service_vrd:on_upgrade_prepare(system_id, firmware_type, cfg_path, hpm_path)
+function upgrade_service_vrd:on_upgrade_prepare(system_id, firmware_type, cfg_path, hpm_path, parameters)
     log:notice("[Vrd] on upgrade prepare, firmware_type:%s", firmware_type)
     if not upgrade_service_comm.upgrade_file_path_chown(cfg_path, hpm_path) then
-        fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', defs.RET.ERR)
+        fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', defs.RET.ERR,
+            parameters)
         return
     end
 
     if self.is_vrd_upgrading then
         log:error('[Vrd] firmware %s is upgrading', firmware_type)
         fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '',
-            defs.RET.OTHERS_UPGRADING)
+            defs.RET.OTHERS_UPGRADING, parameters)
         return
     end
 
@@ -488,22 +492,24 @@ function upgrade_service_vrd:on_upgrade_prepare(system_id, firmware_type, cfg_pa
             log:error('[Vrd] upgrade prepare failed, firmware_type:%s, ok:%s, ret_code: %s', firmware_type,
                 tostring(ok), ret_code)
         end
-        fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version_str, ret_code)
+        fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version_str, ret_code,
+            parameters)
     end)
 end
 
-function upgrade_service_vrd:on_upgrade_process(system_id, firmware_type, file_path)
+function upgrade_service_vrd:on_upgrade_process(system_id, firmware_type, file_path, parameters)
     log:notice("[Vrd] on upgrade process, firmware_type:%s", firmware_type)
     if not next(self.cfgs) then
         clear_vrd_upgrade_resource(self)
         log:error('[Vrd] upgrade process failed, there is no cfgs, firmware_type:%s', firmware_type)
-        fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, defs.RET.ERR)
+        fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, defs.RET.ERR,
+            parameters)
         return
     end
 
     skynet.fork(function ()
         local ok, ret_code = pcall(function ()
-            return vrd_upgrade_task(self, system_id, firmware_type, file_path)
+            return vrd_upgrade_task(self, system_id, firmware_type, file_path, parameters)
         end)
         if not ok then
             log:error('[Vrd] call vrd_upgrade_task failed, ret: %s', ret_code)
@@ -513,11 +519,11 @@ function upgrade_service_vrd:on_upgrade_process(system_id, firmware_type, file_p
         self.upgrade_final_ret = ret_code
 
         -- VRD升级处理阶段响应
-        vrd_upgrade_process_reply(self, system_id, firmware_type, ret_code)
+        vrd_upgrade_process_reply(self, system_id, firmware_type, ret_code, parameters)
     end)
 end
 
-function upgrade_service_vrd:on_upgrade_finish(system_id, firmware_type)
+function upgrade_service_vrd:on_upgrade_finish(system_id, firmware_type, parameters)
     if not next(self.cfgs) then
         return
     end
@@ -529,7 +535,8 @@ function upgrade_service_vrd:on_upgrade_finish(system_id, firmware_type)
         if not ok then
             clear_vrd_upgrade_resource(self)
             log:error('[Vrd] upgrade finish failed, err: %s', err)
-            fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, defs.RET.ERR)
+            fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, defs.RET.ERR,
+                parameters)
             return
         end
 
@@ -544,7 +551,7 @@ function upgrade_service_vrd:on_upgrade_finish(system_id, firmware_type)
         end
 
         fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type,
-            self.upgrade_final_ret)
+            self.upgrade_final_ret, parameters)
         clear_vrd_upgrade_resource(self)
         log:notice("[Vrd] upgrade finish end")
     end)

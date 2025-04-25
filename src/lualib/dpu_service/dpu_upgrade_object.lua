@@ -36,11 +36,11 @@ function dpu_upgrade_object:query_upgrade_status()
     return payload.status
 end
 
-function dpu_upgrade_object:mcu_upgrade(fw_path, numerator, denominator, system_id, firmware_type)
+function dpu_upgrade_object:mcu_upgrade(fw_path, numerator, denominator, system_id, firmware_type, parameters)
     local ok, res
     for i = 1, 5 do
         ok, res = pcall(function ()
-            return self:retry_mcu_upgrade(i, fw_path, numerator, denominator, system_id, firmware_type)
+            return self:retry_mcu_upgrade(i, fw_path, numerator, denominator, system_id, firmware_type, parameters)
         end)
         if ok and res then
             return true
@@ -51,7 +51,8 @@ function dpu_upgrade_object:mcu_upgrade(fw_path, numerator, denominator, system_
     return false
 end
 
-function dpu_upgrade_object:retry_mcu_upgrade(retry, fw_path, numerator, denominator, system_id, firmware_type)
+function dpu_upgrade_object:retry_mcu_upgrade(retry, fw_path, numerator, denominator, system_id, firmware_type,
+        parameters)
     log:notice('[DPU] start to upgrade Mcu')
     local fp = file_sec.open_s(fw_path, 'rb')
     if not fp then
@@ -75,7 +76,7 @@ function dpu_upgrade_object:retry_mcu_upgrade(retry, fw_path, numerator, denomin
 
     -- Step 2: send the firmware to the device
     local send_file_success = utils.retry_func(100, 10, function()
-        return self.std_smbus:UpgradeMcu(fw_stream, numerator, denominator, system_id, firmware_type, retry)
+        return self.std_smbus:UpgradeMcu(fw_stream, numerator, denominator, system_id, firmware_type, retry, parameters)
     end)
     if not send_file_success then
         log:error('[DPU] fail to send upgrade file to Mcu')
@@ -178,9 +179,9 @@ function dpu_upgrade_object:cpld_upgrade(fw_path, ...)
 
     log:notice('[DPU] Step 1: make sure cpld can upgrade')
     -- Step 2: 发送升级文件
-    local numerator, denominator, system_id, firmware_type = ...
+    local numerator, denominator, system_id, firmware_type, parameters = ...
     local send_file_success = utils.retry_func(100, 10 ,function ()
-        return self.std_smbus:UpgradeFirmware(fw_path, numerator, denominator, system_id, firmware_type)
+        return self.std_smbus:UpgradeFirmware(fw_path, numerator, denominator, system_id, firmware_type, parameters)
     end)
 
     if not send_file_success then
@@ -290,7 +291,7 @@ function dpu_upgrade_object:query_vrd_upgrade_status(vrd_status_list)
     return true
 end
 
-function dpu_upgrade_object:vrd_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type)
+function dpu_upgrade_object:vrd_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters)
     log:notice('[DPU] start to upgrade sdi vrd')
 
     -- Step 1: 查询状态，确认是否可以升级
@@ -302,7 +303,7 @@ function dpu_upgrade_object:vrd_upgrade(fw_path, dpu_index, dpu_count, system_id
 
     -- Step 2: 发送升级文件
     local send_file_success = utils.retry_func(100, 10 ,function ()
-        return self.std_smbus:UpgradeFirmware(fw_path, dpu_index, dpu_count, system_id, firmware_type)
+        return self.std_smbus:UpgradeFirmware(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters)
     end)
 
     if not send_file_success then
@@ -333,16 +334,16 @@ function dpu_upgrade_object:chip_unlock(ctx)
     end)
 end
 
-function dpu_upgrade_object:upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type)
+function dpu_upgrade_object:upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters)
     local upgrade = {
         ['Mcu'] = function()
-            return self:mcu_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type)
+            return self:mcu_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters)
         end,
         ['DPUCpld'] = function()
-            return self:cpld_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type)
+            return self:cpld_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters)
         end,
         ['DPUVrd'] = function()
-            return self:vrd_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type)
+            return self:vrd_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters)
         end
     }
 

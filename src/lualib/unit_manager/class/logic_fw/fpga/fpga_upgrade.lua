@@ -80,7 +80,7 @@ local function get_match_fw_version(fpga_signal)
     return ret, version
 end
 
-function fpga_upgrade.prepare_upgrade(fpga_signal, system_id, firmware_type, cfg_path, hpm_path)
+function fpga_upgrade.prepare_upgrade(fpga_signal, system_id, firmware_type, cfg_path, hpm_path, parameters)
     local ret = defs.RET.ERR
     local version = ''
     local fpga_pkage = fpga_package.get_instance()
@@ -99,10 +99,11 @@ function fpga_upgrade.prepare_upgrade(fpga_signal, system_id, firmware_type, cfg
         end
     end
     log:notice("[fpga]___________ver[%s] ret[%s]", version, ret)
-    fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version, ret)
+    fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version, ret,
+        parameters)
 end
 
-function fpga_upgrade.process_upgrade(fpga_signal, system_id, firmware_type, file_path)
+function fpga_upgrade.process_upgrade(fpga_signal, system_id, firmware_type, file_path, parameters)
     defs.UPGRADING_FPGA = 1
     -- 上电锁
     fpga_upgrade.lock_until_success(fpga_signal.bus, 1, 'fpga')
@@ -111,12 +112,12 @@ function fpga_upgrade.process_upgrade(fpga_signal, system_id, firmware_type, fil
     -- 解上电锁
     fpga_upgrade.unlock_until_success(fpga_signal.bus, 1, 'fpga')
     -- 升级响应
-    fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret)
+    fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret, parameters)
     defs.UPGRADING_FPGA = 0
 end
 
-function fpga_upgrade.finish_upgrade(system_id, firmware_type)
-    fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, 0)
+function fpga_upgrade.finish_upgrade(system_id, firmware_type, parameters)
+    fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, 0, parameters)
 end
 
 function fpga_upgrade.active_process(fpga_signal)

@@ -309,6 +309,7 @@ UpdateService.RollbackSignalSignature = TRollbackSignalSignature
 ---@class UpdateService.UpgradeFinishSignalSignature
 ---@field SystemId integer
 ---@field FirmwareType string
+---@field AdditionalOptions UpdateService.Object
 local TUpgradeFinishSignalSignature = {}
 TUpgradeFinishSignalSignature.__index = TUpgradeFinishSignalSignature
 TUpgradeFinishSignalSignature.group = {}
@@ -317,13 +318,18 @@ local function TUpgradeFinishSignalSignature_from_obj(obj)
     return setmetatable(obj, TUpgradeFinishSignalSignature)
 end
 
-function TUpgradeFinishSignalSignature.new(SystemId, FirmwareType)
-    return TUpgradeFinishSignalSignature_from_obj({SystemId = SystemId, FirmwareType = FirmwareType})
+function TUpgradeFinishSignalSignature.new(SystemId, FirmwareType, AdditionalOptions)
+    return TUpgradeFinishSignalSignature_from_obj({
+        SystemId = SystemId,
+        FirmwareType = FirmwareType,
+        AdditionalOptions = AdditionalOptions
+    })
 end
 ---@param obj UpdateService.UpgradeFinishSignalSignature
 function TUpgradeFinishSignalSignature:init_from_obj(obj)
     self.SystemId = obj.SystemId
     self.FirmwareType = obj.FirmwareType
+    self.AdditionalOptions = obj.AdditionalOptions
 end
 
 function TUpgradeFinishSignalSignature:remove_error_props(errs, obj)
@@ -332,16 +338,19 @@ end
 
 TUpgradeFinishSignalSignature.from_obj = TUpgradeFinishSignalSignature_from_obj
 
-TUpgradeFinishSignalSignature.proto_property = {'SystemId', 'FirmwareType'}
+TUpgradeFinishSignalSignature.proto_property = {'SystemId', 'FirmwareType', 'AdditionalOptions'}
 
-TUpgradeFinishSignalSignature.default = {0, ''}
+TUpgradeFinishSignalSignature.default = {0, '', UpdateService.Object.default}
 
 TUpgradeFinishSignalSignature.struct = {
-    {name = 'SystemId', is_array = false, struct = nil}, {name = 'FirmwareType', is_array = false, struct = nil}
+    {name = 'SystemId', is_array = false, struct = nil}, {name = 'FirmwareType', is_array = false, struct = nil},
+    {name = 'AdditionalOptions', is_array = false, struct = UpdateService.Object.struct}
 }
 
 function TUpgradeFinishSignalSignature:validate(prefix, errs, need_convert)
     prefix = prefix or ''
+
+    UpdateService.Object.new(self.AdditionalOptions):validate(prefix, errs, need_convert)
 
     validate.Optional(prefix .. 'SystemId', self.SystemId, 'int32', false, errs, need_convert)
     validate.Optional(prefix .. 'FirmwareType', self.FirmwareType, 'string', false, errs, need_convert)
@@ -352,7 +361,7 @@ function TUpgradeFinishSignalSignature:validate(prefix, errs, need_convert)
 end
 
 function TUpgradeFinishSignalSignature:unpack(_)
-    return self.SystemId, self.FirmwareType
+    return self.SystemId, self.FirmwareType, self.AdditionalOptions
 end
 
 UpdateService.UpgradeFinishSignalSignature = TUpgradeFinishSignalSignature
@@ -361,6 +370,7 @@ UpdateService.UpgradeFinishSignalSignature = TUpgradeFinishSignalSignature
 ---@field SystemId integer
 ---@field FirmwareType string
 ---@field FileName string
+---@field AdditionalOptions UpdateService.Object
 local TUpgradeProcessSignalSignature = {}
 TUpgradeProcessSignalSignature.__index = TUpgradeProcessSignalSignature
 TUpgradeProcessSignalSignature.group = {}
@@ -369,11 +379,12 @@ local function TUpgradeProcessSignalSignature_from_obj(obj)
     return setmetatable(obj, TUpgradeProcessSignalSignature)
 end
 
-function TUpgradeProcessSignalSignature.new(SystemId, FirmwareType, FileName)
+function TUpgradeProcessSignalSignature.new(SystemId, FirmwareType, FileName, AdditionalOptions)
     return TUpgradeProcessSignalSignature_from_obj({
         SystemId = SystemId,
         FirmwareType = FirmwareType,
-        FileName = FileName
+        FileName = FileName,
+        AdditionalOptions = AdditionalOptions
     })
 end
 ---@param obj UpdateService.UpgradeProcessSignalSignature
@@ -381,6 +392,7 @@ function TUpgradeProcessSignalSignature:init_from_obj(obj)
     self.SystemId = obj.SystemId
     self.FirmwareType = obj.FirmwareType
     self.FileName = obj.FileName
+    self.AdditionalOptions = obj.AdditionalOptions
 end
 
 function TUpgradeProcessSignalSignature:remove_error_props(errs, obj)
@@ -389,17 +401,20 @@ end
 
 TUpgradeProcessSignalSignature.from_obj = TUpgradeProcessSignalSignature_from_obj
 
-TUpgradeProcessSignalSignature.proto_property = {'SystemId', 'FirmwareType', 'FileName'}
+TUpgradeProcessSignalSignature.proto_property = {'SystemId', 'FirmwareType', 'FileName', 'AdditionalOptions'}
 
-TUpgradeProcessSignalSignature.default = {0, '', ''}
+TUpgradeProcessSignalSignature.default = {0, '', '', UpdateService.Object.default}
 
 TUpgradeProcessSignalSignature.struct = {
     {name = 'SystemId', is_array = false, struct = nil}, {name = 'FirmwareType', is_array = false, struct = nil},
-    {name = 'FileName', is_array = false, struct = nil}
+    {name = 'FileName', is_array = false, struct = nil},
+    {name = 'AdditionalOptions', is_array = false, struct = UpdateService.Object.struct}
 }
 
 function TUpgradeProcessSignalSignature:validate(prefix, errs, need_convert)
     prefix = prefix or ''
+
+    UpdateService.Object.new(self.AdditionalOptions):validate(prefix, errs, need_convert)
 
     validate.Optional(prefix .. 'SystemId', self.SystemId, 'int32', false, errs, need_convert)
     validate.Optional(prefix .. 'FirmwareType', self.FirmwareType, 'string', false, errs, need_convert)
@@ -411,7 +426,7 @@ function TUpgradeProcessSignalSignature:validate(prefix, errs, need_convert)
 end
 
 function TUpgradeProcessSignalSignature:unpack(_)
-    return self.SystemId, self.FirmwareType, self.FileName
+    return self.SystemId, self.FirmwareType, self.FileName, self.AdditionalOptions
 end
 
 UpdateService.UpgradeProcessSignalSignature = TUpgradeProcessSignalSignature
@@ -421,7 +436,7 @@ UpdateService.UpgradeProcessSignalSignature = TUpgradeProcessSignalSignature
 ---@field FirmwareType string
 ---@field CfgPath string
 ---@field FilePath string
----@field Parameters UpdateService.Object
+---@field AdditionalOptions UpdateService.Object
 local TUpgradePrepareSignalSignature = {}
 TUpgradePrepareSignalSignature.__index = TUpgradePrepareSignalSignature
 TUpgradePrepareSignalSignature.group = {}
@@ -430,13 +445,13 @@ local function TUpgradePrepareSignalSignature_from_obj(obj)
     return setmetatable(obj, TUpgradePrepareSignalSignature)
 end
 
-function TUpgradePrepareSignalSignature.new(SystemId, FirmwareType, CfgPath, FilePath, Parameters)
+function TUpgradePrepareSignalSignature.new(SystemId, FirmwareType, CfgPath, FilePath, AdditionalOptions)
     return TUpgradePrepareSignalSignature_from_obj({
         SystemId = SystemId,
         FirmwareType = FirmwareType,
         CfgPath = CfgPath,
         FilePath = FilePath,
-        Parameters = Parameters
+        AdditionalOptions = AdditionalOptions
     })
 end
 ---@param obj UpdateService.UpgradePrepareSignalSignature
@@ -445,7 +460,7 @@ function TUpgradePrepareSignalSignature:init_from_obj(obj)
     self.FirmwareType = obj.FirmwareType
     self.CfgPath = obj.CfgPath
     self.FilePath = obj.FilePath
-    self.Parameters = obj.Parameters
+    self.AdditionalOptions = obj.AdditionalOptions
 end
 
 function TUpgradePrepareSignalSignature:remove_error_props(errs, obj)
@@ -454,20 +469,20 @@ end
 
 TUpgradePrepareSignalSignature.from_obj = TUpgradePrepareSignalSignature_from_obj
 
-TUpgradePrepareSignalSignature.proto_property = {'SystemId', 'FirmwareType', 'CfgPath', 'FilePath', 'Parameters'}
+TUpgradePrepareSignalSignature.proto_property = {'SystemId', 'FirmwareType', 'CfgPath', 'FilePath', 'AdditionalOptions'}
 
 TUpgradePrepareSignalSignature.default = {0, '', '', '', UpdateService.Object.default}
 
 TUpgradePrepareSignalSignature.struct = {
     {name = 'SystemId', is_array = false, struct = nil}, {name = 'FirmwareType', is_array = false, struct = nil},
     {name = 'CfgPath', is_array = false, struct = nil}, {name = 'FilePath', is_array = false, struct = nil},
-    {name = 'Parameters', is_array = false, struct = UpdateService.Object.struct}
+    {name = 'AdditionalOptions', is_array = false, struct = UpdateService.Object.struct}
 }
 
 function TUpgradePrepareSignalSignature:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
-    UpdateService.Object.new(self.Parameters):validate(prefix, errs, need_convert)
+    UpdateService.Object.new(self.AdditionalOptions):validate(prefix, errs, need_convert)
 
     validate.Optional(prefix .. 'SystemId', self.SystemId, 'int32', false, errs, need_convert)
     validate.Optional(prefix .. 'FirmwareType', self.FirmwareType, 'string', false, errs, need_convert)
@@ -480,7 +495,7 @@ function TUpgradePrepareSignalSignature:validate(prefix, errs, need_convert)
 end
 
 function TUpgradePrepareSignalSignature:unpack(_)
-    return self.SystemId, self.FirmwareType, self.CfgPath, self.FilePath, self.Parameters
+    return self.SystemId, self.FirmwareType, self.CfgPath, self.FilePath, self.AdditionalOptions
 end
 
 UpdateService.UpgradePrepareSignalSignature = TUpgradePrepareSignalSignature
@@ -1028,6 +1043,7 @@ UpdateService.UpdateUpgradeStatusRsp = TUpdateUpgradeStatusRsp
 ---@field ResultCode integer
 ---@field Progress integer
 ---@field ResultDetail string
+---@field AdditionalOptions UpdateService.Object
 local TUpdateUpgradeStatusReq = {}
 TUpdateUpgradeStatusReq.__index = TUpdateUpgradeStatusReq
 TUpdateUpgradeStatusReq.group = {}
@@ -1036,13 +1052,14 @@ local function TUpdateUpgradeStatusReq_from_obj(obj)
     return setmetatable(obj, TUpdateUpgradeStatusReq)
 end
 
-function TUpdateUpgradeStatusReq.new(SystemId, FirmwareType, ResultCode, Progress, ResultDetail)
+function TUpdateUpgradeStatusReq.new(SystemId, FirmwareType, ResultCode, Progress, ResultDetail, AdditionalOptions)
     return TUpdateUpgradeStatusReq_from_obj({
         SystemId = SystemId,
         FirmwareType = FirmwareType,
         ResultCode = ResultCode,
         Progress = Progress,
-        ResultDetail = ResultDetail
+        ResultDetail = ResultDetail,
+        AdditionalOptions = AdditionalOptions
     })
 end
 ---@param obj UpdateService.UpdateUpgradeStatusReq
@@ -1052,6 +1069,7 @@ function TUpdateUpgradeStatusReq:init_from_obj(obj)
     self.ResultCode = obj.ResultCode
     self.Progress = obj.Progress
     self.ResultDetail = obj.ResultDetail
+    self.AdditionalOptions = obj.AdditionalOptions
 end
 
 function TUpdateUpgradeStatusReq:remove_error_props(errs, obj)
@@ -1060,18 +1078,23 @@ end
 
 TUpdateUpgradeStatusReq.from_obj = TUpdateUpgradeStatusReq_from_obj
 
-TUpdateUpgradeStatusReq.proto_property = {'SystemId', 'FirmwareType', 'ResultCode', 'Progress', 'ResultDetail'}
+TUpdateUpgradeStatusReq.proto_property = {
+    'SystemId', 'FirmwareType', 'ResultCode', 'Progress', 'ResultDetail', 'AdditionalOptions'
+}
 
-TUpdateUpgradeStatusReq.default = {0, '', 0, 0, ''}
+TUpdateUpgradeStatusReq.default = {0, '', 0, 0, '', UpdateService.Object.default}
 
 TUpdateUpgradeStatusReq.struct = {
     {name = 'SystemId', is_array = false, struct = nil}, {name = 'FirmwareType', is_array = false, struct = nil},
     {name = 'ResultCode', is_array = false, struct = nil}, {name = 'Progress', is_array = false, struct = nil},
-    {name = 'ResultDetail', is_array = false, struct = nil}
+    {name = 'ResultDetail', is_array = false, struct = nil},
+    {name = 'AdditionalOptions', is_array = false, struct = UpdateService.Object.struct}
 }
 
 function TUpdateUpgradeStatusReq:validate(prefix, errs, need_convert)
     prefix = prefix or ''
+
+    UpdateService.Object.new(self.AdditionalOptions):validate(prefix, errs, need_convert)
 
     validate.Optional(prefix .. 'SystemId', self.SystemId, 'int32', false, errs, need_convert)
     validate.Optional(prefix .. 'FirmwareType', self.FirmwareType, 'string', false, errs, need_convert)
@@ -1092,7 +1115,7 @@ function TUpdateUpgradeStatusReq:validate(prefix, errs, need_convert)
 end
 
 function TUpdateUpgradeStatusReq:unpack(_)
-    return self.SystemId, self.FirmwareType, self.ResultCode, self.Progress, self.ResultDetail
+    return self.SystemId, self.FirmwareType, self.ResultCode, self.Progress, self.ResultDetail, self.AdditionalOptions
 end
 
 UpdateService.UpdateUpgradeStatusReq = TUpdateUpgradeStatusReq
@@ -1143,6 +1166,7 @@ UpdateService.FinishReplyRsp = TFinishReplyRsp
 ---@field SystemId integer
 ---@field FirmwareType string
 ---@field FinishResult integer
+---@field AdditionalOptions UpdateService.Object
 local TFinishReplyReq = {}
 TFinishReplyReq.__index = TFinishReplyReq
 TFinishReplyReq.group = {}
@@ -1151,14 +1175,20 @@ local function TFinishReplyReq_from_obj(obj)
     return setmetatable(obj, TFinishReplyReq)
 end
 
-function TFinishReplyReq.new(SystemId, FirmwareType, FinishResult)
-    return TFinishReplyReq_from_obj({SystemId = SystemId, FirmwareType = FirmwareType, FinishResult = FinishResult})
+function TFinishReplyReq.new(SystemId, FirmwareType, FinishResult, AdditionalOptions)
+    return TFinishReplyReq_from_obj({
+        SystemId = SystemId,
+        FirmwareType = FirmwareType,
+        FinishResult = FinishResult,
+        AdditionalOptions = AdditionalOptions
+    })
 end
 ---@param obj UpdateService.FinishReplyReq
 function TFinishReplyReq:init_from_obj(obj)
     self.SystemId = obj.SystemId
     self.FirmwareType = obj.FirmwareType
     self.FinishResult = obj.FinishResult
+    self.AdditionalOptions = obj.AdditionalOptions
 end
 
 function TFinishReplyReq:remove_error_props(errs, obj)
@@ -1167,17 +1197,20 @@ end
 
 TFinishReplyReq.from_obj = TFinishReplyReq_from_obj
 
-TFinishReplyReq.proto_property = {'SystemId', 'FirmwareType', 'FinishResult'}
+TFinishReplyReq.proto_property = {'SystemId', 'FirmwareType', 'FinishResult', 'AdditionalOptions'}
 
-TFinishReplyReq.default = {0, '', 0}
+TFinishReplyReq.default = {0, '', 0, UpdateService.Object.default}
 
 TFinishReplyReq.struct = {
     {name = 'SystemId', is_array = false, struct = nil}, {name = 'FirmwareType', is_array = false, struct = nil},
-    {name = 'FinishResult', is_array = false, struct = nil}
+    {name = 'FinishResult', is_array = false, struct = nil},
+    {name = 'AdditionalOptions', is_array = false, struct = UpdateService.Object.struct}
 }
 
 function TFinishReplyReq:validate(prefix, errs, need_convert)
     prefix = prefix or ''
+
+    UpdateService.Object.new(self.AdditionalOptions):validate(prefix, errs, need_convert)
 
     validate.Optional(prefix .. 'SystemId', self.SystemId, 'int32', false, errs, need_convert)
     validate.Optional(prefix .. 'FirmwareType', self.FirmwareType, 'string', false, errs, need_convert)
@@ -1189,7 +1222,7 @@ function TFinishReplyReq:validate(prefix, errs, need_convert)
 end
 
 function TFinishReplyReq:unpack(_)
-    return self.SystemId, self.FirmwareType, self.FinishResult
+    return self.SystemId, self.FirmwareType, self.FinishResult, self.AdditionalOptions
 end
 
 UpdateService.FinishReplyReq = TFinishReplyReq
@@ -1240,6 +1273,7 @@ UpdateService.ProcessReplyRsp = TProcessReplyRsp
 ---@field SystemId integer
 ---@field FirmwareType string
 ---@field ProcessResult integer
+---@field AdditionalOptions UpdateService.Object
 local TProcessReplyReq = {}
 TProcessReplyReq.__index = TProcessReplyReq
 TProcessReplyReq.group = {}
@@ -1248,14 +1282,20 @@ local function TProcessReplyReq_from_obj(obj)
     return setmetatable(obj, TProcessReplyReq)
 end
 
-function TProcessReplyReq.new(SystemId, FirmwareType, ProcessResult)
-    return TProcessReplyReq_from_obj({SystemId = SystemId, FirmwareType = FirmwareType, ProcessResult = ProcessResult})
+function TProcessReplyReq.new(SystemId, FirmwareType, ProcessResult, AdditionalOptions)
+    return TProcessReplyReq_from_obj({
+        SystemId = SystemId,
+        FirmwareType = FirmwareType,
+        ProcessResult = ProcessResult,
+        AdditionalOptions = AdditionalOptions
+    })
 end
 ---@param obj UpdateService.ProcessReplyReq
 function TProcessReplyReq:init_from_obj(obj)
     self.SystemId = obj.SystemId
     self.FirmwareType = obj.FirmwareType
     self.ProcessResult = obj.ProcessResult
+    self.AdditionalOptions = obj.AdditionalOptions
 end
 
 function TProcessReplyReq:remove_error_props(errs, obj)
@@ -1264,17 +1304,20 @@ end
 
 TProcessReplyReq.from_obj = TProcessReplyReq_from_obj
 
-TProcessReplyReq.proto_property = {'SystemId', 'FirmwareType', 'ProcessResult'}
+TProcessReplyReq.proto_property = {'SystemId', 'FirmwareType', 'ProcessResult', 'AdditionalOptions'}
 
-TProcessReplyReq.default = {0, '', 0}
+TProcessReplyReq.default = {0, '', 0, UpdateService.Object.default}
 
 TProcessReplyReq.struct = {
     {name = 'SystemId', is_array = false, struct = nil}, {name = 'FirmwareType', is_array = false, struct = nil},
-    {name = 'ProcessResult', is_array = false, struct = nil}
+    {name = 'ProcessResult', is_array = false, struct = nil},
+    {name = 'AdditionalOptions', is_array = false, struct = UpdateService.Object.struct}
 }
 
 function TProcessReplyReq:validate(prefix, errs, need_convert)
     prefix = prefix or ''
+
+    UpdateService.Object.new(self.AdditionalOptions):validate(prefix, errs, need_convert)
 
     validate.Optional(prefix .. 'SystemId', self.SystemId, 'int32', false, errs, need_convert)
     validate.Optional(prefix .. 'FirmwareType', self.FirmwareType, 'string', false, errs, need_convert)
@@ -1286,7 +1329,7 @@ function TProcessReplyReq:validate(prefix, errs, need_convert)
 end
 
 function TProcessReplyReq:unpack(_)
-    return self.SystemId, self.FirmwareType, self.ProcessResult
+    return self.SystemId, self.FirmwareType, self.ProcessResult, self.AdditionalOptions
 end
 
 UpdateService.ProcessReplyReq = TProcessReplyReq
@@ -1338,6 +1381,7 @@ UpdateService.PrepareReplyRsp = TPrepareReplyRsp
 ---@field FirmwareType string
 ---@field VersionStr string
 ---@field PrepareResult integer
+---@field AdditionalOptions UpdateService.Object
 local TPrepareReplyReq = {}
 TPrepareReplyReq.__index = TPrepareReplyReq
 TPrepareReplyReq.group = {}
@@ -1346,12 +1390,13 @@ local function TPrepareReplyReq_from_obj(obj)
     return setmetatable(obj, TPrepareReplyReq)
 end
 
-function TPrepareReplyReq.new(SystemId, FirmwareType, VersionStr, PrepareResult)
+function TPrepareReplyReq.new(SystemId, FirmwareType, VersionStr, PrepareResult, AdditionalOptions)
     return TPrepareReplyReq_from_obj({
         SystemId = SystemId,
         FirmwareType = FirmwareType,
         VersionStr = VersionStr,
-        PrepareResult = PrepareResult
+        PrepareResult = PrepareResult,
+        AdditionalOptions = AdditionalOptions
     })
 end
 ---@param obj UpdateService.PrepareReplyReq
@@ -1360,6 +1405,7 @@ function TPrepareReplyReq:init_from_obj(obj)
     self.FirmwareType = obj.FirmwareType
     self.VersionStr = obj.VersionStr
     self.PrepareResult = obj.PrepareResult
+    self.AdditionalOptions = obj.AdditionalOptions
 end
 
 function TPrepareReplyReq:remove_error_props(errs, obj)
@@ -1368,17 +1414,20 @@ end
 
 TPrepareReplyReq.from_obj = TPrepareReplyReq_from_obj
 
-TPrepareReplyReq.proto_property = {'SystemId', 'FirmwareType', 'VersionStr', 'PrepareResult'}
+TPrepareReplyReq.proto_property = {'SystemId', 'FirmwareType', 'VersionStr', 'PrepareResult', 'AdditionalOptions'}
 
-TPrepareReplyReq.default = {0, '', '', 0}
+TPrepareReplyReq.default = {0, '', '', 0, UpdateService.Object.default}
 
 TPrepareReplyReq.struct = {
     {name = 'SystemId', is_array = false, struct = nil}, {name = 'FirmwareType', is_array = false, struct = nil},
-    {name = 'VersionStr', is_array = false, struct = nil}, {name = 'PrepareResult', is_array = false, struct = nil}
+    {name = 'VersionStr', is_array = false, struct = nil}, {name = 'PrepareResult', is_array = false, struct = nil},
+    {name = 'AdditionalOptions', is_array = false, struct = UpdateService.Object.struct}
 }
 
 function TPrepareReplyReq:validate(prefix, errs, need_convert)
     prefix = prefix or ''
+
+    UpdateService.Object.new(self.AdditionalOptions):validate(prefix, errs, need_convert)
 
     validate.Optional(prefix .. 'SystemId', self.SystemId, 'int32', false, errs, need_convert)
     validate.Optional(prefix .. 'FirmwareType', self.FirmwareType, 'string', false, errs, need_convert)
@@ -1391,7 +1440,7 @@ function TPrepareReplyReq:validate(prefix, errs, need_convert)
 end
 
 function TPrepareReplyReq:unpack(_)
-    return self.SystemId, self.FirmwareType, self.VersionStr, self.PrepareResult
+    return self.SystemId, self.FirmwareType, self.VersionStr, self.PrepareResult, self.AdditionalOptions
 end
 
 UpdateService.PrepareReplyReq = TPrepareReplyReq
@@ -1444,7 +1493,7 @@ UpdateService.StartUpgradeRsp = TStartUpgradeRsp
 
 ---@class UpdateService.StartUpgradeReq
 ---@field FilePath string
----@field Parameters UpdateService.Object
+---@field AdditionalOptions UpdateService.Object
 local TStartUpgradeReq = {}
 TStartUpgradeReq.__index = TStartUpgradeReq
 TStartUpgradeReq.group = {}
@@ -1453,13 +1502,13 @@ local function TStartUpgradeReq_from_obj(obj)
     return setmetatable(obj, TStartUpgradeReq)
 end
 
-function TStartUpgradeReq.new(FilePath, Parameters)
-    return TStartUpgradeReq_from_obj({FilePath = FilePath, Parameters = Parameters})
+function TStartUpgradeReq.new(FilePath, AdditionalOptions)
+    return TStartUpgradeReq_from_obj({FilePath = FilePath, AdditionalOptions = AdditionalOptions})
 end
 ---@param obj UpdateService.StartUpgradeReq
 function TStartUpgradeReq:init_from_obj(obj)
     self.FilePath = obj.FilePath
-    self.Parameters = obj.Parameters
+    self.AdditionalOptions = obj.AdditionalOptions
 end
 
 function TStartUpgradeReq:remove_error_props(errs, obj)
@@ -1468,19 +1517,19 @@ end
 
 TStartUpgradeReq.from_obj = TStartUpgradeReq_from_obj
 
-TStartUpgradeReq.proto_property = {'FilePath', 'Parameters'}
+TStartUpgradeReq.proto_property = {'FilePath', 'AdditionalOptions'}
 
 TStartUpgradeReq.default = {'', UpdateService.Object.default}
 
 TStartUpgradeReq.struct = {
     {name = 'FilePath', is_array = false, struct = nil},
-    {name = 'Parameters', is_array = false, struct = UpdateService.Object.struct}
+    {name = 'AdditionalOptions', is_array = false, struct = UpdateService.Object.struct}
 }
 
 function TStartUpgradeReq:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
-    UpdateService.Object.new(self.Parameters):validate(prefix, errs, need_convert)
+    UpdateService.Object.new(self.AdditionalOptions):validate(prefix, errs, need_convert)
 
     validate.Optional(prefix .. 'FilePath', self.FilePath, 'string', false, errs, need_convert)
 
@@ -1490,7 +1539,7 @@ function TStartUpgradeReq:validate(prefix, errs, need_convert)
 end
 
 function TStartUpgradeReq:unpack(_)
-    return self.FilePath, self.Parameters
+    return self.FilePath, self.AdditionalOptions
 end
 
 UpdateService.StartUpgradeReq = TStartUpgradeReq
@@ -1501,10 +1550,10 @@ UpdateService.interface = mdb.register_interface('bmc.kepler.UpdateService', {
     ParallelSupported = {'b', nil, true, nil, false}
 }, {
     StartUpgrade = {'a{ss}sa{ss}', 'u', TStartUpgradeReq, TStartUpgradeRsp},
-    PrepareReply = {'a{ss}issi', '', TPrepareReplyReq, TPrepareReplyRsp},
-    ProcessReply = {'a{ss}isi', '', TProcessReplyReq, TProcessReplyRsp},
-    FinishReply = {'a{ss}isi', '', TFinishReplyReq, TFinishReplyRsp},
-    UpdateUpgradeStatus = {'a{ss}isiis', '', TUpdateUpgradeStatusReq, TUpdateUpgradeStatusRsp},
+    PrepareReply = {'a{ss}issia{ss}', '', TPrepareReplyReq, TPrepareReplyRsp},
+    ProcessReply = {'a{ss}isia{ss}', '', TProcessReplyReq, TProcessReplyRsp},
+    FinishReply = {'a{ss}isia{ss}', '', TFinishReplyReq, TFinishReplyRsp},
+    UpdateUpgradeStatus = {'a{ss}isiisa{ss}', '', TUpdateUpgradeStatusReq, TUpdateUpgradeStatusRsp},
     GetUpgradeStatus = {'a{ss}u', 'siis', TGetUpgradeStatusReq, TGetUpgradeStatusRsp},
     Rollback = {'a{ss}is', '', TRollbackReq, TRollbackRsp},
     Export = {'a{ss}is', '', TExportReq, TExportRsp},
@@ -1512,8 +1561,8 @@ UpdateService.interface = mdb.register_interface('bmc.kepler.UpdateService', {
     ParseFirmwarePackage = {'a{ss}s', 'ss', TParseFirmwarePackageReq, TParseFirmwarePackageRsp}
 }, {
     UpgradePrepareSignal = 'a{ss}isssa{ss}',
-    UpgradeProcessSignal = 'a{ss}iss',
-    UpgradeFinishSignal = 'a{ss}is',
+    UpgradeProcessSignal = 'a{ss}issa{ss}',
+    UpgradeFinishSignal = 'a{ss}isa{ss}',
     RollbackSignal = 'a{ss}is',
     ExportSignal = 'a{ss}is'
 })

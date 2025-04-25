@@ -96,7 +96,7 @@ local function get_prepare_upgrade_version(signal, system_id)
     return version
 end
 
-function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path)
+function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, parameters)
     local version = ""
     local ret = defs.RET.OK
 
@@ -104,7 +104,8 @@ function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path)
     if defs.UPGRADING_FPGA == 1 then
         ret = defs.RET.OTHERS_UPGRADING
         log:error('[cpld] fpga is already Upgrading')
-        fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version, ret)
+        fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version, ret,
+            parameters)
         return
     end
 
@@ -131,10 +132,11 @@ function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path)
     -- 框架新增需求：在prepare阶段返回版本号
     version = get_prepare_upgrade_version(signal, system_id)
     ::exit::
-    fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version, ret)
+    fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version, ret,
+        parameters)
 end
 
-function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path)
+function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path, parameters)
     local ret, is_need_valid
     --  设置正在升级CPLD
     defs.UPGRADING_CPLD = 1
@@ -143,7 +145,7 @@ function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path)
         local ok
         ok, ret, is_need_valid = pcall(function ()
             return iic_upgrade:iic_upgrade_cpld(signal.db, signal.fw_list, signal.upg_cfg_list,
-                    file_path, system_id, firmware_type)
+                    file_path, system_id, firmware_type, parameters)
         end)
         if not ok then
             log:error('[CPLD] i2c upgrade failed, error:%s', ret)
@@ -160,7 +162,7 @@ function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path)
     -- 如果至少有一个cpld升级成功，说明需要生效，process阶段不能返回失败，否则无法进入finish阶段的生效流程
     -- 如果至少有一个cpld升级失败，需要给用户返回升级失败，在finish阶段整合process阶段的结果
     fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type,
-        is_need_valid and defs.RET.OK or ret)
+        is_need_valid and defs.RET.OK or ret, parameters)
     return ret
 end
 

@@ -103,7 +103,7 @@ local smc_transfer_file_data = bs.new([[<<
     data/string
 >>]])
 
-local function transfer_upgrade_file(chip, data, length, system_id, firmware_type)
+local function transfer_upgrade_file(chip, data, length, system_id, firmware_type, parameters)
     -- 写入之前重新设置SPI模式
     set_spi_mode(chip)
     local offset = 0
@@ -132,7 +132,7 @@ local function transfer_upgrade_file(chip, data, length, system_id, firmware_typ
             progress = new_progress
             cmn.skynet.fork(function ()
                 client:UpdateServiceUpdateServiceUpdateUpgradeStatus(
-                    context.new(), system_id, firmware_type, 0, progress, 'Running')
+                    context.new(), system_id, firmware_type, 0, progress, 'Running', parameters)
             end)
         end
         if not ok then
@@ -144,7 +144,7 @@ local function transfer_upgrade_file(chip, data, length, system_id, firmware_typ
     return true
 end
 
-local function upgrade_cpld_anlu(chip, upg_file_path, system_id, firmware_type)
+local function upgrade_cpld_anlu(chip, upg_file_path, system_id, firmware_type, parameters)
     if not chip then
         log:error('[CPLD]i2c upgrade chip is invailed')
         return defs.RET.ERR
@@ -170,7 +170,7 @@ local function upgrade_cpld_anlu(chip, upg_file_path, system_id, firmware_type)
         return defs.RET.ERR
     end
     log:notice('[CPLD]step 3:erase sector successfully')
-    ok = transfer_upgrade_file(chip, data, file_len, system_id, firmware_type)
+    ok = transfer_upgrade_file(chip, data, file_len, system_id, firmware_type, parameters)
     if not ok then
         return defs.RET.ERR
     end
@@ -213,7 +213,7 @@ end
 
 local START_WRITE_ADRESS <const> = 0x38800 --黄金区为0~0x38799，不允许写入
 local START_WRITE_CMD <const> = 0x040000 -- 活动区开始的堆页地址
-local function transfer_data(chip, data, length, system_id, firmware_type)
+local function transfer_data(chip, data, length, system_id, firmware_type, parameters)
     -- 写入区域，每次写入256字节,堆地址为[18:17],页地址为[16:8]，每个堆452个页
     local offset = START_WRITE_ADRESS
     local cmd = 0x20
@@ -243,7 +243,7 @@ local function transfer_data(chip, data, length, system_id, firmware_type)
             progress = new_progress
             cmn.skynet.fork(function ()
                 client:UpdateServiceUpdateServiceUpdateUpgradeStatus(
-                    context.new(), system_id, firmware_type, 0, progress, 'Running')
+                    context.new(), system_id, firmware_type, 0, progress, 'Running', parameters)
             end)
         end
         offset = offset + written_len
@@ -257,7 +257,7 @@ local function transfer_data(chip, data, length, system_id, firmware_type)
     return true
 end
 
-local function upgrade_cpld_pango(chip, upg_file_path, system_id, firmware_type)
+local function upgrade_cpld_pango(chip, upg_file_path, system_id, firmware_type, parameters)
     if not chip then
         log:error('[CPLD]i2c upgrade chip is invailed')
         return defs.RET.ERR
@@ -284,7 +284,7 @@ local function upgrade_cpld_pango(chip, upg_file_path, system_id, firmware_type)
 
     log:notice('[CPLD]step 3:start flash write')
     -- 判断状态开始写入
-    local ok = transfer_data(chip, data, file_len, system_id, firmware_type)
+    local ok = transfer_data(chip, data, file_len, system_id, firmware_type, parameters)
     if not ok then
         log:error('[CPLD] write flash failed')
         set_flash_state(chip, 0)
@@ -300,7 +300,7 @@ local function upgrade_cpld_pango(chip, upg_file_path, system_id, firmware_type)
     return defs.RET.OK
 end
 
-local function i2c_load_cpld(fw, release_path, system_id, firmware_type)
+local function i2c_load_cpld(fw, release_path, system_id, firmware_type, parameters)
     if not fw.smc_chip then
         log:error('[CPLD]no smc chip, can not get upgrade info')
         return defs.RET.ERR
@@ -321,20 +321,20 @@ local function i2c_load_cpld(fw, release_path, system_id, firmware_type)
     log:notice('[CPLD]get cpld obj and start upagrade, cpld%02x.bin', manufacture)
     local upgrade_path = string.format('%scpld%02x.bin', release_path, manufacture)
     if manufacture == MANUFACTURE.anlu then
-        return upgrade_cpld_anlu(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type)
+        return upgrade_cpld_anlu(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type, parameters)
     elseif manufacture == MANUFACTURE.pango then
-        return upgrade_cpld_pango(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type)
+        return upgrade_cpld_pango(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type, parameters)
     end
     return defs.RET.ERR
 end
 
-local function check_and_upgrade(fw, release_path, system_id, firmware_type)
+local function check_and_upgrade(fw, release_path, system_id, firmware_type, parameters)
     local lock_time_out = 600
     local ok, ret_code
     while lock_time_out > 0 do
         ok, ret_code = fw:i2c_update_chip_lock(require 'mc.context'.new(), 600)
         if ok and ret_code == 0 then
-            local upgrade_ret = i2c_load_cpld(fw, release_path, system_id, firmware_type)
+            local upgrade_ret = i2c_load_cpld(fw, release_path, system_id, firmware_type, parameters)
             -- 硬件总线解锁
             ok, ret_code = fw:i2c_update_chip_unlock(require 'mc.context'.new())
             if not ok or ret_code ~= 0 then
@@ -351,7 +351,7 @@ local function check_and_upgrade(fw, release_path, system_id, firmware_type)
     return defs.RET.ERR
 end
 
-function i2c_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_id, firmware_type)
+function i2c_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_id, firmware_type, parameters)
     if not fw_list or not cfg_list then
         log:error('firmware or cfg not exist')
         return defs.RET.ERR, false
@@ -387,7 +387,7 @@ function i2c_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_i
         )
         log:notice('[cpld]get cpld packages successful')
         for _, fw in ipairs(component_fw_list) do
-            one_fw_ret = check_and_upgrade(fw, release_path, system_id, firmware_type)
+            one_fw_ret = check_and_upgrade(fw, release_path, system_id, firmware_type, parameters)
             -- 设置生效标志
             if one_fw_ret == defs.RET.OK then
                 log:running(log.RLOG_INFO, 'Upgrade %s Firmware successfully', fw.name)

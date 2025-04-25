@@ -96,47 +96,51 @@ function signal.init(bus, db, fw)
     return signal
 end
 
-function signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg_path)
+function signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg_path, _, parameters)
     log:notice("[cpld]Start the system[%s] %s upgrade prepare phase", system_id, firmware_type)
     fw_mgmt_client:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(),
-        system_id, firmware_type, ret_ok, 20, 'Running')
+        system_id, firmware_type, ret_ok, 20, 'Running', parameters)
 
     local ok, rsp = fw_mgmt_client:PFileFileChown(context.new(), nil, cfg_path, 104, 104)  --设置配置文件属主为secbox
     if not ok then
         log:error('[cpld] chown cfg file failed, error %s', rsp)
-        fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', ret_err)
+        fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', ret_err,
+            parameters)
         return
     end
 
     skynet.fork(function ()
-        ok, rsp = pcall(fw_upgrade.prepare_upgrade, signal, system_id, firmware_type, cfg_path)
+        ok, rsp = pcall(fw_upgrade.prepare_upgrade, signal, system_id, firmware_type, cfg_path, parameters)
         if not ok then
             log:error('[cpld] prepare upgrade failed, error: %s', rsp)
-            fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', ret_err)
+            fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', ret_err,
+                parameters)
         end
     end)
 end
 
-function signal.upgrade_process_callback(ctx, system_id, firmware_type, file_path)
+function signal.upgrade_process_callback(ctx, system_id, firmware_type, file_path, parameters)
     log:notice("[cpld]Start the system[%s] %s upgrade process phase", system_id, firmware_type)
     local ok, rsp = fw_mgmt_client:PFileFileChown(context.new(), nil, file_path, 104, 104)
     if not ok then
         log:error('[cpld] chownfile failed, error %s', rsp)
-        fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_err)
+        fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_err,
+            parameters)
         return
     end
     fw_mgmt_client:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(),
-        system_id, firmware_type, ret_ok, 40, 'Running')
+        system_id, firmware_type, ret_ok, 40, 'Running', parameters)
     skynet.fork(function ()
-        ok, g_upgrade_ret = pcall(fw_upgrade.process_upgrade, signal, system_id, firmware_type, file_path)
+        ok, g_upgrade_ret = pcall(fw_upgrade.process_upgrade, signal, system_id, firmware_type, file_path, parameters)
         if not ok then
             log:error('[cpld] process upgrade failed, error: %s', g_upgrade_ret)
-            fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_err)
+            fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_err,
+                parameters)
         end
     end)
 end
 
-local function start_upgrade_single_host(system_id, firmware_type, valid_flag)
+local function start_upgrade_single_host(system_id, firmware_type, valid_flag, parameters)
     local ok, error = pcall(function ()
         fw_upgrade.finish_upgrade(signal, system_id, firmware_type)
     end)
@@ -154,17 +158,18 @@ local function start_upgrade_single_host(system_id, firmware_type, valid_flag)
     -- 热升级流程走完后，需要恢复默认值，避免影响到冷升级
     defs.UPGRADING_CPLD = 0
     fw_upgrade.hot_upgrade = false
-    fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret)
+    fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret,
+        parameters)
 end
 
-local function upgrade_single_host(system_id, firmware_type, power_state)
+local function upgrade_single_host(system_id, firmware_type, power_state, parameters)
     log:notice("upgrade_single_host system_id[%s] firmware_type[%s] power_state[%s]",
         system_id, firmware_type, power_state)
     local valid_flag = valid_handle:get_validating_flag(signal.db, system_id)
     -- 下电或热升级直接生效
     if power_state == 'OFF' or fw_upgrade.hot_upgrade then
         skynet.fork(function ()
-            start_upgrade_single_host(system_id, firmware_type, valid_flag)
+            start_upgrade_single_host(system_id, firmware_type, valid_flag, parameters)
         end)
         return
     end
@@ -173,11 +178,12 @@ local function upgrade_single_host(system_id, firmware_type, power_state)
     if valid_flag then
         defs.UPGRADING_CPLD = 0
         register_fw_active_info('CPLD_ResetAC', signal.db, 'Idle')
-        fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret)
+        fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret,
+            parameters)
     end
 end
 
-local function start_upgrade_all_host(system_id, firmware_type, system_id_list)
+local function start_upgrade_all_host(system_id, firmware_type, system_id_list, parameters)
     local valid_flag = false
     for sys_id, _ in pairs(system_id_list) do
         -- 存在CPLD升级成功就需执行ACCycle
@@ -200,17 +206,18 @@ local function start_upgrade_all_host(system_id, firmware_type, system_id_list)
     -- 热升级流程走完后，需要恢复默认值，避免影响到冷升级
     defs.UPGRADING_CPLD = 0
     fw_upgrade.hot_upgrade = false
-    fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret)
+    fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret,
+        parameters)
 end
 
-local function upgrade_all_host(system_id, firmware_type, power_state)
+local function upgrade_all_host(system_id, firmware_type, power_state, parameters)
     log:notice("upgrade_all_host system_id[%s] firmware_type[%s] power_state[%s]",
         system_id, firmware_type, power_state)
     local system_id_list = valid_handle:get_system_id_list(fw_upgrade.hot_upgrade)
     -- 下电或热升级直接生效
     if power_state == 'OFF' or fw_upgrade.hot_upgrade then
         skynet.fork(function ()
-            start_upgrade_all_host(system_id, firmware_type, system_id_list)
+            start_upgrade_all_host(system_id, firmware_type, system_id_list, parameters)
         end)
         return
     end
@@ -223,7 +230,8 @@ local function upgrade_all_host(system_id, firmware_type, power_state)
             break
         end
     end
-    fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret)
+    fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret,
+        parameters)
 end
 
 local function get_power_state()
@@ -237,22 +245,23 @@ local function get_power_state()
     return power_state
 end
 
-function signal.upgrade_finish_callback(ctx, system_id, firmware_type)
+function signal.upgrade_finish_callback(ctx, system_id, firmware_type, parameters)
     log:notice("[cpld]Start the system[%s] %s upgrade finish phase", system_id, firmware_type)
     fw_mgmt_client:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(),
-        system_id, firmware_type, ret_ok, 90, 'Running')
+        system_id, firmware_type, ret_ok, 90, 'Running', parameters)
 
     local ok, err = pcall(function()
         local power_state = get_power_state()
         if system_id == defs.ALL_SYSTEM_ID then
-            upgrade_all_host(system_id, firmware_type, power_state)
+            upgrade_all_host(system_id, firmware_type, power_state, parameters)
         else
-            upgrade_single_host(system_id, firmware_type, power_state)
+            upgrade_single_host(system_id, firmware_type, power_state, parameters)
         end
     end)
     if not ok then
         log:error('[cpld] finish upgrade failed, error: %s', err)
-        fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, ret_err)
+        fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, ret_err,
+            parameters)
     end
 end
 
@@ -335,16 +344,16 @@ function signal.active_callback(ctx, system_id, firmware_type)
     defs.ACTIVING_CPLD = 0
 end
 
-function signal:on_upgrade_prepare(ctx, system_id, firmware_type, cfg_path)
-    signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg_path)
+function signal:on_upgrade_prepare(ctx, system_id, firmware_type, cfg_path, _, parameters)
+    signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg_path, _, parameters)
 end
 
-function signal:on_upgrade_process(ctx, system_id, firmware_type, cfg_path)
-    signal.upgrade_process_callback(ctx, system_id, firmware_type, cfg_path)
+function signal:on_upgrade_process(ctx, system_id, firmware_type, cfg_path, parameters)
+    signal.upgrade_process_callback(ctx, system_id, firmware_type, cfg_path, parameters)
 end
 
-function signal:on_upgrade_finish(ctx, system_id, firmware_type)
-    signal.upgrade_finish_callback(ctx, system_id, firmware_type)
+function signal:on_upgrade_finish(ctx, system_id, firmware_type, parameters)
+    signal.upgrade_finish_callback(ctx, system_id, firmware_type, parameters)
 end
 
 function signal:on_active_process(ctx, system_id, firmware_type)

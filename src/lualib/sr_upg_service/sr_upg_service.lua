@@ -79,7 +79,7 @@ function sr_upg_service:on_upgrade_prepare(context, system_id, firmware_type, cf
     local ok, rsp = client:PFileFileChown(ctx.new(), nil, cfg_path, 104, 104)  --设置配置文件属主为secbox
     if not ok then
         log:error('[SRUpgrade] chown cfg file failed, error %s', rsp)
-        client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '', RET_ERR)
+        client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '', RET_ERR, parameters)
         return
     end
 
@@ -97,11 +97,11 @@ function sr_upg_service:on_upgrade_prepare(context, system_id, firmware_type, cf
 
     self.active_mode = parameters["ActiveMode"] or "Immediately"
     log:notice('[SRUpgrade] ActiveMode: %s', self.active_mode)
-    client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '', RET_OK)
+    client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '', RET_OK, parameters)
 end
 
 -- 升级主任务
-function sr_upg_service:upgrade_task(system_id, firmware_type, file_path)
+function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parameters)
     local ret = RET_ERR
     local s, e = string.find(file_path, "/.+/")
     local dir = string.sub(file_path, s, e)
@@ -118,7 +118,8 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path)
         1024
     )
     -- 遍历升级对象，匹配二进制文件
-    client:UpdateServiceUpdateServiceUpdateUpgradeStatus(ctx.new(), system_id, firmware_type, 0, 20, 'Running')
+    client:UpdateServiceUpdateServiceUpdateUpgradeStatus(ctx.new(), system_id, firmware_type, 0, 20, 'Running',
+        parameters)
     for _, sr_upgrade in pairs(self.sr_upgrade_list) do
         -- 使用UID拼接出二进制文件名
         local file_name = sr_upgrade.mds_obj.UID .. '.bin'
@@ -139,10 +140,10 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path)
         end
     end
     ::EXIT::
-    client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, ret)
+    client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, ret, parameters)
 end
 
-function sr_upg_service:on_upgrade_process(context, system_id, firmware_type, file_path)
+function sr_upg_service:on_upgrade_process(context, system_id, firmware_type, file_path, parameters)
     if not next(self.cfgs) then
         log:info('[SRUpgrade] process SR upgrade failed, component or configs do not exist')
         return
@@ -151,17 +152,17 @@ function sr_upg_service:on_upgrade_process(context, system_id, firmware_type, fi
     local ok, rsp = client:PFileFileChown(ctx.new(), nil, file_path, 104, 104)
     if not ok then
         log:error('[SRUpgrade] chown file failed, error %s', rsp)
-        client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR)
+        client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR, parameters)
         return
     end
 
     skynet.fork(function ()
         ok, rsp = pcall(function()
-            self:upgrade_task(system_id, firmware_type, file_path)
+            self:upgrade_task(system_id, firmware_type, file_path, parameters)
         end)
         if not ok then
             log:error('upgrade process stage failed, err: %s', rsp)
-            client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR)
+            client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR, parameters)
         end
     end)
 end
@@ -186,7 +187,7 @@ local function sr_register_active_action(self)
     log:notice('[SRUpgrade] Register active action successfully')
 end
 
-function sr_upg_service:on_upgrade_finish(context, system_id, firmware_type)
+function sr_upg_service:on_upgrade_finish(context, system_id, firmware_type, parameters)
     if not next(self.cfgs) then
         log:info('[SRUpgrade] finish SR upgrade failed, component or configs do not exist')
         return
@@ -196,7 +197,7 @@ function sr_upg_service:on_upgrade_finish(context, system_id, firmware_type)
         log:error('sr register active action failed, err: %s', err)
     end
     log:notice('[SRUpgrade] finish SR upgrade, firmware type: %s active_mode:%s', firmware_type, self.active_mode)
-    client:UpdateServiceUpdateServiceFinishReply(ctx.new(), system_id, firmware_type, RET_OK)
+    client:UpdateServiceUpdateServiceFinishReply(ctx.new(), system_id, firmware_type, RET_OK, parameters)
 end
 
 function sr_upg_service.new()

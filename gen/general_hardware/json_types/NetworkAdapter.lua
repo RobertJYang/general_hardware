@@ -428,6 +428,53 @@ end
 
 NetworkAdapter.LLDPSupported = TLLDPSupported
 
+---@class NetworkAdapter.MaxOperatingTemperatureCelsius
+---@field MaxOperatingTemperatureCelsius integer
+local TMaxOperatingTemperatureCelsius = {}
+TMaxOperatingTemperatureCelsius.__index = TMaxOperatingTemperatureCelsius
+TMaxOperatingTemperatureCelsius.group = {}
+
+local function TMaxOperatingTemperatureCelsius_from_obj(obj)
+    return setmetatable(obj, TMaxOperatingTemperatureCelsius)
+end
+
+function TMaxOperatingTemperatureCelsius.new(MaxOperatingTemperatureCelsius)
+    return TMaxOperatingTemperatureCelsius_from_obj({MaxOperatingTemperatureCelsius = MaxOperatingTemperatureCelsius})
+end
+---@param obj NetworkAdapter.MaxOperatingTemperatureCelsius
+function TMaxOperatingTemperatureCelsius:init_from_obj(obj)
+    self.MaxOperatingTemperatureCelsius = obj.MaxOperatingTemperatureCelsius
+end
+
+function TMaxOperatingTemperatureCelsius:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TMaxOperatingTemperatureCelsius.group)
+end
+
+TMaxOperatingTemperatureCelsius.from_obj = TMaxOperatingTemperatureCelsius_from_obj
+
+TMaxOperatingTemperatureCelsius.proto_property = {'MaxOperatingTemperatureCelsius'}
+
+TMaxOperatingTemperatureCelsius.default = {0}
+
+TMaxOperatingTemperatureCelsius.struct = {{name = 'MaxOperatingTemperatureCelsius', is_array = false, struct = nil}}
+
+function TMaxOperatingTemperatureCelsius:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'MaxOperatingTemperatureCelsius', self.MaxOperatingTemperatureCelsius, 'uint16', true,
+        errs, need_convert)
+
+    TMaxOperatingTemperatureCelsius:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TMaxOperatingTemperatureCelsius.proto_property, errs, need_convert)
+    return self
+end
+
+function TMaxOperatingTemperatureCelsius:unpack(_)
+    return self.MaxOperatingTemperatureCelsius
+end
+
+NetworkAdapter.MaxOperatingTemperatureCelsius = TMaxOperatingTemperatureCelsius
+
 ---@class NetworkAdapter.TemperatureStatus
 ---@field TemperatureStatus integer
 local TTemperatureStatus = {}
@@ -2499,6 +2546,7 @@ NetworkAdapter.interface = mdb.register_interface('bmc.kepler.Systems.NetworkAda
     PreviousSerialNumber = {'s', nil, true, nil, false},
     TemperatureCelsius = {'n', {'VOLATILE', 'EMIT_CHANGE'}, true, nil, false},
     TemperatureStatus = {'y', nil, true, nil, false},
+    MaxOperatingTemperatureCelsius = {'q', nil, true, nil, false},
     LLDPSupported = {'b', nil, true, nil, false},
     FruId = {'y', nil, true, nil, false},
     PredictiveFault = {'y', nil, false, nil, false},

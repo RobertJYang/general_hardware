@@ -290,14 +290,15 @@ function upgrade_service_comm.is_upgrade_obj_proc_finish(upgrade_details)
 end
 
 -- 更新串行升级任务进度
-function upgrade_service_comm.update_serial_upgrade_progress(upgrade_details)
+function upgrade_service_comm.update_serial_upgrade_progress(upgrade_details, parameters)
     -- 后台创建一个进度更新任务
     skynet.fork(function ()
         log:notice("start to update mcu/vrd upgrade status")
         while true do
             skynet.sleep(100)
             fw_mgmt:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(), upgrade_details.system_id,
-                upgrade_details.firmware_type, 0, upgrade_details.prog_stats_i:get_current_progress(), 'Running')
+                upgrade_details.firmware_type, 0, upgrade_details.prog_stats_i:get_current_progress(), 'Running',
+                parameters)
             -- 所有升级对象处理完成
             if upgrade_service_comm.is_upgrade_obj_proc_finish(upgrade_details) then
                 break

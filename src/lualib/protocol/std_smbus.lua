@@ -305,12 +305,12 @@ function std_smbus:GetBiosLogLevel(data)
     return bs.new([[<<level:8>>]]):unpack(recv_data, true)
 end
 
-local function notify_upgrade_status(system_id, firmware_type, progress)
+local function notify_upgrade_status(system_id, firmware_type, progress, parameters)
     skynet.fork(function()
         local ok = false
         for try = 1, 5 do
             local ok, _ = client:PUpdateServiceUpdateServiceUpdateUpgradeStatus(
-            context.new(), system_id, firmware_type, 0, progress,'Running')
+            context.new(), system_id, firmware_type, 0, progress,'Running', parameters)
             log:notice("notify_upgrade_status _ type : ")
             log:notice(type(_))
             if ok then
@@ -321,7 +321,8 @@ local function notify_upgrade_status(system_id, firmware_type, progress)
     end)
 end
 
-function std_smbus:UpgradeMcu(fw_stream, ratio_numerator, ratio_denominator, system_id, firmware_type, retry)
+function std_smbus:UpgradeMcu(fw_stream, ratio_numerator, ratio_denominator, system_id, firmware_type, retry,
+    parameters)
     local max_payload_size = self.buffer_len - HEADER_LEN
     local req = {
         lun = 0,
@@ -337,7 +338,7 @@ function std_smbus:UpgradeMcu(fw_stream, ratio_numerator, ratio_denominator, sys
     local ok
     -- 更新升级进度,共升级ratio_denominator个mcu，每个mcu最多重试5次
     local progress = 15 + 80 * ratio_numerator // ratio_denominator * retry // 5
-    notify_upgrade_status(system_id, firmware_type, progress)
+    notify_upgrade_status(system_id, firmware_type, progress, parameters)
     while offset < fw_stream_len do
         req.offset = offset
         if offset + max_payload_size >= fw_stream_len then
@@ -1010,7 +1011,7 @@ function std_smbus:GetHardwareInfoByArg(arg, len)
 end
 
 -- Firmware升级
-function std_smbus:UpgradeFirmware(fw_path, ratio_numerator, ratio_denominator, system_id, firmware_type)
+function std_smbus:UpgradeFirmware(fw_path, ratio_numerator, ratio_denominator, system_id, firmware_type, parameters)
     log:notice("start to upgrade %s", firmware_type)
     local NOTIFY_BOUNDARY <const> = 15
     local fp = file_sec.open_s(fw_path, 'rb')
@@ -1037,7 +1038,7 @@ function std_smbus:UpgradeFirmware(fw_path, ratio_numerator, ratio_denominator, 
         local progress = offset % (100 * max_payload_size) ~= 0 and 0 or offset * 100 //
             fw_stream_len * ratio_numerator // ratio_denominator
         if progress > NOTIFY_BOUNDARY then
-            notify_upgrade_status(system_id, firmware_type, progress)
+            notify_upgrade_status(system_id, firmware_type, progress, parameters)
         end
     end
 

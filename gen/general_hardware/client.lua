@@ -727,18 +727,18 @@ function general_hardware_client:PMacaServiceSystemControlGracefulReset(ctx, Res
 end
 
 ---@param FilePath string
----@param Parameters UpdateService.Object
+---@param AdditionalOptions UpdateService.Object
 ---@return UpdateService.StartUpgradeRsp
-function general_hardware_client:UpdateServiceUpdateServiceStartUpgrade(ctx, FilePath, Parameters)
-    local req = UpdateService.StartUpgradeReq.new(FilePath, Parameters):validate()
+function general_hardware_client:UpdateServiceUpdateServiceStartUpgrade(ctx, FilePath, AdditionalOptions)
+    local req = UpdateService.StartUpgradeReq.new(FilePath, AdditionalOptions):validate()
     local obj = self:GetUpdateServiceUpdateServiceObject()
 
     return UpdateService.StartUpgradeRsp.new(obj:StartUpgrade(ctx, req:unpack(true)))
 end
 
-function general_hardware_client:PUpdateServiceUpdateServiceStartUpgrade(ctx, FilePath, Parameters)
+function general_hardware_client:PUpdateServiceUpdateServiceStartUpgrade(ctx, FilePath, AdditionalOptions)
     return pcall(function()
-        local req = UpdateService.StartUpgradeReq.new(FilePath, Parameters):validate()
+        local req = UpdateService.StartUpgradeReq.new(FilePath, AdditionalOptions):validate()
         local obj = self:GetUpdateServiceUpdateServiceObject()
 
         return UpdateService.StartUpgradeRsp.new(obj:StartUpgrade(ctx, req:unpack(true)))
@@ -749,19 +749,22 @@ end
 ---@param FirmwareType string
 ---@param VersionStr string
 ---@param PrepareResult integer
+---@param AdditionalOptions UpdateService.Object
 ---@return UpdateService.PrepareReplyRsp
 function general_hardware_client:UpdateServiceUpdateServicePrepareReply(ctx, SystemId, FirmwareType, VersionStr,
-    PrepareResult)
-    local req = UpdateService.PrepareReplyReq.new(SystemId, FirmwareType, VersionStr, PrepareResult):validate()
+    PrepareResult, AdditionalOptions)
+    local req =
+    UpdateService.PrepareReplyReq.new(SystemId, FirmwareType, VersionStr, PrepareResult, AdditionalOptions):validate()
     local obj = self:GetUpdateServiceUpdateServiceObject()
 
     return UpdateService.PrepareReplyRsp.new(obj:PrepareReply(ctx, req:unpack(true)))
 end
 
 function general_hardware_client:PUpdateServiceUpdateServicePrepareReply(ctx, SystemId, FirmwareType, VersionStr,
-    PrepareResult)
+    PrepareResult, AdditionalOptions)
     return pcall(function()
-        local req = UpdateService.PrepareReplyReq.new(SystemId, FirmwareType, VersionStr, PrepareResult):validate()
+        local req = UpdateService.PrepareReplyReq.new(SystemId, FirmwareType, VersionStr, PrepareResult,
+            AdditionalOptions):validate()
         local obj = self:GetUpdateServiceUpdateServiceObject()
 
         return UpdateService.PrepareReplyRsp.new(obj:PrepareReply(ctx, req:unpack(true)))
@@ -771,17 +774,21 @@ end
 ---@param SystemId integer
 ---@param FirmwareType string
 ---@param ProcessResult integer
+---@param AdditionalOptions UpdateService.Object
 ---@return UpdateService.ProcessReplyRsp
-function general_hardware_client:UpdateServiceUpdateServiceProcessReply(ctx, SystemId, FirmwareType, ProcessResult)
-    local req = UpdateService.ProcessReplyReq.new(SystemId, FirmwareType, ProcessResult):validate()
+function general_hardware_client:UpdateServiceUpdateServiceProcessReply(ctx, SystemId, FirmwareType, ProcessResult,
+    AdditionalOptions)
+    local req = UpdateService.ProcessReplyReq.new(SystemId, FirmwareType, ProcessResult, AdditionalOptions):validate()
     local obj = self:GetUpdateServiceUpdateServiceObject()
 
     return UpdateService.ProcessReplyRsp.new(obj:ProcessReply(ctx, req:unpack(true)))
 end
 
-function general_hardware_client:PUpdateServiceUpdateServiceProcessReply(ctx, SystemId, FirmwareType, ProcessResult)
+function general_hardware_client:PUpdateServiceUpdateServiceProcessReply(ctx, SystemId, FirmwareType, ProcessResult,
+    AdditionalOptions)
     return pcall(function()
-        local req = UpdateService.ProcessReplyReq.new(SystemId, FirmwareType, ProcessResult):validate()
+        local req =
+            UpdateService.ProcessReplyReq.new(SystemId, FirmwareType, ProcessResult, AdditionalOptions):validate()
         local obj = self:GetUpdateServiceUpdateServiceObject()
 
         return UpdateService.ProcessReplyRsp.new(obj:ProcessReply(ctx, req:unpack(true)))
@@ -791,17 +798,20 @@ end
 ---@param SystemId integer
 ---@param FirmwareType string
 ---@param FinishResult integer
+---@param AdditionalOptions UpdateService.Object
 ---@return UpdateService.FinishReplyRsp
-function general_hardware_client:UpdateServiceUpdateServiceFinishReply(ctx, SystemId, FirmwareType, FinishResult)
-    local req = UpdateService.FinishReplyReq.new(SystemId, FirmwareType, FinishResult):validate()
+function general_hardware_client:UpdateServiceUpdateServiceFinishReply(ctx, SystemId, FirmwareType, FinishResult,
+    AdditionalOptions)
+    local req = UpdateService.FinishReplyReq.new(SystemId, FirmwareType, FinishResult, AdditionalOptions):validate()
     local obj = self:GetUpdateServiceUpdateServiceObject()
 
     return UpdateService.FinishReplyRsp.new(obj:FinishReply(ctx, req:unpack(true)))
 end
 
-function general_hardware_client:PUpdateServiceUpdateServiceFinishReply(ctx, SystemId, FirmwareType, FinishResult)
+function general_hardware_client:PUpdateServiceUpdateServiceFinishReply(ctx, SystemId, FirmwareType, FinishResult,
+    AdditionalOptions)
     return pcall(function()
-        local req = UpdateService.FinishReplyReq.new(SystemId, FirmwareType, FinishResult):validate()
+        local req = UpdateService.FinishReplyReq.new(SystemId, FirmwareType, FinishResult, AdditionalOptions):validate()
         local obj = self:GetUpdateServiceUpdateServiceObject()
 
         return UpdateService.FinishReplyRsp.new(obj:FinishReply(ctx, req:unpack(true)))
@@ -813,21 +823,22 @@ end
 ---@param ResultCode integer
 ---@param Progress integer
 ---@param ResultDetail string
+---@param AdditionalOptions UpdateService.Object
 ---@return UpdateService.UpdateUpgradeStatusRsp
 function general_hardware_client:UpdateServiceUpdateServiceUpdateUpgradeStatus(ctx, SystemId, FirmwareType, ResultCode,
-    Progress, ResultDetail)
-    local req =
-        UpdateService.UpdateUpgradeStatusReq.new(SystemId, FirmwareType, ResultCode, Progress, ResultDetail):validate()
+    Progress, ResultDetail, AdditionalOptions)
+    local req = UpdateService.UpdateUpgradeStatusReq.new(SystemId, FirmwareType, ResultCode, Progress, ResultDetail,
+        AdditionalOptions):validate()
     local obj = self:GetUpdateServiceUpdateServiceObject()
 
     return UpdateService.UpdateUpgradeStatusRsp.new(obj:UpdateUpgradeStatus(ctx, req:unpack(true)))
 end
 
 function general_hardware_client:PUpdateServiceUpdateServiceUpdateUpgradeStatus(ctx, SystemId, FirmwareType, ResultCode,
-    Progress, ResultDetail)
+    Progress, ResultDetail, AdditionalOptions)
     return pcall(function()
-        local req =
-            UpdateService.UpdateUpgradeStatusReq.new(SystemId, FirmwareType, ResultCode, Progress, ResultDetail):validate()
+        local req = UpdateService.UpdateUpgradeStatusReq.new(SystemId, FirmwareType, ResultCode, Progress, ResultDetail,
+            AdditionalOptions):validate()
         local obj = self:GetUpdateServiceUpdateServiceObject()
 
         return UpdateService.UpdateUpgradeStatusRsp.new(obj:UpdateUpgradeStatus(ctx, req:unpack(true)))

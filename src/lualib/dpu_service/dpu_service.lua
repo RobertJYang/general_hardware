@@ -477,13 +477,13 @@ function dpu_service:is_valid_firmware(firmware_type, cfg, dpu)
 end
 
 -- @brief: process the received UpgradePrepareSignal emitted from firmware_mgmt
-function dpu_service:on_upgrade_prepare(_, system_id, firmware_type, cfg_path)
+function dpu_service:on_upgrade_prepare(_, system_id, firmware_type, cfg_path, _, parameters)
     log:notice("[dpu_service] prepare_upgrade, firmware_type:%s", firmware_type)
     local ok, rsp = client:PFileFileChown(ctx.new(), nil, cfg_path, 104, 104)  --设置配置文件属主为secbox
     if not ok then
         log:error('[DPU] chown cfg file failed, error %s', rsp)
-        client:UpdateServiceUpdateServicePrepareReply(
-            ctx.new(), system_id, firmware_type, '', utils.DBUS_CALL_CODE.RET_ERR)
+        client:UpdateServiceUpdateServicePrepareReplyparameters(
+            ctx.new(), system_id, firmware_type, '', utils.DBUS_CALL_CODE.RET_ERR, parameters)
         return
     end
     self.upgradable_cfgs = {}
@@ -509,7 +509,7 @@ function dpu_service:on_upgrade_prepare(_, system_id, firmware_type, cfg_path)
     local cur_fw_version = get_fw_version(firmware_type, dpu)
     -- Notify the firmware_mgmt app an available dpu version
     client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, cur_fw_version,
-        utils.DBUS_CALL_CODE.RET_OK)
+        utils.DBUS_CALL_CODE.RET_OK, parameters)
 
     log:notice('[DPU] prepare DPU upgrade end, firmware type: %s, current version: %s', firmware_type, cur_fw_version)
 end
@@ -538,7 +538,7 @@ local function get_fw_path(firmware_type, dpu, dir)
     return ''
 end
 
-function dpu_service:upgrade_task(system_id, firmware_type, file_path, firmware_name)
+function dpu_service:upgrade_task(system_id, firmware_type, file_path, firmware_name, parameters)
     log:notice("[DPU] upgrade task, firmware_type:%s", firmware_type)
 
     local is_success = false
@@ -555,7 +555,7 @@ function dpu_service:upgrade_task(system_id, firmware_type, file_path, firmware_
         local upgrade_object = dpu_upgrade_object.new(dpu)
         if vos.get_file_accessible(fw_path) then
             local ok, status = pcall(function()
-                return upgrade_object:upgrade(fw_path, dpu_index, self.dpu_count, system_id, firmware_type)
+                return upgrade_object:upgrade(fw_path, dpu_index, self.dpu_count, system_id, firmware_type, parameters)
             end)
             if not ok or not status then
                 log:error("[DPU] %s upgrade fail, status: %s", dpu.uid, status)
@@ -571,7 +571,7 @@ function dpu_service:upgrade_task(system_id, firmware_type, file_path, firmware_
 end
 
 -- @brief: handle the UpgradeProcessSignal
-function dpu_service:on_upgrade_process(_, system_id, firmware_type, file_path)
+function dpu_service:on_upgrade_process(_, system_id, firmware_type, file_path, parameters)
     if next(self.upgradable_cfgs) == nil then
         return
     end
@@ -580,7 +580,8 @@ function dpu_service:on_upgrade_process(_, system_id, firmware_type, file_path)
     local ok, rsp = client:PFileFileChown(ctx.new(), nil, file_path, 104, 104)
     if not ok then
         log:error('[DPU Service] chown file failed, error %s', rsp)
-        client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, utils.DBUS_CALL_CODE.RET_ERR)
+        client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, utils.DBUS_CALL_CODE.RET_ERR,
+            parameters)
         return
     end
 
@@ -588,35 +589,35 @@ function dpu_service:on_upgrade_process(_, system_id, firmware_type, file_path)
     if not self.upgradable_cfgs[name] then
         log:error('[DPU Service] match firmware config fail, name: %s', name)
         client:UpdateServiceUpdateServiceProcessReply(ctx.get_context_or_default(), system_id, firmware_type,
-            utils.DBUS_CALL_CODE.RET_ERR)
+            utils.DBUS_CALL_CODE.RET_ERR, parameters)
         return
     end
 
     dpu_enums.DPU_UPGRADING = 1
     local ok, ret = pcall(function()
-        return self:upgrade_task(system_id, firmware_type, file_path, name)
+        return self:upgrade_task(system_id, firmware_type, file_path, name, parameters)
     end)
     dpu_enums.DPU_UPGRADING = 0
     if not ok or not ret then
         log:error('[DPU Service] upgrade task failed, error: %s', ret)
         client:UpdateServiceUpdateServiceProcessReply(ctx.get_context_or_default(), system_id, firmware_type,
-            utils.DBUS_CALL_CODE.RET_ERR)
+            utils.DBUS_CALL_CODE.RET_ERR, parameters)
         return
     end
 
     client:UpdateServiceUpdateServiceProcessReply(ctx.get_context_or_default(), system_id, firmware_type,
-        utils.DBUS_CALL_CODE.RET_OK)
+        utils.DBUS_CALL_CODE.RET_OK, parameters)
 end
 
 -- @brief: handle the UpgradeFinishSignal
-function dpu_service:on_upgrade_finish(_, system_id, firmware_type)
+function dpu_service:on_upgrade_finish(_, system_id, firmware_type, parameters)
     if next(self.upgradable_cfgs) == nil then
         return
     end
 
     log:notice('[DPU] finish DPU upgrade, firmware type: %s', firmware_type)
     client:UpdateServiceUpdateServiceFinishReply(ctx.new(), system_id, firmware_type,
-        utils.DBUS_CALL_CODE.RET_OK)
+        utils.DBUS_CALL_CODE.RET_OK, parameters)
 end
 
 function dpu_service:add_object(dpu_obj)
