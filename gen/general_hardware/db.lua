@@ -10,9 +10,9 @@
 local Databases = require 'database'
 local Col = require 'database.column'
 
+local Properties = require 'general_hardware.json_types.Properties'
 local def_types = require 'class.types.types'
 local DPUCard = require 'general_hardware.json_types.DPUCard'
-local Properties = require 'general_hardware.json_types.Properties'
 
 ---@class CpldValidatingTable: Table
 ---@field SystemId FieldBase

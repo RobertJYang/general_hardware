@@ -4391,6 +4391,12 @@ local BoardNICCard = {
                 ['description'] = '芯片温度状态：0 - 正常；1 - 失效',
                 ['validator'] = network_adapter_intf_types.TemperatureStatus
             },
+            ['MaxOperatingTemperatureCelsius'] = {
+                ['baseType'] = 'U16',
+                ['readOnly'] = true,
+                ['description'] = '网卡在稳态下支持的最大温度',
+                ['validator'] = network_adapter_intf_types.MaxOperatingTemperatureCelsius
+            },
             ['LLDPSupported'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
@@ -4604,6 +4610,8 @@ local BoardNICCard = {
                 ['PreviousSerialNumber'] = network_adapter_intf_types.PreviousSerialNumber.default[1],
                 ['TemperatureCelsius'] = network_adapter_intf_types.TemperatureCelsius.default[1],
                 ['TemperatureStatus'] = network_adapter_intf_types.TemperatureStatus.default[1],
+                ['MaxOperatingTemperatureCelsius'] =
+                    network_adapter_intf_types.MaxOperatingTemperatureCelsius.default[1],
                 ['LLDPSupported'] = network_adapter_intf_types.LLDPSupported.default[1],
                 ['FruId'] = network_adapter_intf_types.FruId.default[1],
                 ['PredictiveFault'] = network_adapter_intf_types.PredictiveFault.default[1],
@@ -5120,6 +5128,12 @@ local BoardPCIeCard = {
                 ['description'] = '芯片温度状态：0 - 正常；1 - 失效',
                 ['validator'] = network_adapter_intf_types.TemperatureStatus
             },
+            ['MaxOperatingTemperatureCelsius'] = {
+                ['baseType'] = 'U16',
+                ['readOnly'] = true,
+                ['description'] = '网卡在稳态下支持的最大温度',
+                ['validator'] = network_adapter_intf_types.MaxOperatingTemperatureCelsius
+            },
             ['LLDPSupported'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
@@ -5374,6 +5388,8 @@ local BoardPCIeCard = {
                 ['PreviousSerialNumber'] = network_adapter_intf_types.PreviousSerialNumber.default[1],
                 ['TemperatureCelsius'] = network_adapter_intf_types.TemperatureCelsius.default[1],
                 ['TemperatureStatus'] = network_adapter_intf_types.TemperatureStatus.default[1],
+                ['MaxOperatingTemperatureCelsius'] =
+                    network_adapter_intf_types.MaxOperatingTemperatureCelsius.default[1],
                 ['LLDPSupported'] = network_adapter_intf_types.LLDPSupported.default[1],
                 ['FruId'] = network_adapter_intf_types.FruId.default[1],
                 ['PredictiveFault'] = network_adapter_intf_types.PredictiveFault.default[1],

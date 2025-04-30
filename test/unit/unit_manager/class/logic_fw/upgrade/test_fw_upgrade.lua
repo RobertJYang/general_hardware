@@ -123,7 +123,7 @@ function TestLogicalFwUpgrade:setupClass()
         release_path_ret = release_path
     end
 
-    fw_mgmt_client.UpdateServiceUpdateServicePrepareReply = function(_, _, _, _, version, ret)
+    fw_mgmt_client.UpdateServiceUpdateServicePrepareReply = function(_, _, _, _, version, ret, parameters)
         fw_version_ret = version
         prepare_ret = ret
     end

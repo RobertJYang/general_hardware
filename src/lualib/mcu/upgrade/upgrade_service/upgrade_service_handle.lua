@@ -54,57 +54,61 @@ function upgrade_service_handle:set_dft_mode()
     self.dft_mode = true
 end
 
-function upgrade_service_handle:on_upgrade_prepare(ctx, system_id, firmware_type, cfg_path, hpm_path)
+function upgrade_service_handle:on_upgrade_prepare(ctx, system_id, firmware_type, cfg_path, hpm_path, parameters)
     log:notice('on upgrade prepare start, firmware_type = %s', firmware_type)
     local upgrade_service_obj = upgrade_service_object.get_instance():get_upgrade_service_obj(firmware_type)
     if not upgrade_service_obj then
         log:error('not find upgrade service_obj obj')
-        fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', defs.RET.ERR)
+        fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', defs.RET.ERR,
+            parameters)
         return
     end
 
     local ok, err = pcall(function ()
-        upgrade_service_obj:on_upgrade_prepare(system_id, firmware_type, cfg_path, hpm_path)
+        upgrade_service_obj:on_upgrade_prepare(system_id, firmware_type, cfg_path, hpm_path, parameters)
     end)
     if not ok then
         log:error('on upgrade prepare failed, err: %s', err)
-        fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', defs.RET.ERR)
+        fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', defs.RET.ERR,
+            parameters)
     end
 end
 
-function upgrade_service_handle:on_upgrade_process(ctx, system_id, firmware_type, file_path)
+function upgrade_service_handle:on_upgrade_process(ctx, system_id, firmware_type, file_path, parameters)
     log:notice('on upgrade process start, firmware_type = %s', firmware_type)
     local upgrade_service_obj = upgrade_service_object.get_instance():get_upgrade_service_obj(firmware_type)
     if not upgrade_service_obj then
         log:error('not find upgrade service_obj obj')
-        fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, defs.RET.ERR)
+        fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, defs.RET.ERR,
+            parameters)
         return
     end
 
     local ok, err = pcall(function ()
-        upgrade_service_obj:on_upgrade_process(system_id, firmware_type, file_path)
+        upgrade_service_obj:on_upgrade_process(system_id, firmware_type, file_path, parameters)
     end)
     if not ok then
         log:error('on upgrade process failed, err: %s', err)
-        fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, '', defs.RET.ERR)
+        fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, '', defs.RET.ERR,
+            parameters)
     end
 end
 
-function upgrade_service_handle:on_upgrade_finish(ctx, system_id, firmware_type)
+function upgrade_service_handle:on_upgrade_finish(ctx, system_id, firmware_type, parameters)
     log:notice('on upgrade finish start, firmware_type = %s', firmware_type)
     local upgrade_service_obj = upgrade_service_object.get_instance():get_upgrade_service_obj(firmware_type)
     if not upgrade_service_obj then
         log:error('not find upgrade service_obj obj')
-        fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, defs.RET.ERR)
+        fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, defs.RET.ERR, parameters)
         return
     end
 
     local ok, err = pcall(function ()
-        upgrade_service_obj:on_upgrade_finish(system_id, firmware_type)
+        upgrade_service_obj:on_upgrade_finish(system_id, firmware_type, parameters)
     end)
     if not ok then
         log:error('on upgrade finish failed, err: %s', err)
-        fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, '', defs.RET.ERR)
+        fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, defs.RET.ERR, parameters)
     end
 end
 

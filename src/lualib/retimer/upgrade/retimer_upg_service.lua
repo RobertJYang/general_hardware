@@ -29,7 +29,7 @@ local RET_ERR<const> = -1
 --- @param system_id number 系统id
 --- @param firmware_type string 升级类型
 --- @param file_path string 升级文件目录/dev/shm/upgrade/FirmwareX
-function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path)
+function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path, parameters)
     -- 解析出升级目录和文件名
     local dir, firmware_name = parser_cfg.parse_dir(file_path)
 
@@ -38,7 +38,7 @@ function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path)
     local chip_callback = self.register_chips_callback[firmware_chip_type]
     if chip_callback == nil then
         log:error('[RetimerUpgrade] Has no register chiptype %s.', firmware_chip_type)
-        fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR)
+        fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR, parameters)
         return
     end
     
@@ -54,7 +54,7 @@ function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path)
     local ok = chip_callback.upgrade_prepare_func(self, dir)
     if not ok then
         log:error('[RetimerUpgrade] Prepare failed.')
-        fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR)
+        fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR, parameters)
         return
     end
 
@@ -62,7 +62,7 @@ function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path)
     self.retimer_upgrade_list = self:get_upgrade_list(firmware_chip_type)
     if not self.retimer_upgrade_list then
         log:error('[RetimerUpgrade] Can not find retimer with chiptype %s.', firmware_chip_type)
-        fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR)
+        fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR, parameters)
         return
     end
 
@@ -76,7 +76,7 @@ function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path)
         end
     end
     chip_callback.upgrade_finish_func(self)
-    fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, ret)
+    fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, ret, parameters)
 end
 
 -- 通过升级文件路径获取升级固件列表
@@ -90,22 +90,22 @@ function retimer_upg_service:get_upgrade_list(firmware_chip_type)
     return retimer_upgrade_list
 end
 
-function retimer_upg_service:on_upgrade_prepare(context, system_id, firmware_type, cfg_path)
+function retimer_upg_service:on_upgrade_prepare(context, system_id, firmware_type, cfg_path, _, parameters)
     log:notice("[retimer_upg_service] prepare_upgrade, firmware_type:%s", firmware_type)
     local ok, rsp = fw_mgmt:PFileFileChown(ctx.new(), nil, cfg_path, 104, 104)  --设置配置文件属主为secbox
     if not ok then
         log:error('[RetimerUpgrade] chown cfg file failed, error %s', rsp)
-        fw_mgmt:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '', RET_ERR)
+        fw_mgmt:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '', RET_ERR, parameters)
         return
     end
     self.cfgs = parser_cfg.get_cfgs(cfg_path)
     log:info('[RetimerUpgrade] Prepare retimer upgrade, firmware_type= %s', firmware_type)
 
     local version = ''
-    fw_mgmt:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, version, RET_OK)
+    fw_mgmt:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, version, RET_OK, parameters)
 end
 
-function retimer_upg_service:on_upgrade_process(context, system_id, firmware_type, file_path)
+function retimer_upg_service:on_upgrade_process(context, system_id, firmware_type, file_path, parameters)
     if not next(self.cfgs) then
         return
     end
@@ -114,22 +114,22 @@ function retimer_upg_service:on_upgrade_process(context, system_id, firmware_typ
     local ok, rsp = fw_mgmt:PFileFileChown(ctx.new(), nil, file_path, 104, 104)
     if not ok then
         log:error('[RetimerUpgrade] chown file failed, error %s', rsp)
-        fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR)
+        fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR, parameters)
         return
     end
 
     cmn.skynet.fork(function ()
-        self:upgrade_task(system_id, firmware_type, file_path)
+        self:upgrade_task(system_id, firmware_type, file_path, parameters)
     end)
 end
 
-function retimer_upg_service:on_upgrade_finish(context, system_id, firmware_type)
+function retimer_upg_service:on_upgrade_finish(context, system_id, firmware_type, parameters)
     if not next(self.cfgs) then
         return
     end
     log:notice('[retimer_upg_service] Finish retimer upgrade, firmware_type= %s', firmware_type)
 
-    fw_mgmt:UpdateServiceUpdateServiceFinishReply(ctx.new(), system_id, firmware_type, RET_OK)
+    fw_mgmt:UpdateServiceUpdateServiceFinishReply(ctx.new(), system_id, firmware_type, RET_OK, parameters)
 end
 
 function retimer_upg_service.new()

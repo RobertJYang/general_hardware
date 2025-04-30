@@ -90,58 +90,58 @@ local function update_fpga_version()
     end
 end
 
-function fpga_signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg_path, hpm_path)
+function fpga_signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg_path, hpm_path, parameters)
     log:notice("[fpga] prepare upgrade, system[%s] firmware_type:%s", system_id, firmware_type)
     local ok, rsp = fw_mgmt_client:PFileFileChown(context.new(), nil, cfg_path, 104, 104)  --设置配置文件属主为secbox
     if not ok then
         log:error('[bios] chown cfg file failed, error %s', rsp)
-        fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', ret_err)
+        fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', ret_err, parameters)
         return
     end
 
     ok, rsp = fw_mgmt_client:PFileFileChown(context.new(), nil, hpm_path, 104, 104)  --设置升级文件属主为secbox
     if not ok then
         log:error('[bios] chown hpm file failed, error %s', rsp)
-        fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', ret_err)
+        fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', ret_err, parameters)
         return
     end
 
     fw_mgmt_client:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(),
-        system_id, firmware_type, ret_ok, 20, 'Running')
+        system_id, firmware_type, ret_ok, 20, 'Running', parameters)
     skynet.fork(function()
-        ok, rsp = pcall(fpga_upgrade.prepare_upgrade, fpga_signal, system_id, firmware_type, cfg_path, hpm_path)
+        ok, rsp = pcall(fpga_upgrade.prepare_upgrade, fpga_signal, system_id, firmware_type, cfg_path, hpm_path, parameters)
         if not ok then
             log:error('upgrade prepare stage failed, err: %s', rsp)
-            fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', ret_err)
+            fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '', ret_err, parameters)
         end
     end)
 end
 
-function fpga_signal.upgrade_process_callback(ctx, system_id, firmware_type, file_path)
+function fpga_signal.upgrade_process_callback(ctx, system_id, firmware_type, file_path, parameters)
     log:notice("[FPGA]Start the system[%s] %s upgrade process phase", system_id, firmware_type)
     local ok, rsp = fw_mgmt_client:PFileFileChown(context.new(), nil, file_path, 104, 104)
     if not ok then
         log:error('[bios] chown file failed, error %s', rsp)
-        fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_err)
+        fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_err, parameters)
         return
     end
 
     -- fpga升级在os上电状态直接返回升级成功
     if check_chassis_status_power_on() then
         log:notice('[FPGA]The power status is not off, not start upgrade process')
-        fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_ok)
+        fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_ok, parameters)
         fpga_signal.is_need_register_active = true
         return
     end
 
     fw_mgmt_client:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(),
-        system_id, firmware_type, ret_ok, 40, 'Running')
+        system_id, firmware_type, ret_ok, 40, 'Running', parameters)
 
     skynet.fork(function()
-        ok, rsp = pcall(fpga_upgrade.process_upgrade, fpga_signal, system_id, firmware_type, file_path)
+        ok, rsp = pcall(fpga_upgrade.process_upgrade, fpga_signal, system_id, firmware_type, file_path, parameters)
         if not ok then
             log:error('upgrade process stage failed, err: %s', rsp)
-            fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, '', ret_err)
+            fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_err, parameters)
         end
     end)
 end
@@ -158,11 +158,11 @@ local function fpga_register_active_action()
     fpga_signal.is_need_register_active = false
 end
 
-function fpga_signal.upgrade_finish_callback(ctx, system_id, firmware_type)
+function fpga_signal.upgrade_finish_callback(ctx, system_id, firmware_type, parameters)
     log:notice("[FPGA]Start the system[%d] %s upgrade finish phase", system_id, firmware_type)
     -- fpga升级完成后更新fpga版本号
     update_fpga_version()
-    skynet.fork(fpga_upgrade.finish_upgrade, system_id, firmware_type)
+    skynet.fork(fpga_upgrade.finish_upgrade, system_id, firmware_type, parameters)
 
     -- FPGA注册生效策略
     if fpga_signal.is_need_register_active then
@@ -202,16 +202,16 @@ function fpga_signal.active_callback(ctx, system_id, firmware_type)
     )
 end
 
-function fpga_signal:on_upgrade_prepare(ctx, system_id, firmware_type, cfg_path, hpm_path)
-    fpga_signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg_path, hpm_path)
+function fpga_signal:on_upgrade_prepare(ctx, system_id, firmware_type, cfg_path, hpm_path, parameters)
+    fpga_signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg_path, hpm_path, parameters)
 end
 
-function fpga_signal:on_upgrade_process(ctx, system_id, firmware_type, file_path)
-    fpga_signal.upgrade_process_callback(ctx, system_id, firmware_type, file_path)
+function fpga_signal:on_upgrade_process(ctx, system_id, firmware_type, file_path, parameters)
+    fpga_signal.upgrade_process_callback(ctx, system_id, firmware_type, file_path, parameters)
 end
 
-function fpga_signal:on_upgrade_finish(ctx, system_id, firmware_type)
-    fpga_signal.upgrade_finish_callback(ctx, system_id, firmware_type)
+function fpga_signal:on_upgrade_finish(ctx, system_id, firmware_type, parameters)
+    fpga_signal.upgrade_finish_callback(ctx, system_id, firmware_type, parameters)
 end
 
 function fpga_signal:on_active_process(ctx, system_id, firmware_type)

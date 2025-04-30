@@ -17,7 +17,7 @@ local g_process_res
 TestDpuUpgrade = {}
 
 local function stub_dpu_service_info(stub_name)
-    client.UpdateServiceUpdateServiceProcessReply = function(_, _, _, _, result)
+    client.UpdateServiceUpdateServiceProcessReply = function(_, _, _, _, result, parameters)
         g_process_res = result
     end
     client.PFileFileChown = function()

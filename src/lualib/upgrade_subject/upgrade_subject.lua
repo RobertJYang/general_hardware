@@ -78,7 +78,7 @@ function upgrade_subject:on_upgrade_prepare(context, system_id, firmware_type, c
     log:notice("[on_upgrade_prepare] end upgrade %s", firmware_type)
 end
 
-function upgrade_subject:on_upgrade_process(context, system_id, firmware_type, file_path)
+function upgrade_subject:on_upgrade_process(context, system_id, firmware_type, file_path, parameters)
     local observer_service = self.upgrade_observers[self.current_firmware_type]
     if not observer_service then
         log:error('[on_upgrade_process] does not exists the observer, firmware_type:%s', self.current_firmware_type)
@@ -87,7 +87,7 @@ function upgrade_subject:on_upgrade_process(context, system_id, firmware_type, f
 
     log:notice("[on_upgrade_process] start upgrade %s", firmware_type)
     local ok, err = pcall(function ()
-        return observer_service:on_upgrade_process(context, system_id, firmware_type, file_path)
+        return observer_service:on_upgrade_process(context, system_id, firmware_type, file_path, parameters)
     end)
     if not ok then
         log:error("upgrade process failed, error:%s", err)
@@ -95,7 +95,7 @@ function upgrade_subject:on_upgrade_process(context, system_id, firmware_type, f
     log:notice("[on_upgrade_process] end upgrade %s", firmware_type)
 end
 
-function upgrade_subject:on_upgrade_finish(context, system_id, firmware_type)
+function upgrade_subject:on_upgrade_finish(context, system_id, firmware_type, parameters)
     local observer_service = self.upgrade_observers[self.current_firmware_type]
     if not observer_service then
         log:error('[on_upgrade_finish] does not exists the observer, firmware_type:%s', self.current_firmware_type)
@@ -104,7 +104,7 @@ function upgrade_subject:on_upgrade_finish(context, system_id, firmware_type)
 
     log:notice("[on_upgrade_finish] start upgrade %s", firmware_type)
     local ok, err = pcall(function ()
-        return observer_service:on_upgrade_finish(context, system_id, firmware_type)
+        return observer_service:on_upgrade_finish(context, system_id, firmware_type, parameters)
     end)
     if not ok then
         log:error("upgrade finish failed, error:%s", err)
