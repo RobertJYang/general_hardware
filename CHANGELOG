@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.58] -2025-5-7
+mcu升级时设置升级标志
+
+## [1.70.57] -2025-5-6
+适配升级接口参数
+
 ## [1.70.56] -2025-4-23
 CSR文件损坏之后的恢复能力
 
