@@ -5550,6 +5550,9 @@
                             "$ref": "base.json#/U8"
                         },
                         {
+                            "options": {
+                                "emitsChangedSignal": "true"
+                            },
                             "description": "DPU\u5361\u7684OS\u542f\u52a8\u72b6\u6001"
                         }
                     ]
@@ -5894,6 +5897,19 @@
                         }
                     ]
                 },
+                "BiosBootStage": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "true"
+                            },
+                            "description": "DPU\u5361\u7684BIOS\u542f\u52a8\u72b6\u6001"
+                        }
+                    ]
+                },
                 "AssetTag": {
                     "allOf": [
                         {
@@ -6046,6 +6062,7 @@
                 ],
                 "bmc.kepler.Systems.DPUCard.System": [
                     "BIOSVersion",
+                    "BiosBootStage",
                     "MemorySizeGiB",
                     "DiskCapacityGiB",
                     "SecureBootOptionEnabled"

@@ -359,6 +359,7 @@ function dpu_service:update_info_task(dpu_obj)
             dpu_obj:fetch_dpu_uuid()
             dpu_obj:fetch_m2_presence()
             dpu_obj:fetch_os_status()
+            dpu_obj:fetch_bios_status(self.bus)
             dpu_obj:fetch_mpu_busy_status()
             dpu_obj:fetch_secure_boot()
             dpu_obj:establish_serial_record_connection(self.bus) -- 启动建立串口录音连接任务

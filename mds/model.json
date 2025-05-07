@@ -3178,7 +3178,8 @@
                     },
                     "SystemLoadedStatus": {
                         "usage": [
-                            "CSR"
+                            "CSR",
+                            "ResetPer"
                         ]
                     },
                     "SRVersion": {
@@ -3222,7 +3223,11 @@
                             "CSR"
                         ]
                     },
-                    "PowerState": {},
+                    "PowerState": {
+                        "usage": [
+                            "ResetPer"
+                        ]
+                    },
                     "MPUBusyStatus": {
                         "baseType": "U8",
                         "default": 0
@@ -3404,6 +3409,11 @@
                 "properties": {
                     "BIOSVersion": {
                         "baseType": "String"
+                    },
+                    "BiosBootStage": {
+                        "usage": [
+                            "ResetPer"
+                        ]
                     },
                     "MemorySizeGiB": {
                         "baseType": "U16"

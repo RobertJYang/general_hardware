@@ -31,34 +31,35 @@ local function add_event(param)
         return false
     end
 
-    local ok, _ = pcall(function ()
+    local ok, res = pcall(function ()
         record = event_obj:AddEvent_PACKED(context.new(), param):unpack()
     end)
     if ok and record ~= '0' then
         log:notice('[general_hardware]add event(%s) successfully', record)
         return true
     else
-        error('[general_hardware]generate event fail')
+        error(string.format('[general_hardware]generate event fail, %s', res))
     end
 end
 
 local RETRY_TIMES = 10
 local function retry_add_event(param)
+    local ok, ret
     for _ = 1, RETRY_TIMES do
-        local ok, ret = pcall(add_event, param)
+        ok, ret = pcall(add_event, param)
         if ok and ret then
             return true
         end
         skynet.sleep(50)
     end
-    return false
+    return false, ret
 end
 
 --- 产生软件告警
 function Event.generate_event(msg)
-    local res = retry_add_event(msg)
+    local res, ret = retry_add_event(msg)
     if not res then
-        error('[general_hardware]generate event fail')
+        error(string.format('[general_hardware]generate event fail, %s', ret))
     end
 end
 

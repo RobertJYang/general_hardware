@@ -50,6 +50,7 @@ local CONFIG_OS<const> = 1
 local CHIP_BUFFER_LEN<const> = 32
 local TLV_OS_STATUS<const> = 6
 local TLV_POWER_STATUS<const> = 1 -- 获取DPU卡电源状态
+local TLV_BIOS_STATUS<const> = 4
 local SOL_SWITCH_INDEX<const> = 5
 local LOG_DUMP_BUSY<const> = 1 -- 1表示正在收集
 local LOG_DUMP_IDLE<const> = 0 -- 0 表示空闲
@@ -1302,6 +1303,28 @@ function dpu_object:fetch_os_status()
     end
 
     self.dpucard['SystemLoadedStatus'] = data.status
+end
+
+function dpu_object:fetch_bios_status(bus)
+    local board_id = self:get_board_id()
+    if board_id ~= dpu_enums.BOARD_ID_FOR_SP923H then
+        log:debug('[DPU] board_id %s not support get bios status', board_id)
+        return
+    end
+    local ok, data = self:get_dpu_status(TLV_BIOS_STATUS)
+    if not ok then
+        log:debug('[DPU] get bios status fail, error: %s', data)
+        return
+    end
+    local bios_status = self.dpucard_system['BiosBootStage']
+    self.dpucard_system['BiosBootStage'] = data.status
+    -- DPU卡的BIOS启动状态：0：BIOS未启动；1：BIOS启动中；2：BIOS启动完成；3：BIOS启动超时
+    if bios_status ~= data.status and data.status == 2 then
+        add_event.generate_mcu_boot_up_event(bus, 'false', tostring(self.pciecard['SlotID']), self.pciecard['Description'],
+            event_key, 'BIOS post success', self.pciecard['DeviceName'], tostring(PCIE_CARD_SUBJECT_TYPE))
+        add_event.generate_mcu_boot_up_event(bus, 'true', tostring(self.pciecard['SlotID']), self.pciecard['Description'],
+            event_key, 'BIOS post success', self.pciecard['DeviceName'], tostring(PCIE_CARD_SUBJECT_TYPE))
+    end
 end
 
 function dpu_object:fetch_mpu_busy_status()
