@@ -181,6 +181,8 @@ local function mcu_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm
             break
         end
     end
+    -- 设置升级标志
+    upgrade_service_comm.upgrade_prepare(firmware_type, self.upgrade_list)
     self.before_upgrade_version = version
     log:notice('[Mcu] the system_id(%s) old version is %s', system_id, version)
 

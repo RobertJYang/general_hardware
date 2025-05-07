@@ -356,4 +356,8 @@ function upgrade_service_comm.upgrade_finish(upgrade_list)
     set_upgarde_flag("None", upgrade_list)
 end
 
+function upgrade_service_comm.upgrade_prepare(firmware_type, upgrade_list)
+    set_upgarde_flag(firmware_type, upgrade_list)
+end
+
 return upgrade_service_comm
