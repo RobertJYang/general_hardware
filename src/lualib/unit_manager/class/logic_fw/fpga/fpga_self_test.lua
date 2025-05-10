@@ -13,9 +13,14 @@ local log = require 'mc.logging'
 local singleton = require 'mc.singleton'
 local cmn = require 'common'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
+local event = require 'infrastructure.event'
+local cjson = require 'cjson'
 
 local MAX_WAIT_FPGA_SELF_TEST <const> = 3
-local SELF_TEST_PERIOD <const> = 18000
+local DELAY_SELF_TEST_TIME <const> = 18000 --延迟3分钟等待fpga加载完成
+local FPGA_SELF_TEST_INTERVAL <const> = 3000
+local SELF_TEST_GOOD <const> = 0
+local SELF_TEST_BAD <const> = 1
 local self_test_succ_flag = nil
 
 local fpga_self_test = {}
@@ -117,12 +122,12 @@ end
 
 local function start_fpga_self_test(fw)
     if check_logic_fw_upgrading_flag() then
-        return
+        return -1
     end
 
     local result, val_write, val_read = fpga_self_test_once(fw)
     if result == nil then
-        return
+        return -1
     end
 
     -- 记录自检日志
@@ -131,17 +136,17 @@ local function start_fpga_self_test(fw)
     if result then
         fw.csr.FpgaCount = 0 -- 自检失败次数重置成0
         -- 默认配置成0, 表示没有告警
-        return
+        return SELF_TEST_GOOD
     end
 
     -- 自检失败
     local count = fw.csr.FpgaCount
     if count < 12 then
         if val_write < 0 or val_read < 0 then -- FpgaStatus为U32类型，不可能读到-1
-            -- 通讯异常失败次数上限12次，1min
-            fw.csr.FpgaCount = count + 1
+            -- 通讯异常失败次数上限3次，90s
+            fw.csr.FpgaCount = count + 4
         elseif val_read ~= val_write then
-            -- fpga内部错误次数上限3次，15s
+            -- fpga内部错误次数上限3次，90s
             fw.csr.FpgaCount = count + 4
         end
     end
@@ -150,22 +155,45 @@ local function start_fpga_self_test(fw)
     if count >= 12 then -- 自检失败，更新状态
         log:info('[Unit] fpga scan %s, self test failed. val_read val_write: %s %s',
             fw.id, val_read, val_write)
+        return SELF_TEST_BAD
+    end
+end
+
+function fpga_self_test:generate_fpga_self_test_event(assert, device_name)
+    local exp_slot = string.match(device_name, 'ExpBoard(%d)')
+    local param = {
+        {'ComponentName', device_name},
+        {'State', assert == 1 and 'true' or 'false'},
+        {'EventKeyId', 'ExpBoard.ExpBoardFPGASelfTestFailure'},
+        {'MessageArgs', cjson.encode({"L1", exp_slot})},
+        {'SystemId', ''},
+        {'ManagerId', '1'},
+        {'ChassisId', '1'},
+        {'NodeId', ''}
+    }
+    local ok, ret = pcall(event.generate_event, param)
+    if not ok then
+        log:error("add fpga self-test event failed. state:%s err:%s", assert, ret)
     end
 end
 
 -- FPGA告警状态更新任务, 根据FPGA测试寄存器的情况进行设置, 默认配置成0, 表示没有告警
-function fpga_self_test:task_update_fpga_status()
+function fpga_self_test:task_update_fpga_status(device_name)
     cmn.skynet.fork(function()
         local fpga_fw_obj = find_fpga_fw_obj(self.fw_list)
         if not fpga_fw_obj then
             log:error('[Fpga] find fpga fw fail')
             return
         end
-
+        -- 等待fpga加载完成再开始自检
+        cmn.skynet.sleep(DELAY_SELF_TEST_TIME)
         log:notice('[Fpga] start task (FpgaStatus update) for period self test')
         while true do
-            cmn.skynet.sleep(SELF_TEST_PERIOD)
-            start_fpga_self_test(fpga_fw_obj)
+            cmn.skynet.sleep(FPGA_SELF_TEST_INTERVAL)
+            local res = start_fpga_self_test(fpga_fw_obj)
+            if res == SELF_TEST_GOOD or res == SELF_TEST_BAD then
+                self:generate_fpga_self_test_event(res, device_name)
+            end
         end
     end)
 end

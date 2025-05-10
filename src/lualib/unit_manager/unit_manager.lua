@@ -412,7 +412,7 @@ function unit_manager:on_add_object_complete(position)
             c_logic_fw.register_Logic_fw(fw_list, unit_name)
             -- 板上存在fpga固件，启动fpga初始化处理
             if is_find_fpga_fw(self, position) then
-                fpga_signal.init_fpga_proc()
+                fpga_signal.init_fpga_proc(self.device_names[position])
             end
         end)
     end

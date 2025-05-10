@@ -61,10 +61,10 @@ local function check_chassis_status_power_on()
     return false
 end
 
-function fpga_signal.init_fpga_proc()
+function fpga_signal.init_fpga_proc(device_name)
 
     -- 启动fpga周期自检
-    fpga_self_test.get_instance():task_update_fpga_status()
+    fpga_self_test.get_instance():task_update_fpga_status(device_name)
 end
 
 local function update_fpga_version()
