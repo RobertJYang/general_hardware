@@ -6981,8 +6981,9 @@ local DPUCard = {
             ['SystemLoadedStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['description'] = 'DPU卡的OS启动状态',
-                ['usage'] = {'CSR'},
+                ['usage'] = {'CSR', 'ResetPer'},
                 ['validator'] = dpu_card_intf_types.SystemLoadedStatus
             },
             ['SRVersion'] = {
@@ -7031,6 +7032,7 @@ local DPUCard = {
                 ['description'] = 'DPU卡电源状态，On表示上电，Off表示下电',
                 ['enum'] = {'On', 'Off'},
                 ['default'] = 'Off',
+                ['usage'] = {'ResetPer'},
                 ['validator'] = dpu_card_intf_types.PowerState
             },
             ['MPUBusyStatus'] = {
@@ -7390,6 +7392,14 @@ local DPUCard = {
                 ['description'] = '板卡的BIOS版本号',
                 ['validator'] = system_intf_types.BIOSVersion
             },
+            ['BiosBootStage'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'true'},
+                ['description'] = 'DPU卡的BIOS启动状态',
+                ['usage'] = {'ResetPer'},
+                ['validator'] = system_intf_types.BiosBootStage
+            },
             ['MemorySizeGiB'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
@@ -7702,6 +7712,7 @@ local DPUCard = {
         ['bmc.kepler.Systems.DPUCard.System'] = {
             ['property_defaults'] = {
                 ['BIOSVersion'] = system_intf_types.BIOSVersion.default[1],
+                ['BiosBootStage'] = system_intf_types.BiosBootStage.default[1],
                 ['MemorySizeGiB'] = system_intf_types.MemorySizeGiB.default[1],
                 ['DiskCapacityGiB'] = system_intf_types.DiskCapacityGiB.default[1],
                 ['SecureBootOptionEnabled'] = system_intf_types.SecureBootOptionEnabled.default[1]
