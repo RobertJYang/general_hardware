@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.61] -2025-5-13
+DPU卡SystemLoadedStatus和BiosBootStage自动生成
+
 ## [1.70.60] -2025-5-13
 bmc.kepler.Systems.Processor.GPU新增PrimaryGPUTemperatureCelsius属性
 

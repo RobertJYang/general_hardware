@@ -10,8 +10,22 @@
 local validate = require 'mc.validate'
 local utils = require 'mc.utils'
 local mdb = require 'mc.mdb'
+local create_enum_type = require 'mc.enum'
 
 local DPUCard = {}
+
+---@class DPUCard.SystemBootStatus: Enum
+local ESystemBootStatus = create_enum_type('SystemBootStatus')
+ESystemBootStatus.default = ESystemBootStatus.new(2147483647)
+ESystemBootStatus.struct = nil
+ESystemBootStatus.OSBootNotStarted = ESystemBootStatus.new(0)
+ESystemBootStatus.BiosBootsOSStarting = ESystemBootStatus.new(1)
+ESystemBootStatus.BiosBootsOSFailed = ESystemBootStatus.new(2)
+ESystemBootStatus.OSBootCompleted = ESystemBootStatus.new(3)
+ESystemBootStatus.OSBootTimeout = ESystemBootStatus.new(4)
+ESystemBootStatus.NoBootableDevice = ESystemBootStatus.new(5)
+
+DPUCard.SystemBootStatus = ESystemBootStatus
 
 ---@class DPUCard.MCUVersion
 ---@field MCUVersion string

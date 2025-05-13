@@ -10,8 +10,20 @@
 local validate = require 'mc.validate'
 local utils = require 'mc.utils'
 local mdb = require 'mc.mdb'
+local create_enum_type = require 'mc.enum'
 
 local System = {}
+
+---@class System.BiosBootStatus: Enum
+local EBiosBootStatus = create_enum_type('BiosBootStatus')
+EBiosBootStatus.default = EBiosBootStatus.new(2147483647)
+EBiosBootStatus.struct = nil
+EBiosBootStatus.BiosBootNotStarted = EBiosBootStatus.new(0)
+EBiosBootStatus.BiosBootStarting = EBiosBootStatus.new(1)
+EBiosBootStatus.BiosBootStarted = EBiosBootStatus.new(2)
+EBiosBootStatus.BiosBootStartTimeout = EBiosBootStatus.new(3)
+
+System.BiosBootStatus = EBiosBootStatus
 
 ---@class System.SecureBootOptionEnabled
 ---@field SecureBootOptionEnabled boolean

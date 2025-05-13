@@ -1317,6 +1317,7 @@ function dpu_object:fetch_bios_status(bus)
         return
     end
     local bios_status = self.dpucard_system['BiosBootStage']
+    local event_key = 'PCIeCard.PCIeCardOSBootUp'
     self.dpucard_system['BiosBootStage'] = data.status
     -- DPU卡的BIOS启动状态：0：BIOS未启动；1：BIOS启动中；2：BIOS启动完成；3：BIOS启动超时
     if bios_status ~= data.status and data.status == 2 then
