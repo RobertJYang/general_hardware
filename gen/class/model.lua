@@ -6980,6 +6980,7 @@ local DPUCard = {
             },
             ['SystemLoadedStatus'] = {
                 ['baseType'] = 'U8',
+                ['items'] = {['$ref'] = '#/defs/SystemBootStatus'},
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['description'] = 'DPU卡的OS启动状态',
@@ -7394,6 +7395,7 @@ local DPUCard = {
             },
             ['BiosBootStage'] = {
                 ['baseType'] = 'U8',
+                ['items'] = {['$ref'] = '#/defs/BiosBootStatus'},
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['description'] = 'DPU卡的BIOS启动状态',

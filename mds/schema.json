@@ -5550,6 +5550,9 @@
                             "$ref": "base.json#/U8"
                         },
                         {
+                            "items": {
+                                "$ref": "#/defs/SystemBootStatus"
+                            },
                             "options": {
                                 "emitsChangedSignal": "true"
                             },
@@ -5894,19 +5897,6 @@
                                 "emitsChangedSignal": "true"
                             },
                             "description": "\u529f\u7387"
-                        }
-                    ]
-                },
-                "BiosBootStage": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/U8"
-                        },
-                        {
-                            "options": {
-                                "emitsChangedSignal": "true"
-                            },
-                            "description": "DPU\u5361\u7684BIOS\u542f\u52a8\u72b6\u6001"
                         }
                     ]
                 },
@@ -8515,6 +8505,26 @@
                         }
                     ]
                 }
+            }
+        },
+        "SystemBootStatus": {
+            "type": "object",
+            "properties": {
+                "OSBootNotStarted": {},
+                "BiosBootsOSStarting": {},
+                "BiosBootsOSFailed": {},
+                "OSBootCompleted": {},
+                "OSBootTimeout": {},
+                "NoBootableDevice": {}
+            }
+        },
+        "BiosBootStatus": {
+            "type": "object",
+            "properties": {
+                "BiosBootNotStarted": {},
+                "BiosBootStarting": {},
+                "BiosBootStarted": {},
+                "BiosBootStartTimeout": {}
             }
         },
         "NvLinkInfoItem": {
