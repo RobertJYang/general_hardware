@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.60] -2025-5-13
+bmc.kepler.Systems.Processor.GPU新增PrimaryGPUTemperatureCelsius属性
+
 ## [1.70.59] -2025-5-7
 DPU卡支持获取bios启动状态
 

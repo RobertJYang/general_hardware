@@ -10464,6 +10464,14 @@ local GPU = {
                 ['readOnly'] = true,
                 ['description'] = 'GPU 内存利用率（%）',
                 ['validator'] = gpu_intf_types.MemoryUtilization
+            },
+            ['PrimaryGPUTemperatureCelsius'] = {
+                ['baseType'] = 'Double',
+                ['readOnly'] = true,
+                ['description'] = '主处理器温度',
+                ['usage'] = {'CSR'},
+                ['default'] = 32768,
+                ['validator'] = gpu_intf_types.PrimaryGPUTemperatureCelsius
             }
         },
         ['bmc.kepler.Systems.Processor.GPU.Power'] = {
@@ -10707,7 +10715,8 @@ local GPU = {
                 ['SubVendorID'] = gpu_intf_types.SubVendorID.default[1],
                 ['SubDeviceID'] = gpu_intf_types.SubDeviceID.default[1],
                 ['GPUUtilization'] = gpu_intf_types.GPUUtilization.default[1],
-                ['MemoryUtilization'] = gpu_intf_types.MemoryUtilization.default[1]
+                ['MemoryUtilization'] = gpu_intf_types.MemoryUtilization.default[1],
+                ['PrimaryGPUTemperatureCelsius'] = 32768
             },
             ['privileges'] = {['path'] = privilege.ConfigureSelf},
             ['interface_types'] = gpu_intf_types

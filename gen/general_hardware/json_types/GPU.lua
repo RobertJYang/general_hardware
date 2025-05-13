@@ -13,6 +13,54 @@ local mdb = require 'mc.mdb'
 
 local GPU = {}
 
+---@class GPU.PrimaryGPUTemperatureCelsius
+---@field PrimaryGPUTemperatureCelsius number
+local TPrimaryGPUTemperatureCelsius = {}
+TPrimaryGPUTemperatureCelsius.__index = TPrimaryGPUTemperatureCelsius
+TPrimaryGPUTemperatureCelsius.group = {}
+
+local function TPrimaryGPUTemperatureCelsius_from_obj(obj)
+    return setmetatable(obj, TPrimaryGPUTemperatureCelsius)
+end
+
+function TPrimaryGPUTemperatureCelsius.new(PrimaryGPUTemperatureCelsius)
+    return
+        TPrimaryGPUTemperatureCelsius_from_obj({PrimaryGPUTemperatureCelsius = PrimaryGPUTemperatureCelsius or 32768})
+end
+---@param obj GPU.PrimaryGPUTemperatureCelsius
+function TPrimaryGPUTemperatureCelsius:init_from_obj(obj)
+    self.PrimaryGPUTemperatureCelsius = obj.PrimaryGPUTemperatureCelsius or 32768
+end
+
+function TPrimaryGPUTemperatureCelsius:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TPrimaryGPUTemperatureCelsius.group)
+end
+
+TPrimaryGPUTemperatureCelsius.from_obj = TPrimaryGPUTemperatureCelsius_from_obj
+
+TPrimaryGPUTemperatureCelsius.proto_property = {'PrimaryGPUTemperatureCelsius'}
+
+TPrimaryGPUTemperatureCelsius.default = {0}
+
+TPrimaryGPUTemperatureCelsius.struct = {{name = 'PrimaryGPUTemperatureCelsius', is_array = false, struct = nil}}
+
+function TPrimaryGPUTemperatureCelsius:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'PrimaryGPUTemperatureCelsius', self.PrimaryGPUTemperatureCelsius, 'double', true, errs,
+        need_convert)
+
+    TPrimaryGPUTemperatureCelsius:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TPrimaryGPUTemperatureCelsius.proto_property, errs, need_convert)
+    return self
+end
+
+function TPrimaryGPUTemperatureCelsius:unpack(_)
+    return self.PrimaryGPUTemperatureCelsius
+end
+
+GPU.PrimaryGPUTemperatureCelsius = TPrimaryGPUTemperatureCelsius
+
 ---@class GPU.MemoryUtilization
 ---@field MemoryUtilization integer
 local TMemoryUtilization = {}
@@ -624,7 +672,8 @@ GPU.interface = mdb.register_interface('bmc.kepler.Systems.Processor.GPU', {
     SubVendorID = {'q', nil, true, nil, false},
     SubDeviceID = {'q', nil, true, nil, false},
     GPUUtilization = {'q', nil, true, nil, false},
-    MemoryUtilization = {'q', nil, true, nil, false}
+    MemoryUtilization = {'q', nil, true, nil, false},
+    PrimaryGPUTemperatureCelsius = {'d', nil, true, 32768, false}
 }, {}, {})
 
 return GPU

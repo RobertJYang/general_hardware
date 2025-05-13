@@ -4621,7 +4621,11 @@
                         "usage": ["CSR"]
                     },
                     "GPUUtilization": {},
-                    "MemoryUtilization": {}
+                    "MemoryUtilization": {},
+                    "PrimaryGPUTemperatureCelsius": {
+                        "usage": ["CSR"],
+                        "default": 32768
+                    }
                 }
             },
             "bmc.kepler.Systems.Processor.GPU.Power": {
