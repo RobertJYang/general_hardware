@@ -34,12 +34,11 @@ local function add_event(param)
     local ok, res = pcall(function ()
         record = event_obj:AddEvent_PACKED(context.new(), param):unpack()
     end)
-    if ok and record ~= '0' then
-        log:notice('[general_hardware]add event(%s) successfully', record)
-        return true
-    else
+    if not ok then
         error(string.format('[general_hardware]generate event fail, %s', res))
     end
+    log:info('[general_hardware]add event(%s) successfully', record)
+    return true
 end
 
 local RETRY_TIMES = 10
