@@ -9,6 +9,6 @@
 -- See the Mulan PSL v2 for more details.
 
 UNIT_TEST = true
--- require 'dpu_service.test_dpu_object'
+require 'dpu_service.test_dpu_object'
 require 'dpu_service.test_dpu_upgrade'
 require 'dpu_service.test_log'

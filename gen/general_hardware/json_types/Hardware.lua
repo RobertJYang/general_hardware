@@ -13,6 +13,52 @@ local mdb = require 'mc.mdb'
 
 local Hardware = {}
 
+---@class Hardware.Model
+---@field Model string
+local TModel = {}
+TModel.__index = TModel
+TModel.group = {}
+
+local function TModel_from_obj(obj)
+    return setmetatable(obj, TModel)
+end
+
+function TModel.new(Model)
+    return TModel_from_obj({Model = Model})
+end
+---@param obj Hardware.Model
+function TModel:init_from_obj(obj)
+    self.Model = obj.Model
+end
+
+function TModel:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TModel.group)
+end
+
+TModel.from_obj = TModel_from_obj
+
+TModel.proto_property = {'Model'}
+
+TModel.default = {''}
+
+TModel.struct = {{name = 'Model', is_array = false, struct = nil}}
+
+function TModel:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'Model', self.Model, 'string', true, errs, need_convert)
+
+    TModel:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TModel.proto_property, errs, need_convert)
+    return self
+end
+
+function TModel:unpack(_)
+    return self.Model
+end
+
+Hardware.Model = TModel
+
 ---@class Hardware.UUID
 ---@field UUID string
 local TUUID = {}
@@ -530,7 +576,8 @@ Hardware.interface = mdb.register_interface('bmc.kepler.Inventory.Hardware', {
     PartNumber = {'s', nil, true, nil, false},
     ManufactureDate = {'s', nil, true, nil, false},
     Slot = {'s', nil, true, nil, false},
-    UUID = {'s', nil, true, nil, false}
+    UUID = {'s', nil, true, nil, false},
+    Model = {'s', nil, true, nil, false}
 }, {}, {})
 
 return Hardware

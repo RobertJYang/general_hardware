@@ -6872,7 +6872,8 @@ local DPUCard = {
             ['interface'] = 'bmc.kepler.Inventory.Hardware'
         },
         ['InventoryPartNumber'] = {['original_name'] = 'PartNumber', ['interface'] = 'bmc.kepler.Inventory.Hardware'},
-        ['InventoryUUID'] = {['original_name'] = 'UUID', ['interface'] = 'bmc.kepler.Inventory.Hardware'}
+        ['InventoryUUID'] = {['original_name'] = 'UUID', ['interface'] = 'bmc.kepler.Inventory.Hardware'},
+        ['InventoryModel'] = {['original_name'] = 'Model', ['interface'] = 'bmc.kepler.Inventory.Hardware'}
     },
     ['prop_configs'] = {
         ['RefChip'] = {
@@ -6980,9 +6981,7 @@ local DPUCard = {
             },
             ['SystemLoadedStatus'] = {
                 ['baseType'] = 'U8',
-                ['items'] = {['$ref'] = '#/defs/SystemBootStatus'},
                 ['readOnly'] = true,
-                ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['description'] = 'DPU卡的OS启动状态',
                 ['usage'] = {'CSR', 'ResetPer'},
                 ['validator'] = dpu_card_intf_types.SystemLoadedStatus
@@ -7499,6 +7498,13 @@ local DPUCard = {
                 ['description'] = '硬件UUID号',
                 ['alias'] = 'InventoryUUID',
                 ['validator'] = hardware_intf_types.UUID
+            },
+            ['Model'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '硬件资产型号',
+                ['alias'] = 'InventoryModel',
+                ['validator'] = hardware_intf_types.Model
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -7739,7 +7745,8 @@ local DPUCard = {
                 ['PartNumber'] = hardware_intf_types.PartNumber.default[1],
                 ['ManufactureDate'] = hardware_intf_types.ManufactureDate.default[1],
                 ['Slot'] = hardware_intf_types.Slot.default[1],
-                ['UUID'] = hardware_intf_types.UUID.default[1]
+                ['UUID'] = hardware_intf_types.UUID.default[1],
+                ['Model'] = hardware_intf_types.Model.default[1]
             },
             ['privileges'] = {['path'] = privilege.ReadOnly},
             ['interface_types'] = hardware_intf_types
@@ -10219,7 +10226,8 @@ local GPU = {
         },
         ['InventoryPartNumber'] = {['original_name'] = 'PartNumber', ['interface'] = 'bmc.kepler.Inventory.Hardware'},
         ['InventorySlot'] = {['original_name'] = 'Slot', ['interface'] = 'bmc.kepler.Inventory.Hardware'},
-        ['InventoryUUID'] = {['original_name'] = 'UUID', ['interface'] = 'bmc.kepler.Inventory.Hardware'}
+        ['InventoryUUID'] = {['original_name'] = 'UUID', ['interface'] = 'bmc.kepler.Inventory.Hardware'},
+        ['InventoryModel'] = {['original_name'] = 'Model', ['interface'] = 'bmc.kepler.Inventory.Hardware'}
     },
     ['prop_configs'] = {
         ['RefChip'] = {
@@ -10622,6 +10630,13 @@ local GPU = {
                 ['description'] = '硬件UUID号',
                 ['alias'] = 'InventoryUUID',
                 ['validator'] = hardware_intf_types.UUID
+            },
+            ['Model'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '硬件资产型号',
+                ['alias'] = 'InventoryModel',
+                ['validator'] = hardware_intf_types.Model
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -10756,7 +10771,8 @@ local GPU = {
                 ['PartNumber'] = hardware_intf_types.PartNumber.default[1],
                 ['ManufactureDate'] = hardware_intf_types.ManufactureDate.default[1],
                 ['Slot'] = hardware_intf_types.Slot.default[1],
-                ['UUID'] = hardware_intf_types.UUID.default[1]
+                ['UUID'] = hardware_intf_types.UUID.default[1],
+                ['Model'] = hardware_intf_types.Model.default[1]
             },
             ['privileges'] = {['path'] = privilege.ConfigureSelf},
             ['interface_types'] = hardware_intf_types

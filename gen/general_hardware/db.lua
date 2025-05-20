@@ -10,9 +10,9 @@
 local Databases = require 'database'
 local Col = require 'database.column'
 
+local DPUCard = require 'general_hardware.json_types.DPUCard'
 local Properties = require 'general_hardware.json_types.Properties'
 local def_types = require 'class.types.types'
-local DPUCard = require 'general_hardware.json_types.DPUCard'
 
 ---@class CpldValidatingTable: Table
 ---@field SystemId FieldBase
@@ -110,6 +110,7 @@ local DPUCard = require 'general_hardware.json_types.DPUCard'
 ---@field ManufactureDate FieldBase
 ---@field Slot FieldBase
 ---@field InventoryUUID FieldBase
+---@field InventoryModel FieldBase
 ---@field ClassName FieldBase
 ---@field ObjectName FieldBase
 ---@field ObjectIdentifier FieldBase
@@ -251,16 +252,17 @@ function General_hardwareDBDatabase.new(path, datas)
         ManufactureDate = Col.TextField():cid(77):null(),
         Slot = Col.TextField():cid(78):null(),
         InventoryUUID = Col.TextField():cid(79):null(),
-        ClassName = Col.TextField():cid(80):null(),
-        ObjectName = Col.TextField():cid(81):null(),
-        ObjectIdentifier = Col.JsonField():cid(82):null(),
-        RefChip = Col.JsonField():cid(83):null(),
-        LockChip = Col.JsonField():cid(84):null(),
-        RefIdChip = Col.JsonField():cid(85):null(),
-        RefWPChip = Col.JsonField():cid(86):null(),
-        SerialRecordConnect = Col.JsonField():cid(87):null(),
-        RefFrudata = Col.JsonField():cid(88):null(),
-        IgnoreSerialCableAlarm = Col.BooleandField():cid(89):null():default(false)
+        InventoryModel = Col.TextField():cid(80):null(),
+        ClassName = Col.TextField():cid(81):null(),
+        ObjectName = Col.TextField():cid(82):null(),
+        ObjectIdentifier = Col.JsonField():cid(83):null(),
+        RefChip = Col.JsonField():cid(84):null(),
+        LockChip = Col.JsonField():cid(85):null(),
+        RefIdChip = Col.JsonField():cid(86):null(),
+        RefWPChip = Col.JsonField():cid(87):null(),
+        SerialRecordConnect = Col.JsonField():cid(88):null(),
+        RefFrudata = Col.JsonField():cid(89):null(),
+        IgnoreSerialCableAlarm = Col.BooleandField():cid(90):null():default(false)
     }):create_if_not_exist(datas and datas['t_dpucard'])
     obj.FwUpdateCfgTable = db:Table('t_fw_cfg_info', {
         Id = Col.TextField():cid(1):primary_key(),
