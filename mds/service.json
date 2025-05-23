@@ -1,13 +1,13 @@
 {
     "name": "general_hardware",
-    "version": "1.70.63",
+    "version": "1.70.64",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
     "license": "Mulan PSL v2",
     "description": "general hardware",
     "codegen_policy":{
-        "version": "8"
+        "version": "18"
     },
     "dependencies": {
         "build": [

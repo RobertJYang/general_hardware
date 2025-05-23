@@ -20,8 +20,8 @@ EBiosBootStatus.default = EBiosBootStatus.new(2147483647)
 EBiosBootStatus.struct = nil
 EBiosBootStatus.BiosBootNotStarted = EBiosBootStatus.new(0)
 EBiosBootStatus.BiosBootStarting = EBiosBootStatus.new(1)
-EBiosBootStatus.BiosBootStarted = EBiosBootStatus.new(2)
-EBiosBootStatus.BiosBootStartTimeout = EBiosBootStatus.new(3)
+EBiosBootStatus.BiosBootCompleted = EBiosBootStatus.new(2)
+EBiosBootStatus.BiosBootTimeout = EBiosBootStatus.new(3)
 
 System.BiosBootStatus = EBiosBootStatus
 
@@ -164,52 +164,6 @@ end
 
 System.MemorySizeGiB = TMemorySizeGiB
 
----@class System.BiosBootStage
----@field BiosBootStage integer
-local TBiosBootStage = {}
-TBiosBootStage.__index = TBiosBootStage
-TBiosBootStage.group = {}
-
-local function TBiosBootStage_from_obj(obj)
-    return setmetatable(obj, TBiosBootStage)
-end
-
-function TBiosBootStage.new(BiosBootStage)
-    return TBiosBootStage_from_obj({BiosBootStage = BiosBootStage})
-end
----@param obj System.BiosBootStage
-function TBiosBootStage:init_from_obj(obj)
-    self.BiosBootStage = obj.BiosBootStage
-end
-
-function TBiosBootStage:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TBiosBootStage.group)
-end
-
-TBiosBootStage.from_obj = TBiosBootStage_from_obj
-
-TBiosBootStage.proto_property = {'BiosBootStage'}
-
-TBiosBootStage.default = {0}
-
-TBiosBootStage.struct = {{name = 'BiosBootStage', is_array = false, struct = nil}}
-
-function TBiosBootStage:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.Optional(prefix .. 'BiosBootStage', self.BiosBootStage, 'uint8', true, errs, need_convert)
-
-    TBiosBootStage:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TBiosBootStage.proto_property, errs, need_convert)
-    return self
-end
-
-function TBiosBootStage:unpack(_)
-    return self.BiosBootStage
-end
-
-System.BiosBootStage = TBiosBootStage
-
 ---@class System.BIOSVersion
 ---@field BIOSVersion string
 local TBIOSVersion = {}
@@ -256,9 +210,57 @@ end
 
 System.BIOSVersion = TBIOSVersion
 
+---@class System.BiosBootStage
+---@field BiosBootStage System.BiosBootStatus
+local TBiosBootStage = {}
+TBiosBootStage.__index = TBiosBootStage
+TBiosBootStage.group = {}
+
+local function TBiosBootStage_from_obj(obj)
+    obj.BiosBootStage = obj.BiosBootStage and System.BiosBootStatus.new(obj.BiosBootStage)
+    return setmetatable(obj, TBiosBootStage)
+end
+
+function TBiosBootStage.new(BiosBootStage)
+    return TBiosBootStage_from_obj({BiosBootStage = BiosBootStage})
+end
+---@param obj System.BiosBootStage
+function TBiosBootStage:init_from_obj(obj)
+    self.BiosBootStage = obj.BiosBootStage
+end
+
+function TBiosBootStage:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TBiosBootStage.group)
+end
+
+TBiosBootStage.from_obj = TBiosBootStage_from_obj
+
+TBiosBootStage.proto_property = {'BiosBootStage'}
+
+TBiosBootStage.default = {System.BiosBootStatus.default}
+
+TBiosBootStage.struct = {{name = 'BiosBootStage', is_array = false, struct = System.BiosBootStatus.struct}}
+
+function TBiosBootStage:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'BiosBootStage', self.BiosBootStage, 'System.BiosBootStatus', true, errs, need_convert)
+
+    TBiosBootStage:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TBiosBootStage.proto_property, errs, need_convert)
+    return self
+end
+
+function TBiosBootStage:unpack(raw)
+    local BiosBootStage = utils.unpack_enum(raw, self.BiosBootStage)
+    return BiosBootStage
+end
+
+System.BiosBootStage = TBiosBootStage
+
 System.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.System', {
     BIOSVersion = {'s', {}, true, nil, false},
-    BiosBootStage = {'y', {'EMIT_CHANGE'}, true, nil, false},
+    BiosBootStage = {'i', {'EMIT_CHANGE'}, true, nil, false},
     MemorySizeGiB = {'q', {}, true, nil, false},
     DiskCapacityGiB = {'q', {}, true, nil, false},
     SecureBootOptionEnabled = {'b', {}, false, nil, false}
