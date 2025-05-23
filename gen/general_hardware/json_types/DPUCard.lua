@@ -19,8 +19,8 @@ local ESystemBootStatus = create_enum_type('SystemBootStatus')
 ESystemBootStatus.default = ESystemBootStatus.new(2147483647)
 ESystemBootStatus.struct = nil
 ESystemBootStatus.OSBootNotStarted = ESystemBootStatus.new(0)
-ESystemBootStatus.BiosBootsOSStarting = ESystemBootStatus.new(1)
-ESystemBootStatus.BiosBootsOSFailed = ESystemBootStatus.new(2)
+ESystemBootStatus.OSBootStarting = ESystemBootStatus.new(1)
+ESystemBootStatus.OSBootFailed = ESystemBootStatus.new(2)
 ESystemBootStatus.OSBootCompleted = ESystemBootStatus.new(3)
 ESystemBootStatus.OSBootTimeout = ESystemBootStatus.new(4)
 ESystemBootStatus.NoBootableDevice = ESystemBootStatus.new(5)
@@ -682,52 +682,6 @@ function TSRVersion:unpack(_)
 end
 
 DPUCard.SRVersion = TSRVersion
-
----@class DPUCard.SystemLoadedStatus
----@field SystemLoadedStatus integer
-local TSystemLoadedStatus = {}
-TSystemLoadedStatus.__index = TSystemLoadedStatus
-TSystemLoadedStatus.group = {}
-
-local function TSystemLoadedStatus_from_obj(obj)
-    return setmetatable(obj, TSystemLoadedStatus)
-end
-
-function TSystemLoadedStatus.new(SystemLoadedStatus)
-    return TSystemLoadedStatus_from_obj({SystemLoadedStatus = SystemLoadedStatus})
-end
----@param obj DPUCard.SystemLoadedStatus
-function TSystemLoadedStatus:init_from_obj(obj)
-    self.SystemLoadedStatus = obj.SystemLoadedStatus
-end
-
-function TSystemLoadedStatus:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TSystemLoadedStatus.group)
-end
-
-TSystemLoadedStatus.from_obj = TSystemLoadedStatus_from_obj
-
-TSystemLoadedStatus.proto_property = {'SystemLoadedStatus'}
-
-TSystemLoadedStatus.default = {0}
-
-TSystemLoadedStatus.struct = {{name = 'SystemLoadedStatus', is_array = false, struct = nil}}
-
-function TSystemLoadedStatus:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.Optional(prefix .. 'SystemLoadedStatus', self.SystemLoadedStatus, 'uint8', true, errs, need_convert)
-
-    TSystemLoadedStatus:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TSystemLoadedStatus.proto_property, errs, need_convert)
-    return self
-end
-
-function TSystemLoadedStatus:unpack(_)
-    return self.SystemLoadedStatus
-end
-
-DPUCard.SystemLoadedStatus = TSystemLoadedStatus
 
 ---@class DPUCard.Model
 ---@field Model string
@@ -1509,6 +1463,55 @@ end
 
 DPUCard.SetDpuNmiReq = TSetDpuNmiReq
 
+---@class DPUCard.SystemLoadedStatus
+---@field SystemLoadedStatus DPUCard.SystemBootStatus
+local TSystemLoadedStatus = {}
+TSystemLoadedStatus.__index = TSystemLoadedStatus
+TSystemLoadedStatus.group = {}
+
+local function TSystemLoadedStatus_from_obj(obj)
+    obj.SystemLoadedStatus = obj.SystemLoadedStatus and DPUCard.SystemBootStatus.new(obj.SystemLoadedStatus)
+    return setmetatable(obj, TSystemLoadedStatus)
+end
+
+function TSystemLoadedStatus.new(SystemLoadedStatus)
+    return TSystemLoadedStatus_from_obj({SystemLoadedStatus = SystemLoadedStatus})
+end
+---@param obj DPUCard.SystemLoadedStatus
+function TSystemLoadedStatus:init_from_obj(obj)
+    self.SystemLoadedStatus = obj.SystemLoadedStatus
+end
+
+function TSystemLoadedStatus:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSystemLoadedStatus.group)
+end
+
+TSystemLoadedStatus.from_obj = TSystemLoadedStatus_from_obj
+
+TSystemLoadedStatus.proto_property = {'SystemLoadedStatus'}
+
+TSystemLoadedStatus.default = {DPUCard.SystemBootStatus.default}
+
+TSystemLoadedStatus.struct = {{name = 'SystemLoadedStatus', is_array = false, struct = DPUCard.SystemBootStatus.struct}}
+
+function TSystemLoadedStatus:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'SystemLoadedStatus', self.SystemLoadedStatus, 'DPUCard.SystemBootStatus', true, errs,
+        need_convert)
+
+    TSystemLoadedStatus:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSystemLoadedStatus.proto_property, errs, need_convert)
+    return self
+end
+
+function TSystemLoadedStatus:unpack(raw)
+    local SystemLoadedStatus = utils.unpack_enum(raw, self.SystemLoadedStatus)
+    return SystemLoadedStatus
+end
+
+DPUCard.SystemLoadedStatus = TSystemLoadedStatus
+
 ---@class DPUCard.PfMacInfoItem
 ---@field Port integer
 ---@field PfId integer
@@ -1621,7 +1624,7 @@ DPUCard.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard', {
     M2SlotMaxCount = {'y', nil, true, nil, false},
     NetworkAdapterMaxCount = {'y', nil, true, nil, false},
     Model = {'s', nil, true, nil, false},
-    SystemLoadedStatus = {'y', {'EMIT_CHANGE'}, true, nil, false},
+    SystemLoadedStatus = {'i', {'EMIT_CHANGE'}, true, nil, false},
     SRVersion = {'s', nil, true, nil, false},
     UID = {'s', nil, true, nil, false},
     MRCLogLevel = {'y', nil, false, nil, false},

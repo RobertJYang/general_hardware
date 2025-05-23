@@ -245,7 +245,7 @@ local ExpBoard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -649,7 +649,7 @@ local CpuBoard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -1071,7 +1071,7 @@ local NpuBoard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -1263,9 +1263,9 @@ local NpuBoard = {
         ['bmc.kepler.Systems.Board.NpuBoard'] = {
             ['Reset'] = {
                 ['description'] = '复位DPU卡',
-                ['privilege'] = {'BasicSetting'},
                 ['req'] = {{['baseType'] = 'U32', ['description'] = '槽位号', ['param'] = 'Slot'}},
-                ['rsp'] = {}
+                ['rsp'] = {},
+                ['privilege'] = {'BasicSetting'}
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -1623,7 +1623,7 @@ local PsuBoard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -2008,7 +2008,7 @@ local PeuBoard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -2395,7 +2395,7 @@ local HddBackplane = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -2793,7 +2793,7 @@ local FanBoard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -3251,7 +3251,7 @@ local RiserCard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -3638,7 +3638,7 @@ local M2TransferCard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -4036,7 +4036,7 @@ local BoardNICCard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -4774,7 +4774,7 @@ local BoardPCIeCard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
@@ -5708,6 +5708,14 @@ local ChassisBMC = {
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
+            ['PowerWatts'] = {
+                ['baseType'] = 'U32',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
+                ['description'] = '功率',
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.PowerWatts
+            },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
@@ -5756,13 +5764,6 @@ local ChassisBMC = {
                 ['readOnly'] = true,
                 ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
-            },
-            ['PowerWatts'] = {
-                ['baseType'] = 'U32',
-                ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'false'},
-                ['description'] = '功率',
-                ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
@@ -5905,6 +5906,7 @@ local ChassisBMC = {
                 ['FruID'] = board_intf_types.FruID.default[1],
                 ['DeviceName'] = board_intf_types.DeviceName.default[1],
                 ['BoardType'] = board_intf_types.BoardType.default[1],
+                ['PowerWatts'] = board_intf_types.PowerWatts.default[1],
                 ['NodeId'] = board_intf_types.NodeId.default[1],
                 ['Slot'] = board_intf_types.Slot.default[1],
                 ['ProductName'] = board_intf_types.ProductName.default[1],
@@ -5913,7 +5915,6 @@ local ChassisBMC = {
                 ['SRVersion'] = board_intf_types.SRVersion.default[1],
                 ['MCUVersion'] = board_intf_types.MCUVersion.default[1],
                 ['PSIPVersion'] = board_intf_types.PSIPVersion.default[1],
-                ['PowerWatts'] = board_intf_types.PowerWatts.default[1],
                 ['RunningStatus'] = board_intf_types.RunningStatus.default[1],
                 ['RefComponent'] = board_intf_types.RefComponent.default[1],
                 ['RefFru'] = board_intf_types.RefFru.default[1],
@@ -6980,8 +6981,10 @@ local DPUCard = {
                 ['validator'] = dpu_card_intf_types.Model
             },
             ['SystemLoadedStatus'] = {
-                ['baseType'] = 'U8',
+                ['baseType'] = 'Enum',
+                ['$ref'] = '#/defs/SystemBootStatus',
                 ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['description'] = 'DPU卡的OS启动状态',
                 ['usage'] = {'CSR', 'ResetPer'},
                 ['validator'] = dpu_card_intf_types.SystemLoadedStatus
@@ -7315,7 +7318,7 @@ local DPUCard = {
             ['CPUTemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
+                ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
                 ['description'] = 'SDI卡CPU温度(单位摄氏度，精度为1摄氏度，有小数点则四舍五入。)',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.CPUTemperatureCelsius
@@ -7323,7 +7326,7 @@ local DPUCard = {
             ['SFP1TemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
+                ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
                 ['description'] = '光模块1温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.SFP1TemperatureCelsius
@@ -7331,7 +7334,7 @@ local DPUCard = {
             ['SFP2TemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
+                ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
                 ['description'] = '光模块2温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.SFP2TemperatureCelsius
@@ -7339,7 +7342,7 @@ local DPUCard = {
             ['Inlet1TemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
+                ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
                 ['description'] = '计算卡进风口温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.Inlet1TemperatureCelsius
@@ -7347,7 +7350,7 @@ local DPUCard = {
             ['Outlet1TemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
+                ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
                 ['description'] = '计算卡出风口温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.Outlet1TemperatureCelsius
@@ -7355,7 +7358,7 @@ local DPUCard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
+                ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
                 ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.PowerWatts
@@ -7393,8 +7396,8 @@ local DPUCard = {
                 ['validator'] = system_intf_types.BIOSVersion
             },
             ['BiosBootStage'] = {
-                ['baseType'] = 'U8',
-                ['items'] = {['$ref'] = '#/defs/BiosBootStatus'},
+                ['baseType'] = 'Enum',
+                ['$ref'] = '#/defs/BiosBootStatus',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['description'] = 'DPU卡的BIOS启动状态',
@@ -7532,20 +7535,19 @@ local DPUCard = {
     ['mdb_method_configs'] = {
         ['bmc.kepler.Systems.DPUCard'] = {
             ['SetDpuNmi'] = {
-                ['privilege'] = {'PowerMgmt'},
                 ['req'] = {{['baseType'] = 'U8', ['description'] = '槽位号', ['param'] = 'SlotId'}},
                 ['rsp'] = {},
-                ['description'] = '设置SDI卡诊断中断'
+                ['description'] = '设置SDI卡诊断中断',
+                ['privilege'] = {'PowerMgmt'}
             },
-            ['Reset'] = {['privilege'] = {'PowerMgmt'}, ['req'] = {}, ['rsp'] = {}, ['description'] = '复位DPU卡'},
+            ['Reset'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '复位DPU卡', ['privilege'] = {'PowerMgmt'}},
             ['SetPowerState'] = {
-                ['privilege'] = {'PowerMgmt'},
                 ['req'] = {{['baseType'] = 'U8', ['description'] = 'DPU电源状态', ['param'] = 'PowerState'}},
                 ['rsp'] = {},
-                ['description'] = '设置DPU电源状态'
+                ['description'] = '设置DPU电源状态',
+                ['privilege'] = {'PowerMgmt'}
             },
             ['SetBootOption'] = {
-                ['privilege'] = {'BasicSetting'},
                 ['req'] = {
                     {
                         ['baseType'] = 'U8',
@@ -7560,10 +7562,10 @@ local DPUCard = {
                     }
                 },
                 ['rsp'] = {},
-                ['description'] = '设置系统启动项'
+                ['description'] = '设置系统启动项',
+                ['privilege'] = {'BasicSetting'}
             },
             ['ImportPublicKey'] = {
-                ['privilege'] = {'BasicSetting'},
                 ['req'] = {
                     {
                         ['baseType'] = 'String',
@@ -7576,7 +7578,8 @@ local DPUCard = {
                         ['param'] = 'Content'
                     }
                 },
-                ['rsp'] = {}
+                ['rsp'] = {},
+                ['privilege'] = {'BasicSetting'}
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -7620,7 +7623,7 @@ local DPUCard = {
                 ['M2SlotMaxCount'] = dpu_card_intf_types.M2SlotMaxCount.default[1],
                 ['NetworkAdapterMaxCount'] = dpu_card_intf_types.NetworkAdapterMaxCount.default[1],
                 ['Model'] = dpu_card_intf_types.Model.default[1],
-                ['SystemLoadedStatus'] = dpu_card_intf_types.SystemLoadedStatus.default[1],
+                ['SystemLoadedStatus'] = dpu_card_intf_types.SystemLoadedStatus.default[1]:value(),
                 ['SRVersion'] = dpu_card_intf_types.SRVersion.default[1],
                 ['UID'] = dpu_card_intf_types.UID.default[1],
                 ['MRCLogLevel'] = dpu_card_intf_types.MRCLogLevel.default[1],
@@ -7720,7 +7723,7 @@ local DPUCard = {
         ['bmc.kepler.Systems.DPUCard.System'] = {
             ['property_defaults'] = {
                 ['BIOSVersion'] = system_intf_types.BIOSVersion.default[1],
-                ['BiosBootStage'] = system_intf_types.BiosBootStage.default[1],
+                ['BiosBootStage'] = system_intf_types.BiosBootStage.default[1]:value(),
                 ['MemorySizeGiB'] = system_intf_types.MemorySizeGiB.default[1],
                 ['DiskCapacityGiB'] = system_intf_types.DiskCapacityGiB.default[1],
                 ['SecureBootOptionEnabled'] = system_intf_types.SecureBootOptionEnabled.default[1]

@@ -83,7 +83,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -313,7 +316,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -550,7 +556,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -627,7 +636,10 @@
                 "properties": {
                     "PowerWatts": {
                         "usage": ["CSR"],
-                        "alias": "NPUPowerWatts"
+                        "alias": "NPUPowerWatts",
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "PowerCapWatts": {
                         "usage": ["CSR"]
@@ -655,9 +667,7 @@
                             "BasicSetting"
                         ],
                         "req": {
-                            "Slot": {
-                                "baseType": "U32"
-                            }
+                            "Slot": {}
                         },
                         "rsp": {}
                     }
@@ -751,14 +761,10 @@
                     "SetNpuPowerCap": {
                         "privilege":["ConfigureSelf"],
                         "req": {
-                            "PowerCapConfigs": {
-                                "baseType": "Array"
-                            }
+                            "PowerCapConfigs": {}
                         },
                         "rsp": {
-                            "FailedList": {
-                                "baseType": "U8[]"
-                            }
+                            "FailedList": {}
                         }
                     }
                 }
@@ -849,7 +855,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -1060,7 +1069,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -1271,7 +1283,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -1480,7 +1495,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -1688,7 +1706,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -1882,7 +1903,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -2102,7 +2126,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -2275,7 +2302,10 @@
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "RunningStatus": {
                         "usage": [
@@ -2670,6 +2700,14 @@
                         "usage": [
                             "CSR"
                         ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "NodeId": {
                         "usage": [
@@ -3144,7 +3182,6 @@
                         "default": 255
                     },
                     "PxeOption": {
-                        "baseType": "String",
                         "default": "UefiIpv4",
                         "privilege": {
                             "read": [
@@ -3155,9 +3192,7 @@
                             ]
                         }
                     },
-                    "UUID": {
-                        "baseType": "String"
-                    },
+                    "UUID": {},
                     "BootSourceOverrideEnabled": {
                         "default": 255
                     },
@@ -3229,7 +3264,6 @@
                         ]
                     },
                     "MPUBusyStatus": {
-                        "baseType": "U8",
                         "default": 0
                     },
                     "VrdVersion": {
@@ -3242,6 +3276,23 @@
                             "CSR"
                         ],
                         "default": true
+                    }
+                },
+                "methods": {
+                    "SetDpuNmi": {
+                        "privilege":["PowerMgmt"]
+                    },
+                    "Reset": {
+                        "privilege":["PowerMgmt"]
+                    },
+                    "SetPowerState": {
+                        "privilege":["PowerMgmt"]
+                    },
+                    "SetBootOption": {
+                        "privilege":["BasicSetting"]
+                    },
+                    "ImportPublicKey": {
+                        "privilege":["BasicSetting"]
                     }
                 }
             },
@@ -3363,66 +3414,71 @@
                     "CPUTemperatureCelsius": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "SFP1TemperatureCelsius": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "SFP2TemperatureCelsius": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "Inlet1TemperatureCelsius": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "Outlet1TemperatureCelsius": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "PowerWatts": {
                         "usage": [
                             "CSR"
-                        ]
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
                     },
-                    "NetworkAdapterChipTemperatureCelsius": {
-                        "baseType": "S16"
-                    }
+                    "NetworkAdapterChipTemperatureCelsius": {}
                 }
             },
             "bmc.kepler.Systems.DPUCard.Processor": {
                 "properties": {
-                    "Architecture": {
-                        "baseType": "String"
-                    },
-                    "TotalCores": {
-                        "baseType": "U8"
-                    }
+                    "Architecture": {},
+                    "TotalCores": {}
                 }
             },
             "bmc.kepler.Systems.DPUCard.System": {
                 "properties": {
-                    "BIOSVersion": {
-                        "baseType": "String"
-                    },
+                    "BIOSVersion": {},
                     "BiosBootStage": {
                         "usage": [
                             "ResetPer"
                         ]
                     },
-                    "MemorySizeGiB": {
-                        "baseType": "U16"
-                    },
-                    "DiskCapacityGiB": {
-                        "baseType": "U16"
-                    },
+                    "MemorySizeGiB": {},
+                    "DiskCapacityGiB": {},
                     "SecureBootOptionEnabled": {
-                        "baseType": "Boolean",
                         "default": false,
                         "privilege": {
                             "read": [
@@ -4634,7 +4690,10 @@
             "bmc.kepler.Systems.Processor.GPU.Power": {
                 "properties": {
                     "PowerWatts": {
-                        "usage": ["CSR"]
+                        "usage": ["CSR"],
+                        "options": {
+                            "volatile": true
+                        }
                     },
                     "PowerBrakeSet": {
                         "default": 255
