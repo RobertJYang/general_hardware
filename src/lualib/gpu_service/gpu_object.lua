@@ -44,6 +44,7 @@ function gpu_object:ctor(obj)
     obj.InventoryPartNumber = obj.CardPartNumber
     obj.ManufactureDate = "N/A"
     obj.InventorySlot = obj.Slot
+    obj.InventoryModel = obj.Model
     self.gpu = obj
     self.smbus_postbox_confg_obj = {}
     self.schedulers = {}

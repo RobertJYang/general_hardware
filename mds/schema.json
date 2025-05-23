@@ -5550,12 +5550,6 @@
                             "$ref": "base.json#/U8"
                         },
                         {
-                            "items": {
-                                "$ref": "#/defs/SystemBootStatus"
-                            },
-                            "options": {
-                                "emitsChangedSignal": "true"
-                            },
                             "description": "DPU\u5361\u7684OS\u542f\u52a8\u72b6\u6001"
                         }
                     ]
@@ -6052,7 +6046,6 @@
                 ],
                 "bmc.kepler.Systems.DPUCard.System": [
                     "BIOSVersion",
-                    "BiosBootStage",
                     "MemorySizeGiB",
                     "DiskCapacityGiB",
                     "SecureBootOptionEnabled"
@@ -6068,7 +6061,8 @@
                     "PartNumber",
                     "ManufactureDate",
                     "Slot",
-                    "UUID"
+                    "UUID",
+                    "Model"
                 ],
                 "bmc.kepler.Object.Properties": []
             },
@@ -8209,7 +8203,8 @@
                     "PartNumber",
                     "ManufactureDate",
                     "Slot",
-                    "UUID"
+                    "UUID",
+                    "Model"
                 ],
                 "bmc.kepler.Object.Properties": []
             },
@@ -8505,26 +8500,6 @@
                         }
                     ]
                 }
-            }
-        },
-        "SystemBootStatus": {
-            "type": "object",
-            "properties": {
-                "OSBootNotStarted": {},
-                "BiosBootsOSStarting": {},
-                "BiosBootsOSFailed": {},
-                "OSBootCompleted": {},
-                "OSBootTimeout": {},
-                "NoBootableDevice": {}
-            }
-        },
-        "BiosBootStatus": {
-            "type": "object",
-            "properties": {
-                "BiosBootNotStarted": {},
-                "BiosBootStarting": {},
-                "BiosBootStarted": {},
-                "BiosBootStartTimeout": {}
             }
         },
         "NvLinkInfoItem": {

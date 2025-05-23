@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.63] -2025-5-20
+资产清单接口新增Model属性
+
 ## [1.70.62] -2025-5-14
 fpga自检告警
 

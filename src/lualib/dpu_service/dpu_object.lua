@@ -140,6 +140,7 @@ local function init_inventory(obj)
         obj.InventoryManufacturer = obj.Manufacturer
         obj.InventoryPartNumber = obj.PartNumber
         obj.Slot = tostring(obj.SlotID)
+        obj.InventoryModel = obj.Model
         skynet.fork(function ()
             while true do
                 obj.InventoryFirmwareVersion = obj.FirmwareVersion

@@ -3463,6 +3463,9 @@
                     "Slot": {},
                     "UUID": {
                         "alias": "InventoryUUID"
+                    },
+                    "Model": {
+                        "alias": "InventoryModel"
                     }
                 }
             }
@@ -4681,6 +4684,9 @@
                     },
                     "UUID" : {
                         "alias": "InventoryUUID"
+                    },
+                    "Model": {
+                        "alias": "InventoryModel"
                     }
                 }
             }
