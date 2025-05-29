@@ -2985,44 +2985,37 @@
                     "ChipName": {
                         "usage": [
                             "CSR"
-                        ],
-                        "baseType": "String"
+                        ]
                     },
                     "ChipType": {
                         "usage": [
                             "CSR"
-                        ],
-                        "baseType": "U8"
+                        ]
                     },
                     "FirmwareVersion": {
                         "usage": [
                             "CSR"
-                        ],
-                        "baseType": "String"
+                        ]
                     },
                     "TemperatureCelsius": {
                         "usage": [
                             "CSR"
-                        ],
-                        "baseType": "U16"
+                        ]
                     },
                     "ChipLocation": {
                         "usage": [
                             "CSR"
-                        ],
-                        "baseType": "String"
+                        ]
                     },
                     "DieID": {
                         "usage": [
                             "CSR"
-                        ],
-                        "baseType": "String"
+                        ]
                     },
                     "HealthStatus": {
                         "usage": [
                             "CSR"
                         ],
-                        "baseType": "U8",
                         "default": 0                 
                     }
                 }
@@ -3109,17 +3102,13 @@
                     "Presence": {
                         "usage": [
                             "CSR"
-                        ],
-                        "baseType": "U8",
-                        "readOnly": true
+                        ]
                     },
                     "Health": {
                         "usage": [
                             "CSR",
                             "PoweroffPer"
                         ],
-                        "baseType": "U8",
-                        "readOnly": true,
                         "default": 255
                     },
                     "Protocol": {
@@ -3127,8 +3116,6 @@
                             "CSR",
                             "PoweroffPer"
                         ],
-                        "baseType": "String",
-                        "readOnly": true,
                         "default": "TPM/TCM"
                     },
                     "Manufacturer": {
@@ -3136,8 +3123,6 @@
                             "CSR",
                             "PoweroffPer"
                         ],
-                        "baseType": "String",
-                        "readOnly": true,
                         "default": "N/A"
                     },
                     "ProtocolVersion": {
@@ -3145,8 +3130,6 @@
                             "CSR",
                             "PoweroffPer"
                         ],
-                        "baseType": "String",
-                        "readOnly": true,
                         "default": "N/A"
                     },
                     "FirmwareVersion": {
@@ -3154,8 +3137,6 @@
                             "CSR",
                             "PoweroffPer"
                         ],
-                        "baseType": "String",
-                        "readOnly": true,
                         "default": "N/A"
                     }
                 }
@@ -4790,21 +4771,13 @@
             "bmc.kepler.UpdateService.Maintenance": {
                 "methods": {
                     "Import": {
-                        "privilege": [
-                            "BasicSetting"
-                        ],
+                        "privilege": ["BasicSetting"],
                         "req": {
-                            "ComponentIdentifier": {
-                                "baseType": "String"
-                            },
-                            "FilePath": {
-                                "baseType": "String"
-                            }
+                            "ComponentIdentifier": {},
+                            "FilePath": {}
                         },
                         "rsp": {
-                            "TaskId": {
-                                "baseType": "U32"
-                            }
+                            "TaskId": {}
                         }
                     }
                 }
