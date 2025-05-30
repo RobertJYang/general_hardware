@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.65] -2025-5-29
+支持通用硬件满足资源树协作接口关键字规范要求
+
 ## [1.70.64] -2025-5-23
 支持general_hardware满足资源协作接口关键字规范要求
 
