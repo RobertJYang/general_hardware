@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.68] -2025-6-06
+general_hardware组件支持预置遥测采样点
+
 ## [1.70.67] -2025-06-05
 修复mcu日志收集，目录不存在导致收集失败问题
 
