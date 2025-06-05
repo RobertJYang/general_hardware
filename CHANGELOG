@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.67] -2025-06-05
+修复mcu日志收集，目录不存在导致收集失败问题
+
 ## [1.70.65] -2025-5-29
 支持通用硬件满足资源树协作接口关键字规范要求
 
