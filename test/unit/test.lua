@@ -32,5 +32,6 @@ require 'mcu'
 require "retimer_service"
 require 'unit_manager.test_unit_manager'
 require 'gpu_service'
+require 'npu_service'
 
 os.exit(lu.LuaUnit.run())
