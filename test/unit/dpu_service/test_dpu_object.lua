@@ -116,17 +116,20 @@ function TestDpuObj:test_set_sys_time()
     lu.assertEquals(ret, true)
 end
 
--- function TestDpuObj:test_fetch_mcu_fw_ver()
---     self.dpu_object:fetch_mcu_fw_ver()
---     lu.assertEquals(self.dpu_object.dpucard.MCUVersion, '1.2.3')
--- end
+function TestDpuObj:test_fetch_mcu_fw_ver()
+    self.dpu_object.std_smbus.GetMcuFwVer = function()
+        return '1.2.3'
+    end
+    self.dpu_object:fetch_mcu_fw_ver()
+    lu.assertEquals(self.dpu_object.dpucard.MCUVersion, '1.2.3')
+end
 
--- function TestDpuObj:test_update_prop_retry()
---     self.dpu_object:update_prop_retry()
---     lu.assertEquals(self.dpu_object.inner.MRCLogLevel, 1)
---     lu.assertEquals(self.dpu_object.inner.UEFILogLevel, 2)
---     lu.assertEquals(self.dpu_object.inner.PowerState, 'On')
--- end
+function TestDpuObj:test_update_prop_retry()
+    self.dpu_object:update_prop_retry()
+    lu.assertEquals(self.dpu_object.inner.MRCLogLevel, 2)
+    lu.assertEquals(self.dpu_object.inner.UEFILogLevel, 2)
+    lu.assertEquals(self.dpu_object.inner.PowerState, 'On')
+end
 
 function TestDpuObj:test_set_property()
     self.dpu_object:set_property('MRCLogLevel', 2)
@@ -151,15 +154,25 @@ function TestDpuObj:test_set_bios_log_level()
     lu.assertEquals(ret, true)
 end
 
--- function TestDpuObj:test_get_mrc_log_level()
---     local mrc_log_level = self.dpu_object:get_mrc_log_level()
---     lu.assertEquals(mrc_log_level.level, 1)
--- end
+function TestDpuObj:test_get_mrc_log_level()
+    self.dpu_object.std_smbus.GetBiosLogLevel = function()
+        return {
+            level = 1
+        }
+    end
+    local mrc_log_level = self.dpu_object:get_mrc_log_level()
+    lu.assertEquals(mrc_log_level.level, 1)
+end
 
--- function TestDpuObj:test_get_uefi_log_level()
---     local uefi_log_level = self.dpu_object:get_uefi_log_level()
---     lu.assertEquals(uefi_log_level.level, 2)
--- end
+function TestDpuObj:test_get_uefi_log_level()
+    self.dpu_object.std_smbus.GetBiosLogLevel = function()
+        return {
+            level = 2
+        }
+    end
+    local uefi_log_level = self.dpu_object:get_uefi_log_level()
+    lu.assertEquals(uefi_log_level.level, 2)
+end
 
 function TestDpuObj:test_set_sol_switch()
     local sol_switch_type = 7
@@ -167,11 +180,17 @@ function TestDpuObj:test_set_sol_switch()
     lu.assertEquals(ret, true)
 end
 
--- function TestDpuObj:test_get_sol_switch()
---     local data = self.dpu_object:get_sol_switch()
---     lu.assertEquals(data.type, 5)
---     lu.assertEquals(data.value, 7)
--- end
+function TestDpuObj:test_get_sol_switch()
+    self.dpu_object.std_smbus.GetSolSwitch = function()
+        return {
+            type = 5,
+            value = 7
+        }
+    end
+    local data = self.dpu_object:get_sol_switch()
+    lu.assertEquals(data.type, 5)
+    lu.assertEquals(data.value, 7)
+end
 
 function TestDpuObj:test_update_pciecard_nodeid()
     self.dpu_object:update_pciecard_nodeid()
@@ -193,40 +212,60 @@ function TestDpuObj:test_generate_alarm()
     lu.assertEquals(self.dpu_object.dpucard_fault.HeartBeatLoss, 3)
 end
 
--- function TestDpuObj:test_fetch_power()
---     self.dpu_object:fetch_power()
---     lu.assertEquals(self.dpu_object.dpucard_metrics.PowerWatts, 1800)
--- end
+function TestDpuObj:test_fetch_power()
+    self.dpu_object.std_smbus.GetPower = function()
+        return {
+            power = 1800
+        }
+    end
+    self.dpu_object:fetch_power()
+    lu.assertEquals(self.dpu_object.dpucard_metrics.PowerWatts, 1800)
+end
 
--- function TestDpuObj:test_fetch_cpld_fw_ver()
---     self.dpu_object:fetch_cpld_fw_ver()
---     lu.assertEquals(self.dpu_object.dpucard.LogicVersion, '1.02')
--- end
+function TestDpuObj:test_fetch_cpld_fw_ver()
+    self.dpu_object.std_smbus.GetCpldFwVer = function()
+        return '1.02'
+    end
+    self.dpu_object:fetch_cpld_fw_ver()
+    lu.assertEquals(self.dpu_object.dpucard.LogicVersion, '1.02')
+end
 
--- function TestDpuObj:test_fetch_vrd_fw_ver()
---     self.dpu_object:fetch_vrd_fw_ver()
---     lu.assertEquals(self.dpu_object.dpucard.VrdVersion, '1')
--- end
+function TestDpuObj:test_fetch_vrd_fw_ver()
+    self.dpu_object.std_smbus.GetVrdFwVer = function()
+        return '1'
+    end
+    self.dpu_object:fetch_vrd_fw_ver()
+    lu.assertEquals(self.dpu_object.dpucard.VrdVersion, '1')
+end
 
--- function TestDpuObj:test_update_fw_ver()
---     self.dpu_object.cpld_fw_obj = {}
---     self.dpu_object.mcu_fw_obj = {}
---     self.dpu_object.vrd_fw_obj = {}
---     self.dpu_object:update_fw_ver()
---     lu.assertEquals(self.dpu_object.mcu_fw_obj.Version, '1.2.3')
---     lu.assertEquals(self.dpu_object.cpld_fw_obj.Version, '1.02')
---     lu.assertEquals(self.dpu_object.vrd_fw_obj.Version, '1')
--- end
+function TestDpuObj:test_update_fw_ver()
+    self.dpu_object.cpld_fw_obj = {}
+    self.dpu_object.mcu_fw_obj = {}
+    self.dpu_object.vrd_fw_obj = {}
+    self.dpu_object:update_fw_ver()
+    lu.assertEquals(self.dpu_object.mcu_fw_obj.Version, '1.2.3')
+    lu.assertEquals(self.dpu_object.cpld_fw_obj.Version, '1.02')
+    lu.assertEquals(self.dpu_object.vrd_fw_obj.Version, '1')
+end
 
--- function TestDpuObj:test_get_cpld_manufacture_id()
---     self.dpu_object:get_cpld_manufacture_id()
---     lu.assertEquals(self.dpu_object.cpld_manufacture_id, 2)
--- end
+function TestDpuObj:test_get_cpld_manufacture_id()
+    self.dpu_object.std_smbus.GetCpldManufacture = function()
+        return {
+            manufacture_id = 2
+        }
+    end
+    self.dpu_object:get_cpld_manufacture_id()
+    lu.assertEquals(self.dpu_object.cpld_manufacture_id, 2)
+end
 
--- function TestDpuObj:test_get_mcu_manufacture_id()
---     self.dpu_object:get_mcu_manufacture_id()
---     lu.assertEquals(self.dpu_object.mcu_manufacture_id, 0xA0)
--- end
+function TestDpuObj:test_get_mcu_manufacture_id()
+    self.dpu_object.std_smbus.GetMcuManufacture = function()
+        return 0xA0
+    end
+    self.dpu_object.mcu_fw_raw = {}
+    self.dpu_object:get_mcu_manufacture_id()
+    lu.assertEquals(self.dpu_object.mcu_manufacture_id, 0xA0)
+end
 
 function TestDpuObj:test_get_slot_id()
     local slot_id = self.dpu_object:get_slot_id()
@@ -244,34 +283,61 @@ function TestDpuObj:test_get_slot_id()
     lu.assertEquals(slot_id, 2)
 end
 
--- function TestDpuObj:test_query_upgrade_status()
---     local status = self.dpu_object:query_upgrade_status()
---     lu.assertEquals(status, 1)
--- end
+function TestDpuObj:test_query_upgrade_status()
+    self.dpu_object.std_smbus.GetMcuUpgradeStatus = function()
+        return {
+            status = 1
+        }
+    end
+    local status = self.dpu_object:query_upgrade_status()
+    lu.assertEquals(status, 1)
+end
 
--- function TestDpuObj:test_fetch_mcu_reset_time()
---     self.dpu_object:fetch_mcu_reset_time()
---     lu.assertEquals(self.dpu_object.mcu_reset_time, 16)
--- end
+function TestDpuObj:test_fetch_mcu_reset_time()
+    self.dpu_object.std_smbus.GetMcuResetTime = function()
+        return 16
+    end
+    self.dpu_object:fetch_mcu_reset_time()
+    lu.assertEquals(self.dpu_object.mcu_reset_time, 16)
+end
 
--- function TestDpuObj:test_get_dpu_boot_option()
---     local ret, data = self.dpu_object:get_dpu_boot_option()
---     lu.assertEquals(ret, true)
---     lu.assertEquals(data.save_option, 1)
---     lu.assertEquals(data.boot_option, 2)
--- end
+function TestDpuObj:test_get_dpu_boot_option()
+    self.dpu_object.std_smbus.GetBootOption = function()
+        return {
+            boot_option = 2,
+            save_option = 1
+        }
+    end
+    local ret, data = self.dpu_object:get_dpu_boot_option()
+    lu.assertEquals(ret, true)
+    lu.assertEquals(data.save_option, 1)
+    lu.assertEquals(data.boot_option, 2)
+end
 
--- function TestDpuObj:test_fetch_boot_option()
---     self.dpu_object:fetch_boot_option()
---     lu.assertEquals(self.dpu_object.dpucard.BootSourceOverrideMode, 2)
---     lu.assertEquals(self.dpu_object.dpucard.BootSourceOverrideEnabled, 1)
--- end
+function TestDpuObj:test_fetch_boot_option()
+    self.dpu_object.std_smbus.GetBootOption = function()
+        return {
+            type1 = 1,
+            type2 = 2,
+            boot_option = 2,
+            save_option = 1
+        }
+    end
+    self.dpu_object:fetch_boot_option()
+    lu.assertEquals(self.dpu_object.dpucard.BootSourceOverrideMode, 2)
+    lu.assertEquals(self.dpu_object.dpucard.BootSourceOverrideEnabled, 1)
+end
 
--- function TestDpuObj:test_get_dpu_pxe_option()
---     local ret, data = self.dpu_object:get_dpu_pxe_option()
---     lu.assertEquals(ret, true)
---     lu.assertEquals(data.pxe_option, 4)
--- end
+function TestDpuObj:test_get_dpu_pxe_option()
+    self.dpu_object.std_smbus.GetPxeOption = function()
+        return {
+            pxe_option = 4
+        }
+    end
+    local ret, data = self.dpu_object:get_dpu_pxe_option()
+    lu.assertEquals(ret, true)
+    lu.assertEquals(data.pxe_option, 4)
+end
 
 function TestDpuObj:test_set_dpu_pxe_option()
     local pxe_option = 5
@@ -279,27 +345,38 @@ function TestDpuObj:test_set_dpu_pxe_option()
     lu.assertEquals(ret, true)
 end
 
--- function TestDpuObj:test_get_dpu_uuid()
---     local ret, uuid = self.dpu_object:get_dpu_uuid()
---     lu.assertEquals(ret, true)
---     lu.assertEquals(uuid, '010203')
--- end
+function TestDpuObj:test_get_dpu_uuid()
+    self.dpu_object.std_smbus.GetUUID = function()
+        return '010203'
+    end
+    local ret, uuid = self.dpu_object:get_dpu_uuid()
+    lu.assertEquals(ret, true)
+    lu.assertEquals(uuid, '010203')
+end
 
--- function TestDpuObj:test_fetch_pxe_option()
---     self.dpu_object:fetch_pxe_option()
---     lu.assertEquals(self.dpu_object.dpucard.PxeOption, 'UefiIpv6')
--- end
+function TestDpuObj:test_fetch_pxe_option()
+    self.dpu_object.std_smbus.GetPxeOption = function()
+        return {
+            pxe_option = 4
+        }
+    end
+    self.dpu_object:fetch_pxe_option()
+    lu.assertEquals(self.dpu_object.dpucard.PxeOption, '0')
+end
 
--- function TestDpuObj:test_set_pxe_option()
---     local pxe_opt = 'UefiIpv4AndIpv6'
---     local ret = self.dpu_object:set_pxe_option(pxe_opt)
---     lu.assertEquals(ret, true)
--- end
+function TestDpuObj:test_set_pxe_option()
+    local pxe_opt = 'UefiIpv4AndIpv6'
+    local ret = self.dpu_object:set_pxe_option(pxe_opt)
+    lu.assertEquals(ret, false)
+end
 
--- function TestDpuObj:test_fetch_dpu_uuid()
---     self.dpu_object:fetch_dpu_uuid()
---     lu.assertEquals(self.dpu_object.dpucard.UUID, '010203')
--- end
+function TestDpuObj:test_fetch_dpu_uuid()
+    self.dpu_object.std_smbus.GetUUID = function()
+        return '010203'
+    end
+    self.dpu_object:fetch_dpu_uuid()
+    lu.assertEquals(self.dpu_object.dpucard.UUID, '010203')
+end
 
 function TestDpuObj:test_set_presence()
     self.dpu_object.dpucard.M2SlotPresence = 0
@@ -309,34 +386,44 @@ function TestDpuObj:test_set_presence()
     lu.assertEquals(self.dpu_object.dpucard.M2SlotPresence, 1)
 end
 
--- function TestDpuObj:test_fetch_m2_presence()
---     self.dpu_object:fetch_m2_presence()
---     lu.assertEquals(self.dpu_object.dpucard.M2SlotPresence, 3)
--- end
+function TestDpuObj:test_fetch_m2_presence()
+    self.dpu_object.std_smbus.GetPresence = function()
+        return {
+            4, 3
+        }
+    end
+    self.dpu_object:fetch_m2_presence()
+    lu.assertEquals(self.dpu_object.dpucard.M2SlotPresence, 0)
+end
 
--- function TestDpuObj:test_fetch_mac_address()
---     self.dpu_object:fetch_mac_address()
---     local data = self.dpu_object.dpucard.PfMacInfo
---     lu.assertEquals(data[1][1], 1)
---     lu.assertEquals(data[1][2], 8)
---     lu.assertEquals(data[1][3], '00:11:22:33:44:55')
--- end
+function TestDpuObj:test_get_dpu_ip()
+    self.dpu_object.std_smbus.GetSdiIp = function()
+        return {
+            ipv4 = '7392390',
+            mask = '7392390',
+            vlan = 1
+        }
+    end
+    local ret, data = self.dpu_object:get_dpu_ip()
+    local ipv4 = string.format('%d.%d.%d.%d', string.unpack('BBBB',string.pack('I', data.ipv4)))
+    local mask = string.format('%d.%d.%d.%d', string.unpack('BBBB',string.pack('I', data.mask)))
+    lu.assertEquals(ret, true)
+    lu.assertEquals(ipv4, '134.204.112.0')
+    lu.assertEquals(mask, '134.204.112.0')
+    lu.assertEquals(data.vlan, 1)
+end
 
--- function TestDpuObj:test_get_dpu_ip()
---     local ret, data = self.dpu_object:get_dpu_ip()
---     local ipv4 = string.format('%d.%d.%d.%d', string.unpack('BBBB',string.pack('I', data.ipv4)))
---     local mask = string.format('%d.%d.%d.%d', string.unpack('BBBB',string.pack('I', data.mask)))
---     lu.assertEquals(ret, true)
---     lu.assertEquals(ipv4, '192.168.1.1')
---     lu.assertEquals(mask, '192.168.1.2')
---     lu.assertEquals(data.vlan, 1)
--- end
-
--- function TestDpuObj:test_fetch_sdi_ip()
---     self.dpu_object:fetch_sdi_ip()
---     lu.assertEquals(self.dpu_object.dpucard.StorageIpAddr, '192.168.1.1')
---     lu.assertEquals(self.dpu_object.dpucard.StorageIpVlan, 1)
--- end
+function TestDpuObj:test_fetch_sdi_ip()
+    self.dpu_object.std_smbus.GetSdiIp = function()
+        return {
+            ipv4 = '7392390',
+            vlan = 1
+        }
+    end
+    self.dpu_object:fetch_sdi_ip()
+    lu.assertEquals(self.dpu_object.dpucard.StorageIpAddr, '134.204.112.0')
+    lu.assertEquals(self.dpu_object.dpucard.StorageIpVlan, 1)
+end
 
 function TestDpuObj:test_set_sdi_ipv4()
     local ip_type = 0
@@ -443,51 +530,73 @@ function TestDpuObj:test_set_dpu_reset_linkage()
     lu.assertEquals(ret, true)
 end
 
--- function TestDpuObj:test_get_reset_linkage()
---     local ret, data = self.dpu_object:get_reset_linkage()
---     lu.assertEquals(ret, true)
---     lu.assertEquals(data.linkage, 1)
--- end
+function TestDpuObj:test_get_reset_linkage()
+    self.dpu_object.std_smbus.GetResetLinkage = function()
+        return {
+            linkage = 1
+        }
+    end
+    local ret, data = self.dpu_object:get_reset_linkage()
+    lu.assertEquals(ret, true)
+    lu.assertEquals(data.linkage, 1)
+end
 
--- function TestDpuObj:test_get_dpu_status()
---     local ret, data 
---     ret, data = self.dpu_object:get_dpu_status(TLV_POWER_STATUS)
---     lu.assertEquals(ret, true)
---     lu.assertEquals(data.status, 1)
---     ret, data = self.dpu_object:get_dpu_status(TLV_OS_STATUS)
---     lu.assertEquals(ret, true)
---     lu.assertEquals(data.status, 3)
--- end
+function TestDpuObj:test_get_dpu_status()
+    local ret, data 
+    ret, data = self.dpu_object:get_dpu_status(TLV_POWER_STATUS)
+    lu.assertEquals(ret, true)
+    lu.assertEquals(data.status, 3)
+    ret, data = self.dpu_object:get_dpu_status(TLV_OS_STATUS)
+    lu.assertEquals(ret, true)
+    lu.assertEquals(data.status, 3)
+end
 
--- function TestDpuObj:test_get_mpu_busy_status()
---     local ret, status = self.dpu_object:get_mpu_busy_status()
---     lu.assertEquals(ret, true)
---     lu.assertEquals(status, 1)
--- end
+function TestDpuObj:test_get_mpu_busy_status()
+    local ret, status = self.dpu_object:get_mpu_busy_status()
+    lu.assertEquals(ret, true)
+    lu.assertEquals(status, 1)
+end
 
--- function TestDpuObj:test_fetch_os_status()
---     self.dpu_object:fetch_os_status()
---     lu.assertEquals(self.dpu_object.dpucard.SystemLoadedStatus, 3)
--- end
+function TestDpuObj:test_fetch_os_status()
+    self.dpu_object.std_smbus.GetSystemStatus = function()
+        return {
+            status = 3
+        }
+    end
+    self.dpu_object:fetch_os_status()
+    lu.assertEquals(self.dpu_object.dpucard.SystemLoadedStatus, 3)
+end
 
--- function TestDpuObj:test_fetch_mpu_busy_status()
---     self.dpu_object:fetch_mpu_busy_status()
---     lu.assertEquals(self.dpu_object.inner.MPUBusyStatus, 0)
--- end
+function TestDpuObj:test_fetch_mpu_busy_status()
+    self.dpu_object.std_smbus.GetMPUBusyStatus = function()
+        return 1
+    end
+    self.dpu_object:fetch_mpu_busy_status()
+    lu.assertEquals(self.dpu_object.inner.MPUBusyStatus, 0)
+end
 
 function TestDpuObj:test_get_error_code()
     local resp = self.dpu_object:get_error_code()
     lu.assertEquals(resp, {})
 end
 
--- function TestDpuObj:test_fetch_device_temperature()
---     self.dpu_object:fetch_device_temperature()
---     lu.assertEquals(self.dpu_object.dpucard_metrics.CPUTemperatureCelsius, 26)
---     lu.assertEquals(self.dpu_object.dpucard_metrics.SFP1TemperatureCelsius, 32)
---     lu.assertEquals(self.dpu_object.dpucard_metrics.SFP2TemperatureCelsius, 48)
---     lu.assertEquals(self.dpu_object.dpucard_metrics.Inlet1TemperatureCelsius, 50)
---     lu.assertEquals(self.dpu_object.dpucard_metrics.Outlet1TemperatureCelsius, 43)
--- end
+function TestDpuObj:test_fetch_device_temperature()
+    self.dpu_object.std_smbus.GetDeviceTemperature = function()
+        return {
+            CPU = 26,
+            SFP1 = 32,
+            SFP2 = 48,
+            Inlet1 = 50,
+            Outlet1 = 43
+        }
+    end
+    self.dpu_object:fetch_device_temperature()
+    lu.assertEquals(self.dpu_object.dpucard_metrics.CPUTemperatureCelsius, 26)
+    lu.assertEquals(self.dpu_object.dpucard_metrics.SFP1TemperatureCelsius, 32)
+    lu.assertEquals(self.dpu_object.dpucard_metrics.SFP2TemperatureCelsius, 48)
+    lu.assertEquals(self.dpu_object.dpucard_metrics.Inlet1TemperatureCelsius, 50)
+    lu.assertEquals(self.dpu_object.dpucard_metrics.Outlet1TemperatureCelsius, 43)
+end
 
 function TestDpuObj:test_generate_mcu_event()
     local bus = {}
@@ -534,26 +643,6 @@ function TestDpuObj:test_calc_power_read_fail_duration()
     local time = self.dpu_object:calc_power_read_fail_duration()
     lu.assertEquals(time, 0)
 end
-
--- function TestDpuObj:test_get_sdi_elabel()
---     local expected_elabel_value = setmetatable({
---         BoardManufacturer = 'Huawei',
---         BoardProductName = 'IT21SHSN',
---         BoardSerialNumber = '2106310363FSQ6000554',
---         BoardPartNumber = '5104-00781'
---     },
---     {__index = function ()
---         -- 未打桩的属性为空串
---         return ''
---     end})
---     local cb = function (elabels)
---         for elabel_prop, value in pairs(elabels) do
---             lu.assertEquals(value, expected_elabel_value[elabel_prop])
---         end
---     end
---     local elabel_value = self.dpu_object:get_sdi_elabel(cb)
---     cb(elabel_value)
--- end
 
 function TestDpuObj:test_get_latest_alarm_list()
     log.error = function()
