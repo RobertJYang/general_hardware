@@ -30,7 +30,8 @@ local function cfg_new(name, data)
         name = name,
         component_id = tonumber(data.ComponentID),
         component_idex = tonumber(data.ComponentIDEx),
-        uid_list = string_split(data.Uid)
+        uid_list = string_split(data.Uid),
+        version = data.Version and tonumber(data.Version)
     }
     return cfg
 end

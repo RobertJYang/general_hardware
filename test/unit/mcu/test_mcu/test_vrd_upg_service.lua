@@ -192,7 +192,7 @@ local mcu_collection = {
                 set_revision = function()
                 end,
                 ge_component_major_version = function()
-                   return '0.01'
+                   return '6'
                 end
             }
             },
@@ -238,6 +238,20 @@ local function stub_vrd_upg_instances()
             component_id = 0x17,
             component_idex = 0x7D,
             uid_list = {'111'}
+        }
+    }
+end
+
+local function stub_low_version_vrd_upg_instances(ver)
+    upgrade_service_vrd.get_instance().mcu_collection = mcu_collection
+    cfg = {
+        Firmware1 =
+        {
+            name = 'Firmware1',
+            component_id = 0x17,
+            component_idex = 0x7D,
+            uid_list = {'111'},
+            version = ver
         }
     }
 end
@@ -332,4 +346,27 @@ function TestVrdUpgService:test_on_active_process_parallel_valid()
     lu.assertEquals(next(valid_obj.valid_list), nil)
 
     os.execute('rm -rf /data/backup/vrd/up_cfg/')
+end
+
+-- 降级升级失败
+function TestVrdUpgService:test_upgrade_vrd_low_version_fail()
+    local LOW_VERSION = 33
+    stub_low_version_vrd_upg_instances(5)
+    stub_functions()
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
+    lu.assertEquals(upgrade_ret, LOW_VERSION)
+    recover_functions()
+end
+
+-- 高版本升级成功
+function TestVrdUpgService:test_upgrade_vrd_low_version_succ()
+    stub_low_version_vrd_upg_instances(7)
+    stub_functions()
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
+    lu.assertEquals(upgrade_ret, RET_OK)
+    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1')
+    lu.assertEquals(upgrade_ret, RET_OK)
+    upgrade_service_handle:on_upgrade_finish(context.new(), 1, 'Vrd')
+    lu.assertEquals(upgrade_ret, RET_OK)
+    recover_functions()
 end
