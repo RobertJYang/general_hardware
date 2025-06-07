@@ -15,6 +15,7 @@ local log_collector = require 'log_collector'
 local utils = require 'mc.utils'
 local utils_core = require 'utils.core'
 local file_sec = require 'utils.file'
+local vos = require 'utils.vos'
 local ipmi = require 'ipmi'
 local cc = ipmi.types.Cc
 local event = require 'infrastructure.event'
@@ -714,4 +715,39 @@ function TestDpuObj:test_update_latest_alarm_list()
         return dpu_object:update_latest_alarm_list(bus)
     end)
     lu.assertEquals(ok, true)
+end
+
+function TestDpuObj:test_get_slot_id()
+    local file_path = '/tmp/test.cer'
+    local routine_type = 'URI'
+    local get_dpu_obj = dpu_service.get_dpu_obj_by_path
+    local get_file = vos.get_file_accessible
+    dpu_service.get_dpu_obj_by_path = function(...)
+        return 1
+    end
+    vos.get_file_accessible = function(...)
+        return true
+    end
+    local obj = {path = ''}
+
+    -- 测试dpu_service.lua 行1413
+    file_sec.check_real_path_s = function(...)
+        return -1
+    end
+    local ok
+    ok = pcall(dpu_service.import_public_key, dpu_service, obj, nil, routine_type, file_path)
+    lu.assertEquals(ok, false)
+
+    -- 测试dpu_service.lua 行1430
+    file_sec.check_real_path_s = function(...)
+        return 0
+    end
+    file_sec.move_file_s = function(...)
+        return -1
+    end
+    ok = pcall(dpu_service.import_public_key, dpu_service, obj, nil, routine_type, file_path)
+    lu.assertEquals(ok, false)
+
+    dpu_service.get_dpu_obj_by_path = get_dpu_obj
+    vos.get_file_accessible = get_file
 end

@@ -81,8 +81,9 @@ local function process_package_info(file_path)
     end
 
     local dir_path = package_info.FirmwareDirectory
-    if file_sec.check_shell_special_character_s(dir_path) ~= 0 then
-        log:error('parse package failed, file path invalid')
+    ret = file_sec.check_shell_special_character_s(dir_path)
+    if ret ~= 0 then
+        log:error('parse package failed, file path invalid, err:%s', ret)
         return
     end
     local cfg_path = dir_path .. 'update.cfg'
@@ -481,6 +482,3 @@ function maintenance_csr:import_csr_task(ctx, object_name, file_path, file_name)
 end
 
 return maintenance_csr
-
-
-        

@@ -11,6 +11,7 @@ local lu = require 'luaunit'
 local upgrade_object = require 'mcu.upgrade.upgrade_object'
 local file_sec = require 'utils.file'
 local utils = require 'mc.utils'
+local utils_core = require 'utils.core'
 
 TestUpgradeobject = {}
 
@@ -65,4 +66,30 @@ function TestUpgradeobject:test_send_upgrade_file()
     lu.assertEquals(ok, true)
     upgrade_object.get_ref_mcu = old_function.get_ref_mcu
     upgrade_object.get_ref_subcomp = old_function.get_ref_subcomp
+end
+
+-- 测试升级文件路径
+function TestUpgradeobject:test_get_file_path()
+    old_function.get_ref_mcu = upgrade_object.get_ref_mcu
+    old_function.chown_s = utils_core.chown_s
+    old_function.check_real_path_s = file_sec.check_real_path_s
+    file_sec.check_real_path_s = function(...) return -1 end
+    utils_core.chown_s = function(...) return end
+    upgrade_object.get_ref_mcu = function ()
+        return {
+            get_board_type = 'BCU',
+            interface = {
+                get_vendor_id = function (...) return 1 end
+            }
+        }
+    end
+
+    upgrade_object.interface_type = 'test'
+
+    local ok = pcall(upgrade_object.get_file_path, upgrade_object, 'test')
+    lu.assertEquals(ok, true)
+
+    upgrade_object.get_ref_mcu = old_function.get_ref_mcu
+    utils_core.chown_s = old_function.chown_s
+    file_sec.check_real_path_s = old_function.check_real_path_s
 end

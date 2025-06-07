@@ -21,7 +21,6 @@ local log_collector = require 'log_collector'
 local client = require 'general_hardware.client'
 local ctx = require 'mc.context'
 local utils = require 'dpu_service.utils'
-local utils_file = require 'utils.file'
 local utils_core = require 'utils.core'
 local mc_utils = require 'mc.utils'
 local file_sec = require 'utils.file'
@@ -1411,8 +1410,9 @@ local function import_public_key_URI_prepare(file_path, ctx)
         error(custom_messages.PropertyValueError('Content'))
     end
     -- 检查文件是否存在
-    if file_sec.check_real_path_s(file_path) ~= E_OK then
-        log:error("file-%s not exist", file_path)
+    local ret = file_sec.check_real_path_s(file_path)
+    if ret ~= E_OK then
+        log:error("file-%s not exist, err:%s", file_path, ret)
         error(custom_messages.PropertyValueError('Content'))
     end
     if not vos.get_file_accessible(file_path) then
@@ -1427,8 +1427,9 @@ local function import_public_key_URI_prepare(file_path, ctx)
         local cmd = string.format('mkdir -p %s', DEV_SHM_TMP_DIR)
         vos.check_before_system_s('/bin/sh', '-c', cmd)
     end
-    if not file_sec.move_file_s(file_path, TMP_HTTPS_CERT_PUB_FILE) then
-        log:error("move cert file failed")
+    ret = file_sec.move_file_s(file_path, TMP_HTTPS_CERT_PUB_FILE)
+    if ret ~= E_OK then
+        log:error("move cert file failed, err:%s", ret)
         error(custom_messages.OperationFailed())
     end
     local uid = utils_core.get_uid_gid_by_name(ctx.UserName)
@@ -1454,7 +1455,7 @@ local function import_public_key_text_prepare(content)
         local cmd = string.format('mkdir -p %s', DEV_SHM_TMP_DIR)
         vos.check_before_system_s('/bin/sh', '-c', cmd)
     end
-    utils_file.write_file_s(TMP_HTTPS_CERT_PUB_FILE, content)
+    file_sec.write_file_s(TMP_HTTPS_CERT_PUB_FILE, content)
     utils_core.chown_s(TMP_HTTPS_CERT_PUB_FILE, ADMINISTRATOR_USER_UID, ADMINISTRATOR_GID)
     utils_core.chmod_s(TMP_HTTPS_CERT_PUB_FILE, utils.S_IRUSR | utils.S_IWUSR)   --给文件设置600权限
 end

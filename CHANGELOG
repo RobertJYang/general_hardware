@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.71] -2025-6-07
+支持文件安全操作函数满足重构需求
+
 ## [1.70.70] -2025-6-07
 不支持降级升级VRD
 
