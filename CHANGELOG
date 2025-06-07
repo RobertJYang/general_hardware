@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.70] -2025-6-07
+不支持降级升级VRD
+
 ## [1.70.69] -2025-6-07
 general_hardware生成代码
 

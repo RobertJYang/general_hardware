@@ -27,6 +27,7 @@ local upgrade_service_vrd = {}
 upgrade_service_vrd.__index = upgrade_service_vrd
 
 local LOCK_FOREVER <const> = 0xffff
+local LOW_VERSION = 33
 
 local vrd_active_register_list = {
     {Key = 'FirmwareId', Value = 'VRD'},
@@ -299,6 +300,27 @@ local function serial_upgrade_fw(self, upgrade_details, parameters)
     end
 end
 
+local function check_vrd_version_before_upgrade(self, hpm_ver, system_id)
+    local max_version = -1
+    local component, ok, version
+    for _, upgrade_obj in pairs(self.upgrade_list) do
+        if system_id ~= defs.ALL_SYSTEM_ID and upgrade_obj:get_system_id() ~= system_id then
+            goto continue
+        end
+        component = upgrade_obj:get_ref_subcomp()
+        ok, version = pcall(component.ge_component_major_version, component)
+        version = tonumber(version)
+        if ok and version and version ~= '' and version ~= 255 and version > max_version then
+            max_version = version
+        end
+        ::continue::
+    end
+    if hpm_ver < max_version then
+        return defs.RET.ERR
+    end
+    return defs.RET.OK
+end
+
 local function vrd_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm_path)
     -- 更新所有Host电源状态列表
     update_power_state_list(self)
@@ -332,6 +354,18 @@ local function vrd_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm
         self.is_vrd_upgrading = false
         log:error('[Vrd] Prepare vrd upgrade failed')
         return defs.RET.ERR, self.before_upgrade_version
+    end
+
+    local ret
+    for _, data in pairs(self.cfgs) do
+        if data.version then
+            ret = check_vrd_version_before_upgrade(self, data.version, system_id)
+            if ret ~= defs.RET.OK then
+                log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK,
+                    'The version of the VRD upgrade package is lower than the current version')
+                return LOW_VERSION, version
+            end
+        end
     end
 
     log:notice('[Vrd] Prepare vrd upgrade finish')
