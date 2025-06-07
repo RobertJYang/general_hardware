@@ -548,6 +548,11 @@ function general_hardware_service:CreateGPU(SystemId, Id, prop_setting_cb)
     return object_manage.create_object('GPU', path, path, prop_setting_cb)
 end
 
+function general_hardware_service:CreateMaintenanceCsr(prop_setting_cb)
+    return object_manage.create_object('MaintenanceCsr', 'MaintenanceCsr_0',
+        '/bmc/kepler/UpdateService/Maintenance/Csr', prop_setting_cb)
+end
+
 function general_hardware_service:ImplExpBoardPropertiesGetOptions(cb)
     model.ImplExpBoardPropertiesGetOptions(cb)
 end
@@ -1032,10 +1037,6 @@ end
 
 function general_hardware_service:init()
     general_hardware_service.super.init(self)
-    object_manage.create_object('MaintenanceCsr', '/bmc/kepler/UpdateService/Maintenance/Csr',
-        '/bmc/kepler/UpdateService/Maintenance/Csr', function(obj)
-            obj.ObjectName = 'MaintenanceCsr_0'
-        end)
 end
 
 return general_hardware_service

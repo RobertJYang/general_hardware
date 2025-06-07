@@ -2927,13 +2927,13 @@
                         }
                     ]
                 },
-                "Name": {
+                "BoardNICCardName": {
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
                         },
                         {
-                            "alias": "BoardNICCardName"
+                            "title": "Name"
                         }
                     ]
                 },
@@ -3055,13 +3055,13 @@
                         }
                     ]
                 },
-                "NodeId": {
+                "BoardNodeId": {
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
                         },
                         {
-                            "alias": "BoardNodeId"
+                            "title": "NodeId"
                         }
                     ]
                 },
@@ -3107,7 +3107,7 @@
                     "Slot",
                     "Number",
                     "Position",
-                    "Name",
+                    "BoardNICCardName",
                     "ProductName",
                     "SilkText",
                     "Manufacturer",
@@ -3124,7 +3124,7 @@
                     "FruID",
                     "DeviceName",
                     "BoardType",
-                    "NodeId",
+                    "BoardNodeId",
                     "RefComponent",
                     "RefFru",
                     "PSIPVersion",
@@ -3343,13 +3343,13 @@
                         }
                     ]
                 },
-                "NodeId": {
+                "BoardNodeId": {
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
                         },
                         {
-                            "alias": "BoardNodeId"
+                            "title": "NodeId"
                         }
                     ]
                 },
@@ -3433,7 +3433,7 @@
                     "FruID",
                     "DeviceName",
                     "BoardType",
-                    "NodeId",
+                    "BoardNodeId",
                     "RefComponent",
                     "RefFru",
                     "PSIPVersion",

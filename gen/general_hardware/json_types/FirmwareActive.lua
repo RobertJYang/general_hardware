@@ -13,6 +13,59 @@ local mdb = require 'mc.mdb'
 
 local FirmwareActive = {}
 
+---@class FirmwareActive.Object
+---@field key string
+---@field value string
+local TObject = {}
+TObject.__index = TObject
+TObject.group = {}
+
+local function TObject_from_obj(obj)
+    return setmetatable(obj, TObject)
+end
+
+function TObject.new(dict)
+    return TObject_from_obj(dict)
+end
+
+---@param obj FirmwareActive.Object
+function TObject:init_from_obj(obj)
+    self = obj
+end
+
+function TObject:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TObject.group)
+end
+
+TObject.from_obj = TObject_from_obj
+
+TObject.proto_property = {}
+
+TObject.default = {}
+
+TObject.struct = {}
+
+function TObject:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    for k, v in pairs(self) do
+
+        validate.Optional(prefix .. 'key', k, 'string', false, errs, need_convert)
+
+        validate.Optional(prefix .. 'value', v, 'string', false, errs, need_convert)
+
+    end
+
+    TObject:remove_error_props(errs, self)
+    return self
+end
+
+function TObject:unpack(_)
+    return self
+end
+
+FirmwareActive.Object = TObject
+
 ---@class FirmwareActive.KeyValueTable
 ---@field Key string
 ---@field Value string
@@ -400,6 +453,105 @@ end
 
 FirmwareActive.RegisterActiveActionReq = TRegisterActiveActionReq
 
+---@class FirmwareActive.StartActiveWithPolicyRsp
+---@field TaskId integer
+local TStartActiveWithPolicyRsp = {}
+TStartActiveWithPolicyRsp.__index = TStartActiveWithPolicyRsp
+TStartActiveWithPolicyRsp.group = {}
+
+local function TStartActiveWithPolicyRsp_from_obj(obj)
+    return setmetatable(obj, TStartActiveWithPolicyRsp)
+end
+
+function TStartActiveWithPolicyRsp.new(TaskId)
+    return TStartActiveWithPolicyRsp_from_obj({TaskId = TaskId})
+end
+---@param obj FirmwareActive.StartActiveWithPolicyRsp
+function TStartActiveWithPolicyRsp:init_from_obj(obj)
+    self.TaskId = obj.TaskId
+end
+
+function TStartActiveWithPolicyRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TStartActiveWithPolicyRsp.group)
+end
+
+TStartActiveWithPolicyRsp.from_obj = TStartActiveWithPolicyRsp_from_obj
+
+TStartActiveWithPolicyRsp.proto_property = {'TaskId'}
+
+TStartActiveWithPolicyRsp.default = {0}
+
+TStartActiveWithPolicyRsp.struct = {{name = 'TaskId', is_array = false, struct = nil}}
+
+function TStartActiveWithPolicyRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'TaskId', self.TaskId, 'uint32', false, errs, need_convert)
+
+    TStartActiveWithPolicyRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TStartActiveWithPolicyRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TStartActiveWithPolicyRsp:unpack(_)
+    return self.TaskId
+end
+
+FirmwareActive.StartActiveWithPolicyRsp = TStartActiveWithPolicyRsp
+
+---@class FirmwareActive.StartActiveWithPolicyReq
+---@field SystemId integer
+---@field AdditionalOptions FirmwareActive.Object
+local TStartActiveWithPolicyReq = {}
+TStartActiveWithPolicyReq.__index = TStartActiveWithPolicyReq
+TStartActiveWithPolicyReq.group = {}
+
+local function TStartActiveWithPolicyReq_from_obj(obj)
+    return setmetatable(obj, TStartActiveWithPolicyReq)
+end
+
+function TStartActiveWithPolicyReq.new(SystemId, AdditionalOptions)
+    return TStartActiveWithPolicyReq_from_obj({SystemId = SystemId, AdditionalOptions = AdditionalOptions})
+end
+---@param obj FirmwareActive.StartActiveWithPolicyReq
+function TStartActiveWithPolicyReq:init_from_obj(obj)
+    self.SystemId = obj.SystemId
+    self.AdditionalOptions = obj.AdditionalOptions
+end
+
+function TStartActiveWithPolicyReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TStartActiveWithPolicyReq.group)
+end
+
+TStartActiveWithPolicyReq.from_obj = TStartActiveWithPolicyReq_from_obj
+
+TStartActiveWithPolicyReq.proto_property = {'SystemId', 'AdditionalOptions'}
+
+TStartActiveWithPolicyReq.default = {0, FirmwareActive.Object.default}
+
+TStartActiveWithPolicyReq.struct = {
+    {name = 'SystemId', is_array = false, struct = nil},
+    {name = 'AdditionalOptions', is_array = false, struct = FirmwareActive.Object.struct}
+}
+
+function TStartActiveWithPolicyReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    FirmwareActive.Object.new(self.AdditionalOptions):validate(prefix, errs, need_convert)
+
+    validate.Optional(prefix .. 'SystemId', self.SystemId, 'int32', false, errs, need_convert)
+
+    TStartActiveWithPolicyReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TStartActiveWithPolicyReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TStartActiveWithPolicyReq:unpack(_)
+    return self.SystemId, self.AdditionalOptions
+end
+
+FirmwareActive.StartActiveWithPolicyReq = TStartActiveWithPolicyReq
+
 ---@class FirmwareActive.StartActiveRsp
 ---@field TaskId integer
 local TStartActiveRsp = {}
@@ -494,6 +646,7 @@ FirmwareActive.StartActiveReq = TStartActiveReq
 
 FirmwareActive.interface = mdb.register_interface('bmc.kepler.UpdateService.FirmwareActive', {}, {
     StartActive = {'a{ss}i', 'u', TStartActiveReq, TStartActiveRsp},
+    StartActiveWithPolicy = {'a{ss}ia{ss}', 'u', TStartActiveWithPolicyReq, TStartActiveWithPolicyRsp},
     RegisterActiveAction = {'a{ss}a(ss)', '', TRegisterActiveActionReq, TRegisterActiveActionRsp},
     UpdateActiveStatus = {'a{ss}a(ss)', '', TUpdateActiveStatusReq, TUpdateActiveStatusRsp},
     ActiveProcessReply = {'a{ss}isi', '', TActiveProcessReplyReq, TActiveProcessReplyRsp}

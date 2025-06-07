@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.70.68",
+    "version": "1.70.69",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -20,7 +20,7 @@
         ],
         "test": [
             {
-                "conan": "mdb_interface/[>=1.70.95]"
+                "conan": "mdb_interface/[>=1.80.60]"
             },
             {
                 "conan": "key_mgmt/[>1.0.0]"
@@ -217,13 +217,6 @@
             "path": "/bmc/kepler/Systems/${SystemId}/Sms",
             "interface": "bmc.kepler.Systems.Sms",
             "properties": {}
-        },
-        {
-            "path": "*",
-            "interface": "bmc.kepler.Debug.Performance",
-            "properties": {
-                "PerformanceSamplingIntervalMinutes": ["subscribe"]
-            }
         },
         {
             "path": "*",

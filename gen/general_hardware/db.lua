@@ -11,7 +11,7 @@ local Databases = require 'database'
 local Col = require 'database.column'
 
 local DPUCard = require 'general_hardware.json_types.DPUCard'
-local Properties = require 'general_hardware.json_types.Properties'
+local System = require 'general_hardware.json_types.System'
 local def_types = require 'class.types.types'
 
 ---@class CpldValidatingTable: Table
@@ -25,9 +25,6 @@ local def_types = require 'class.types.types'
 ---@field Manufacturer FieldBase
 ---@field ProtocolVersion FieldBase
 ---@field FirmwareVersion FieldBase
----@field ClassName FieldBase
----@field ObjectName FieldBase
----@field ObjectIdentifier FieldBase
 ---@field Id FieldBase
 
 ---@class DPUCardTable: Table
@@ -111,9 +108,6 @@ local def_types = require 'class.types.types'
 ---@field Slot FieldBase
 ---@field InventoryUUID FieldBase
 ---@field InventoryModel FieldBase
----@field ClassName FieldBase
----@field ObjectName FieldBase
----@field ObjectIdentifier FieldBase
 ---@field RefChip FieldBase
 ---@field LockChip FieldBase
 ---@field RefIdChip FieldBase
@@ -167,10 +161,7 @@ function General_hardwareDBDatabase.new(path, datas)
         Manufacturer = Col.TextField():cid(4):persistence_key('protect_power_off'):null():default('\'N/A\''),
         ProtocolVersion = Col.TextField():cid(5):persistence_key('protect_power_off'):null():default('\'N/A\''),
         FirmwareVersion = Col.TextField():cid(6):persistence_key('protect_power_off'):null():default('\'N/A\''),
-        ClassName = Col.TextField():cid(7):null(),
-        ObjectName = Col.TextField():cid(8):null(),
-        ObjectIdentifier = Col.JsonField():cid(9):null(),
-        Id = Col.IntegerField():cid(10):primary_key():persistence_key('protect_power_off'):max_length(8)
+        Id = Col.IntegerField():cid(7):primary_key():persistence_key('protect_power_off'):max_length(8)
     }):create_if_not_exist(datas and datas['t_hardware_security_module'])
     obj.DPUCard = db:Table('t_dpucard', {
         BootSourceOverrideMode = Col.IntegerField():cid(1):null():max_length(8):default(255),
@@ -180,7 +171,7 @@ function General_hardwareDBDatabase.new(path, datas)
         M2SlotMaxCount = Col.IntegerField():cid(5):null():max_length(8),
         NetworkAdapterMaxCount = Col.IntegerField():cid(6):null():max_length(8),
         Model = Col.TextField():cid(7):null(),
-        SystemLoadedStatus = Col.IntegerField():cid(8):persistence_key('protect_reset'):null():max_length(8),
+        SystemLoadedStatus = Col.EnumField(DPUCard.SystemBootStatus):cid(8):persistence_key('protect_reset'):null(),
         SRVersion = Col.TextField():cid(9):null(),
         UID = Col.TextField():cid(10):null(),
         MRCLogLevel = Col.IntegerField():cid(11):persistence_key('protect_reset'):null():max_length(8),
@@ -237,7 +228,7 @@ function General_hardwareDBDatabase.new(path, datas)
         Architecture = Col.TextField():cid(62):null(),
         TotalCores = Col.IntegerField():cid(63):null():max_length(8),
         BIOSVersion = Col.TextField():cid(64):null(),
-        BiosBootStage = Col.IntegerField():cid(65):persistence_key('protect_reset'):null():max_length(8),
+        BiosBootStage = Col.EnumField(System.BiosBootStatus):cid(65):persistence_key('protect_reset'):null(),
         MemorySizeGiB = Col.IntegerField():cid(66):null():max_length(16),
         DiskCapacityGiB = Col.IntegerField():cid(67):null():max_length(16),
         SecureBootOptionEnabled = Col.BooleandField():cid(68):null(),
@@ -253,16 +244,13 @@ function General_hardwareDBDatabase.new(path, datas)
         Slot = Col.TextField():cid(78):null(),
         InventoryUUID = Col.TextField():cid(79):null(),
         InventoryModel = Col.TextField():cid(80):null(),
-        ClassName = Col.TextField():cid(81):null(),
-        ObjectName = Col.TextField():cid(82):null(),
-        ObjectIdentifier = Col.JsonField():cid(83):null(),
-        RefChip = Col.JsonField():cid(84):null(),
-        LockChip = Col.JsonField():cid(85):null(),
-        RefIdChip = Col.JsonField():cid(86):null(),
-        RefWPChip = Col.JsonField():cid(87):null(),
-        SerialRecordConnect = Col.JsonField():cid(88):null(),
-        RefFrudata = Col.JsonField():cid(89):null(),
-        IgnoreSerialCableAlarm = Col.BooleandField():cid(90):null():default(false)
+        RefChip = Col.JsonField():cid(81):null(),
+        LockChip = Col.JsonField():cid(82):null(),
+        RefIdChip = Col.JsonField():cid(83):null(),
+        RefWPChip = Col.JsonField():cid(84):null(),
+        SerialRecordConnect = Col.JsonField():cid(85):null(),
+        RefFrudata = Col.JsonField():cid(86):null(),
+        IgnoreSerialCableAlarm = Col.BooleandField():cid(87):null():default(false)
     }):create_if_not_exist(datas and datas['t_dpucard'])
     obj.FwUpdateCfgTable = db:Table('t_fw_cfg_info', {
         Id = Col.TextField():cid(1):primary_key(),
