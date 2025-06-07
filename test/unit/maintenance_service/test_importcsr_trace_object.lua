@@ -13,6 +13,7 @@ local lu = require 'luaunit'
 local test_utils = require 'mc.utils'
 local test_file_sec = require 'utils.file'
 local test_main_service = require 'maintenance_service.maintenance_csr'
+local client = require 'general_hardware.client'
 
 TestMaintenance = {}
 
@@ -23,6 +24,7 @@ ctx.get_initiator = function()
     return {}
 end
 
+local import_task = test_main_service.import_csr_task
 test_main_service.import_csr_task = function (...)
     return true
 end
@@ -62,4 +64,19 @@ function TestMaintenance:TestImportPathTrueflag()
     local data_first_byte = test_main_service:import_csr(ctx, connector_name, file_path)
     lu.assertEquals(data_first_byte, nil)
     test_utils.realpath = pre_fun
+end
+
+function TestMaintenance:TestProcessPackageInfo()
+    local client_func = client.UpdateServiceUpdateServiceParseFirmwarePackage
+    local check_shell = test_file_sec.check_shell_special_character_s
+    test_file_sec.check_shell_special_character_s = function(...)
+        return -1
+    end
+    client.UpdateServiceUpdateServiceParseFirmwarePackage = function(...)
+        return {FirmwareDirectory = 'test'}
+    end
+    ok = pcall(import_task, test_main_service, ctx, nil, file_path, nil)
+    lu.assertEquals(ok, true)
+    client.UpdateServiceUpdateServiceParseFirmwarePackage = client_func
+    test_file_sec.check_shell_special_character_s = check_shell
 end

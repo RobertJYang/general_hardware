@@ -51,7 +51,7 @@ function fpga_package:cache_fpga_hpm(hpm_src_path, hpm_dst_dir)
     end
 
     if backup_res ~= 0 then
-        log:error('[fpga]fpga package: cache back up hpm fail')
+        log:error('[fpga]fpga package: cache back up hpm fail, err:%s', backup_res)
         return
     end
     utils.chmod(hpm_dst_path, utils.S_IRUSR)

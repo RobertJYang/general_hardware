@@ -118,8 +118,9 @@ function upgrade_object:get_file_path(dir)
     utils_core.chmod_s(file_path, utils.S_IRUSR | utils.S_IRGRP)
 
     -- 检查文件是否存在
-    if file_sec.check_real_path_s(file_path) ~= RET_OK then
-        log:error("file-%s not exist", file_path)
+    local ret = file_sec.check_real_path_s(file_path)
+    if ret ~= RET_OK then
+        log:error("file-%s not exist, err:%s", file_path, ret)
         return nil, nil
     end
 
@@ -173,7 +174,7 @@ local function get_send_params(vendor, board_type, fw_type)
     send_params_list.delay = 1
     send_params_list.subsection_size = 2048
     send_params_list.smc_data_len = MCU_ENUMS.SMC_FILE_DATA_LEN
-    
+
     if vendor and vendor == 1 and fw_type and fw_type == 0 and board_type ~= 'ACU' then
         -- 写入flash为等待4s, 硬件建议每2304KB等待
         -- MCU:每次传包有效数据长度是96Byte，设置为2304Byte为96Byte的倍数，方便MCU将传入的数据写入内部flash
@@ -189,7 +190,7 @@ local function get_send_params(vendor, board_type, fw_type)
     if board_type == 'ACU' then
         send_params_list.smc_data_len = MCU_ENUMS.NPU_SMC_FILE_DATA_LEN
     end
-    
+
     return send_params_list
 end
 
@@ -197,7 +198,7 @@ end
 --- @param file_name string 升级文件路径
 --- @return number RET_OK和RET_ERR
 function upgrade_object:send_upgrade_file(file_name, upg_prog_cb)
-  
+
     log:notice("---STEP: 4")
 
     local file = file_sec.open_s(file_name, "rb")
@@ -492,7 +493,7 @@ function upgrade_object:retry_upgrade(dir, process_callback)
     -- 等待MCU升级状态变为空闲,等待最多1000 * 10ms(10秒),否则超时返回
     skynet.sleep(1000)
     log:notice("---STEP: 5")
-    
+
     ret = self:wait_mcu_to_available(MCU_ENUMS.MCU_UPGRADE_DELAY.T0)
     if ret ~= RET_OK then
         return self:log_err_and_close('upgrade failed', ret)

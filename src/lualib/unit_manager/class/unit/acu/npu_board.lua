@@ -195,14 +195,16 @@ end
 function c_npu_board:on_dump_mcu_log_cb()
     local socboard_path = "/dev/shm/dump_info_tmp/dump_info/LogDump/socboard"
     utils.mkdir_with_parents(socboard_path, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
-    if file_sec.check_realpath_before_open_s(socboard_path) == RET_ERR then
-        log:error('check socboard path failed')
+    local ret = file_sec.check_realpath_before_open_s(socboard_path)
+    if ret ~= 0 then
+        log:error('check socboard path failed, err:%s', ret)
         return
     end
     local log_path = string.format('/data/var/log/socboard/%s_%s',
         self.mds_obj.DeviceName, self.mds_obj.Name)
-    if file_sec.check_realpath_before_open_s(log_path) == RET_ERR then
-        log:error('check log path failed, Name: %s', self.mds_obj.DeviceName)
+    ret = file_sec.check_realpath_before_open_s(log_path)
+    if ret ~= 0 then
+        log:error('check log path failed, Name: %s, err:%s', self.mds_obj.DeviceName, ret)
         return
     end
     vos.system_s("/bin/cp", "-r", log_path, socboard_path)
