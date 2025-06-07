@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.69] -2025-6-07
+general_hardware生成代码
+
 ## [1.70.68] -2025-6-06
 general_hardware组件支持预置遥测采样点
 

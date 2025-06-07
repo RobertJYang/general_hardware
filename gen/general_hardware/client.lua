@@ -47,7 +47,6 @@ local Multihost = require 'general_hardware.json_types.Multihost'
 local File = require 'general_hardware.json_types.File'
 local SmsStatus = require 'general_hardware.json_types.SmsStatus'
 local Sms = require 'general_hardware.json_types.Sms'
-local Performance = require 'general_hardware.json_types.Performance'
 local Connector = require 'general_hardware.json_types.Connector'
 
 ---@class general_hardware_client: BasicClient
@@ -207,14 +206,6 @@ function general_hardware_client:ForeachMultihostObjects(cb)
     return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.Multihost', cb, true)
 end
 
-function general_hardware_client:GetPerformanceObjects()
-    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Debug.Performance', true)
-end
-
-function general_hardware_client:ForeachPerformanceObjects(cb)
-    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Debug.Performance', cb, true)
-end
-
 function general_hardware_client:GetConnectorObjects()
     return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Connector', true)
 end
@@ -348,23 +339,33 @@ function general_hardware_client:GetEthernetInterfacesEthernetInterfacesObject(p
             '/bmc/kepler/Managers/:Id/EthernetInterfaces', 'bmc.kepler.Managers.EthernetInterfaces')
 end
 
+function general_hardware_client:GetEthernetInterfacesObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.EthernetInterfaces', true,
+        {'/bmc/kepler/Managers/:Id/EthernetInterfaces'})
+end
+
+function general_hardware_client:ForeachEthernetInterfacesObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.EthernetInterfaces', cb, true,
+        {'/bmc/kepler/Managers/:Id/EthernetInterfaces'})
+end
+
 function general_hardware_client:OnEthernetInterfacesPropertiesChanged(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Managers/' .. path_params['Id'] .. '/EthernetInterfaces') or
-                               '/bmc/kepler/Managers'
+                               '/bmc/kepler/Managers/:Id/EthernetInterfaces'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Managers.EthernetInterfaces', {'VLANId'})
 end
 
 function general_hardware_client:OnEthernetInterfacesInterfacesAdded(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Managers/' .. path_params['Id'] .. '/EthernetInterfaces') or
-                               '/bmc/kepler/Managers'
+                               '/bmc/kepler/Managers/:Id/EthernetInterfaces'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
         'bmc.kepler.Managers.EthernetInterfaces')
 end
 
 function general_hardware_client:OnEthernetInterfacesInterfacesRemoved(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Managers/' .. path_params['Id'] .. '/EthernetInterfaces') or
-                               '/bmc/kepler/Managers'
+                               '/bmc/kepler/Managers/:Id/EthernetInterfaces'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Managers.EthernetInterfaces')
 end
@@ -485,23 +486,33 @@ function general_hardware_client:GetPmuPmuObject(path_params)
         'bmc.kepler.Systems.Pmu')
 end
 
+function general_hardware_client:GetPmuObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.Pmu', true,
+        {'/bmc/kepler/Systems/:SystemId/Pmu'})
+end
+
+function general_hardware_client:ForeachPmuObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.Pmu', cb, true,
+        {'/bmc/kepler/Systems/:SystemId/Pmu'})
+end
+
 function general_hardware_client:OnPmuPropertiesChanged(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/Pmu') or
-                               '/bmc/kepler/Systems'
+                               '/bmc/kepler/Systems/:SystemId/Pmu'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Systems.Pmu', {'Status'})
 end
 
 function general_hardware_client:OnPmuInterfacesAdded(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/Pmu') or
-                               '/bmc/kepler/Systems'
+                               '/bmc/kepler/Systems/:SystemId/Pmu'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
         'bmc.kepler.Systems.Pmu')
 end
 
 function general_hardware_client:OnPmuInterfacesRemoved(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/Pmu') or
-                               '/bmc/kepler/Systems'
+                               '/bmc/kepler/Systems/:SystemId/Pmu'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Systems.Pmu')
 end
@@ -549,16 +560,26 @@ function general_hardware_client:GetBmcDfxEyeDiagramObject(path_params)
             '/bmc/kepler/Managers/:ManagerId/SOC/BmcDfx', 'bmc.kepler.Managers.SOC.Serdes.EyeDiagram')
 end
 
+function general_hardware_client:GetEyeDiagramObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.SOC.Serdes.EyeDiagram', true,
+        {'/bmc/kepler/Managers/:ManagerId/SOC/BmcDfx'})
+end
+
+function general_hardware_client:ForeachEyeDiagramObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.SOC.Serdes.EyeDiagram', cb, true,
+        {'/bmc/kepler/Managers/:ManagerId/SOC/BmcDfx'})
+end
+
 function general_hardware_client:OnEyeDiagramInterfacesAdded(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Managers/' .. path_params['ManagerId'] .. '/SOC/BmcDfx') or
-                               '/bmc/kepler/Managers'
+                               '/bmc/kepler/Managers/:ManagerId/SOC/BmcDfx'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
         'bmc.kepler.Managers.SOC.Serdes.EyeDiagram')
 end
 
 function general_hardware_client:OnEyeDiagramInterfacesRemoved(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Managers/' .. path_params['ManagerId'] .. '/SOC/BmcDfx') or
-                               '/bmc/kepler/Managers'
+                               '/bmc/kepler/Managers/:ManagerId/SOC/BmcDfx'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Managers.SOC.Serdes.EyeDiagram')
 end
@@ -599,16 +620,26 @@ function general_hardware_client:GetFileFileObject(path_params)
             '/bmc/kepler/Managers/:Id/Security/File', 'bmc.kepler.Managers.Security.File')
 end
 
+function general_hardware_client:GetFileObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.Security.File', true,
+        {'/bmc/kepler/Managers/:Id/Security/File'})
+end
+
+function general_hardware_client:ForeachFileObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.Security.File', cb, true,
+        {'/bmc/kepler/Managers/:Id/Security/File'})
+end
+
 function general_hardware_client:OnFileInterfacesAdded(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Managers/' .. path_params['Id'] .. '/Security/File') or
-                               '/bmc/kepler/Managers'
+                               '/bmc/kepler/Managers/:Id/Security/File'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
         'bmc.kepler.Managers.Security.File')
 end
 
 function general_hardware_client:OnFileInterfacesRemoved(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Managers/' .. path_params['Id'] .. '/Security/File') or
-                               '/bmc/kepler/Managers'
+                               '/bmc/kepler/Managers/:Id/Security/File'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Managers.Security.File')
 end
@@ -619,23 +650,33 @@ function general_hardware_client:GetSmsSmsStatusObject(path_params)
         'bmc.kepler.Systems.Sms.SmsStatus')
 end
 
+function general_hardware_client:GetSmsStatusObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.Sms.SmsStatus', true,
+        {'/bmc/kepler/Systems/${SystemId}/Sms'})
+end
+
+function general_hardware_client:ForeachSmsStatusObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.Sms.SmsStatus', cb, true,
+        {'/bmc/kepler/Systems/${SystemId}/Sms'})
+end
+
 function general_hardware_client:OnSmsStatusPropertiesChanged(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/Sms') or
-                               '/bmc/kepler/Systems'
+                               '/bmc/kepler/Systems/${SystemId}/Sms'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Systems.Sms.SmsStatus', {'State'})
 end
 
 function general_hardware_client:OnSmsStatusInterfacesAdded(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/Sms') or
-                               '/bmc/kepler/Systems'
+                               '/bmc/kepler/Systems/${SystemId}/Sms'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
         'bmc.kepler.Systems.Sms.SmsStatus')
 end
 
 function general_hardware_client:OnSmsStatusInterfacesRemoved(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/Sms') or
-                               '/bmc/kepler/Systems'
+                               '/bmc/kepler/Systems/${SystemId}/Sms'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Systems.Sms.SmsStatus')
 end
@@ -646,33 +687,28 @@ function general_hardware_client:GetSmsSmsObject(path_params)
         'bmc.kepler.Systems.Sms')
 end
 
+function general_hardware_client:GetSmsObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.Sms', true,
+        {'/bmc/kepler/Systems/${SystemId}/Sms'})
+end
+
+function general_hardware_client:ForeachSmsObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.Sms', cb, true,
+        {'/bmc/kepler/Systems/${SystemId}/Sms'})
+end
+
 function general_hardware_client:OnSmsInterfacesAdded(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/Sms') or
-                               '/bmc/kepler/Systems'
+                               '/bmc/kepler/Systems/${SystemId}/Sms'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
         'bmc.kepler.Systems.Sms')
 end
 
 function general_hardware_client:OnSmsInterfacesRemoved(cb, path_params)
     local path_namespace = path_params and ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/Sms') or
-                               '/bmc/kepler/Systems'
+                               '/bmc/kepler/Systems/${SystemId}/Sms'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Systems.Sms')
-end
-
-function general_hardware_client:OnPerformancePropertiesChanged(cb)
-    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), '/bmc', cb,
-        'bmc.kepler.Debug.Performance')
-end
-
-function general_hardware_client:OnPerformanceInterfacesAdded(cb)
-    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
-        'bmc.kepler.Debug.Performance')
-end
-
-function general_hardware_client:OnPerformanceInterfacesRemoved(cb)
-    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
-        'bmc.kepler.Debug.Performance')
 end
 
 function general_hardware_client:OnConnectorPropertiesChanged(cb)
@@ -742,6 +778,25 @@ function general_hardware_client:PUpdateServiceUpdateServiceStartUpgrade(ctx, Fi
         local obj = self:GetUpdateServiceUpdateServiceObject()
 
         return UpdateService.StartUpgradeRsp.new(obj:StartUpgrade(ctx, req:unpack(true)))
+    end)
+end
+
+---@param UpgradeOptions UpdateService.Object
+---@param Packages UpdateService.ParallelUpgradePackages[]
+---@return UpdateService.ParallelUpdateRsp
+function general_hardware_client:UpdateServiceUpdateServiceParallelUpdate(ctx, UpgradeOptions, Packages)
+    local req = UpdateService.ParallelUpdateReq.new(UpgradeOptions, Packages):validate()
+    local obj = self:GetUpdateServiceUpdateServiceObject()
+
+    return UpdateService.ParallelUpdateRsp.new(obj:ParallelUpdate(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PUpdateServiceUpdateServiceParallelUpdate(ctx, UpgradeOptions, Packages)
+    return pcall(function()
+        local req = UpdateService.ParallelUpdateReq.new(UpgradeOptions, Packages):validate()
+        local obj = self:GetUpdateServiceUpdateServiceObject()
+
+        return UpdateService.ParallelUpdateRsp.new(obj:ParallelUpdate(ctx, req:unpack(true)))
     end)
 end
 
@@ -1243,6 +1298,25 @@ function general_hardware_client:PFirmwareActiveFirmwareActiveStartActive(ctx, S
         local obj = self:GetFirmwareActiveFirmwareActiveObject()
 
         return FirmwareActive.StartActiveRsp.new(obj:StartActive(ctx, req:unpack(true)))
+    end)
+end
+
+---@param SystemId integer
+---@param AdditionalOptions FirmwareActive.Object
+---@return FirmwareActive.StartActiveWithPolicyRsp
+function general_hardware_client:FirmwareActiveFirmwareActiveStartActiveWithPolicy(ctx, SystemId, AdditionalOptions)
+    local req = FirmwareActive.StartActiveWithPolicyReq.new(SystemId, AdditionalOptions):validate()
+    local obj = self:GetFirmwareActiveFirmwareActiveObject()
+
+    return FirmwareActive.StartActiveWithPolicyRsp.new(obj:StartActiveWithPolicy(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PFirmwareActiveFirmwareActiveStartActiveWithPolicy(ctx, SystemId, AdditionalOptions)
+    return pcall(function()
+        local req = FirmwareActive.StartActiveWithPolicyReq.new(SystemId, AdditionalOptions):validate()
+        local obj = self:GetFirmwareActiveFirmwareActiveObject()
+
+        return FirmwareActive.StartActiveWithPolicyRsp.new(obj:StartActiveWithPolicy(ctx, req:unpack(true)))
     end)
 end
 

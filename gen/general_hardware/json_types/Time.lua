@@ -433,7 +433,7 @@ end
 Time.SetDateTimeReq = TSetDateTimeReq
 
 Time.interface = mdb.register_interface('bmc.kepler.Managers.Time', {
-    DateTime = {'s', {'VOLATILE'}, true, nil, false},
+    DateTime = {'s', {}, true, nil, false},
     TimeZoneConfigurable = {'b', nil, true, true, false},
     DateTimeLocalOffset = {'s', nil, true, '+00:00', false},
     TimeZoneName = {'s', nil, false, 'UTC', false},

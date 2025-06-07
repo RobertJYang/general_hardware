@@ -66,6 +66,59 @@ end
 
 UpdateService.Object = TObject
 
+---@class UpdateService.ParallelUpgradePackages
+---@field FilePath string
+---@field AdditionalOptions UpdateService.Object
+local TParallelUpgradePackages = {}
+TParallelUpgradePackages.__index = TParallelUpgradePackages
+TParallelUpgradePackages.group = {}
+
+local function TParallelUpgradePackages_from_obj(obj)
+    return setmetatable(obj, TParallelUpgradePackages)
+end
+
+function TParallelUpgradePackages.new(FilePath, AdditionalOptions)
+    return TParallelUpgradePackages_from_obj({FilePath = FilePath, AdditionalOptions = AdditionalOptions})
+end
+---@param obj UpdateService.ParallelUpgradePackages
+function TParallelUpgradePackages:init_from_obj(obj)
+    self.FilePath = obj.FilePath
+    self.AdditionalOptions = obj.AdditionalOptions
+end
+
+function TParallelUpgradePackages:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TParallelUpgradePackages.group)
+end
+
+TParallelUpgradePackages.from_obj = TParallelUpgradePackages_from_obj
+
+TParallelUpgradePackages.proto_property = {'FilePath', 'AdditionalOptions'}
+
+TParallelUpgradePackages.default = {'', UpdateService.Object.default}
+
+TParallelUpgradePackages.struct = {
+    {name = 'FilePath', is_array = false, struct = nil},
+    {name = 'AdditionalOptions', is_array = false, struct = UpdateService.Object.struct}
+}
+
+function TParallelUpgradePackages:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    UpdateService.Object.new(self.AdditionalOptions):validate(prefix, errs, need_convert)
+
+    validate.Optional(prefix .. 'FilePath', self.FilePath, 'string', false, errs, need_convert)
+
+    TParallelUpgradePackages:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TParallelUpgradePackages.proto_property, errs, need_convert)
+    return self
+end
+
+function TParallelUpgradePackages:unpack(_)
+    return self.FilePath, self.AdditionalOptions
+end
+
+UpdateService.ParallelUpgradePackages = TParallelUpgradePackages
+
 ---@class UpdateService.ParallelSupported
 ---@field ParallelSupported boolean
 local TParallelSupported = {}
@@ -1445,6 +1498,112 @@ end
 
 UpdateService.PrepareReplyReq = TPrepareReplyReq
 
+---@class UpdateService.ParallelUpdateRsp
+---@field TaskId integer
+---@field SubTaskIds integer[]
+local TParallelUpdateRsp = {}
+TParallelUpdateRsp.__index = TParallelUpdateRsp
+TParallelUpdateRsp.group = {}
+
+local function TParallelUpdateRsp_from_obj(obj)
+    return setmetatable(obj, TParallelUpdateRsp)
+end
+
+function TParallelUpdateRsp.new(TaskId, SubTaskIds)
+    return TParallelUpdateRsp_from_obj({TaskId = TaskId, SubTaskIds = SubTaskIds})
+end
+---@param obj UpdateService.ParallelUpdateRsp
+function TParallelUpdateRsp:init_from_obj(obj)
+    self.TaskId = obj.TaskId
+    self.SubTaskIds = obj.SubTaskIds
+end
+
+function TParallelUpdateRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TParallelUpdateRsp.group)
+end
+
+TParallelUpdateRsp.from_obj = TParallelUpdateRsp_from_obj
+
+TParallelUpdateRsp.proto_property = {'TaskId', 'SubTaskIds'}
+
+TParallelUpdateRsp.default = {0, {}}
+
+TParallelUpdateRsp.struct = {
+    {name = 'TaskId', is_array = false, struct = nil}, {name = 'SubTaskIds', is_array = true, struct = nil}
+}
+
+function TParallelUpdateRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'TaskId', self.TaskId, 'uint32', false, errs, need_convert)
+    validate.OptionalArray(prefix .. 'SubTaskIds', self.SubTaskIds, 'uint32', false, errs, need_convert)
+
+    TParallelUpdateRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TParallelUpdateRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TParallelUpdateRsp:unpack(_)
+    return self.TaskId, self.SubTaskIds
+end
+
+UpdateService.ParallelUpdateRsp = TParallelUpdateRsp
+
+---@class UpdateService.ParallelUpdateReq
+---@field UpgradeOptions UpdateService.Object
+---@field Packages UpdateService.ParallelUpgradePackages[]
+local TParallelUpdateReq = {}
+TParallelUpdateReq.__index = TParallelUpdateReq
+TParallelUpdateReq.group = {}
+
+local function TParallelUpdateReq_from_obj(obj)
+    obj.Packages = utils.from_obj(UpdateService.ParallelUpgradePackages, obj.Packages, true)
+    return setmetatable(obj, TParallelUpdateReq)
+end
+
+function TParallelUpdateReq.new(UpgradeOptions, Packages)
+    return TParallelUpdateReq_from_obj({UpgradeOptions = UpgradeOptions, Packages = Packages})
+end
+---@param obj UpdateService.ParallelUpdateReq
+function TParallelUpdateReq:init_from_obj(obj)
+    self.UpgradeOptions = obj.UpgradeOptions
+    self.Packages = obj.Packages
+end
+
+function TParallelUpdateReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TParallelUpdateReq.group)
+end
+
+TParallelUpdateReq.from_obj = TParallelUpdateReq_from_obj
+
+TParallelUpdateReq.proto_property = {'UpgradeOptions', 'Packages'}
+
+TParallelUpdateReq.default = {UpdateService.Object.default, {}}
+
+TParallelUpdateReq.struct = {
+    {name = 'UpgradeOptions', is_array = false, struct = UpdateService.Object.struct},
+    {name = 'Packages', is_array = true, struct = UpdateService.ParallelUpgradePackages.struct}
+}
+
+function TParallelUpdateReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    UpdateService.Object.new(self.UpgradeOptions):validate(prefix, errs, need_convert)
+    for _, v in pairs(self.Packages) do
+        UpdateService.ParallelUpgradePackages.new(v.FilePath, v.AdditionalOptions):validate(prefix, errs, need_convert)
+    end
+
+    TParallelUpdateReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TParallelUpdateReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TParallelUpdateReq:unpack(raw)
+    return self.UpgradeOptions, utils.unpack(raw, self.Packages, true)
+end
+
+UpdateService.ParallelUpdateReq = TParallelUpdateReq
+
 ---@class UpdateService.StartUpgradeRsp
 ---@field TaskId integer
 local TStartUpgradeRsp = {}
@@ -1550,6 +1709,7 @@ UpdateService.interface = mdb.register_interface('bmc.kepler.UpdateService', {
     ParallelSupported = {'b', nil, true, nil, false}
 }, {
     StartUpgrade = {'a{ss}sa{ss}', 'u', TStartUpgradeReq, TStartUpgradeRsp},
+    ParallelUpdate = {'a{ss}a{ss}a(sa{ss})', 'uau', TParallelUpdateReq, TParallelUpdateRsp},
     PrepareReply = {'a{ss}issia{ss}', '', TPrepareReplyReq, TPrepareReplyRsp},
     ProcessReply = {'a{ss}isia{ss}', '', TProcessReplyReq, TProcessReplyRsp},
     FinishReply = {'a{ss}isia{ss}', '', TFinishReplyReq, TFinishReplyRsp},
