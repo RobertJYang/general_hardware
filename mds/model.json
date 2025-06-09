@@ -3273,7 +3273,7 @@
                         "privilege":["BasicSetting"]
                     },
                     "ImportPublicKey": {
-                        "privilege":["BasicSetting"]
+                        "privilege":["SecurityMgmt"]
                     }
                 }
             },
@@ -3291,7 +3291,10 @@
                         ]
                     },
                     "Model": {
-                        "alias": "PCIeModel"
+                        "alias": "PCIeModel",
+                        "usage": [
+                            "CSR"
+                        ]
                     },
                     "DeviceName": {
                         "usage": [

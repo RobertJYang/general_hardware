@@ -4600,6 +4600,16 @@
                         }
                     ]
                 },
+                "PCIeModel": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "title": "Model"
+                        }
+                    ]
+                },
                 "DeviceName": {
                     "allOf": [
                         {
@@ -4903,7 +4913,7 @@
                 "bmc.kepler.Systems.PCIeDevices.PCIeCard": [
                     "Name",
                     "SlotID",
-                    "Model",
+                    "PCIeModel",
                     "DeviceName",
                     "FunctionClass",
                     "Description",
