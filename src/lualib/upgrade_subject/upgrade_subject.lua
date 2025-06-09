@@ -29,12 +29,31 @@ local function is_dpu_firmware(cfg_path)
     return true
 end
 
+local function build_firm_type_map_key(parameters)
+    local key = tostring(parameters.ComponentID) .. '_' .. tostring(parameters.ComponentIDEx)
+    return key
+end
+
+function upgrade_subject:get_maped_firm_type(firmware_type, firm_key)
+    if firmware_type ~=  'Mcu' and firmware_type ~= 'Vrd' then
+        return firmware_type
+    end
+    if not self.firmware_map[firm_key] then
+        return firmware_type
+    end
+    return self.firmware_map[firm_key]
+end
+
 -- 判断特殊升级固件
-local function update_firmware_type(firmware_type, cfg_path)
+function upgrade_subject:build_firmware_type_map(firmware_type, cfg_path, parameters)
     if firmware_type == 'Mcu' and is_dpu_firmware(cfg_path) then
+        local firm_key = build_firm_type_map_key(parameters)
+        self.firmware_map[firm_key] = DUP_MCU_TYPE
         return DUP_MCU_TYPE
     end
     if firmware_type == 'Vrd' and parser_cfg.is_hpc_vrd_pkg(cfg_path) then
+        local firm_key = build_firm_type_map_key(parameters)
+        self.firmware_map[firm_key] = HPC_VDR_TYPE
         return HPC_VDR_TYPE
     end
     return firmware_type
@@ -59,12 +78,12 @@ function upgrade_subject:register_active_observer(observer, firmware_type)
 end
 
 function upgrade_subject:on_upgrade_prepare(context, system_id, firmware_type, cfg_path, hpm_path, parameters)
-    self.current_firmware_type = update_firmware_type(firmware_type, cfg_path)
-    log:notice("[on_upgrade_prepare] firmware_type:%s cur_firmware_type:%s", firmware_type, self.current_firmware_type)
+    local transed_firm = self:build_firmware_type_map(firmware_type, cfg_path, parameters)
+    log:notice("[on_upgrade_prepare] firmware_type:%s cur_firmware_type:%s", firmware_type, transed_firm)
 
-    local observer_service = self.upgrade_observers[self.current_firmware_type]
+    local observer_service = self.upgrade_observers[transed_firm]
     if not observer_service then
-        log:error('[on_upgrade_prepare] does not exists the observer, firmware_type:%s', self.current_firmware_type)
+        log:error('[on_upgrade_prepare] does not exists the observer, firmware_type:%s', transed_firm)
         return
     end
 
@@ -79,9 +98,11 @@ function upgrade_subject:on_upgrade_prepare(context, system_id, firmware_type, c
 end
 
 function upgrade_subject:on_upgrade_process(context, system_id, firmware_type, file_path, parameters)
-    local observer_service = self.upgrade_observers[self.current_firmware_type]
+    local firm_type = build_firm_type_map_key(parameters)
+    firm_type = self:get_maped_firm_type(firmware_type, firm_type)
+    local observer_service = self.upgrade_observers[firm_type]
     if not observer_service then
-        log:error('[on_upgrade_process] does not exists the observer, firmware_type:%s', self.current_firmware_type)
+        log:error('[on_upgrade_process] does not exists the observer, firmware_type:%s', firm_type)
         return
     end
 
@@ -96,9 +117,11 @@ function upgrade_subject:on_upgrade_process(context, system_id, firmware_type, f
 end
 
 function upgrade_subject:on_upgrade_finish(context, system_id, firmware_type, parameters)
-    local observer_service = self.upgrade_observers[self.current_firmware_type]
+    local firm_type = build_firm_type_map_key(parameters)
+    firm_type = self:get_maped_firm_type(firmware_type, firm_type)
+    local observer_service = self.upgrade_observers[firm_type]
     if not observer_service then
-        log:error('[on_upgrade_finish] does not exists the observer, firmware_type:%s', self.current_firmware_type)
+        log:error('[on_upgrade_finish] does not exists the observer, firmware_type:%s', firm_type)
         return
     end
 
@@ -136,7 +159,7 @@ end
 function upgrade_subject:init()
     self.upgrade_observers = {}
     self.active_observers = {}
-    self.current_firmware_type = ''
+    self.firmware_map = {}
 
     -- 监听升级信号
     client:SubscribeUpdateServiceUpdateServiceUpgradePrepareSignal(function (...)
