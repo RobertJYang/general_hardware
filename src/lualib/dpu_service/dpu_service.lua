@@ -131,7 +131,7 @@ local function get_eth_ipv6(bus)
 end
 
 local function set_sdi_ipv4(bus, dpu_obj)
-    skynet.fork(function()
+    skynet.fork_loop({count = 0}, function()
         local ipv4, mask, vlan
         local repeat_times = 0
         while true do
@@ -208,7 +208,7 @@ local function pre_process_ipv6(data)
 end
 
 local function set_sdi_ipv6(bus, dpu_obj)
-    skynet.fork(function()
+    skynet.fork_loop({count = 0}, function()
         local ipv6, prefix_length, vlan
         local repeat_times = 0
         while true do
@@ -264,7 +264,7 @@ local function set_sdi_ip(bus, dpu_obj)
 end
 
 function dpu_service:update_sdi_slot(dpu_obj)
-    skynet.fork(function()
+    skynet.fork_loop({count = 0}, function()
         while true do
             if dpu_obj:set_sdi_slot(dpu_obj.pciecard['SlotID']) then
                 dpu_obj:update_pciecard_nodeid()
@@ -318,7 +318,7 @@ function dpu_service:update_info_task_internal(dpu_obj)
 end
 
 local function update_info_every_thirty_second(dpu_obj)
-    skynet.fork(function()
+    skynet.fork_loop({count = 0}, function()
         while true do
             dpu_obj:fetch_bios_version()
             dpu_obj:update_fw_ver() -- 查询sdi固件版本
@@ -347,7 +347,7 @@ function dpu_service:update_info_task(dpu_obj)
     -- sdi加载后，发送一次host os的状态给MCU，避免还未加载时Fructrl已经发生变化
     self:send_host_os_status(dpu_obj)
 
-    skynet.fork(function()
+    skynet.fork_loop({count = 0}, function()
         while true do
             dpu_obj:check_heartbeat_loss()
             dpu_obj:fetch_mac_address()
@@ -365,7 +365,7 @@ function dpu_service:update_info_task(dpu_obj)
             skynet.sleep(500) -- 周期5s
         end
     end)
-    skynet.fork(function()
+    skynet.fork_loop({count = 0}, function()
         while true do
             dpu_obj:fetch_device_temperature()
             dpu_obj:update_error_code_by_std_smbus(self.bus)

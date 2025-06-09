@@ -11,6 +11,7 @@
 local lu = require 'luaunit'
 local dpu_object = require 'dpu_service.dpu_object'
 local dpu_service = require 'dpu_service.dpu_service'
+local client = require 'general_hardware.client'
 local log_collector = require 'log_collector'
 local utils = require 'mc.utils'
 local utils_core = require 'utils.core'
@@ -31,6 +32,8 @@ local DPUCARD_FAULT_INTF<const> = 'bmc.kepler.Systems.DPUCard.Fault'
 local DPUCARD_METRICS_INTF<const> = 'bmc.kepler.Systems.DPUCard.Metrics'
 local TLV_OS_STATUS<const> = 6
 local TLV_POWER_STATUS<const> = 1 -- 获取DPU卡电源状态
+
+local CONFIG_BMC<const> = 0
 
 local board_name = 'IT21SHSU'
 local description = 'test description information'
@@ -447,6 +450,50 @@ end
 function TestDpuObj:test_set_sdi_slot()
     local ret = self.dpu_object:set_sdi_slot(1)
     lu.assertEquals(ret, true)
+end
+
+function TestDpuObj:test_update_info_task()
+    local bus = {}
+    local ipv4 = '192.168.2.1'
+    local ipv6 = '2001:0db8:85a3:0000:0000:8a2e:0370:7334'
+    local mask = '192.168.2.2'
+    local vlan = 1
+
+    dpu_service.get_eth_ipv4 = function(bus)
+        return ipv4, mask
+    end
+    dpu_service.get_eth_vlan = function(bus)
+        return vlan
+    end
+    dpu_service.pre_process_ipv6 = function(ipv6)
+        return ipv6
+    end
+    dpu_service.update_info_task_internal = function(bus)
+        return
+    end
+    dpu_service.update_sdi_slot = function()
+        return
+    end
+    self.dpu_object.set_sys_time = function(bus)
+        return true
+    end
+    self.dpu_object.set_sdi_ipv4 = function(CONFIG_BMC, ipv4, mask, vlan)
+        return true
+    end
+    self.dpu_object.set_sdi_ipv6 = function(CONFIG_BMC, ipv6, prefix_length, vlan)
+        return true
+    end
+
+    client.OnIpv4PropertiesChanged = function()
+        return true
+    end
+    client.OnIpv6PropertiesChanged = function()
+        return true
+    end
+    client.OnEthernetInterfacesPropertiesChanged = function()
+        return true
+    end
+    dpu_service:update_info_task(self.dpu_object)
 end
 
 function TestDpuObj:test_set_sdi_host_os_status()

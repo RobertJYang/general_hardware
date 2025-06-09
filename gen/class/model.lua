@@ -7119,6 +7119,7 @@ local DPUCard = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['description'] = 'PCIe卡的型号',
+                ['usage'] = {'CSR'},
                 ['alias'] = 'PCIeModel',
                 ['validator'] = pc_ie_card_intf_types.Model
             },
@@ -7579,7 +7580,7 @@ local DPUCard = {
                     }
                 },
                 ['rsp'] = {},
-                ['privilege'] = {'BasicSetting'}
+                ['privilege'] = {'SecurityMgmt'}
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -7652,7 +7653,7 @@ local DPUCard = {
                     ['Reset'] = privilege.PowerMgmt,
                     ['SetPowerState'] = privilege.PowerMgmt,
                     ['SetBootOption'] = privilege.BasicSetting,
-                    ['ImportPublicKey'] = privilege.BasicSetting
+                    ['ImportPublicKey'] = privilege.SecurityMgmt
                 }
             },
             ['interface_types'] = dpu_card_intf_types
