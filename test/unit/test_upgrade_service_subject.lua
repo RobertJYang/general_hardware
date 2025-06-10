@@ -23,6 +23,7 @@ local utils = require 'dpu_service.utils'
 local parser_cfg = require 'sr_upg_service.parser_cfg'
 local retimer_parser = require 'retimer.upgrade.parser_cfg'
 local fructl = require 'mcu.upgrade.fructl_handler'
+local cfg = require 'mcu.upgrade.parser_cfg'
 
 
 local function stub_function_list()
@@ -120,8 +121,10 @@ function TestUpgradeSubject:test_mcu_upgrade()
         return false
     end
 
+    local parameters = {ComponentID = 23, ComponentIDEx = 125}
     local ok = pcall(function ()
-        return subject_service:on_upgrade_prepare(_, 1, 'Mcu', '/dev/shm/upgrade/123456/name', '/dev/shm/upgrade/hpm')
+        return subject_service:on_upgrade_prepare(_, 1, 'Mcu',
+            '/dev/shm/upgrade/123456/name', '/dev/shm/upgrade/hpm', parameters)
     end)
     lu.assertIsTrue(ok == true)
 
@@ -138,12 +141,13 @@ function TestUpgradeSubject:test_mcu_upgrade()
     }
 
     local ok2 = pcall(function ()
-        return subject_service:on_upgrade_process(_, 1, 'Mcu', '/dev/shm/upgrade/123456/name', '/dev/shm/upgrade/hpm')
+        return subject_service:on_upgrade_process(_, 1, 'Mcu',
+            '/dev/shm/upgrade/123456/name', '/dev/shm/upgrade/hpm', parameters)
     end)
     lu.assertIsTrue(ok2 == true)
 
     local ok3 = pcall(function ()
-        return subject_service:on_active_process(_, 1, 'VRD')
+        return subject_service:on_active_process(_, 1, 'VRD', parameters)
     end)
     lu.assertIsTrue(ok3 == true)
 end
@@ -172,16 +176,34 @@ function TestUpgradeSubject:test_sr_upgrade()
         return cfgs
     end
 
-    local parameters = {["ActiveMode"] = "Immediately"}
+    local parameters = {["ActiveMode"] = "Immediately", ComponentID = 23, ComponentIDEx = 135}
     local ok = pcall(function ()
         return subject_service:on_upgrade_prepare(_, 1, 'HWSR', '', _, parameters)
     end)
     lu.assertIsTrue(ok == true)
 
     local ok2 = pcall(function ()
-        return subject_service:on_upgrade_process(_, 1, 'HWSR', '/dev/shm/upgrade/123456/name')
+        return subject_service:on_upgrade_process(_, 1, 'HWSR', '', _, parameters)
     end)
-    lu.assertIsTrue(ok2 == true)
+    lu.assertIsTrue(ok2 == false)
+    local ok4 = pcall(function()
+        return subject_service:on_upgrade_finish(_, 1, "HWSR", parameters)
+    end)
+    lu.assertIsTrue(ok4 == true)
+    
+    -- 异常分支
+    local temp = pcall(function()
+        subject_service:on_upgrade_prepare(_, 1, 'HHH', '', _, parameters)
+    end)
+    lu.assertIsTrue(temp == true)
+    local temp1 = pcall(function()
+        subject_service:on_upgrade_process(_, 1, 'HHH', '', _, parameters)
+    end)
+    lu.assertIsTrue(temp1 == false)
+    local temp2 = pcall(function()
+        subject_service:on_upgrade_finish(_, 1, "HHH", parameters)
+    end)
+    lu.assertIsTrue(temp2 == true)
 end
 
 -- 测试用例描述：retimer升级流程
@@ -207,12 +229,13 @@ function TestUpgradeSubject:test_retimer_upgrade()
         cfgs[1]={component_id_ex = 16753977}
         return cfgs
     end
+    local parameters = {ComponentID = 23, ComponentIDEx = 145}
     local ok = pcall(function ()
-        return subject_service:on_upgrade_prepare(_, 1, 'Retimer', '/dev/shm/upgrade/123456/name')
+        return subject_service:on_upgrade_prepare(_, 1, 'Retimer', '/dev/shm/upgrade/123456/name', parameters)
     end)
     lu.assertIsTrue(ok == true)
     local ok2 = pcall(function ()
-        return subject_service:on_upgrade_process(_, 1, 'Retimer', '/dev/shm/upgrade/123456/name')
+        return subject_service:on_upgrade_process(_, 1, 'Retimer', '/dev/shm/upgrade/123456/name', parameters)
     end)
     lu.assertIsTrue(ok2 == true)
 end
@@ -240,12 +263,13 @@ function TestUpgradeSubject:test_cpld_upgrade()
     local cpld_observer = subject_service.active_observers["CPLD"]
     lu.assertIsTrue(cpld_observer.test_flag == "cpld object")
 
+    local parameters = {ComponentID = 23, ComponentIDEx = 155}
     local ok = pcall(function ()
-        return subject_service:on_upgrade_prepare(_, 1, 'Cpld', '/dev/shm/upgrade/123456/name')
+        return subject_service:on_upgrade_prepare(_, 1, 'Cpld', '/dev/shm/upgrade/123456/name', parameters)
     end)
     lu.assertIsTrue(ok == true)
     local ok2 = pcall(function ()
-        return subject_service:on_upgrade_process(_, 1, 'Cpld', '/dev/shm/upgrade/123456/name')
+        return subject_service:on_upgrade_process(_, 1, 'Cpld', '/dev/shm/upgrade/123456/name', parameters)
     end)
     lu.assertIsTrue(ok2 == true)
     local ok3 = pcall(function ()
@@ -274,8 +298,9 @@ function TestUpgradeSubject:test_fpga_upgrade()
     local fpga_observer = subject_service.active_observers["FPGA"]
     lu.assertIsTrue(fpga_observer.test_flag == "fpga object")
 
+    local parameters = {ComponentID = 23, ComponentIDEx = 165}
     local ok = pcall(function ()
-        return subject_service:on_upgrade_prepare(_, 1, 'FPGA', '/dev/shm/upgrade/123456/name')
+        return subject_service:on_upgrade_prepare(_, 1, 'FPGA', '/dev/shm/upgrade/123456/name', parameters)
     end)
     lu.assertIsTrue(ok == true)
 
@@ -284,11 +309,30 @@ function TestUpgradeSubject:test_fpga_upgrade()
     end
 
     local ok2 = pcall(function ()
-        return subject_service:on_upgrade_process(_, 1, 'FPGA', '/dev/shm/upgrade/123456/name')
+        return subject_service:on_upgrade_process(_, 1, 'FPGA', '/dev/shm/upgrade/123456/name', parameters)
     end)
     lu.assertIsTrue(ok2 == true)
     local ok3 = pcall(function ()
         return subject_service:on_active_process(_, 1, 'FPGA')
     end)
     lu.assertIsTrue(ok3 == true)
+end
+
+function TestUpgradeSubject:test_build_firmware_type_map()
+    utils.get_firmware_uid = function()
+        return true
+    end
+    cfg.is_hpc_vrd_pkg = function()
+        return true
+    end
+
+    local subject_service = upgrade.new()
+    subject_service:init()
+
+    local parameters = {ComponentID = 23, ComponentIDEx = 115}
+    local res = subject_service:build_firmware_type_map('Mcu', '/dev/shm/upgrade/123456/name', parameters)
+    lu.assertEquals(res, 'DPUMcu')
+    local parameters = {ComponentID = 23, ComponentIDEx = 105}
+    local res1 = subject_service:build_firmware_type_map('Vrd', '/dev/shm/upgrade/123456/name', parameters)
+    lu.assertEquals(res1, 'HPCVrd')
 end

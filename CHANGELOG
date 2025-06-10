@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.73] -2025-6-10
+支持升级信号订阅的并行流程
+
 ## [1.70.72] -2025-6-09
 优化redfish接口只能网卡Model字段为空问题&使用fork_loop代替fork创建轮询获取SDI温度的协程
 
