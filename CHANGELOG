@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.74] -2025-6-10
+dpu卡bios启动重复告警删除
+
 ## [1.70.73] -2025-6-10
 支持升级信号订阅的并行流程
 

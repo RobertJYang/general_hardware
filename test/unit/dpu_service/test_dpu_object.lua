@@ -14,6 +14,7 @@ local dpu_service = require 'dpu_service.dpu_service'
 local client = require 'general_hardware.client'
 local log_collector = require 'log_collector'
 local utils = require 'mc.utils'
+local skynet = require 'skynet'
 local utils_core = require 'utils.core'
 local file_sec = require 'utils.file'
 local vos = require 'utils.vos'
@@ -474,14 +475,35 @@ function TestDpuObj:test_update_info_task()
     dpu_service.update_sdi_slot = function()
         return
     end
-    self.dpu_object.set_sys_time = function(bus)
-        return true
+    dpu_object.fetch_mac_address = function()
+        return
     end
-    self.dpu_object.set_sdi_ipv4 = function(CONFIG_BMC, ipv4, mask, vlan)
-        return true
+    dpu_object.fetch_sdi_ip = function()
+        return
     end
-    self.dpu_object.set_sdi_ipv6 = function(CONFIG_BMC, ipv6, prefix_length, vlan)
-        return true
+    dpu_object.fetch_power = function()
+        return
+    end
+    dpu_object.fetch_boot_option = function()
+        return
+    end
+    dpu_object.fetch_pxe_option = function()
+        return
+    end
+    dpu_object.fetch_dpu_uuid = function()
+        return
+    end
+    dpu_object.fetch_m2_presence = function()
+        return
+    end
+    dpu_object.fetch_os_status = function()
+        return
+    end
+    dpu_object.fetch_mpu_busy_status = function()
+        return
+    end
+    dpu_object.establish_serial_record_connection = function(bus)
+        return
     end
 
     client.OnIpv4PropertiesChanged = function()
@@ -494,6 +516,7 @@ function TestDpuObj:test_update_info_task()
         return true
     end
     dpu_service:update_info_task(self.dpu_object)
+    dpu_service:update_sdi_property(bus, self.dpu_object)
 end
 
 function TestDpuObj:test_set_sdi_host_os_status()
