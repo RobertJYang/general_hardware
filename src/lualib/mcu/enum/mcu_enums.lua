@@ -29,7 +29,8 @@ mcu_enums.MCU_UPGRADE_STATUS = {
 
 mcu_enums.MCU_UPGRADE_DELAY = {
     T0 = 10,  -- 升级文件传输完到启动升级之间的等待时间10 秒
-    T1 = 120  -- 启动升级到生效之间的等待时间120 秒
+    T1 = 120,  -- 启动升级到生效之间的等待时间120 秒
+    T180 = 180 --重启MCU后等待180s确定MCU状态正常
 }
 
 mcu_enums.SUB_COMPONENT_TYPE = {

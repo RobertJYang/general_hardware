@@ -33,6 +33,8 @@ local VRD_ERROR = {
     [33] = 'upgrade file version low'
 }
 
+local MCU_UPGRADE_TRY_COUNT = 3
+
 local upgrade_object = {}
 upgrade_object.__index = upgrade_object
 
@@ -427,9 +429,27 @@ function upgrade_object:update_firmware_version()
     end
 end
 
+function upgrade_object:reset_mcu_before_upgrade(try_count)
+    if try_count ~= MCU_UPGRADE_TRY_COUNT then
+        return RET_OK
+    end
+    local obj = self:get_ref_mcu()
+    if not obj then
+        return RET_ERR
+    end
+    local board_type = obj:get_board_type()
+    if board_type ~= 'ACU' then
+        return RET_OK
+    end
+    self:start_reset_mcu()
+    --等待mcu启动成功，时长10s
+    skynet.sleep(1000)
+    return self:wait_mcu_to_available(MCU_ENUMS.MCU_UPGRADE_DELAY.T180)
+end
+
 function upgrade_object:upgrade_process(dir, process_callback)
-    for index = 1, 3 do
-        local ret = self:retry_upgrade(dir, process_callback)
+    for index = 1, MCU_UPGRADE_TRY_COUNT do
+        local ret = self:retry_upgrade(dir, process_callback, index)
         log:notice('upgrade result is %s', ret)
         if index ~= 1 then
             log:notice('retry res is %s', ret)
@@ -455,6 +475,23 @@ function upgrade_object:log_err_and_close(err, ret)
     return ret
 end
 
+function upgrade_object:upgrade_effect_process()
+    --发送使升级命令生效
+    local ret = self:take_upgrade_effect()
+    if ret == RET_ERR then
+        return ret
+    end
+    cmn.skynet.sleep(100) --延时1s, 等待smc状态转换
+    log:notice("---STEP: 9")
+    --查询生效模式并执行
+    self:exec_valid_action_with_condition()
+
+    log:notice("---STEP: 10")
+    --等待读取版本信息并刷入upgrade_object
+    self:update_firmware_version()
+    return ret
+end
+
 function upgrade_object:process_active_error(err, ret)
     local obj = self:get_ref_mcu()
     local board_type = obj:get_board_type()
@@ -467,7 +504,11 @@ end
 
 --- @function 升级流程
 -- 无论升级成功还是失败，都要执行关闭操作
-function upgrade_object:retry_upgrade(dir, process_callback)
+function upgrade_object:retry_upgrade(dir, process_callback, try_count)
+    local ret = self:reset_mcu_before_upgrade(try_count)
+    if ret ~= RET_OK then
+        return self:log_err_and_close('reset mcu failed', ret)
+    end
     local lib_size = 0
 
     log:notice("---STEP: 1")
@@ -486,7 +527,7 @@ function upgrade_object:retry_upgrade(dir, process_callback)
     end
 
     -- 初始化通道
-    local ret = self:init_upgrade(lib_size, bin_size)
+    ret = self:init_upgrade(lib_size, bin_size)
     if ret == RET_ERR then
         return self:log_err_and_close("fail to init upgrade", RET_ERR)
     end
@@ -521,19 +562,10 @@ function upgrade_object:retry_upgrade(dir, process_callback)
         return self:log_err_and_close('upgrade failed.', ret)
     end
     -- 发送使升级生效命令
-    ret = self:take_upgrade_effect()
+    ret = self:upgrade_effect_process()
     if ret == RET_ERR then
         return self:process_active_error('fail to send upgrade takeeffect command', RET_ERR)
     end
-    cmn.skynet.sleep(100) -- 延时1s，等待smc状态转换
-    log:notice("---STEP: 9")
-    -- 查询生效模式并执行
-    self:exec_valid_action_with_condition()
-
-    log:notice("---STEP: 10")
-    -- 等待读取版本信息并刷入update_object
-    self:update_firmware_version()
-
     return RET_OK
 end
 
@@ -554,6 +586,22 @@ function upgrade_object:chip_unlock(ctx)
     return pcall(function (...)
         return chip_lock_singleton.get_instance():unlock(self.lock_chip, ctx)
     end)
+end
+
+---@function 发送启动升级命令
+---@return number RET_OK和RET_ERR
+function upgrade_object:start_reset_mcu()
+    local obj = self:get_ref_mcu()
+    if not obj then
+        return RET_ERR
+    end
+
+    local ok = obj.interface:start_reset_mcu()
+    if not ok then
+        log:error("start reset mcu failed")
+        return RET_ERR
+    end
+    return RET_OK
 end
 
 return upgrade_object

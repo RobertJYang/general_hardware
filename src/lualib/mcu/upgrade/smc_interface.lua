@@ -513,4 +513,17 @@ function smc_interface:exec_valid_action()
     end
 end
 
+--- @function 复位mcu
+function smc_interface:start_reset_mcu()
+    --func=10, command=0xA5, ms=0, rw=0, param=0
+    local cmd = 0x40029400
+
+    local data = string.char(0x01)
+    local ok = self:blkwrite(cmd, data)
+    if not ok then
+        log:debug("SMC write (reset_mcu) fail")
+    end
+
+    return ok
+end
 return smc_interface
