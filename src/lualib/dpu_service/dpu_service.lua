@@ -328,6 +328,23 @@ local function update_info_every_thirty_second(dpu_obj)
     end)
 end
 
+function dpu_service:update_sdi_property(bus, dpu_obj)
+    dpu_obj:check_heartbeat_loss()
+    dpu_obj:fetch_mac_address()
+    dpu_obj:fetch_sdi_ip()
+    dpu_obj:fetch_power()
+    dpu_obj:fetch_boot_option()
+    dpu_obj:fetch_pxe_option()
+    dpu_obj:fetch_dpu_uuid()
+    dpu_obj:fetch_m2_presence()
+    dpu_obj:fetch_os_status()
+    dpu_obj:fetch_bios_status()
+    dpu_obj:fetch_mpu_busy_status()
+    dpu_obj:fetch_secure_boot()
+    dpu_obj:establish_serial_record_connection(self.bus) -- 启动建立串口录音连接任务
+    skynet.sleep(500) -- 周期5s
+end
+
 -- 此函数需要重构，放到dpu_object里面，并且应该在获取能力码之后才能做set/get操作
 function dpu_service:update_info_task(dpu_obj)
     skynet.sleep(200) -- 等待hwproxy
@@ -349,22 +366,10 @@ function dpu_service:update_info_task(dpu_obj)
 
     skynet.fork_loop({count = 0}, function()
         while true do
-            dpu_obj:check_heartbeat_loss()
-            dpu_obj:fetch_mac_address()
-            dpu_obj:fetch_sdi_ip()
-            dpu_obj:fetch_power()
-            dpu_obj:fetch_boot_option()
-            dpu_obj:fetch_pxe_option()
-            dpu_obj:fetch_dpu_uuid()
-            dpu_obj:fetch_m2_presence()
-            dpu_obj:fetch_os_status()
-            dpu_obj:fetch_bios_status(self.bus)
-            dpu_obj:fetch_mpu_busy_status()
-            dpu_obj:fetch_secure_boot()
-            dpu_obj:establish_serial_record_connection(self.bus) -- 启动建立串口录音连接任务
-            skynet.sleep(500) -- 周期5s
+            self:update_sdi_property(self.bus, dpu_obj)
         end
     end)
+            
     skynet.fork_loop({count = 0}, function()
         while true do
             dpu_obj:fetch_device_temperature()
