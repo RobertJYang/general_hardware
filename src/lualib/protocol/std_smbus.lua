@@ -215,6 +215,9 @@ function std_smbus:GetCapability()
     local resp = bs.new([[<<identify:12,version:4,type,number:16,opcodes/string>>]]):unpack(recv_data, true)
     local tmp = { string.unpack(string.rep('I2', #resp.opcodes // 2), resp.opcodes) }
     for _, value in ipairs(tmp) do
+        if self.capability[value] ~= 1 then
+            log:notice('get capability opcode %s', value)
+        end
         self.capability[value] = 1
     end
 end

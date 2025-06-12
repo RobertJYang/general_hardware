@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.82] -2025-6-14
+dpu卡命令函数增加关键日志
+
 ## [1.70.81] -2025-6-14
 * 优化设置DPU安全启动项的操作日志显示，Enable、Disable优化为小写
 * 优化mcu上报告警显示，增加DPU卡的缺失的告警

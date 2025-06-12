@@ -31,6 +31,7 @@ local DPUCARD_INTF<const> = 'bmc.kepler.Systems.DPUCard'
 local PCIECARD_INTF<const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
 local DPUCARD_FAULT_INTF<const> = 'bmc.kepler.Systems.DPUCard.Fault'
 local DPUCARD_METRICS_INTF<const> = 'bmc.kepler.Systems.DPUCard.Metrics'
+local DPUCARD_SYSTEM_INTF<const> = 'bmc.kepler.Systems.DPUCard.System'
 local TLV_OS_STATUS<const> = 6
 local TLV_POWER_STATUS<const> = 1 -- 获取DPU卡电源状态
 
@@ -73,6 +74,10 @@ local mds_obj = {
         BoardID = board_id,
         Description = description,
         NodeID = 'PCIeCard0'
+    },
+    [DPUCARD_SYSTEM_INTF] = {
+        BIOSVersion = 'NA',
+        SecureBootOptionEnabled = 1
     },
     MRCLogLevel = 1,
     UEFILogLevel = 1,
@@ -227,6 +232,47 @@ function TestDpuObj:test_fetch_power()
     lu.assertEquals(self.dpu_object.dpucard_metrics.PowerWatts, 1800)
 end
 
+function TestDpuObj:test_fetch_bios_version()
+    self.dpu_object.std_smbus.GetBIOSVersion = function()
+        return 'B055'
+    end
+    self.dpu_object:fetch_bios_version()
+    lu.assertEquals(self.dpu_object.dpucard_system.BIOSVersion, 'B055')
+end
+
+function TestDpuObj:test_fetch_secure_boot()
+    self.dpu_object.is_dpu_card = function()
+        return true
+    end
+    self.dpu_object.std_smbus.GetSecureBoot = function()
+        return {
+            type = 2,
+            secure_boot = 1
+        }
+    end
+    self.dpu_object:fetch_secure_boot()
+    lu.assertEquals(self.dpu_object.dpucard_system.SecureBootOptionEnabled, true)
+end
+
+function TestDpuObj:test_fetch_mac_address()
+    self.dpu_object.std_smbus.GetMacAddress = function()
+        return {
+            {
+                0,
+                24,
+                'a1b2c3d4e5f6'
+            },
+            {
+                1,
+                24,
+                'a1b2c3d4e5f6'
+            }
+        }
+    end
+    self.dpu_object:fetch_mac_address()
+    lu.assertEquals(self.dpu_object.dpucard.PfMacInfo, {{0, 24, "a1b2c3d4e5f6"}, {1, 24, "a1b2c3d4e5f6"}})
+end
+
 function TestDpuObj:test_fetch_cpld_fw_ver()
     self.dpu_object.std_smbus.GetCpldFwVer = function()
         return '1.02'
@@ -362,11 +408,12 @@ end
 function TestDpuObj:test_fetch_pxe_option()
     self.dpu_object.std_smbus.GetPxeOption = function()
         return {
+            type = 4,
             pxe_option = 4
         }
     end
     self.dpu_object:fetch_pxe_option()
-    lu.assertEquals(self.dpu_object.dpucard.PxeOption, '0')
+    lu.assertEquals(self.dpu_object.dpucard.PxeOption, 'UefiIpv6')
 end
 
 function TestDpuObj:test_set_pxe_option()
@@ -475,9 +522,6 @@ function TestDpuObj:test_update_info_task()
     dpu_service.update_sdi_slot = function()
         return
     end
-    dpu_object.fetch_mac_address = function()
-        return
-    end
     dpu_object.fetch_sdi_ip = function()
         return
     end
@@ -485,9 +529,6 @@ function TestDpuObj:test_update_info_task()
         return
     end
     dpu_object.fetch_boot_option = function()
-        return
-    end
-    dpu_object.fetch_pxe_option = function()
         return
     end
     dpu_object.fetch_dpu_uuid = function()

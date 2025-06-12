@@ -654,6 +654,12 @@ function dpu_object:fetch_power()
         end
     end
 
+    local current_power = self.dpucard_metrics['PowerWatts']
+    -- 功率变化超过5W上报日志
+    local power_change_watt = math.abs(new_value - current_power)
+    if new_value ~= SENSOR_INVALID_READING and new_value ~= SENSOR_NA_READING and power_change_watt >= 5 then
+        log:notice('[DPU] power change exceeds 5W, from %s to %s', current_power, new_value)
+    end
     self.dpucard_metrics['PowerWatts'] = new_value
 end
 
@@ -677,6 +683,9 @@ function dpu_object:fetch_bios_version()
     if not ok then
         log:debug('[DPU] get bios version fail, error: %s', value)
         return
+    end
+    if self.dpucard_system['BIOSVersion'] ~= value and value ~= 'NA' then
+        log:notice('[DPU] bios version changed, from %s to %s', self.dpucard_system['BIOSVersion'], value)
     end
     self.dpucard_system['BIOSVersion'] = value
     return value
@@ -961,6 +970,14 @@ function dpu_object:fetch_boot_option()
         return
     end
 
+    if self.dpucard['BootSourceOverrideMode'] ~= value.boot_option then
+        log:notice('[DPU] boot option override mode changed, from %s to %s',
+            self.dpucard['BootSourceOverrideMode'], value.boot_option)
+    end
+    if self.dpucard['BootSourceOverrideEnabled'] ~= value.save_option then
+        log:notice('[DPU] boot option override enable changed, from %s to %s',
+            self.dpucard['BootSourceOverrideEnabled'], value.save_option)
+    end
     self.dpucard['BootSourceOverrideMode'] = value.boot_option
     self.dpucard['BootSourceOverrideEnabled'] = value.save_option
 end
@@ -1013,7 +1030,6 @@ function dpu_object:fetch_pxe_option()
     local ok, value = utils.retry_func(100, 5, function()
         return self:get_dpu_pxe_option()
     end)
-
     if not ok then
         log:error('[DPU] Cannot get pxe option, error: %s', value)
         self.fetch_pxe_option_task = true
@@ -1024,8 +1040,11 @@ function dpu_object:fetch_pxe_option()
     if value.type ~= 4 then
         return
     end
-
-    self.dpucard['PxeOption'] = self:get_pxe_option_str(value.pxe_option)
+    local pxe_option = self:get_pxe_option_str(value.pxe_option)
+    if self.dpucard['PxeOption'] ~= pxe_option then
+        log:notice('[DPU] pxe option changed, from %s to %s', self.dpucard['PxeOption'], pxe_option)
+    end
+    self.dpucard['PxeOption'] = pxe_option
 end
 
 function dpu_object:set_pxe_option(pxe_opt)
@@ -1072,7 +1091,12 @@ function dpu_object:fetch_secure_boot()
         return
     end
 
-    self.dpucard_system['SecureBootOptionEnabled'] = value.secure_boot == 1 and true or false
+    local secure_boot_option = value.secure_boot == 1 and true or false
+    if self.dpucard_system['SecureBootOptionEnabled'] ~= secure_boot_option then
+        log:notice('[DPU] secure boot option changed, from %s to %s',
+            self.dpucard_system['SecureBootOptionEnabled'], secure_boot_option)
+    end
+    self.dpucard_system['SecureBootOptionEnabled'] = secure_boot_option
 end
 
 function dpu_object:set_secure_boot(secure_boot)
@@ -1157,6 +1181,14 @@ function dpu_object:fetch_mac_address()
         end
     end
 
+    for i, data in ipairs(mac_info) do
+        if self.dpucard['PfMacInfo'] == nil or self.dpucard['PfMacInfo'][i] == nil then
+            log:notice('[DPU] mac address changed, from nil to %s', table.concat(data, ','))
+        elseif table.concat(self.dpucard['PfMacInfo'][i], ',') ~= table.concat(data, ',') then
+            log:notice('[DPU] mac address changed, from %s to %s',
+                table.concat(self.dpucard['PfMacInfo'][i], ','), table.concat(data, ','))
+        end
+    end
     self.dpucard['PfMacInfo'] = mac_info
     return true
 end
@@ -1170,8 +1202,14 @@ end
 function dpu_object:fetch_sdi_ip()
     local ok, data = self:get_dpu_ip()
     if ok then
-        self.dpucard['StorageIpAddr'] = string.format('%d.%d.%d.%d', string.unpack('BBBB',
-            string.pack('I', data.ipv4)))
+        local ipv4 = string.format('%d.%d.%d.%d', string.unpack('BBBB', string.pack('I', data.ipv4)))
+        if self.dpucard['StorageIpAddr'] ~= ipv4 then
+            log:notice('[DPU] sdi ip changed, from %s to %s', self.dpucard['StorageIpAddr'], ipv4)
+        end
+        if self.dpucard['StorageIpVlan'] ~= data.vlan then
+            log:notice('[DPU] sdi vlan changed, from %s to %s', self.dpucard['StorageIpVlan'], data.vlan)
+        end
+        self.dpucard['StorageIpAddr'] = ipv4
         self.dpucard['StorageIpVlan'] = data.vlan
     end
     return ok
@@ -1328,7 +1366,11 @@ function dpu_object:fetch_mpu_busy_status()
         return
     end
     -- 因为SDI返回0代表繁忙, 1代表正常, 而资源树属性MPUBusyStatus定义为0：空闲 1：繁忙，故需转化
-    self.inner.MPUBusyStatus = data == 1 and 0 or 1
+    local mpu_busy_status = data == 1 and 0 or 1
+    if self.inner.MPUBusyStatus ~= mpu_busy_status then
+        log:notice('[DPU] mpu busys status changed, from %s to %s', self.inner.MPUBusyStatus, mpu_busy_status)
+    end
+    self.inner.MPUBusyStatus = mpu_busy_status
 end
 
 function dpu_object:get_mcu_error_log_data()
@@ -1452,6 +1494,14 @@ function dpu_object:get_error_code()
     return resp
 end
 
+function dpu_object:recode_device_temperature_change(property, current_temp)
+    -- 温度变化超过5度上报日志
+    if math.abs(current_temp - self.dpucard_metrics[property]) >= 5 then
+        log:notice('[DPU] device temperature exceeds 5 celsiue, property %s temperature from %s to %s',
+            property, self.dpucard_metrics[property], current_temp)
+    end
+end
+
 function dpu_object:fetch_device_temperature()
     local ok, resp = pcall(function()
         return self.std_smbus:GetDeviceTemperature()
@@ -1462,6 +1512,7 @@ function dpu_object:fetch_device_temperature()
     end
     for prop, device_prop in pairs(prop_map) do
         if resp[device_prop] then
+            self:recode_device_temperature_change(prop, resp[device_prop])
             self.dpucard_metrics[prop] = resp[device_prop]
         end
     end
