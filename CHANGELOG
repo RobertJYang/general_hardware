@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.75] -2025-6-10
+优化GPU资产信息的InventorySerialNumber、InventoryFirmwareVersion更新逻辑，能跟随smbus获取结果刷新
+
 ## [1.70.74] -2025-6-10
 dpu卡bios启动重复告警删除
 

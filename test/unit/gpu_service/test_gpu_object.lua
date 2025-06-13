@@ -18,7 +18,11 @@ local obj = {
     CardFirmwareVersion = '1.0.0',
     Manufacturer = 'ODM',
     CardPartNumber = '222222222222222',
-    Model = 'Model1'
+    Model = 'Model1',
+    SN = '1111111111111111',
+    FirmwareVersion = '1.0.0',
+    InventorySerialNumber = '1111111111111111',
+    InventoryFirmwareVersion = '1.0.0'
 }
 
 function TestGpu:testinit()
@@ -33,4 +37,12 @@ function TestGpu:testinit()
     lu.assertEquals(gpu_object.gpu.ManufactureDate, 'N/A')
     lu.assertEquals(gpu_object.gpu.InventorySlot, obj.Slot)
     lu.assertEquals(gpu_object.gpu.InventoryModel, obj.Model)
+end
+
+function TestGpu:test_set_prop()
+    local gpu_object = gpu_object.new(obj)
+    gpu_object:set_prop('SN', '1234')
+    gpu_object:set_prop('FirmwareVersion', '1.2.3')
+    lu.assertEquals(gpu_object.gpu.InventorySerialNumber, '1234')
+    lu.assertEquals(gpu_object.gpu.InventoryFirmwareVersion, '1.2.3')
 end

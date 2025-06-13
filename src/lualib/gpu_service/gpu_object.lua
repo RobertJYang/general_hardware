@@ -176,6 +176,11 @@ function gpu_object:set_prop(prop, val)
     end
     if self.gpu[prop] ~= val then
         self.gpu[prop] = val
+        if prop == 'SN' then
+            self:set_prop('InventorySerialNumber', val)
+        elseif prop == 'FirmwareVersion' then
+            self:set_prop('InventoryFirmwareVersion', val)
+        end
     end
 end
 
