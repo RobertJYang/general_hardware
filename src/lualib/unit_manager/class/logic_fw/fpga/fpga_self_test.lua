@@ -13,8 +13,9 @@ local log = require 'mc.logging'
 local singleton = require 'mc.singleton'
 local cmn = require 'common'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
-local event = require 'infrastructure.event'
 local cjson = require 'cjson'
+local client = require 'general_hardware.client'
+local context = require 'mc.context'
 
 local MAX_WAIT_FPGA_SELF_TEST <const> = 3
 local DELAY_SELF_TEST_TIME <const> = 18000 --延迟3分钟等待fpga加载完成
@@ -23,13 +24,16 @@ local SELF_TEST_GOOD <const> = 0
 local SELF_TEST_BAD <const> = 1
 local self_test_succ_flag = nil
 
+local EVENTS_PATH<const> = '/bmc/kepler/Systems/1/Events'
+
 local fpga_self_test = {}
 fpga_self_test.__index = fpga_self_test
 
 function fpga_self_test.new(db, fw)
     return setmetatable({
         db = db,
-        fw_list = fw
+        fw_list = fw,
+        event_status = -1
     }, fpga_self_test)
 end
 
@@ -159,7 +163,33 @@ local function start_fpga_self_test(fw)
     end
 end
 
+local function generate_event(param)
+    local event_obj
+    client:ForeachEventsObjects(function(o)
+        if o.path == EVENTS_PATH then
+            event_obj = o
+        end
+    end)
+    if not event_obj then
+        log:error('[general_hardware]get events object failed')
+        return false
+    end
+    local record
+    local ok, res = pcall(function ()
+        record = event_obj:AddEvent_PACKED(context.new(), param):unpack()
+    end)
+    if not ok then
+        log:error('[general_hardware]generate fpga self-test event fail, %s', res)
+        return false
+    end
+    log:info('[general_hardware]generate fpga self-test event(%s) successfully', record)
+    return true
+end
+
 function fpga_self_test:generate_fpga_self_test_event(assert, device_name)
+    if assert == self.event_status then
+        return
+    end
     local exp_slot = string.match(device_name, 'ExpBoard(%d)')
     local param = {
         {'ComponentName', device_name},
@@ -171,9 +201,9 @@ function fpga_self_test:generate_fpga_self_test_event(assert, device_name)
         {'ChassisId', '1'},
         {'NodeId', ''}
     }
-    local ok, ret = pcall(event.generate_event, param)
-    if not ok then
-        log:error("add fpga self-test event failed. state:%s err:%s", assert, ret)
+    local res = generate_event(param)
+    if res == true then
+        self.event_status = assert
     end
 end
 
