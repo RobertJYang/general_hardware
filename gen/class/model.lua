@@ -5708,14 +5708,6 @@ local ChassisBMC = {
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
-            ['PowerWatts'] = {
-                ['baseType'] = 'U32',
-                ['readOnly'] = true,
-                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
-                ['usage'] = {'CSR'},
-                ['validator'] = board_intf_types.PowerWatts
-            },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
@@ -5764,6 +5756,13 @@ local ChassisBMC = {
                 ['readOnly'] = true,
                 ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
+            },
+            ['PowerWatts'] = {
+                ['baseType'] = 'U32',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['description'] = '功率',
+                ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
@@ -5906,7 +5905,6 @@ local ChassisBMC = {
                 ['FruID'] = board_intf_types.FruID.default[1],
                 ['DeviceName'] = board_intf_types.DeviceName.default[1],
                 ['BoardType'] = board_intf_types.BoardType.default[1],
-                ['PowerWatts'] = board_intf_types.PowerWatts.default[1],
                 ['NodeId'] = board_intf_types.NodeId.default[1],
                 ['Slot'] = board_intf_types.Slot.default[1],
                 ['ProductName'] = board_intf_types.ProductName.default[1],
@@ -5915,6 +5913,7 @@ local ChassisBMC = {
                 ['SRVersion'] = board_intf_types.SRVersion.default[1],
                 ['MCUVersion'] = board_intf_types.MCUVersion.default[1],
                 ['PSIPVersion'] = board_intf_types.PSIPVersion.default[1],
+                ['PowerWatts'] = board_intf_types.PowerWatts.default[1],
                 ['RunningStatus'] = board_intf_types.RunningStatus.default[1],
                 ['RefComponent'] = board_intf_types.RefComponent.default[1],
                 ['RefFru'] = board_intf_types.RefFru.default[1],
@@ -6514,7 +6513,6 @@ local MCUFirmware = {
         ['BoardType'] = {
             ['baseType'] = 'String',
             ['usage'] = {'CSR'},
-            ['descriptions'] = 'mcu固件所在板子的类型',
             ['validator'] = mcu_firmware_class_types.BoardType
         }
     },
