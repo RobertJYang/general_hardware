@@ -2701,14 +2701,6 @@
                             "CSR"
                         ]
                     },
-                    "PowerWatts": {
-                        "usage": [
-                            "CSR"
-                        ],
-                        "options": {
-                            "volatile": true
-                        }
-                    },
                     "NodeId": {
                         "usage": [
                             "CSR"
@@ -2971,8 +2963,7 @@
                 "baseType": "String",
                 "usage": [
                     "CSR"
-                ],
-                "descriptions": "mcu固件所在板子的类型"
+                ]
             }
         }
     },

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.76] -2025-6-13
+支持general_hardware满足资源协作接口关键字规范要求(改)
+
 ## [1.70.75] -2025-6-10
 优化GPU资产信息的InventorySerialNumber、InventoryFirmwareVersion更新逻辑，能跟随smbus获取结果刷新
 
