@@ -233,23 +233,24 @@ end
 -- SecureBoot属性变化回调函数
 local function change_secure_boot(obj, name, value)
     local cur_ctx = ctx.get_context()
+    local log_value = dpu_enums.secure_boot_table[value]
     if not obj:is_dpu_card() then
         log:error("Only DPU Card can set secure boot value, slot:%s, value:%s",
-            obj:get_slot_id(), value)
+            obj:get_slot_id(), log_value)
         log:operation(cur_ctx:get_initiator(), "general_hardware",
-            "Set the Secure Boot of PCIeCard%s(%s) to %s failed", obj:get_slot_id(), obj.pciecard['Name'], value)
+            "Set the Secure Boot of PCIeCard%s(%s) to %s failed", obj:get_slot_id(), obj.pciecard['Name'], log_value)
         error(custom_messages.OperationFailed())
     end
     local ok = obj:set_secure_boot(value)
     if not ok then
         log:error("Set the SDI secure boot failed, slot:%s, value:%s",
-            obj:get_slot_id(), value)
+            obj:get_slot_id(), log_value)
         log:operation(cur_ctx:get_initiator(), "general_hardware",
-            "Set the Secure Boot of PCIeCard%s(%s) to %s failed", obj:get_slot_id(), obj.pciecard['Name'], value)
+            "Set the Secure Boot of PCIeCard%s(%s) to %s failed", obj:get_slot_id(), obj.pciecard['Name'], log_value)
         error(custom_messages.OperationFailed())
     end
     log:operation(cur_ctx:get_initiator(), "general_hardware",
-            "Set the Secure Boot of PCIeCard%s(%s) to %s successfully", obj:get_slot_id(), obj.pciecard['Name'], value)
+        "Set the Secure Boot of PCIeCard%s(%s) to %s successfully", obj:get_slot_id(), obj.pciecard['Name'], log_value)
     return true
 end
 

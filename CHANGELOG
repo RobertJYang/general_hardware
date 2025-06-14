@@ -1,5 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.81] -2025-6-14
+* 优化设置DPU安全启动项的操作日志显示，Enable、Disable优化为小写
+* 优化mcu上报告警显示，增加DPU卡的缺失的告警
+* 修复ipv4地址日志刷屏问题
+
 ## [1.70.80] -2025-6-14
 支持TPM日志显示组件信息和上电运行时, 打印日志
 
