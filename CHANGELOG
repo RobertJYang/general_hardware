@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.78] -2025-6-14
+升级cpld切换链路增加重试
+
 ## [1.70.77] -2025-6-13
 防止重复触发或消除告警
 

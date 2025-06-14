@@ -116,12 +116,29 @@ local function fw_location_translator(location)
     return string.format("U%u", location)
 end
 
+local function set_firmware_route(self, value)
+    local ok, err
+    for _ = 1, MAX_RETRY do
+        ok, err = pcall(function ()
+            self.csr.Routes = value
+        end)
+        if ok then
+            return defs.RET.OK
+        end
+        skynet.sleep(50)
+    end
+    log:error('set Routes value %s failed, err: %s', value, err)
+    return defs.RET.ERR
+end
+
 function fw_info:switch_to_default_route()
     -- 在升级中BMC与EXU直连所以firmware_route为0的对象不需要切换通路
     if self.firmware_route == 0 then
         return
     end
-    self.csr.Routes = self.default_route
+    if set_firmware_route(self, self.default_route) == defs.RET.ERR then
+        return
+    end
     -- 写CPLD或其他操作后,延时给硬件切换链路预留时间,轮询5次，每次500ms
     for i = 1, 5 do
         log:info("now route value%d[%d]", i, self.csr.Routes)
@@ -134,7 +151,9 @@ function fw_info:switch_to_firmware_route()
     if self.firmware_route == 0 then
         return
     end
-    self.csr.Routes = self.firmware_route
+    if set_firmware_route(self, self.firmware_route) == defs.RET.ERR then
+        return
+    end
     -- 写CPLD或其他操作后,延时给硬件切换链路预留时间,轮询5次，每次500ms
     for i = 1, 5 do
         log:info("now route value%d[%d]", i, self.csr.Routes)
