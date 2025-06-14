@@ -311,16 +311,16 @@ function dpu_service:update_info_task_internal(dpu_obj)
     dpu_obj:get_pcb_id()
     dpu_obj:get_extend_card_presence()
     dpu_obj:fetch_mcu_reset_time()
-    dpu_obj:fetch_cpu_arch()
-    dpu_obj:fetch_cpu_cores()
-    dpu_obj:fetch_disk_size()
-    dpu_obj:fetch_mem_size()
 end
 
 local function update_info_every_thirty_second(dpu_obj)
     skynet.fork_loop({count = 0}, function()
         while true do
             dpu_obj:fetch_bios_version()
+            dpu_obj:fetch_cpu_arch()
+            dpu_obj:fetch_cpu_cores()
+            dpu_obj:fetch_disk_size()
+            dpu_obj:fetch_mem_size()
             dpu_obj:update_fw_ver() -- 查询sdi固件版本
             dpu_obj:update_mcu_log() -- 与硬件对齐每30s查询是否需要更新日志
             skynet.sleep(3000) -- 周期30s

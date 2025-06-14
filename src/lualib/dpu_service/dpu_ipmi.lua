@@ -32,8 +32,8 @@ function dpu_ipmi:get_dpu_reset_linkage(req, ctx)
         log:error('[SDI_IPMI] get DPU Object by device_no(%s) fail', req.DeviceNo)
         return msg.GetDpuResetLinkageRsp.new(cc.DataNotAvailable, MANUFACTURE_ID, 0, 0)
     end
-    local ok, data = dpu:get_reset_linkage()
-    if not ok or data == nil then
+    local ok, data = dpu:get_reset_linkage()	
+    if not ok or data == nil then	
         log:error('[SDI_IPMI]get dpu reset linkage failed, error: %s', data.linkage)
         return msg.GetDpuResetLinkageRsp.new(cc.UnspecifiedError, MANUFACTURE_ID, 0, 0)
     end
