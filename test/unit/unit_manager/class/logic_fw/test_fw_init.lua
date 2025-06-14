@@ -66,6 +66,23 @@ function TestLogicalFwInit:test_switch_to_firmware_route()
     lu.assertEquals(self.fw_info.csr.Routes, 4)
 end
 
+-- 测试切换CPLD链路失败
+function TestLogicalFwInit:test_switch_route_failed()
+    local csr_info = self.fw_info.csr
+    -- 手动构造csr.Routes赋值失败场景
+    self.fw_info.csr = ''
+    local ok, _ = pcall(function()
+        self.fw_info:switch_to_default_route()
+    end)
+    lu.assertIsTrue(ok)
+    ok, _ = pcall(function()
+        self.fw_info:switch_to_firmware_route()
+    end)
+    lu.assertIsTrue(ok)
+    -- 恢复
+    self.fw_info.csr = csr_info
+end
+
 -- 测试获取版本号重试
 function TestLogicalFwInit:test_get_fw_version()
     -- 正常获取版本号
