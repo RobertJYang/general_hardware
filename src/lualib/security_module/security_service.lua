@@ -55,7 +55,7 @@ function security_module:on_add_object(class_name, object, position)
                 self.cache_data = nil  -- 清空缓存
             end
             if not first_flag then
-                log:operation(initiator.new('N/A', 'N/A', '127.0.0.1'), 'NULL',
+                log:operation(initiator.new('N/A', 'N/A', '127.0.0.1'), 'general_hardware',
                     '%s plug in successfully', string.gsub(object['Protocol'],'`',''))
             end
             first_flag = false
@@ -71,7 +71,7 @@ end
 function security_module:on_delete_object(class_name, object, position)
     local switch = {
         ['SecurityModule'] = function ()
-            log:operation(initiator.new('N/A', 'N/A', '127.0.0.1'), 'NULL',
+            log:operation(initiator.new('N/A', 'N/A', '127.0.0.1'), 'general_hardware',
                 '%s plug out successfully', string.gsub(object['Protocol'],'`',''))
             self.module_obj = nil
             self.cache_data = nil
