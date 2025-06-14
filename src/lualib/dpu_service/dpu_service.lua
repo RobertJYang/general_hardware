@@ -131,7 +131,7 @@ local function get_eth_ipv6(bus)
 end
 
 local function set_sdi_ipv4(bus, dpu_obj)
-    skynet.fork_loop({count = 0}, function()
+    skynet.fork(function()
         local ipv4, mask, vlan
         local repeat_times = 0
         while true do
@@ -208,7 +208,7 @@ local function pre_process_ipv6(data)
 end
 
 local function set_sdi_ipv6(bus, dpu_obj)
-    skynet.fork_loop({count = 0}, function()
+    skynet.fork(function()
         local ipv6, prefix_length, vlan
         local repeat_times = 0
         while true do
@@ -1281,7 +1281,8 @@ function dpu_service:set_secure_boot(req, ctx)
     local dpu = self:get_dpu_obj_by_device_no(req.DeviceNo)
     if not dpu then
         log:error('[SDI_IPMI] get Object by device_no(%s) fail', req.DeviceNo)
-        ipmi.ipmi_operation_log(ctx, 'general_hardware', 'Set the Secure Boot to %s failed', req.SecureBoot)
+        ipmi.ipmi_operation_log(ctx, 'general_hardware', 'Set the Secure Boot to %s failed',
+            dpu_enums.secure_boot_table[req.SecureBoot])
         return msg.SetDpuSecureBootRsp.new(cc.DataNotAvailable, MANUFACTURE_ID)
     end
 
@@ -1289,7 +1290,7 @@ function dpu_service:set_secure_boot(req, ctx)
         log:error('[SDI_IPMI] only DPU Card can operate secure boot value, slot:%s, value:%s',
             dpu.pciecard['SlotID'], req.SecureBoot)
         ipmi.ipmi_operation_log(ctx, 'general_hardware', 'Set the  Boot of PCIeCard%s(%s) to %s failed',
-            dpu.pciecard['SlotID'], dpu.pciecard['Name'], req.SecureBoot == 1 and 'Enable' or 'Disable')
+            dpu.pciecard['SlotID'], dpu.pciecard['Name'], dpu_enums.secure_boot_table[req.SecureBoot])
         return msg.GetDpuSecureBootRsp.new(cc.DataNotAvailable, MANUFACTURE_ID, 0, 0)
     end
 
@@ -1297,12 +1298,12 @@ function dpu_service:set_secure_boot(req, ctx)
     if not ok then
         log:error('[SDI_IPMI] set Dpu secure boot failed')
         ipmi.ipmi_operation_log(ctx, 'general_hardware', 'Set the Secure Boot of PCIeCard%s(%s) to %s failed',
-            dpu.pciecard['SlotID'], dpu.pciecard['Name'], req.SecureBoot == 1 and 'Enable' or 'Disable')
+            dpu.pciecard['SlotID'], dpu.pciecard['Name'], dpu_enums.secure_boot_table[req.SecureBoot])
             return msg.SetDpuSecureBootRsp.new(cc.DataNotAvailable, MANUFACTURE_ID)
     end
 
     ipmi.ipmi_operation_log(ctx, 'general_hardware', 'Set the Secure Boot of PCIeCard%s(%s) to %s successfully',
-        dpu.pciecard['SlotID'], dpu.pciecard['Name'], req.SecureBoot == 1 and 'Enable' or 'Disable')
+        dpu.pciecard['SlotID'], dpu.pciecard['Name'], dpu_enums.secure_boot_table[req.SecureBoot])
 
     dpu.dpucard_system['SecureBootOptionEnabled'] = req.SecureBoot == 1 and true or false
     return msg.SetDpuSecureBootRsp.new(cc.Success, MANUFACTURE_ID)
