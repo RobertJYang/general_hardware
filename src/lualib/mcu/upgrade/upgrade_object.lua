@@ -456,6 +456,16 @@ function upgrade_object:log_err_and_close(err, ret)
     return ret
 end
 
+function upgrade_object:process_active_error(err, ret)
+    local obj = self:get_ref_mcu()
+    local board_type = obj:get_board_type()
+    if board_type == 'ACU' then
+        log:error(err)
+        return ret
+    end
+    return self:log_err_and_close(err, ret)
+end
+
 --- @function 升级流程
 -- 无论升级成功还是失败，都要执行关闭操作
 function upgrade_object:retry_upgrade(dir, process_callback)
@@ -514,7 +524,7 @@ function upgrade_object:retry_upgrade(dir, process_callback)
     -- 发送使升级生效命令
     ret = self:take_upgrade_effect()
     if ret == RET_ERR then
-        return self:log_err_and_close('fail to send upgrade takeeffect command', RET_ERR)
+        return self:process_active_error('fail to send upgrade takeeffect command', RET_ERR)
     end
     cmn.skynet.sleep(100) -- 延时1s，等待smc状态转换
     log:notice("---STEP: 9")

@@ -10,6 +10,7 @@
 
 local lu = require 'luaunit'
 local subcomp = require 'mcu.upgrade.sub_component'
+local upgrade_object = require 'mcu.upgrade.upgrade_object'
 local mdb = require 'mc.mdb'
 local g_reg_param = {}
 
@@ -94,4 +95,34 @@ function TestMcuUpgrade:test_init_subcomponent_info()
     lu.assertEquals(component.SKU, detail.sku)
     lu.assertEquals(component.MajorVersion, detail.major_version)
     lu.assertEquals(component.Revision, detail.revision)
+end
+
+function TestMcuUpgrade:test_process_active_error()
+    local ori_func = upgrade_object.get_ref_mcu
+    -- 对get_ref_mcu打桩
+    upgrade_object.get_ref_mcu = function()
+        local obj = {
+            get_board_type = function() return "ACU" end
+        }
+        return obj
+    end
+    local err = 'fail to send upgrade takeeffect command'
+    local ret_code = -1
+    local ok, result = pcall(function()
+        return upgrade_object:process_active_error(err, ret_code)
+    end)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(result, ret_code)
+    upgrade_object.get_ref_mcu = function()
+        local obj = {
+            get_board_type = function() return "" end
+        }
+        return obj
+    end
+    ok, result = pcall(function()
+        return upgrade_object:process_active_error(err, ret_code)
+    end)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(result, ret_code)
+    upgrade_object.get_ref_mcu = ori_func
 end

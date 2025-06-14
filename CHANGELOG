@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.79] -2025-6-14
+NPU mcu生效流程优化
+
 ## [1.70.78] -2025-6-14
 升级cpld切换链路增加重试
 
