@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.83] -2025-6-16
+【修改描述】general_hardware组件存在门禁规则问题清理
+
 ## [1.70.82] -2025-6-14
 dpu卡命令函数增加关键日志
 
