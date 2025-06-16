@@ -27,6 +27,8 @@ local obj = {
 
 function TestGpu:testinit()
     local gpu_object = gpu_object.new(obj)
+    gpu_object:init()
+    gpu_object:init_gpu_property()
     lu.assertEquals(gpu_object.gpu.AssetType, 'PCIe GPU Card')
     lu.assertEquals(gpu_object.gpu.AssetName, 'GPU' .. obj.Slot)
     lu.assertEquals(gpu_object.gpu.InventoryFirmwareVersion, obj.CardFirmwareVersion)

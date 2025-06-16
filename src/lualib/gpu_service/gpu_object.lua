@@ -35,7 +35,6 @@ local properties = {
 
 function gpu_object:ctor(obj)
     obj.AssetType = "PCIe GPU Card"
-    obj.AssetName = string.format('GPU%s', obj.Slot)
     obj.InventorySerialNumber = obj.SerialNumber
     obj.InventoryFirmwareVersion = obj.CardFirmwareVersion
     obj.PCBVersion = "N/A"
@@ -43,11 +42,22 @@ function gpu_object:ctor(obj)
     obj.AssetTag = "N/A"
     obj.InventoryPartNumber = obj.CardPartNumber
     obj.ManufactureDate = "N/A"
-    obj.InventorySlot = obj.Slot
     obj.InventoryModel = obj.Model
     self.gpu = obj
     self.smbus_postbox_confg_obj = {}
     self.schedulers = {}
+end
+
+function gpu_object:init_gpu_property()
+    skynet.sleep(20 * 100)
+    self.gpu.AssetName = string.format('GPU%s', self.gpu.Slot)
+    self.gpu.InventorySlot = self.gpu.Slot
+end
+
+function gpu_object:init()
+    skynet.fork(function()
+        self:init_gpu_property()
+    end)
 end
 
 function gpu_object:get_processor_info()
