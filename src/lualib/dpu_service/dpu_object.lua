@@ -308,15 +308,6 @@ local update_prop_map = {
         if uefi then
             return uefi.level
         end
-    end,
-    PowerState = function (obj)
-        local ok, data = obj:get_dpu_status(TLV_POWER_STATUS)
-        if not ok then
-            log:debug('get power status failed, error: %s', data)
-            return
-        end
-
-        return POWER_STATE_TO_STR[data.status]
     end
 }
 
@@ -1333,6 +1324,20 @@ function dpu_object:get_mpu_busy_status()
     return pcall(function()
         return self.std_smbus:GetMPUBusyStatus()
     end)
+end
+
+function dpu_object:fetch_power_status()
+    local ok, data = self:get_dpu_status(TLV_POWER_STATUS)
+    if not ok then
+        log:debug('[DPU] get power status failed, error: %s', data)
+        return
+    end
+    
+    ok = self:set_property('PowerState', POWER_STATE_TO_STR[data.status])
+    if not ok then
+        log:error('[DPU] set power status property failed')
+        return
+    end
 end
 
 function dpu_object:fetch_os_status()

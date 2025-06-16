@@ -1,5 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.84] -2025-6-16
+修复dpu启动事件不上报问题
+修复gpu slot显示问题
+
 ## [1.70.83] -2025-6-16
 【修改描述】general_hardware组件存在门禁规则问题清理
 

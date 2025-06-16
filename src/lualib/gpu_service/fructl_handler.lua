@@ -55,7 +55,7 @@ function fructl_handler.is_multihost_type(bus)
         return
     end
 
-    log:notice('get_host_type: get host type %s', obj.HostType)
+    log:info('get_host_type: get host type %s', obj.HostType)
     return obj.HostType == 'Multihost'
 end
 

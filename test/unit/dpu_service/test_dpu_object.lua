@@ -136,7 +136,6 @@ function TestDpuObj:test_update_prop_retry()
     self.dpu_object:update_prop_retry()
     lu.assertEquals(self.dpu_object.inner.MRCLogLevel, 2)
     lu.assertEquals(self.dpu_object.inner.UEFILogLevel, 2)
-    lu.assertEquals(self.dpu_object.inner.PowerState, 'On')
 end
 
 function TestDpuObj:test_set_property()
@@ -144,8 +143,6 @@ function TestDpuObj:test_set_property()
     lu.assertEquals(self.dpu_object.inner.MRCLogLevel, 2)
     self.dpu_object:set_property('UEFILogLevel', 3)
     lu.assertEquals(self.dpu_object.inner.UEFILogLevel, 3)
-    self.dpu_object:set_property('PowerState', 'On')
-    lu.assertEquals(self.dpu_object.inner.PowerState, 'On')
 end
 
 function TestDpuObj:test_set_bios_log_prop()
@@ -499,6 +496,10 @@ function TestDpuObj:test_set_sdi_slot()
 end
 
 function TestDpuObj:test_update_info_task()
+    local fork_bak = skynet.fork_loop 
+    skynet.fork_loop = function (params, cb)
+        return cb
+    end
     local bus = {}
     local ipv4 = '192.168.2.1'
     local ipv6 = '2001:0db8:85a3:0000:0000:8a2e:0370:7334'
@@ -556,6 +557,7 @@ function TestDpuObj:test_update_info_task()
     end
     dpu_service:update_info_task(self.dpu_object)
     dpu_service:update_sdi_property(bus, self.dpu_object)
+    skynet.fork_loop = fork_bak
 end
 
 function TestDpuObj:test_set_sdi_host_os_status()
@@ -651,15 +653,6 @@ function TestDpuObj:test_get_reset_linkage()
     lu.assertEquals(data.linkage, 1)
 end
 
-function TestDpuObj:test_get_dpu_status()
-    local ret, data 
-    ret, data = self.dpu_object:get_dpu_status(TLV_POWER_STATUS)
-    lu.assertEquals(ret, true)
-    lu.assertEquals(data.status, 3)
-    ret, data = self.dpu_object:get_dpu_status(TLV_OS_STATUS)
-    lu.assertEquals(ret, true)
-    lu.assertEquals(data.status, 3)
-end
 
 function TestDpuObj:test_get_mpu_busy_status()
     local ret, status = self.dpu_object:get_mpu_busy_status()
@@ -667,14 +660,56 @@ function TestDpuObj:test_get_mpu_busy_status()
     lu.assertEquals(status, 1)
 end
 
+function TestDpuObj:test_fetch_power_status()
+    self.dpu_object.std_smbus.GetSystemStatus = function()
+        return {
+            status = 1
+        }
+    end
+    self.dpu_object:fetch_power_status()
+    lu.assertEquals(self.dpu_object.inner.PowerState, 'On')
+end
+
 function TestDpuObj:test_fetch_os_status()
     self.dpu_object.std_smbus.GetSystemStatus = function()
         return {
-            status = 3
+            status = 1
         }
     end
     self.dpu_object:fetch_os_status()
-    lu.assertEquals(self.dpu_object.dpucard.SystemLoadedStatus, 3)
+    lu.assertEquals(self.dpu_object.dpucard.SystemLoadedStatus, 1)
+end
+
+function TestDpuObj:test_fetch_power_status_set_property_failed()
+    local set_propterty_bak = self.dpu_object.set_property
+    self.dpu_object.set_property = function(...)
+        return false
+    end
+    self.dpu_object:fetch_power_status()
+    self.dpu_object.set_property = set_propterty_bak
+end
+
+function TestDpuObj:test_fetch_power_status_failed()
+    local get_dpu_status_bak = self.dpu_object.get_dpu_status
+    self.dpu_object.get_dpu_status = function()
+        return false
+    end
+    self.dpu_object:fetch_power_status()
+    self.dpu_object.get_dpu_status = get_dpu_status_bak
+end
+
+function TestDpuObj:test_get_dpu_power_status()
+    self.dpu_object.fetch_power_status = function()
+        return
+    end
+    local sleep = skynet.sleep 
+    skynet.sleep = function (times)
+        if times == 200 then
+            log:raise('break')
+        end
+    end
+    pcall(dpu_service.get_dpu_power_status, dpu_service, self.dpu_object)
+    skynet.sleep = sleep
 end
 
 function TestDpuObj:test_fetch_mpu_busy_status()

@@ -345,6 +345,14 @@ function dpu_service:update_sdi_property(bus, dpu_obj)
     skynet.sleep(500) -- 周期5s
 end
 
+function dpu_service:get_dpu_power_status(dpu_obj)
+    skynet.sleep(5500) -- 延时55s获取dpu电源状态, 避免事件不上报
+    while true do
+        dpu_obj:fetch_power_status()
+        skynet.sleep(200) -- 周期2s
+    end
+end
+
 -- 此函数需要重构，放到dpu_object里面，并且应该在获取能力码之后才能做set/get操作
 function dpu_service:update_info_task(dpu_obj)
     skynet.sleep(200) -- 等待hwproxy
@@ -363,6 +371,10 @@ function dpu_service:update_info_task(dpu_obj)
     self:update_sdi_slot(dpu_obj)
     -- sdi加载后，发送一次host os的状态给MCU，避免还未加载时Fructrl已经发生变化
     self:send_host_os_status(dpu_obj)
+
+    skynet.fork_loop({count = 0}, function()
+        self:get_dpu_power_status(dpu_obj)
+    end)
 
     skynet.fork_loop({count = 0}, function()
         while true do
