@@ -280,8 +280,8 @@ end
 
 local function is_local_path(file_path)
     -- 文件路径是否为本地路径，只能为/tmp/目录：必须含有字符串'/tmp/', 并且是根路径
-    local is_tmp = string.find(file_path, '/tmp/')
-    if is_tmp == 1 then
+    local is_tmp = file_sec.check_realpath_before_open_s(file_path, '/tmp')
+    if is_tmp == 0 then
         log:notice('The file path is local.')
         return true
     end
