@@ -1,6 +1,7 @@
 -- Copyright (c) 2024 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
+-- You may obtain a copy of Mulan PSL v2 at: http://license.coscl.org.cn/MulanPSL2
 -- THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
 -- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
@@ -29,39 +30,59 @@ end
 
 function TestMaintenance:TestImportPathFalse()
     local pre_fun = test_utils.realpath
+    local pre_fun_name_s = test_utils.get_file_name_s
     test_utils.realpath = function ()
         return error("path is nil")
+    end
+    test_file_sec.get_file_name_s =function ()
+        return 'real_path.txt'
     end
     local data_first_byte = test_main_service:import_csr(self.construct_ctx, connector_name, file_path)
     lu.assertEquals(data_first_byte, 1)
     test_utils.realpath = pre_fun
+    test_utils.get_file_name_s = pre_fun_name_s
 end
 
 function TestMaintenance:TestImportPathTrue()
     local pre_fun = test_utils.realpath
+    local pre_fun_name_s = test_utils.get_file_name_s
+    local pre_fun_realpath_before = test_file_sec.check_realpath_before_open_s
     test_utils.realpath = function ()
         return '/tmp/real_path.txt'
     end
     test_file_sec.get_file_name_s =function ()
         return 'real_path.txt'
     end
+    test_file_sec.check_realpath_before_open_s =function (...)
+        return 0
+    end
 
     local data_first_byte = test_main_service:import_csr(ctx, connector_name, file_path)
     lu.assertEquals(data_first_byte, 1)
     test_utils.realpath = pre_fun
+    test_utils.get_file_name_s = pre_fun_name_s
+    test_file_sec.check_realpath_before_open_s = pre_fun_realpath_before
+
 end
 
 function TestMaintenance:TestImportPathTrueflag()
     local pre_fun = test_utils.realpath
+    local pre_fun_name_s = test_utils.get_file_name_s
+    local pre_fun_realpath_before = test_file_sec.check_realpath_before_open_s
     test_utils.realpath = function ()
         return '/t/ok'
     end
     test_file_sec.get_file_name_s =function ()
         return 'path.txt'
     end
+    test_file_sec.check_realpath_before_open_s =function (...)
+        return 1
+    end
     local data_first_byte = test_main_service:import_csr(ctx, connector_name, file_path)
     lu.assertEquals(data_first_byte, nil)
     test_utils.realpath = pre_fun
+    test_utils.get_file_name_s = pre_fun_name_s
+    test_file_sec.check_realpath_before_open_s = pre_fun_realpath_before
 end
 
 function TestMaintenance:TestProcessPackageInfo()
