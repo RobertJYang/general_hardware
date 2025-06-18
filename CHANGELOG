@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.88] -2025-6-18
+补充CPLD自检失败时日志，增强定位性
+
 ## [1.70.87] -2025-6-17
 920B配置A3 PoD计算节点，反复升级测试，第18轮出现主板MCU与NPU模组MCU升级失败。
 

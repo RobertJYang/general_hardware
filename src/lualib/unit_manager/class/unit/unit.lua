@@ -211,7 +211,6 @@ function c_unit:cpld_self_test_process(cpld_test_num, val_read)
         log:info('[Unit] get CpldTestReg object fail, error: %s %s', self.mds_obj.name, check_value)
         check_value = -1
     end
-
     if check_value < 0 or val_write < 0 then
         for i = 1, cpld_test_num do
             -- 通讯异常失败次数上限3次,3min
@@ -229,6 +228,10 @@ function c_unit:cpld_self_test_process(cpld_test_num, val_read)
         else
             -- cpld内部错误次数上限3次,15s
             self.fail_count_list[i] = self.fail_count_list[i] and self.fail_count_list[i] + 4 or 4
+            if self.fail_count_list[i] <= 12 then
+                log:notice('[Unit] Cpld %s self test once failed. val_read: %s, val_write:%s',
+                    self.mds_obj.name, temp_check_value, val_write_list[i])
+            end
         end
     end
     self:update_cpld_status(cpld_test_num)
