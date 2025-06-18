@@ -276,6 +276,7 @@ function unit_manager:on_delete_object(class_name, object, position)
             cmn.remove_ele_by_position(self.board_slot_configs, position)
         end,
         ['LogicFirmware'] = function ()
+            self:unregister_cpld_firmware_info(position)
             cmn.remove_ele_by_position(self.logic_fw, position)
         end,
         ['CpldReset'] = function ()
@@ -757,5 +758,12 @@ function unit_manager:set_npu_power_cap(obj, ctx, configs)
     return failed_list
 end
 
+function unit_manager:unregister_cpld_firmware_info(position)
+    for _, v in pairs(self.logic_fw) do
+        if v.position == position then
+            c_logic_fw.unregister_cpld(v, v.id)
+        end
+    end
+end
 
 return singleton(unit_manager)

@@ -98,6 +98,19 @@ function fw_info.register_Logic_fw(fw_list, unit_name)
     end)
 end
 
+function fw_info.unregister_cpld(cpld_fw_obj, obj_id)
+    if not cpld_fw_obj then
+        return
+    end
+    local ok, _ = client:PFirmwareInventoryFirmwareInventoryDelete(ctx.new(), obj_id)
+    if ok then
+        log:notice("[CPLD] unregister %s firmwareInventory success", obj_id)
+        cpld_fw_obj.id = nil
+    else
+        log:error("[CPLD] unregister %s firmwareInventory fail", obj_id)
+    end
+end
+
 local function fw_version_translator(version)
     if not version then
         log:warn("version is nil, use default")

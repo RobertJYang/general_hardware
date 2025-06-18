@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.89] -2025-6-18
+NPU抽屉热插拔cpld版本去注册
+
 ## [1.70.88] -2025-6-18
 补充CPLD自检失败时日志，增强定位性
 
