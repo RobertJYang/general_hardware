@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.87] -2025-6-17
+920B配置A3 PoD计算节点，反复升级测试，第18轮出现主板MCU与NPU模组MCU升级失败。
+
 ## [1.70.86] -2025-6-17
 general_hardware组件存在门禁规则问题清理
 
