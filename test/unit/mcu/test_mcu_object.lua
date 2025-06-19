@@ -55,7 +55,8 @@ function TestMcuObject:test_upgrade_effect_process_info()
     new_upgrade_object.take_upgrade_effect = function (...)
         return true
     end
-    local result = new_upgrade_object:upgrade_effect_process()
+    local fw_info = {upgrade_obj = {id = 'MCU'}, upgrade_index = 1}
+    local result = new_upgrade_object:upgrade_effect_process(fw_info)
     lu.assertEquals(result, true)
     new_upgrade_object.take_upgrade_effect = pre_fun
 end
@@ -63,7 +64,8 @@ end
 function TestMcuObject:test_upgrade_process_info()
     local dir = {}
     local process_callback = "process_callback"
-    local result new_upgrade_object:upgrade_process(dir, process_callback)
+    local fw_info = {upgrade_obj = {id = 'MCU'}, upgrade_index = 1}
+    local result new_upgrade_object:upgrade_process(dir, fw_info, process_callback)
     lu.assertEquals(result, nil)
 end
 

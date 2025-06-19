@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.70.90",
+    "version": "1.70.91",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -15,7 +15,7 @@
                 "conan": "libmc4lua/[>1.0.0]"
             },
             {
-                "conan": "libmgmt_protocol/[>=0.0.1]"
+                "conan": "libmgmt_protocol/1.70.28-build.1"
             }
         ],
         "test": [

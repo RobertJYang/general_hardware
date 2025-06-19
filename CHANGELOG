@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.91] -2025-6-20
+优化MCU、VRD升级日志打印
+
 ## [1.70.90] -2025-6-20
 初始化时注册MaintenanceCsr
 

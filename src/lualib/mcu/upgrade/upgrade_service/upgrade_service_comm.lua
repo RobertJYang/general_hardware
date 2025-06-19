@@ -161,9 +161,9 @@ local function get_single_vrd_version(obj)
 end
 
 -- 升级单个mcu
-function upgrade_service_comm.upgrade_mcu(bus, obj, dir, process_callback)
+function upgrade_service_comm.upgrade_mcu(bus, obj, fw_info, dir, process_callback)
     log:notice("[McuUpgrade] system_id(%s) mcu/vrd/vdm upgrading", obj:get_system_id())
-    local ret = obj:upgrade_process(dir, process_callback)
+    local ret = obj:upgrade_process(dir, fw_info, process_callback)
 
     if ret == defs.RET.OK then
         log:notice("[McuUpgrade] upgrade successfully")
@@ -254,9 +254,10 @@ function upgrade_service_comm.upgrade_one_fw(bus, upg_obj_info, upgrade_details)
 
         -- 执行升级
         local _, ret = pcall(function ()
-            return upgrade_service_comm.upgrade_mcu(bus, upg_obj, upgrade_details.dir, function (percentage)
-                upgrade_details.prog_stats_i:set_sub_task_progress(upg_index, percentage * 100)
-            end)
+            return upgrade_service_comm.upgrade_mcu(bus, upg_obj, upg_obj_info, upgrade_details.dir,
+                function (percentage)
+                    upgrade_details.prog_stats_i:set_sub_task_progress(upg_index, percentage * 100)
+                end)
         end)
 
         -- 记录升级日志
