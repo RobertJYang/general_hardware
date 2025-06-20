@@ -1037,6 +1037,10 @@ end
 
 function general_hardware_service:init()
     general_hardware_service.super.init(self)
+    object_manage.create_object('MaintenanceCsr', '/bmc/kepler/UpdateService/Maintenance/Csr',
+        '/bmc/kepler/UpdateService/Maintenance/Csr', function(obj)
+            obj.ObjectName = 'MaintenanceCsr_0'
+        end)
 end
 
 return general_hardware_service
