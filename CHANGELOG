@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.90] -2025-6-20
+初始化时注册MaintenanceCsr
+
 ## [1.70.89] -2025-6-18
 NPU抽屉热插拔cpld版本去注册
 
