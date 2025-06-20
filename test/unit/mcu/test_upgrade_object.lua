@@ -93,3 +93,45 @@ function TestUpgradeobject:test_get_file_path()
     utils_core.chown_s = old_function.chown_s
     file_sec.check_real_path_s = old_function.check_real_path_s
 end
+
+-- 测试升级主流程
+function TestUpgradeobject:test_retry_upgrade()
+    old_function.get_ref_mcu = upgrade_object.get_ref_mcu
+    old_function.is_upgradeable = upgrade_object.is_upgradeable
+    old_function.send_upgrade_file = upgrade_object.send_upgrade_file
+    old_function.get_file_path = upgrade_object.get_file_path
+    old_function.wait_mcu_to_available = upgrade_object.wait_mcu_to_available
+    old_function.take_upgrade_effect = upgrade_object.take_upgrade_effect
+    old_function.exec_valid_action_with_condition = upgrade_object.exec_valid_action_with_condition
+    old_function.update_firmware_version = upgrade_object.update_firmware_version
+    upgrade_object.get_ref_mcu = function ()
+        return {
+            get_board_type = 'BCU',
+            interface = {
+                get_vendor_id = function (...) return 1 end,
+                init_upgrade = function () return 0 end,
+                start_upgrade = function () return 0 end
+            }
+        }
+    end
+    upgrade_object.interface_type = 'test'
+    upgrade_object.is_upgradeable = function () return 0 end
+    upgrade_object.send_upgrade_file = function () return 0 end
+    upgrade_object.get_file_path = function () return 'test/00_01_00.bin' end
+    upgrade_object.wait_mcu_to_available = function () return 0 end
+    upgrade_object.take_upgrade_effect = function () return 0 end
+    upgrade_object.exec_valid_action_with_condition = function () return 0 end
+    upgrade_object.update_firmware_version = function () end
+
+    local fw_info = {upgrade_obj = {id = 'MCU'}, upgrade_index = 1}
+    local ok = pcall(upgrade_object.retry_upgrade, upgrade_object, 'test', fw_info, {}, 1)
+    lu.assertEquals(ok, true)
+
+    upgrade_object.get_ref_mcu = old_function.get_ref_mcu
+    upgrade_object.is_upgradeable = old_function.is_upgradeable
+    upgrade_object.send_upgrade_file = old_function.send_upgrade_file
+    upgrade_object.get_file_path = old_function.get_file_path
+    upgrade_object.wait_mcu_to_available = old_function.wait_mcu_to_available
+    upgrade_object.take_upgrade_effect = old_function.take_upgrade_effect
+    upgrade_object.exec_valid_action_with_condition = old_function.exec_valid_action_with_condition
+end

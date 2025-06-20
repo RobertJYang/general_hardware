@@ -133,7 +133,6 @@ end
 
 --- @function 当前是否可升级
 function upgrade_object:is_upgradeable(lib_size, bin_size)
-    log:notice("---STEP: 2")
     local obj = self:get_ref_mcu()
     if not obj then
         return RET_ERR
@@ -152,8 +151,9 @@ function upgrade_object:is_upgradeable(lib_size, bin_size)
 end
 
 --- @function 初始化升级通道
-function upgrade_object:init_upgrade(lib_size, bin_size)
-    log:notice("---STEP: 3")
+function upgrade_object:init_upgrade(lib_size, bin_size, fw_info)
+    log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Init mcu upgrade channel",
+        fw_info.upgrade_index, fw_info.upgrade_obj.id)
     local obj = self:get_ref_mcu()
     if not obj then
         return RET_ERR
@@ -199,9 +199,6 @@ end
 --- @param file_name string 升级文件路径
 --- @return number RET_OK和RET_ERR
 function upgrade_object:send_upgrade_file(file_name, upg_prog_cb)
-
-    log:notice("---STEP: 4")
-
     local file = file_sec.open_s(file_name, "rb")
     if not file then
         return RET_ERR
@@ -273,7 +270,6 @@ end
 --- @function 发送启动升级命令
 --- @return number RET_OK和RET_ERR
 function upgrade_object:start_upgrade()
-    log:notice("---STEP: 6")
     local obj = self:get_ref_mcu()
     if not obj then
         return RET_ERR
@@ -289,7 +285,6 @@ end
 
 --- @function 发送使升级生效命令
 function upgrade_object:take_upgrade_effect()
-    log:notice("---STEP: 8")
     local obj = self:get_ref_mcu()
     if not obj then
         return RET_ERR
@@ -447,9 +442,9 @@ function upgrade_object:reset_mcu_before_upgrade(try_count)
     return self:wait_mcu_to_available(MCU_ENUMS.MCU_UPGRADE_DELAY.T180)
 end
 
-function upgrade_object:upgrade_process(dir, process_callback)
+function upgrade_object:upgrade_process(dir, fw_info, process_callback)
     for index = 1, MCU_UPGRADE_TRY_COUNT do
-        local ret = self:retry_upgrade(dir, process_callback, index)
+        local ret = self:retry_upgrade(dir, fw_info, process_callback, index)
         log:notice('upgrade result is %s', ret)
         if index ~= 1 then
             log:notice('retry res is %s', ret)
@@ -475,18 +470,22 @@ function upgrade_object:log_err_and_close(err, ret)
     return ret
 end
 
-function upgrade_object:upgrade_effect_process()
+function upgrade_object:upgrade_effect_process(fw_info)
     --发送使升级命令生效
+    log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Send upgrade take effect command",
+        fw_info.upgrade_index, fw_info.upgrade_obj.id)
     local ret = self:take_upgrade_effect()
     if ret == RET_ERR then
         return ret
     end
     cmn.skynet.sleep(100) --延时1s, 等待smc状态转换
-    log:notice("---STEP: 9")
+    log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Query active mode",
+        fw_info.upgrade_index, fw_info.upgrade_obj.id)
     --查询生效模式并执行
     self:exec_valid_action_with_condition()
 
-    log:notice("---STEP: 10")
+    log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Send mcu upgrade version",
+        fw_info.upgrade_index, fw_info.upgrade_obj.id)
     --等待读取版本信息并刷入upgrade_object
     self:update_firmware_version()
     return ret
@@ -504,14 +503,15 @@ end
 
 --- @function 升级流程
 -- 无论升级成功还是失败，都要执行关闭操作
-function upgrade_object:retry_upgrade(dir, process_callback, try_count)
+function upgrade_object:retry_upgrade(dir, fw_info, process_callback, try_count)
     local ret = self:reset_mcu_before_upgrade(try_count)
     if ret ~= RET_OK then
         return self:log_err_and_close('reset mcu failed', ret)
     end
     local lib_size = 0
 
-    log:notice("---STEP: 1")
+    log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Get mcu upgrade file path",
+        fw_info.upgrade_index, fw_info.upgrade_obj.id)
     -- 获取升级对象的升级文件路径
     local file_path, bin_size = self:get_file_path(dir)
     if not file_path then
@@ -521,13 +521,15 @@ function upgrade_object:retry_upgrade(dir, process_callback, try_count)
     self.path = string.sub(file_path, #dir + 1, -1):gsub("%.bin$", "")
 
     -- 判断可升级状态
+    log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Get upgrade support status",
+        fw_info.upgrade_index, fw_info.upgrade_obj.id)
     if self:is_upgradeable(lib_size, bin_size) == RET_ERR then
         log:error("not support upgrade now")
         return RET_ERR
     end
 
     -- 初始化通道
-    ret = self:init_upgrade(lib_size, bin_size)
+    ret = self:init_upgrade(lib_size, bin_size, fw_info)
     if ret == RET_ERR then
         return self:log_err_and_close("fail to init upgrade", RET_ERR)
     end
@@ -535,6 +537,8 @@ function upgrade_object:retry_upgrade(dir, process_callback, try_count)
     --MCU分片升级，防止第一帧数据丢失，添加2s延时
     skynet.sleep(200)
     -- 发送升级文件
+    log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Send upgrade file",
+        fw_info.upgrade_index, fw_info.upgrade_obj.id)
     ret = self:send_upgrade_file(file_path, process_callback)
     if ret == RET_ERR then
         return self:log_err_and_close('fail to upload file to mcu', RET_ERR)
@@ -542,27 +546,30 @@ function upgrade_object:retry_upgrade(dir, process_callback, try_count)
 
     -- 等待MCU升级状态变为空闲,等待最多1000 * 10ms(10秒),否则超时返回
     skynet.sleep(1000)
-    log:notice("---STEP: 5")
-
+    log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Wait upgrade status",
+        fw_info.upgrade_index, fw_info.upgrade_obj.id)
     ret = self:wait_mcu_to_available(MCU_ENUMS.MCU_UPGRADE_DELAY.T0)
     if ret ~= RET_OK then
         return self:log_err_and_close('upgrade failed', ret)
     end
 
     -- 发送启动升级命令
+    log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Send mcu upgrade init command",
+        fw_info.upgrade_index, fw_info.upgrade_obj.id)
     ret = self:start_upgrade()
     if ret == RET_ERR then
         return self:log_err_and_close('fail to send upgrade initate command', RET_ERR)
     end
     cmn.skynet.sleep(100) -- 延时1s，等待smc状态转换
-    log:notice("---STEP: 7")
+    log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Wait upgrade finish status",
+        fw_info.upgrade_index, fw_info.upgrade_obj.id)
     -- 查询升级是否完成
     ret = self:wait_mcu_to_available(MCU_ENUMS.MCU_UPGRADE_DELAY.T1)
     if ret ~= RET_OK then
         return self:log_err_and_close('upgrade failed.', ret)
     end
     -- 发送使升级生效命令
-    ret = self:upgrade_effect_process()
+    ret = self:upgrade_effect_process(fw_info)
     if ret == RET_ERR then
         return self:process_active_error('fail to send upgrade takeeffect command', RET_ERR)
     end
