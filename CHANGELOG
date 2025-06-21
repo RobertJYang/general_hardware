@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.92] -2025-6-21
+【质量加固】保证写flash的VRD固件一定处于下电状态
+
 ## [1.70.91] -2025-6-20
 优化MCU、VRD升级日志打印
 

@@ -10,16 +10,16 @@
 -- Description: vrd升级
 local singleton = require 'mc.singleton'
 local skynet = require 'skynet'
+local utils = require 'mc.utils'
+local utils_core = require 'utils.core'
 local log = require 'mc.logging'
+local context = require 'mc.context'
+local vos = require 'utils.vos'
 local fw_mgmt = require 'general_hardware.client'
 local parser_cfg = require 'mcu.upgrade.parser_cfg'
-local vos = require 'utils.vos'
 local defs = require 'mcu.upgrade.defs'
-local utils = require 'mc.utils'
-local fructl = require 'mcu.upgrade.fructl_handler'
-local context = require 'mc.context'
 local cmn = require 'common'
-local utils_core = require 'utils.core'
+local fructl = require 'mcu.upgrade.fructl_handler'
 local fw_vrd_valid = require 'mcu.upgrade.valid'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
 
@@ -87,6 +87,7 @@ end
 -- VRD升级对下电的Host增加上电锁
 local function vrd_upgrade_poweron_lock(self)
     local sys_id
+    local current_power_state
     for _, upgrade_obj in pairs(self.upgrade_list) do
         sys_id = upgrade_obj:get_system_id()
         -- VRD下电升级且还未加上电锁的host，需加上电锁
@@ -94,6 +95,13 @@ local function vrd_upgrade_poweron_lock(self)
             -- 当前VRD升级时间没有统一规格，有的机型升级时间甚至超过2小时，暂加永久锁;加锁后hardware异常重启需复位BMC解锁
             fructl.set_poweron_lock_until_success(self.bus, sys_id, true, LOCK_FOREVER, defs.VRD_NAME)
             self.poweron_lock_list[sys_id] = true
+            current_power_state = fructl.get_power_status(self.bus, sys_id)
+            if current_power_state ~= 'OFF' then
+                -- 如果加了上电锁之后环境处于上电状态，则解锁；更新obj.power_state，此次升级不写flash
+                fructl.set_poweron_lock_until_success(self.bus, sys_id, false, LOCK_FOREVER, defs.VRD_NAME)
+                self.poweron_lock_list[sys_id] = false
+                upgrade_obj.power_state = current_power_state
+            end
         end
     end
 end
