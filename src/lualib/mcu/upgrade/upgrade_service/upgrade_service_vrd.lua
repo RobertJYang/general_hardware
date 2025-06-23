@@ -300,8 +300,8 @@ local function serial_upgrade_fw(self, upgrade_details, parameters)
 
     for _, upg_obj_info in pairs(upgrade_details.upgrade_list) do
         -- VRD固件所在host非下电状态，则不升级并缓存升级包
-        if cache_vrd(upg_obj_info.upgrade_obj, self.is_vrd_cached, self.hpm_path)  then
-            vrd_cache_update_upg_details(upg_obj_info.upgrade_index, upgrade_details)
+        if cache_vrd(upg_obj_info.fw_obj, self.is_vrd_cached, self.hpm_path)  then
+            vrd_cache_update_upg_details(upg_obj_info.fw_index, upgrade_details)
         else
             upgrade_service_comm.upgrade_one_fw(self.bus, upg_obj_info, upgrade_details)
         end

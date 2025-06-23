@@ -139,10 +139,10 @@ function upgrade_service_comm.upgrade_fill_details(system_id, firmware_type, dir
     }
     upgrade_details.prog_stats_i = prog_stats.new(20, 85, upgrade_details.upgrade_list_cnt)
 
-    for upgrade_index, upgrade_obj in pairs(upg_list) do
+    for fw_index, fw_obj in pairs(upg_list) do
         table.insert(upgrade_details.upgrade_list, {
-            upgrade_index = upgrade_index,
-            upgrade_obj = upgrade_obj
+            fw_index = fw_index,
+            fw_obj = fw_obj
         })
     end
     return upgrade_details
@@ -240,12 +240,12 @@ function upgrade_service_comm.get_cur_upgrade_obj_info(upgrade_details)
         log:debug("dont upgrade obj info to upgrade")
         return
     end
-    return obj, obj.upgrade_obj, obj.upgrade_index
+    return obj, obj.fw_obj, obj.fw_index
 end
 
 function upgrade_service_comm.upgrade_one_fw(bus, upg_obj_info, upgrade_details)
-    local upg_obj = upg_obj_info.upgrade_obj
-    local upg_index = upg_obj_info.upgrade_index
+    local upg_obj = upg_obj_info.fw_obj
+    local upg_index = upg_obj_info.fw_index
 
     log:notice("firmware to be upgraded index:%s", upg_index)
     local ok, ret_code = pcall(function ()
