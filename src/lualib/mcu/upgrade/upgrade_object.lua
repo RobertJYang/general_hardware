@@ -153,7 +153,7 @@ end
 --- @function 初始化升级通道
 function upgrade_object:init_upgrade(lib_size, bin_size, fw_info)
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Init mcu upgrade channel",
-        fw_info.upgrade_index, fw_info.upgrade_obj.id)
+        fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     local obj = self:get_ref_mcu()
     if not obj then
         return RET_ERR
@@ -473,19 +473,19 @@ end
 function upgrade_object:upgrade_effect_process(fw_info)
     --发送使升级命令生效
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Send upgrade take effect command",
-        fw_info.upgrade_index, fw_info.upgrade_obj.id)
+        fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     local ret = self:take_upgrade_effect()
     if ret == RET_ERR then
         return ret
     end
     cmn.skynet.sleep(100) --延时1s, 等待smc状态转换
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Query active mode",
-        fw_info.upgrade_index, fw_info.upgrade_obj.id)
+        fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     --查询生效模式并执行
     self:exec_valid_action_with_condition()
 
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Send mcu upgrade version",
-        fw_info.upgrade_index, fw_info.upgrade_obj.id)
+        fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     --等待读取版本信息并刷入upgrade_object
     self:update_firmware_version()
     return ret
@@ -511,7 +511,7 @@ function upgrade_object:retry_upgrade(dir, fw_info, process_callback, try_count)
     local lib_size = 0
 
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Get mcu upgrade file path",
-        fw_info.upgrade_index, fw_info.upgrade_obj.id)
+        fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     -- 获取升级对象的升级文件路径
     local file_path, bin_size = self:get_file_path(dir)
     if not file_path then
@@ -522,7 +522,7 @@ function upgrade_object:retry_upgrade(dir, fw_info, process_callback, try_count)
 
     -- 判断可升级状态
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Get upgrade support status",
-        fw_info.upgrade_index, fw_info.upgrade_obj.id)
+        fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     if self:is_upgradeable(lib_size, bin_size) == RET_ERR then
         log:error("not support upgrade now")
         return RET_ERR
@@ -538,7 +538,7 @@ function upgrade_object:retry_upgrade(dir, fw_info, process_callback, try_count)
     skynet.sleep(200)
     -- 发送升级文件
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Send upgrade file",
-        fw_info.upgrade_index, fw_info.upgrade_obj.id)
+        fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     ret = self:send_upgrade_file(file_path, process_callback)
     if ret == RET_ERR then
         return self:log_err_and_close('fail to upload file to mcu', RET_ERR)
@@ -547,7 +547,7 @@ function upgrade_object:retry_upgrade(dir, fw_info, process_callback, try_count)
     -- 等待MCU升级状态变为空闲,等待最多1000 * 10ms(10秒),否则超时返回
     skynet.sleep(1000)
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Wait upgrade status",
-        fw_info.upgrade_index, fw_info.upgrade_obj.id)
+        fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     ret = self:wait_mcu_to_available(MCU_ENUMS.MCU_UPGRADE_DELAY.T0)
     if ret ~= RET_OK then
         return self:log_err_and_close('upgrade failed', ret)
@@ -555,14 +555,14 @@ function upgrade_object:retry_upgrade(dir, fw_info, process_callback, try_count)
 
     -- 发送启动升级命令
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Send mcu upgrade init command",
-        fw_info.upgrade_index, fw_info.upgrade_obj.id)
+        fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     ret = self:start_upgrade()
     if ret == RET_ERR then
         return self:log_err_and_close('fail to send upgrade initate command', RET_ERR)
     end
     cmn.skynet.sleep(100) -- 延时1s，等待smc状态转换
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Wait upgrade finish status",
-        fw_info.upgrade_index, fw_info.upgrade_obj.id)
+        fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     -- 查询升级是否完成
     ret = self:wait_mcu_to_available(MCU_ENUMS.MCU_UPGRADE_DELAY.T1)
     if ret ~= RET_OK then

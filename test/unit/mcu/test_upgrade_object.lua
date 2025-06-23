@@ -123,7 +123,7 @@ function TestUpgradeobject:test_retry_upgrade()
     upgrade_object.exec_valid_action_with_condition = function () return 0 end
     upgrade_object.update_firmware_version = function () end
 
-    local fw_info = {upgrade_obj = {id = 'MCU'}, upgrade_index = 1}
+    local fw_info = {fw_obj = {id = 'MCU'}, fw_index = 1}
     local ok = pcall(upgrade_object.retry_upgrade, upgrade_object, 'test', fw_info, {}, 1)
     lu.assertEquals(ok, true)
 
