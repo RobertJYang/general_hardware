@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.94] -2025-6-24
+增加tracer日志
+
 ## [1.70.93] -2025-6-23
 优化MCU、VRD升级、生效日志打印
 
