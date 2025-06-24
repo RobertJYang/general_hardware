@@ -310,6 +310,12 @@ local function get_valid_file_path(file_path)
     local ok, sec_file_name = pcall(file_sec.get_file_name_s, file_path)
     if not ok then
         log:error('get_file_name_s error:%s', sec_file_name)
+        local err_msg = child_span:add_event(string.format
+             ('get_file_name_s error'), {file_path = file_path})
+        if err_msg then
+            log:error("%s", err_msg)
+        end
+        child_span:finish()
         return false
     end
     if real_path and is_local_path(real_path) then
@@ -375,57 +381,6 @@ local function start_upgrade_csr(ctx, bus, file_path)
     return true
 end
 
--- rpc方法，导入CSR
-function maintenance_csr:import_csr(ctx, connector_name, file_path)
-    local root_span = tracer:start_span("import_csr", {connector_name = connector_name, file_path = file_path})
-    log:notice('Connector Name = %s', connector_name)
-    local err_msg = root_span:add_event(string.format('Connector Name = %s', connector_name),
-     {connector_name = connector_name, file_path = file_path})
-    if err_msg then
-        log:error("%s", err_msg)
-    end
-    -- 已存在导入任务
-    if self:get_is_importing() then
-        log:error('A csr import task already exists.')
-        root_span:set_status('error', 'A csr import task already exists.')
-        root_span:finish()
-        return nil
-    end
-
-    -- 创建任务
-    self.is_importing = true
-    self.task_id = task_mgmt.create_task(self.bus, 'Import Csr Task', MAINTENANCE_PATH, 20)
-    local ok, real_path, file_name = pcall(get_valid_file_path, file_path)
-    if not ok or not real_path or not file_name then
-        log:error('file path is not valid')
-        task_mgmt.update_task_prop(self.task_id, {State = task_state.Exception, Status = task_status.Error,
-            MessageId = 'InternalError', MessageArgs = {}})
-        self.is_importing = false
-        err_msg = root_span:set_status('error', string.format
-         ('connector_name: %s, path: %s, is not valid. task_id: ', connector_name, file_path, self.task_id))
-        if err_msg then
-            log:error("%s", err_msg)
-        end
-        root_span:finish()
-        return self.task_id
-    end
-
-    -- 创建线程
-    skynet.fork_once(self.import_csr_task, self, ctx, connector_name, real_path, file_name)
-    log:notice('Import csr task start successfully')
-    err_msg = root_span:add_event('Import csr task start successfully',
-     {connector_name = connector_name, real_path = real_path, file_name = file_name, task_id = self.task_id})
-    if err_msg then
-        log:error("%s", err_msg)
-    end
-    log:operation(ctx:get_initiator(), 'general_hardware',
-        'Import HWSR with %s to component loaded by %s started', file_name, connector_name)
-    log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK,
-        'Import HWSR with %s to component loaded by %s started', file_name, connector_name)
-    root_span:finish()
-    return self.task_id
-end
-
 function maintenance_csr:import_csr_task(ctx, object_name, file_path, file_name)
     -- 解压升级包
     local ok, rsp, expect_connector, dir_path, uid
@@ -479,6 +434,57 @@ function maintenance_csr:import_csr_task(ctx, object_name, file_path, file_name)
             log:error('clear data failed, error:%s', rsp)
         end
     end
+end
+
+-- rpc方法，导入CSR
+function maintenance_csr:import_csr(ctx, connector_name, file_path)
+    local root_span = tracer:start_span("import_csr", {connector_name = connector_name, file_path = file_path})
+    log:notice('Connector Name = %s', connector_name)
+    local err_msg = root_span:add_event(string.format('Connector Name = %s', connector_name),
+     {connector_name = connector_name, file_path = file_path})
+    if err_msg then
+        log:error("%s", err_msg)
+    end
+    -- 已存在导入任务
+    if self:get_is_importing() then
+        log:error('A csr import task already exists.')
+        root_span:set_status('error', 'A csr import task already exists.')
+        root_span:finish()
+        return nil
+    end
+
+    -- 创建任务
+    self.is_importing = true
+    self.task_id = task_mgmt.create_task(self.bus, 'Import Csr Task', MAINTENANCE_PATH, 20)
+    local ok, real_path, file_name = pcall(get_valid_file_path, file_path)
+    if not ok or not real_path or not file_name then
+        log:error('file path is not valid')
+        task_mgmt.update_task_prop(self.task_id, {State = task_state.Exception, Status = task_status.Error,
+            MessageId = 'InternalError', MessageArgs = {}})
+        self.is_importing = false
+        err_msg = root_span:set_status('error', string.format
+         ('connector_name: %s, path: %s, is not valid. task_id: ', connector_name, file_path, self.task_id))
+        if err_msg then
+            log:error("%s", err_msg)
+        end
+        root_span:finish()
+        return self.task_id
+    end
+
+    -- 创建线程
+    skynet.fork_once(self.import_csr_task, self, ctx, connector_name, real_path, file_name)
+    log:notice('Import csr task start successfully')
+    err_msg = root_span:add_event('Import csr task start successfully',
+     {connector_name = connector_name, real_path = real_path, file_name = file_name, task_id = self.task_id})
+    if err_msg then
+        log:error("%s", err_msg)
+    end
+    log:operation(ctx:get_initiator(), 'general_hardware',
+        'Import HWSR with %s to component loaded by %s started', file_name, connector_name)
+    log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK,
+        'Import HWSR with %s to component loaded by %s started', file_name, connector_name)
+    root_span:finish()
+    return self.task_id
 end
 
 return maintenance_csr
