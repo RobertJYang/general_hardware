@@ -218,6 +218,7 @@ end
 function TestLogicalFwUpgrade:test_mutli_cold_invalid_hpm()
     -- 生成hpm包
     build_hpm_package(cpld_01, 1, valid_02, 1)
+    defs.UPGRADING_CPLD = 0
 
     -- 用例场景打桩
     mock_mutli_cold_valid()
@@ -273,6 +274,7 @@ end
 function TestLogicalFwUpgrade:test_mutli_hot_invalid_hpm()
     -- 生成hpm包
     build_hpm_package(cpld_01, 1, valid_02, 1)
+    defs.UPGRADING_CPLD = 0
 
     -- 用例场景打桩
     mock_mutli_hot_valid()
@@ -372,6 +374,7 @@ function TestLogicalFwUpgrade:test_cold_valid_hpm_and_ac()
     -- 用例场景打桩
     mock_mutli_cold_valid()
     -- 执行测试
+    defs.UPGRADING_CPLD = 0
     fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
@@ -398,6 +401,7 @@ function TestLogicalFwUpgrade:test_cold_and_hot_valid_hpm()
     fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
+    defs.UPGRADING_CPLD = 0
 
     -- 生成热升级hpm包
     build_hpm_package(cpld_01, 1, valid_01, 1)
@@ -440,6 +444,7 @@ end
 -- 测试单Host机型准备阶段版本号返回实际值
 function TestLogicalFwUpgrade:test_singlehost_prepare_version()
     -- 执行测试
+    defs.UPGRADING_CPLD = 0
     fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
 
     -- 校验结果
@@ -450,6 +455,7 @@ end
 -- 测试HPC机型准备阶段版本号返回""
 function TestLogicalFwUpgrade:test_mutlihost_prepare_version()
     -- 执行测试
+    defs.UPGRADING_CPLD = 0
     fw_upgrade.prepare_upgrade(signal, 255, _, cfg_mutil_cold_path)
 
     -- 校验结果
@@ -488,4 +494,14 @@ function TestLogicalFwUpgrade:test_outlier()
     outlier = deepCopy(signal)
     ok = pcall(fw_upgrade.process_upgrade, outlier, 1, _, "")
     lu.assertEquals(ok, true)
+end
+
+-- 测试已有升级任务触发并行升级
+function TestLogicalFwUpgrade:test_parallel_in_upgrade()
+    -- 执行测试
+    defs.UPGRADING_CPLD = 1
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
+    -- 校验结果
+    lu.assertEquals(prepare_ret, defs.RET.IN_UPGRADING)
+    defs.UPGRADING_CPLD = 0
 end

@@ -9,14 +9,14 @@
 
 -- Description: 升级信号的回调处理
 local log = require 'mc.logging'
+local context = require 'mc.context'
 local fw_mgmt_client = require 'general_hardware.client'
+local factory = require 'factory'
+local cmn = require 'common'
 local cfg = require 'unit_manager.class.logic_fw.upgrade.fw_cfgs'
 local process_handle = require 'unit_manager.class.logic_fw.upgrade.process'
 local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
-local factory = require 'factory'
-local cmn = require 'common'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
-local context = require 'mc.context'
 local iic_upgrade = require 'unit_manager.class.logic_fw.upgrade.iic_process'
 
 local fw_upgrade = {}
@@ -105,6 +105,13 @@ function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, 
         log:error('[cpld] fpga is already Upgrading')
         fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version, ret,
             parameters)
+        return
+    end
+
+    if defs.UPGRADING_CPLD == 1 then
+        log:error('[cpld] another cpld is in upgrading')
+        fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type,
+            version, defs.RET.IN_UPGRADING, parameters)
         return
     end
 
