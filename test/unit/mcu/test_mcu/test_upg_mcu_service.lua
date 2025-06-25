@@ -28,7 +28,7 @@ TestMcuUpgService = {}
 
 local RET_OK <const> = 0
 local RET_ERR <const> = -1
-local OTHERS_UPGRADING <const> = 248
+local IN_UPGRADING <const> = 36
 
 local upgrade_ret
 
@@ -258,7 +258,7 @@ function TestMcuUpgService:test_is_upgrading_mcu()
     stub_functions()
     upgrade_service_mcu.get_instance().is_mcu_upgrading = true
     upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Mcu', '', '')
-    lu.assertEquals(upgrade_ret, OTHERS_UPGRADING)
+    lu.assertEquals(upgrade_ret, IN_UPGRADING)
     upgrade_service_mcu.get_instance().is_mcu_upgrading = false
     recover_functions()
 end

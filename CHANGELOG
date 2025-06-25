@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.95] -2025-6-24
+cpld暂不支持并行升级
+
 ## [1.70.94] -2025-6-24
 增加tracer日志
 

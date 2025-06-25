@@ -9,16 +9,16 @@
 
 -- Description: 升级信号监听及回调处理
 local skynet = require 'skynet'
-local fw_upgrade = require 'unit_manager.class.logic_fw.upgrade.fw_upgrade'
+local utils = require 'mc.utils'
 local log = require 'mc.logging'
-local fw_mgmt_client = require 'general_hardware.client'
 local context = require 'mc.context'
+local fw_mgmt_client = require 'general_hardware.client'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local cmn = require 'common'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
-local utils = require 'mc.utils'
 local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
 local fpga_signal = require 'unit_manager.class.logic_fw.fpga.fpga_signal'
+local fw_upgrade = require 'unit_manager.class.logic_fw.upgrade.fw_upgrade'
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 
 local ret_ok <const> = 0

@@ -8,17 +8,17 @@
 -- See the Mulan PSL v2 for more details.
 
 -- Description: mcu升级
-local singleton = require 'mc.singleton'
 local skynet = require 'skynet'
+local singleton = require 'mc.singleton'
 local log = require 'mc.logging'
 local context = require 'mc.context'
 local utils = require 'mc.utils'
 local fw_mgmt = require 'general_hardware.client'
-local fructl = require 'mcu.upgrade.fructl_handler'
-local defs = require 'mcu.upgrade.defs'
 local cmn = require 'common'
-local parser_cfg = require 'mcu.upgrade.parser_cfg'
+local fructl = require 'mcu.upgrade.fructl_handler'
 local MCU_ENUMS = require 'mcu.enum.mcu_enums'
+local defs = require 'mcu.upgrade.defs'
+local parser_cfg = require 'mcu.upgrade.parser_cfg'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
 
 local upgrade_service_mcu = {}
@@ -267,7 +267,7 @@ function upgrade_service_mcu:on_upgrade_prepare(system_id, firmware_type, cfg_pa
     if self.is_mcu_upgrading then
         log:error('[Mcu] firmware %s is upgrading', firmware_type)
         fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, '',
-            defs.RET.OTHERS_UPGRADING, parameters)
+            defs.RET.IN_UPGRADING, parameters)
         return
     end
 

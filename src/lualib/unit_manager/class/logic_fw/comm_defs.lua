@@ -13,7 +13,8 @@ local defs = {}
 defs.RET = {
     OK = 0,
     ERR = (-1),
-    OTHERS_UPGRADING = 248
+    OTHERS_UPGRADING = 248,
+    IN_UPGRADING = 36
 }
 
 defs.CPLD_SUPPLIER_MODE = {
