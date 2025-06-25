@@ -6,6 +6,12 @@
             },
             "Destination": {
                 "baseType": "String"
+            },
+            "SrcSerial": {
+                "baseType": "U8"
+            },
+            "DestSerial": {
+                "baseType": "U8"
             }
         },
         "SlotConfig": {

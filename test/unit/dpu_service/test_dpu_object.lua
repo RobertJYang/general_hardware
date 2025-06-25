@@ -896,3 +896,58 @@ function TestDpuObj:test_get_slot_id()
     dpu_service.get_dpu_obj_by_path = get_dpu_obj
     vos.get_file_accessible = get_file
 end
+
+function TestDpuObj:test_get_serial_record_connections()
+    local c_get_serial_mgmt_objects = dpu_object.get_serial_mgmt_objects
+    local c_inner = dpu_object.inner
+    local c_exact_conn = dpu_object.exact_conn
+    local c_mutex_conn = dpu_object.mutex_conn
+
+    dpu_object.exact_conn = {}
+    dpu_object.mutex_conn = {}
+
+    dpu_object.inner = {
+        SerialRecordConnect = { {0, 0, 1, 2} }
+    }
+
+    local obj = {
+        SrcSerial = 1,
+        DestSerial = 2,
+        Id = "Id1"
+    }
+
+    dpu_object.get_serial_mgmt_objects = function()
+        return {
+            fold = function(_, cb)
+                cb(obj)
+            end
+        }
+    end
+
+    dpu_object:get_serial_record_connections()
+    lu.assertEquals(dpu_object.exact_conn.Id1.SrcSerial, 1)
+    lu.assertEquals(dpu_object.exact_conn.Id1.DestSerial, 2)
+    
+    obj = {
+        SrcSerial = 3,
+        DestSerial = 2,
+        Id = "Id2"
+    }
+
+    dpu_object.get_serial_mgmt_objects = function()
+        return {
+            fold = function(_, cb)
+                cb(obj)
+            end
+        }
+    end
+
+    dpu_object:get_serial_record_connections()
+    lu.assertEquals(dpu_object.mutex_conn.Id2.SrcSerial, 3)
+    lu.assertEquals(dpu_object.mutex_conn.Id2.DestSerial, 2)
+
+    dpu_object.get_serial_mgmt_objects = c_get_serial_mgmt_objects 
+    dpu_object.inner = c_inner
+    dpu_object.exact_conn = c_exact_conn
+    dpu_object.mutex_conn = c_mutex_conn
+end

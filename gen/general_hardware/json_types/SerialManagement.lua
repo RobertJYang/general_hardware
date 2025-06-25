@@ -13,6 +13,98 @@ local mdb = require 'mc.mdb'
 
 local SerialManagement = {}
 
+---@class SerialManagement.DestSerial
+---@field DestSerial integer
+local TDestSerial = {}
+TDestSerial.__index = TDestSerial
+TDestSerial.group = {}
+
+local function TDestSerial_from_obj(obj)
+    return setmetatable(obj, TDestSerial)
+end
+
+function TDestSerial.new(DestSerial)
+    return TDestSerial_from_obj({DestSerial = DestSerial})
+end
+---@param obj SerialManagement.DestSerial
+function TDestSerial:init_from_obj(obj)
+    self.DestSerial = obj.DestSerial
+end
+
+function TDestSerial:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TDestSerial.group)
+end
+
+TDestSerial.from_obj = TDestSerial_from_obj
+
+TDestSerial.proto_property = {'DestSerial'}
+
+TDestSerial.default = {0}
+
+TDestSerial.struct = {{name = 'DestSerial', is_array = false, struct = nil}}
+
+function TDestSerial:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'DestSerial', self.DestSerial, 'uint8', true, errs, need_convert)
+
+    TDestSerial:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TDestSerial.proto_property, errs, need_convert)
+    return self
+end
+
+function TDestSerial:unpack(_)
+    return self.DestSerial
+end
+
+SerialManagement.DestSerial = TDestSerial
+
+---@class SerialManagement.SrcSerial
+---@field SrcSerial integer
+local TSrcSerial = {}
+TSrcSerial.__index = TSrcSerial
+TSrcSerial.group = {}
+
+local function TSrcSerial_from_obj(obj)
+    return setmetatable(obj, TSrcSerial)
+end
+
+function TSrcSerial.new(SrcSerial)
+    return TSrcSerial_from_obj({SrcSerial = SrcSerial})
+end
+---@param obj SerialManagement.SrcSerial
+function TSrcSerial:init_from_obj(obj)
+    self.SrcSerial = obj.SrcSerial
+end
+
+function TSrcSerial:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSrcSerial.group)
+end
+
+TSrcSerial.from_obj = TSrcSerial_from_obj
+
+TSrcSerial.proto_property = {'SrcSerial'}
+
+TSrcSerial.default = {0}
+
+TSrcSerial.struct = {{name = 'SrcSerial', is_array = false, struct = nil}}
+
+function TSrcSerial:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'SrcSerial', self.SrcSerial, 'uint8', true, errs, need_convert)
+
+    TSrcSerial:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSrcSerial.proto_property, errs, need_convert)
+    return self
+end
+
+function TSrcSerial:unpack(_)
+    return self.SrcSerial
+end
+
+SerialManagement.SrcSerial = TSrcSerial
+
 ---@class SerialManagement.Destination
 ---@field Destination string
 local TDestination = {}
@@ -340,7 +432,9 @@ SerialManagement.interface = mdb.register_interface('bmc.kepler.Managers.SerialM
     Availability = {'y', {}, true, nil, false},
     CurrentConnectStatus = {'y', nil, true, nil, false},
     Source = {'s', {}, true, nil, false},
-    Destination = {'s', {}, true, nil, false}
+    Destination = {'s', {}, true, nil, false},
+    SrcSerial = {'y', {}, true, nil, false},
+    DestSerial = {'y', {}, true, nil, false}
 }, {SetConnectStatus = {'a{ss}b', '', TSetConnectStatusReq, TSetConnectStatusRsp}}, {})
 
 return SerialManagement

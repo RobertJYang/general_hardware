@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.96] -2025-6-25
+优化SDI收集串口日志的逻辑
+
 ## [1.70.95] -2025-6-24
 cpld暂不支持并行升级
 

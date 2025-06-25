@@ -279,6 +279,8 @@ def_types.SlotConfig = TSlotConfig
 ---@class def_types.Connection
 ---@field Source string
 ---@field Destination string
+---@field SrcSerial integer
+---@field DestSerial integer
 local TConnection = {}
 TConnection.__index = TConnection
 TConnection.group = {}
@@ -287,13 +289,20 @@ local function TConnection_from_obj(obj)
     return setmetatable(obj, TConnection)
 end
 
-function TConnection.new(Source, Destination)
-    return TConnection_from_obj({Source = Source, Destination = Destination})
+function TConnection.new(Source, Destination, SrcSerial, DestSerial)
+    return TConnection_from_obj({
+        Source = Source,
+        Destination = Destination,
+        SrcSerial = SrcSerial,
+        DestSerial = DestSerial
+    })
 end
 ---@param obj def_types.Connection
 function TConnection:init_from_obj(obj)
     self.Source = obj.Source
     self.Destination = obj.Destination
+    self.SrcSerial = obj.SrcSerial
+    self.DestSerial = obj.DestSerial
 end
 
 function TConnection:remove_error_props(errs, obj)
@@ -302,12 +311,13 @@ end
 
 TConnection.from_obj = TConnection_from_obj
 
-TConnection.proto_property = {'Source', 'Destination'}
+TConnection.proto_property = {'Source', 'Destination', 'SrcSerial', 'DestSerial'}
 
-TConnection.default = {'', ''}
+TConnection.default = {'', '', 0, 0}
 
 TConnection.struct = {
-    {name = 'Source', is_array = false, struct = nil}, {name = 'Destination', is_array = false, struct = nil}
+    {name = 'Source', is_array = false, struct = nil}, {name = 'Destination', is_array = false, struct = nil},
+    {name = 'SrcSerial', is_array = false, struct = nil}, {name = 'DestSerial', is_array = false, struct = nil}
 }
 
 function TConnection:validate(prefix, errs, need_convert)
@@ -315,6 +325,8 @@ function TConnection:validate(prefix, errs, need_convert)
 
     validate.Optional(prefix .. 'Source', self.Source, 'string', false, errs, need_convert)
     validate.Optional(prefix .. 'Destination', self.Destination, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'SrcSerial', self.SrcSerial, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'DestSerial', self.DestSerial, 'uint8', false, errs, need_convert)
 
     TConnection:remove_error_props(errs, self)
     validate.CheckUnknowProperty(self, TConnection.proto_property, errs, need_convert)
@@ -322,7 +334,7 @@ function TConnection:validate(prefix, errs, need_convert)
 end
 
 function TConnection:unpack(_)
-    return self.Source, self.Destination
+    return self.Source, self.Destination, self.SrcSerial, self.DestSerial
 end
 
 def_types.Connection = TConnection

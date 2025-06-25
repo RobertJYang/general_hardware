@@ -34,5 +34,6 @@ require 'unit_manager.test_unit_manager'
 require 'gpu_service'
 require 'npu_service'
 require 'test_security_module.test_security_object'
+require "dpu_service.test_dpu_object"
 
 os.exit(lu.LuaUnit.run())

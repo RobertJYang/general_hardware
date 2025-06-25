@@ -66,6 +66,12 @@ local BIOS_LOG_TYPE = {
     MRC     = 1,
     UEFI    = 2
 }
+local SERIAL_RECORD_CONNECT = {
+    Source         = 1,
+    Destination    = 2,
+    SrcSerial      = 3,
+    DestSerial     = 4
+}
 local BIOS_LOG_LEVEL = {
     [1] = 'SIMPLE',
     [2] = 'FULL'
@@ -426,7 +432,7 @@ function dpu_object:update_pciecard_nodeid()
 end
 
 -- 获取SerialManagement对象，需要等对象分发完
-local function get_serial_mgmt_objects(bus)
+function dpu_object.get_serial_mgmt_objects(bus)
     local rsp
     local cnt = 0
     local last_cnt = 0
@@ -457,7 +463,7 @@ function dpu_object:get_serial_record_connections(bus)
     if log:getLevel() >= log.INFO then
         log:info('[DPU Service] start serial connection')
     end
-    local serial_mgmt_objs = get_serial_mgmt_objects(bus)
+    local serial_mgmt_objs = dpu_object.get_serial_mgmt_objects(bus)
     if not serial_mgmt_objs then
         log:error('[DPU] get_serial_mgmt_objects fail')
         return
@@ -466,16 +472,16 @@ function dpu_object:get_serial_record_connections(bus)
     serial_mgmt_objs:fold(function(obj)
         for i = 1, #self.inner.SerialRecordConnect do
             -- 如果SerialManagement对象与dpu对象的SerialRecordConnect数组有完全匹配的，说明是要设置的connection
-            if obj.Source == self.inner.SerialRecordConnect[i][1] and obj.Destination ==
-                self.inner.SerialRecordConnect[i][2] then
+            if obj.SrcSerial == self.inner.SerialRecordConnect[i][SERIAL_RECORD_CONNECT.SrcSerial] and obj.DestSerial ==
+                self.inner.SerialRecordConnect[i][SERIAL_RECORD_CONNECT.DestSerial] then
                 log:info('[DPU] matched connection, Source: %s, Destination: %s', obj.Source,
                     obj.Destination)
                 self.exact_conn[obj.Id] = obj
-                -- 如果有任意一个src或dest匹配的，说明是与将要设置的connection互斥
-            elseif obj.Source == self.inner.SerialRecordConnect[i][1] or obj.Source ==
-                self.inner.SerialRecordConnect[i][2] or obj.Destination ==
-                self.inner.SerialRecordConnect[i][1] or obj.Destination ==
-                self.inner.SerialRecordConnect[i][2] then
+            -- 如果有任意一个src或dest匹配的，说明是与将要设置的connection互斥
+            elseif obj.SrcSerial == self.inner.SerialRecordConnect[i][SERIAL_RECORD_CONNECT.SrcSerial] or
+                obj.SrcSerial == self.inner.SerialRecordConnect[i][SERIAL_RECORD_CONNECT.DestSerial] or
+                obj.DestSerial == self.inner.SerialRecordConnect[i][SERIAL_RECORD_CONNECT.SrcSerial] or
+                obj.DestSerial == self.inner.SerialRecordConnect[i][SERIAL_RECORD_CONNECT.DestSerial] then
                 log:info('[DPU] mutually exclusive connection, Source: %s, Destination: %s',
                     obj.Source, obj.Destination)
                 self.mutex_conn[obj.Id] = obj
