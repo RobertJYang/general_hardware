@@ -7,9 +7,6 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
--- Author: lijiabao
--- Create: 2025-02-12
--- Description: maintenance service
 local skynet = require 'skynet'
 local log = require 'mc.logging'
 local vos = require 'utils.vos'
@@ -26,8 +23,6 @@ local bs = require 'mc.bitstring'
 local core = require 'utils.core'
 local mdb = require 'mc.mdb'
 local sr_upg_service = require 'sr_upg_service.sr_upg_service'
-local trace = require 'telemetry.trace'
-local tracer = trace.get_tracer('general_hardware')
 
 local task_state <const> = task_prop.state
 local task_status <const> = task_prop.status
@@ -59,9 +54,50 @@ function maintenance_csr:ctor(bus)
     self.task_id = nil
     self.connector_id = nil
     self.is_importing = false
+    self.tracer = nil
 end
 
 function maintenance_csr:init()
+    local ok, trace = pcall(require, 'telemetry.trace')
+    if not ok then
+        log:notice('There is no trace to require')
+        return 
+    end
+    self.tracer = trace.get_tracer('general_hardware')
+end
+
+function maintenance_csr:enrich_start_span(name, attribute, span_ctx)
+    if not self.tracer then
+        return nil
+    end
+    return self.tracer:start_span(name, attribute, span_ctx)
+end
+
+function maintenance_csr:enrich_set_status(child_span, status, desc)
+    if not child_span then
+        return
+    end
+    local err_msg = child_span:set_status(status, desc)
+    if err_msg then
+        log:error("%s", err_msg)
+    end
+end
+
+function maintenance_csr:enrich_finish(child_span)
+    if not child_span then
+        return
+    end
+    child_span:finish()
+end
+
+function maintenance_csr:enrich_add_event(child_span, ...)
+    if not child_span then
+        return
+    end
+    local err_msg = child_span:add_event(...)
+    if err_msg then
+        log:error("%s", err_msg)
+    end
 end
 
 -- 解压升级包并获取UID
@@ -289,49 +325,42 @@ local function is_local_path(file_path)
     return false
 end
 
-local function get_valid_filepath(file_path)
-    local child_span = tracer:start_span("get_valid_filepath", {file_path = file_path})
+local function get_valid_filepath(self, file_path)
+    local child_span = self:enrich_start_span("get_valid_filepath", {file_path = file_path})
     local ok, real_path
     ok, real_path = pcall(utils.realpath, file_path)
     if not ok then
         log:error('get realpath error.')
-        child_span:set_status('error', 'get realpath error.')
-        child_span:finish()
+        self:enrich_set_status(child_span, 'error', 'get realpath error.')
+        self:enrich_finish(child_span)
         return ''
     end
-
-    child_span:finish()
+    self:enrich_finish(child_span)
     return real_path
 end
 
-local function get_valid_file_path(file_path)
-    local child_span = tracer:start_span("get_valid_file_path", {file_path = file_path})
-    local real_path = get_valid_filepath(file_path)
+local function get_valid_file_path(self, file_path)
+    local child_span = self:enrich_start_span("get_valid_file_path", {file_path = file_path})
+    local real_path = get_valid_filepath(self, file_path)
     local ok, sec_file_name = pcall(file_sec.get_file_name_s, file_path)
     if not ok then
         log:error('get_file_name_s error:%s', sec_file_name)
-        local err_msg = child_span:add_event(string.format
-             ('get_file_name_s error'), {file_path = file_path})
-        if err_msg then
-            log:error("%s", err_msg)
-        end
-        child_span:finish()
+        self:enrich_add_event(child_span, string.format('get_file_name_s error'), {file_path = file_path})
+        self:enrich_finish(child_span)
         return false
     end
     if real_path and is_local_path(real_path) then
         if is_valid_filename(sec_file_name) then
-            local err_msg = child_span:add_event(string.format
-             ('get valid filepath = %s', real_path), {real_path = real_path, sec_file_name = sec_file_name})
-            if err_msg then
-                log:error("%s", err_msg)
-            end
-            child_span:finish()
+            self:enrich_add_event(child_span, string.format
+            ('get valid filepath = %s', real_path), {real_path = real_path, sec_file_name = sec_file_name})
+            self:enrich_finish(child_span)
             return real_path, sec_file_name
         end
         utils.remove_file(real_path)
     end
-    child_span:set_status('error', string.format('real_path: %s or is_local_path(real_path) is false', real_path))
-    child_span:finish()
+    self:enrich_set_status(child_span, 'error',
+    string.format('real_path: %s or is_local_path(real_path) is false', real_path))
+    self:enrich_finish(child_span)
     return nil
 end
 
@@ -438,52 +467,43 @@ end
 
 -- rpc方法，导入CSR
 function maintenance_csr:import_csr(ctx, connector_name, file_path)
-    local root_span = tracer:start_span("import_csr", {connector_name = connector_name, file_path = file_path})
+    local root_span = self:enrich_start_span("import_csr", {connector_name = connector_name, file_path = file_path})
     log:notice('Connector Name = %s', connector_name)
-    local err_msg = root_span:add_event(string.format('Connector Name = %s', connector_name),
+    self:enrich_add_event(root_span, string.format('Connector Name = %s', connector_name),
      {connector_name = connector_name, file_path = file_path})
-    if err_msg then
-        log:error("%s", err_msg)
-    end
     -- 已存在导入任务
     if self:get_is_importing() then
         log:error('A csr import task already exists.')
-        root_span:set_status('error', 'A csr import task already exists.')
-        root_span:finish()
+        self:enrich_set_status(root_span, 'error', 'A csr import task already exists.')
+        self:enrich_finish(root_span)
         return nil
     end
 
     -- 创建任务
     self.is_importing = true
     self.task_id = task_mgmt.create_task(self.bus, 'Import Csr Task', MAINTENANCE_PATH, 20)
-    local ok, real_path, file_name = pcall(get_valid_file_path, file_path)
+    local ok, real_path, file_name = pcall(get_valid_file_path, self, file_path)
     if not ok or not real_path or not file_name then
         log:error('file path is not valid')
         task_mgmt.update_task_prop(self.task_id, {State = task_state.Exception, Status = task_status.Error,
             MessageId = 'InternalError', MessageArgs = {}})
         self.is_importing = false
-        err_msg = root_span:set_status('error', string.format
+        self:enrich_set_status(root_span, 'error', string.format
          ('connector_name: %s, path: %s, is not valid. task_id: ', connector_name, file_path, self.task_id))
-        if err_msg then
-            log:error("%s", err_msg)
-        end
-        root_span:finish()
+        self:enrich_finish(root_span)
         return self.task_id
     end
 
     -- 创建线程
     skynet.fork_once(self.import_csr_task, self, ctx, connector_name, real_path, file_name)
     log:notice('Import csr task start successfully')
-    err_msg = root_span:add_event('Import csr task start successfully',
-     {connector_name = connector_name, real_path = real_path, file_name = file_name, task_id = self.task_id})
-    if err_msg then
-        log:error("%s", err_msg)
-    end
+    self:enrich_add_event(root_span, 'Import csr task start successfully',
+    {connector_name = connector_name, real_path = real_path, file_name = file_name, task_id = self.task_id})
     log:operation(ctx:get_initiator(), 'general_hardware',
         'Import HWSR with %s to component loaded by %s started', file_name, connector_name)
     log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK,
         'Import HWSR with %s to component loaded by %s started', file_name, connector_name)
-    root_span:finish()
+    self:enrich_finish(root_span)
     return self.task_id
 end
 

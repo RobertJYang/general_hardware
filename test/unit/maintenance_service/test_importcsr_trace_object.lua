@@ -29,6 +29,7 @@ test_main_service.import_csr_task = function (...)
 end
 
 function TestMaintenance:TestImportPathFalse()
+    test_main_service:init()
     local pre_fun = test_utils.realpath
     local pre_fun_name_s = test_utils.get_file_name_s
     test_utils.realpath = function ()
@@ -44,6 +45,7 @@ function TestMaintenance:TestImportPathFalse()
 end
 
 function TestMaintenance:TestImportPathTrue()
+    test_main_service:init()
     local pre_fun = test_utils.realpath
     local pre_fun_name_s = test_utils.get_file_name_s
     local pre_fun_realpath_before = test_file_sec.check_realpath_before_open_s
@@ -66,6 +68,7 @@ function TestMaintenance:TestImportPathTrue()
 end
 
 function TestMaintenance:TestImportPathTrueflag()
+    test_main_service:init()
     local pre_fun = test_utils.realpath
     local pre_fun_name_s = test_utils.get_file_name_s
     local pre_fun_realpath_before = test_file_sec.check_realpath_before_open_s
@@ -86,6 +89,7 @@ function TestMaintenance:TestImportPathTrueflag()
 end
 
 function TestMaintenance:TestProcessPackageInfo()
+    test_main_service:init()
     local client_func = client.UpdateServiceUpdateServiceParseFirmwarePackage
     local check_shell = test_file_sec.check_shell_special_character_s
     test_file_sec.check_shell_special_character_s = function(...)
@@ -98,4 +102,25 @@ function TestMaintenance:TestProcessPackageInfo()
     lu.assertEquals(ok, true)
     client.UpdateServiceUpdateServiceParseFirmwarePackage = client_func
     test_file_sec.check_shell_special_character_s = check_shell
+end
+
+function TestMaintenance:TestRequireTraceFail()
+    local pre_fun = test_main_service.init
+    test_main_service.init = function(self)
+        self.tracer = nil
+    end
+    test_main_service:init()
+    local client_func = client.UpdateServiceUpdateServiceParseFirmwarePackage
+    local check_shell = test_file_sec.check_shell_special_character_s
+    test_file_sec.check_shell_special_character_s = function(...)
+        return -1
+    end
+    client.UpdateServiceUpdateServiceParseFirmwarePackage = function(...)
+        return {FirmwareDirectory = 'test'}
+    end
+    ok = pcall(import_task, test_main_service, ctx, nil, file_path, nil)
+    lu.assertEquals(ok, true)
+    client.UpdateServiceUpdateServiceParseFirmwarePackage = client_func
+    test_file_sec.check_shell_special_character_s = check_shell
+    test_main_service.init = pre_fun
 end
