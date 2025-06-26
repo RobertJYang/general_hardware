@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.97] -2025-6-26
+tracer功能的兼容性适配
+
 ## [1.70.96] -2025-6-25
 优化SDI收集串口日志的逻辑
 
