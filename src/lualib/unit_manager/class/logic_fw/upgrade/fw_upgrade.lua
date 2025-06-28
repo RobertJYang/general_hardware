@@ -114,6 +114,8 @@ function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, 
             version, defs.RET.IN_UPGRADING, parameters)
         return
     end
+    --  设置正在升级CPLD
+    defs.UPGRADING_CPLD = 1
 
     -- 天池CPLD升级的链路选择在Process里做，完成框架下发的update.cfg解析即可
     signal.upg_cfg_list = cfg:get_cfg_list(cfg_path)
@@ -138,14 +140,16 @@ function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, 
     -- 框架新增需求：在prepare阶段返回版本号
     version = get_prepare_upgrade_version(signal, system_id)
     ::exit::
+
+    if ret == defs.RET.ERR then
+        defs.UPGRADING_CPLD = 0
+    end
     fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version, ret,
         parameters)
 end
 
 function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path, parameters)
     local ret, is_need_valid
-    --  设置正在升级CPLD
-    defs.UPGRADING_CPLD = 1
     if signal.upg_cfg_list[1].update_link and signal.upg_cfg_list[1].update_link == '1' then
         log:notice('[CPLD] start i2c cpld upgrade')
         local ok

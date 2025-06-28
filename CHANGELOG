@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.98] -2025-6-27
+prepare阶段置位cpld标志
+
 ## [1.70.97] -2025-6-26
 tracer功能的兼容性适配
 
