@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.99] -2025-6-30
+优化描述
+
 ## [1.70.98] -2025-6-27
 prepare阶段置位cpld标志
 
@@ -34,7 +37,7 @@ NPU抽屉热插拔cpld版本去注册
 补充CPLD自检失败时日志，增强定位性
 
 ## [1.70.87] -2025-6-17
-920B配置A3 PoD计算节点，反复升级测试，第18轮出现主板MCU与NPU模组MCU升级失败。
+反复升级测试，第18轮出现主板MCU与NPU模组MCU升级失败。
 
 ## [1.70.86] -2025-6-17
 general_hardware组件存在门禁规则问题清理
