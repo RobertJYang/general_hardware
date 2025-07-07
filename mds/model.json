@@ -3080,6 +3080,20 @@
                     "CSR"
                 ],
                 "baseType": "U8"
+            },
+            "ComponentIDEx": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32",
+                "default": 0
+            },
+            "FirmwareStorageChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
             }
         }
     },

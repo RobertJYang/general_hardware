@@ -77,7 +77,7 @@
             "ReadRetryTimes": 3
         },
         "Retimer_M88RT51632_0": {
-            "ChipName": "M88RT51632_Board",
+            "ChipName": "ExpBoard6 Retimer6",
             "ChipType": 3,
             "ChipLocation": "M45",
             "RetimerId": 5,
@@ -85,7 +85,8 @@
             "UpgradeGroup": 0,
             "ReqAccNotify": 0,
             "Switch": 0,
-            "TemperatureCelsius": 0
+            "TemperatureCelsius": 0,
+            "HealthStatus": 0
         }
     }
 }

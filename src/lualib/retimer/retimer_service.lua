@@ -10,10 +10,12 @@
 -- Description: retimer对象管理
 local singleton = require 'mc.singleton'
 local log = require 'mc.logging'
+local _, skynet = pcall(require, 'skynet')
 local retimer_upgrade_service = require 'retimer.upgrade.retimer_upg_service'
 local retimer_map = {
     [0] = require 'retimer.retimer',
-    [3] = require 'retimer.retimer_M88RT51632'
+    [6] = require 'retimer.retimer_M88RT51632',
+    [7] = require 'retimer.retimer_CS81532'
 }
 
 local retimer_service = {}
@@ -22,13 +24,25 @@ retimer_service.__index = retimer_service
 function retimer_service:on_add_object(class_name, object, position)
     local switch = {
         ['Retimer'] = function ()
-            local retimer_class = retimer_map[object.ChipType]
-            if retimer_class then
-                local obj = retimer_class.new(object, self.bus)
-                obj:register_firmware_info()
-                self.retimer_collection[object.name] = obj
-                log:notice('add object, class: %s, name: %s, position: %s', class_name, object.name, position)
-            end
+            -- 防止轮询时间过长，采用协程执行
+            skynet.fork_once(function()
+                local retry_cnt = 0
+                -- ChipType从scanner获取。需要通过轮询确保从寄存器中获取到值。255是对该scanner未分发时设置的默认值
+                while retry_cnt < 300 and object.ChipType == 255 do
+                    skynet.sleep(100)
+                    retry_cnt = retry_cnt + 1
+                end
+
+                local retimer_class = retimer_map[object.ChipType]
+                if retimer_class then
+                    local obj = retimer_class.new(object, self.bus, position)
+                    obj:register_firmware_info()
+                    self.retimer_collection[object.name] = obj
+                    log:notice('add object, class: %s, name: %s, position: %s', class_name, object.name, position)
+                    return 
+                end
+                log:error("Failed to obtain %s ChipType: %s", object.name, object.ChipType)
+            end)
         end
     }
 

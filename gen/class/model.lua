@@ -6564,6 +6564,18 @@ local Retimer = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8',
             ['validator'] = retimer_class_types.IpmiChannelId
+        },
+        ['ComponentIDEx'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U32',
+            ['default'] = 0,
+            ['validator'] = retimer_class_types.ComponentIDEx
+        },
+        ['FirmwareStorageChip'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
+            ['validator'] = retimer_class_types.FirmwareStorageChip
         }
     },
     ['default_props'] = {
@@ -6577,7 +6589,9 @@ local Retimer = {
         ['Reset'] = retimer_class_types.Reset.default[1],
         ['LinkStatus'] = retimer_class_types.LinkStatus.default[1],
         ['Switch'] = retimer_class_types.Switch.default[1],
-        ['IpmiChannelId'] = retimer_class_types.IpmiChannelId.default[1]
+        ['IpmiChannelId'] = retimer_class_types.IpmiChannelId.default[1],
+        ['ComponentIDEx'] = 0,
+        ['FirmwareStorageChip'] = retimer_class_types.FirmwareStorageChip.default[1]
     },
     ['mdb_prop_configs'] = {
         ['bmc.kepler.Systems.Retimer'] = {

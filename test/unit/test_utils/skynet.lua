@@ -28,5 +28,8 @@ end
 skynet.timeout = function ()
     return
 end
+
+function skynet.getenv()
+end
  
 return skynet

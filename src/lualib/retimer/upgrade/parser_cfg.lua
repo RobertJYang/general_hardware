@@ -32,7 +32,7 @@ function parser_cfg.get_cfgs(path)
         return cfgs
     end
 
-    log:info("get cfg path=%s", path)
+    log:notice("get cfg path=%s", path)
     local data = ini_parser.load_file(path)
     if not data.Basic or not data.Basic.Version then
         log:error('Get Basic Version failed')
@@ -47,7 +47,7 @@ function parser_cfg.get_cfgs(path)
         local name = 'Firmware' .. i
         if data[name] then
             cfgs[name] = cfg_new(name, data[name])
-            log:info("Get Firmware, name=%s", name)
+            log:notice("Get Firmware, name=%s", name)
         end
     end
     return cfgs
@@ -59,8 +59,7 @@ end
 function parser_cfg.parse_dir(file_path)
     local s, e = string.find(file_path, "/.+/")
     local dir = string.sub(file_path, s, e)
-    local firmware_name = string.sub(file_path, e + 1, -1)
-    return dir, firmware_name
+    return dir
 end
 
 return parser_cfg

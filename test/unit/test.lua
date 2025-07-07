@@ -35,5 +35,10 @@ require 'gpu_service'
 require 'npu_service'
 require 'test_security_module.test_security_object'
 require "dpu_service.test_dpu_object"
+require 'retimer.agent.test_retimer_agent_CS81532_utils'
+require 'protocol.test_smbus_CS81532'
+require 'retimer.test_retimer_upg_service'
+require 'retimer.test_retimer_upg_base'
+require 'retimer.test_retimer_base'
 
 os.exit(lu.LuaUnit.run())

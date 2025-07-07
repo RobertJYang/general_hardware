@@ -246,6 +246,47 @@ function cmds.rewrite_protect_chip(chip)
     log:notice('[DPU]init write protect chip successfully')
 end
 
+function cmds.retimer_smbus_write_block(chip, use_pec, send_data, write_cmd)
+    if use_pec then
+        send_data = send_data .. string.char(
+            crc8(string.char(chip.driver.address) .. string.char(write_cmd) .. send_data)
+        )
+    end
+    return pcall(chip_write, chip, write_cmd, send_data)
+end
+
+function cmds.retimer_smbus_read_block(chip, use_pec, send_data, write_cmd, read_cmd, read_length)
+    send_data = use_pec and send_data .. string.char(
+        crc8(string.char(chip.driver.address) .. string.char(write_cmd) .. send_data)
+    ) or send_data
+    local ok1 = pcall(chip_write, chip, write_cmd, send_data)
+    if not ok1 then
+        log:error("retimer_smbus_read_block chip_write fail, send_data: %s", utils.to_hex(send_data))
+        return false, nil
+    end
+
+    local ok, msg = pcall(chip_read, chip, read_cmd, read_length)
+    if not ok then 
+        log:error('retimer_smbus_read_block chip_read fail, error: %s', msg)
+        return false, nil
+    end
+
+    if use_pec then
+        local check_buf = string.char(chip.driver.address) .. string.char(read_cmd) ..
+            string.char(chip.driver.address + 1) .. msg:sub(1, #msg - 1)
+        if not check_data(string.byte(msg:sub(#msg)),check_buf) then
+            log:error('PEC check fail %s, receive pec is %s, calculate crc is %s',
+                utils.to_hex(check_buf),
+                utils.to_hex(msg:sub(#msg)),
+                crc8(check_buf)
+            )
+            return false, nil
+        end
+        msg = msg:sub(1, #msg - 1)
+    end
+    return true,msg
+end
+
 local general_hardware_plugins = class()
 
 function general_hardware_plugins:ctor()
