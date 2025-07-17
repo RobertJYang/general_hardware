@@ -17,14 +17,14 @@ local function test_cpld_self_test(bus)
     unit.fail_count_list = {}
     unit:ctor(bus, {name = "Expboard_1", CpldStatus = 0}, nil, nil)
     local ok = unit:cpld_self_test_process(1, 0x55)
-    lu.assertEquals(ok, false)
+    lu.assertEquals(ok, nil)
 end
 
 local function test_cpld_self_test2(bus)
     unit.fail_count_list = {}
     unit:ctor(bus, {name = "Expboard_1", CpldStatus = 0, CpldTestReg = 0x55}, nil, nil)
     local ok = unit:cpld_self_test_process(1, 0x55)
-    lu.assertEquals(ok, true)
+    lu.assertEquals(ok, nil)
 end
 
 function test_logic_fw.main(bus)

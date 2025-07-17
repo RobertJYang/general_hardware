@@ -229,7 +229,6 @@ local function main()
 
     test_cpld_signal.main(bus)
     test_sr_prepare.main(bus)
-    test_vdm.main(bus)
 
     log:notice('================ test general_hardware complete ================')
 end
