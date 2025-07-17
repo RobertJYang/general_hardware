@@ -554,6 +554,10 @@ end
 
 -- 获取扩展卡是否在位，通过board id判断
 function dpu_object:get_extend_card_presence()
+    if self:is_dpu_card() or self:is_sdi_5_0_card() then
+        self:set_presence('NetworkAdapterPresence', 1, 1)
+        return
+    end
     local ok, value = pcall(function()
         -- 偏移为0x33
         return self.ref_id_chip:Read(context.get_context_or_default(), 0x33, 1)
@@ -1809,6 +1813,10 @@ end
 
 function dpu_object:is_dpu_card()
     return self.pciecard['FunctionClass'] == FUNCTION_CLASS_FOR_DPU
+end
+
+function dpu_object:is_sdi_5_0_card()
+    return self.pciecard['BoardID'] == 0xa5
 end
 
 function dpu_object:import_public_key(file_path, system_id)

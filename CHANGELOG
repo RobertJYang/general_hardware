@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.101] -2025-7-17
+修复Network Board Presence信息
+
 ## [1.70.100] -2025-7-17
 修复dt失败问题
 
