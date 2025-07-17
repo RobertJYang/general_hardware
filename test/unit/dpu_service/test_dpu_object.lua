@@ -951,3 +951,25 @@ function TestDpuObj:test_get_serial_record_connections()
     dpu_object.exact_conn = c_exact_conn
     dpu_object.mutex_conn = c_mutex_conn
 end
+
+function TestDpuObj:test_get_extend_card_presence()
+    local tmp_card = dpu_object.is_dpu_card
+    dpu_object.is_dpu_card = function()
+        return false
+    end
+    local tmp = dpu_object.set_presence
+    dpu_object.set_presence = function()
+        return
+    end
+    dpu_object.pciecard = {BoardID = 165}
+    local ok, _ = pcall(function()
+        return dpu_object:is_sdi_5_0_card()
+    end)
+    lu.assertEquals(ok, true)
+    local ok, _ = pcall(function()
+        return dpu_object:get_extend_card_presence()
+    end)
+    lu.assertEquals(ok, true)
+    dpu_object.set_presence = tmp
+    dpu_object.is_dpu_card = tmp_card
+end
