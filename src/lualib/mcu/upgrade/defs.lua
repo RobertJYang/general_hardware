@@ -31,14 +31,33 @@ defs.convert_component = {
     ["Vdm"] = {type = MCU_ENUMS.SUB_COMPONENT_TYPE.T_VDM, id = 0x1d, idex = 0x1D000005}
 }
 
-defs.UPGRADE_VRD_VALID_FILE_DIR = '/data/backup/vrd/up_cfg/'
-defs.VRD_NAME = 'Vrd'
-defs.VRD_HPM = 'vrd.hpm'
+defs.FW_VALID_FILE_DIR = {
+    ['Vrd'] = '/data/backup/vrd/up_cfg/',
+    ['Vdm'] = '/data/backup/vdm/up_cfg/'
+}
+
+defs.NEED_VALID_FW = {
+    ['Vrd'] = true,
+    ['Vdm'] = true
+}
+
+defs.FW_HPM_NAME = {
+    ['Vrd'] = 'vrd.hpm',
+    ['Vdm'] = 'vdm.hpm'
+}
 
 defs.firmware_type = {
     MCU = 'Mcu',
     VDM = 'Vdm',
     VRD = 'Vrd'
 }
+
+defs.active_firmware_type = {
+    VDM = 'Vdm',
+    VRD = 'Vrd'
+}
+
+defs.VRD_NAME = 'Vrd'
+defs.VDM_NAME = 'Vdm'
 
 return defs

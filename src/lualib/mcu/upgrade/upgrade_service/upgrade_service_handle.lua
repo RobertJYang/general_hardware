@@ -120,7 +120,8 @@ function upgrade_service_handle:on_active_process(ctx, system_id, firmware_type)
         return
     end
 
-    local upgrade_service_obj = upgrade_service_object.get_instance():get_upgrade_service_obj(defs.firmware_type.VRD)
+    local upgrade_service_obj = upgrade_service_object.get_instance():get_upgrade_service_obj(
+                                defs.active_firmware_type[firmware_type])
     if not upgrade_service_obj then
         log:error('not find upgrade service_obj obj')
         fw_mgmt:FirmwareActiveFirmwareActiveActiveProcessReply(context.new(), system_id, firmware_type, defs.RET.ERR)
@@ -139,14 +140,18 @@ function upgrade_service_handle:on_active_process(ctx, system_id, firmware_type)
 end
 
 local function mcu_register_observer(self)
-    local mcu_firmware_type = {"Mcu", "Vrd", "Vdm"}
+    local mcu_upgrade_firmware_type = {"Mcu", "Vrd", "Vdm"}
+    local mcu_active_firmware_type = {"VRD", "VDM"}
+
     -- 注册固件升级监测
-    for i = 1, #mcu_firmware_type do
-        upgrade_subject.get_instance():register_upgrade_observer(self, mcu_firmware_type[i])
+    for i = 1, #mcu_upgrade_firmware_type do
+        upgrade_subject.get_instance():register_upgrade_observer(self, mcu_upgrade_firmware_type[i])
     end
 
     -- 注册固件生效监测
-    upgrade_subject.get_instance():register_active_observer(self, "VRD")
+    for i = 1, #mcu_active_firmware_type do
+        upgrade_subject.get_instance():register_active_observer(self, mcu_active_firmware_type[i])
+    end
 end
 
 function upgrade_service_handle:init(bus, db, mcu_collection)
