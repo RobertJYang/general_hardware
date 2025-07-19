@@ -19,20 +19,8 @@ local chip_lock_singleton = require 'chip_lock'
 
 local RET_OK = 0
 local RET_ERR = -1
-local RETRY_ERR = 2
-
-local LOW_VERSION <const> = 33 --版本过低
-local NOT_FINISH <const> = 1 --升级还未完成
-local FINISHED <const> = 0 --升级状态为已完成
-
 local ROOT_USER_GID = 0 -- root用户组id 0
 local OPERATOR_GID = 200 -- 操作者用户组id 200
-
-local VRD_ERROR = {
-    [32] = 'no avalible image left',
-    [33] = 'upgrade file version low'
-}
-
 local MCU_UPGRADE_TRY_COUNT = 3
 
 local upgrade_object = {}
@@ -246,7 +234,7 @@ function upgrade_object:wait_mcu_to_available(timeout_sec)
     while time < timeout_sec do
         status = obj.interface:query_upgrade_status()
         smc_channel = obj.interface.type == MCU_ENUMS.SMC_CHANNEL
-        if status and smc_channel and  status ~= MCU_ENUMS.SMC_CALL_STATUS_CODE.BUSY then
+        if status and smc_channel and status ~= MCU_ENUMS.SMC_CALL_STATUS_CODE.BUSY then
             log:notice('query SMC upgrade status is %s', status)
             return status
         end
@@ -445,19 +433,17 @@ end
 function upgrade_object:upgrade_process(dir, fw_info, process_callback)
     for index = 1, MCU_UPGRADE_TRY_COUNT do
         local ret = self:retry_upgrade(dir, fw_info, process_callback, index)
-        log:notice('upgrade result is %s', ret)
+        log:notice('upgrade result is %s, upgrade %s', ret, MCU_ENUMS.RET_CODE_REASON[ret] or 'unknown')
         if index ~= 1 then
-            log:notice('retry res is %s', ret)
-        end
-
-        if VRD_ERROR[ret] then
-            log:error(VRD_ERROR[ret])
+            log:notice('retry res is %s, upgrade %s', ret, MCU_ENUMS.RET_CODE_REASON[ret] or 'unknown')
         end
 
         skynet.sleep(10) -- close之后会触发固件信息更新
 
         -- 只对预期内的值做返回
-        if ret == FINISHED or ret == NOT_FINISH or ret == LOW_VERSION then
+        if ret == MCU_ENUMS.MCU_UPGRADE_STATUS.IDLE or
+            ret == MCU_ENUMS.MCU_UPGRADE_STATUS.INPROCESS or
+            ret == MCU_ENUMS.MCU_UPGRADE_STATUS.LOW_VERSION then
             return ret
         end
     end

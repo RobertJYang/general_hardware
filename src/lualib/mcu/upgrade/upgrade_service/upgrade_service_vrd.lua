@@ -22,12 +22,12 @@ local cmn = require 'common'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local fw_vrd_valid = require 'mcu.upgrade.valid'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
+local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 
 local upgrade_service_vrd = {}
 upgrade_service_vrd.__index = upgrade_service_vrd
 
 local LOCK_FOREVER <const> = 0xffff
-local LOW_VERSION = 33
 
 local vrd_active_register_list = {
     {Key = 'FirmwareId', Value = 'VRD'},
@@ -371,7 +371,7 @@ local function vrd_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm
             if ret ~= defs.RET.OK then
                 log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK,
                     'The version of the VRD upgrade package is lower than the current version')
-                return LOW_VERSION, version
+                return MCU_ENUMS.MCU_UPGRADE_STATUS.LOW_VERSION, version
             end
         end
     end

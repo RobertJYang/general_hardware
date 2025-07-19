@@ -19,12 +19,12 @@ local client = require 'general_hardware.client'
 local cmn = require 'common'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
 local fructl = require 'mcu.upgrade.fructl_handler'
+local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 
 local valid = {
     valid_list = {}
 }
 
-local LOW_VERSION<const> = 33
 local FRUCTRL_LOCK_TIME = 1000 -- 5min
 
 local function get_firmware_name(db, valid_path)
@@ -128,7 +128,7 @@ local function load_one_fw(upg_vrd_obj, fw_info, dir, valid_details)
         local old_version = get_single_vrd_version(fw_info.fw_obj)
         local ret = upgrade_service_comm.upgrade_mcu(upg_vrd_obj.bus, fw_info.fw_obj, fw_info, dir)
         vrd_upgrade_log_maintenance(ret, fw_info.fw_obj, old_version)
-        if ret == LOW_VERSION then
+        if ret == MCU_ENUMS.MCU_UPGRADE_STATUS.LOW_VERSION then
             log:warn('[vrd valid task] upgrade file version low, firmware index:%s', fw_info.fw_index)
         end
         valid_details.upgraded_cnt = valid_details.upgraded_cnt + 1

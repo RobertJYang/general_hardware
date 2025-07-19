@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.102] -2025-7-18
+支持映射mcu,vrd升级错误码信息
+
 ## [1.70.101] -2025-7-17
 修复Network Board Presence信息
 
