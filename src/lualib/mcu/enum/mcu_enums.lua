@@ -19,14 +19,6 @@ mcu_enums.MCU_UPGRADE_CMD = {
     MCU_RESET = '\x06'    -- mcu置位，命令字6
 }
 
-mcu_enums.MCU_UPGRADE_STATUS = {
-    IDLE = 0,      -- 待升级的MCU处于空闲状态,返回0
-    INPROCESS = 1, -- 待升级的MCU正在升级主APP分区,返回1
-    INSYNC = 2,    -- 待升级MCU暂不能升级，有可能是在同步主备分区,返回2
-    FAIL = 3,       -- MCU升级失败,返回3
-    INVALID_UPGRADE_STATUS = 255 -- 总线被占用，访问超时
-}
-
 mcu_enums.MCU_UPGRADE_DELAY = {
     T0 = 10,  -- 升级文件传输完到启动升级之间的等待时间10 秒
     T1 = 120,  -- 启动升级到生效之间的等待时间120 秒
@@ -73,6 +65,45 @@ mcu_enums.SMC_CALL_STATUS_CODE = {
     SUCCESS = 0,
     BUSY = 1,
     INTERNAL_ERROR = 2
+}
+
+mcu_enums.MCU_UPGRADE_STATUS = {
+    IDLE                   = 0,  -- 待升级的MCU处于空闲状态,返回0
+    INPROCESS              = 1,  -- 待升级的MCU正在升级主APP分区,返回1
+    INSYNC                 = 2,  -- 待升级MCU暂不能升级，有可能是在同步主备分区,返回2
+    FAIL                   = 3,  -- MCU升级失败,返回3
+    LOW_VERSION            = 33, --版本过低
+    INVALID_UPGRADE_STATUS = 255 -- 总线被占用，访问超时
+}
+
+mcu_enums.RET_CODE_REASON = {
+    [0x00] = 'result success',
+    [0x01] = 'result progress',
+    [0x02] = 'result error',
+    [0x03] = 'driver error',
+    [0x04] = 'pointer error',
+    [0x05] = 'length error',
+    [0x06] = 'version error',
+    [0x07] = 'address error',
+    [0x08] = 'crc error',
+    [0x09] = 'mismatch',
+    [0x10] = 'getboot error',
+    [0x11] = 'setboot error',
+    [0x12] = 'innflash error',
+    [0x13] = 'vrd tyrp error',
+    [0x14] = 'vrd interface error',
+    [0x15] = 'vrd powerup error',
+    [0x16] = 'vrd crc error',
+    [0x17] = 'vrd set 9545 error',
+    [0x18] = 'vrd load error',
+    [0x19] = 'vrd powerup other error',
+    [0x1a] = 'vrd 9545 other error',
+    [0x1b] = 'vrd check result error',
+    [0x1f] = 'result continue',
+    [0x20] = 'vrd no avalible image left',
+    [0x21] = 'vrd file version low', -- 升级vrd版本低于vrd内版本
+    [0xff] = 'result unknown',
+    [-1] = 'other error'             -- 内部跑错返回-1
 }
 
 mcu_enums.SMC_FILE_DATA_LEN = 96

@@ -21,7 +21,6 @@ local cmn = require 'common'
 local factory = require 'factory'
 local prog_stats = require 'progress_statistics'
 
-local LOW_VERSION <const> = 33
 local upgarde_flag_code = {['None'] = 0, ['Mcu'] = 1, ['Cpld'] = 2, ['Power'] = 3}
 
 local upgrade_service_comm = {}
@@ -206,7 +205,7 @@ local function upgrade_one_update_upg_details(ret, upg_details)
 end
 
 local function record_upgrade_log(firmware_type, ret, upg_obj, old_version)
-    if ret == LOW_VERSION then
+    if ret == MCU_ENUMS.MCU_UPGRADE_STATUS.LOW_VERSION then
         log:operation(context:get_initiator(), log.FC__PUBLIC_OK, 'upgrade file version low')
     end
     if firmware_type ~= 'Vrd' then
