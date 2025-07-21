@@ -13,13 +13,19 @@ local mcu_object_base = require 'mcu.mcu_object'
 local subcomp = require 'mcu.upgrade.sub_component'
 local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 local cmn = require 'common'
+local file_sec = require 'utils.file'
+local utils = require 'mc.utils'
+local json = require 'cjson'
 
 local smc_mcu_object = class(mcu_object_base)
+
+local VRD_DUMP_FILE_PATH<const> = '/data/var/log/vrd/'
 
 function smc_mcu_object:init()
     self.LibMaxSize = 0
     self.BinMaxSize = 0
     self.vrd_dump = {}
+    self:get_vrd_log_in_init()
 end
 
 function smc_mcu_object:set_lib_max_size(lib_max_size)
@@ -42,42 +48,93 @@ function smc_mcu_object:get_firmeware_info(index)
     return self.interface:get_upgrade_detail(index)
 end
 
-function smc_mcu_object:listen_vrd_abnormal()
-    local abnormal_flag = false
-    local retries = 0
-    local value
-    while true do
-        value = self.interface:get_system_event()
-        if not value or type(value) ~= 'number' then
-            retries = retries + 1
-        else
-            retries = 0
-            -- 第四位为基础板异常掉电事件
-            if value & 8 ~= 0 and not abnormal_flag then
-                log:notice('[Vrd]vrd abnormal appear, start to get dump')
-                cmn.skynet.sleep(200) --硬件建议等待2s收集完成
-                self.vrd_dump = self.interface:get_vrd_dump()
-                abnormal_flag = true
-            -- 硬件确认故障后收集一次，直到故障消失
-            elseif value & 8 == 0 and abnormal_flag then
-                log:notice('[Vrd]vrd abnormal disappear, restart to listen')
-                abnormal_flag = false
-            end
+local function get_per_vrd_dump_data(mcu_id, vrd_dump, total_count)
+    local vrd_data = {}
+    for i = 1, #vrd_dump // total_count do
+        local vrd_num = 'Vrd' .. string.format("%-3s", i)
+        local value = {}
+        for j = 1, total_count do
+            value[j] = ' ' .. string.format('%02X', vrd_dump[(i - 1) * total_count + j])
         end
-        if retries == 10 then
-            -- 连续10次获取不到认为命令不通，停止轮询
-            break
+        local data
+        local ok,err = pcall(function()
+            data = string.format('%-20s | %-4s | %s\n', mcu_id, vrd_num, table.concat(value))
+        end)
+
+        if not ok then
+            log:error('string.format error: %s', err)
+            data = ''
         end
-        cmn.skynet.sleep(500) -- 每5s检测一次
+        vrd_data[i] = data
+    end
+    vrd_data = table.concat(vrd_data)
+    return vrd_data
+end
+
+function smc_mcu_object:get_vrd_log_in_init()
+    local ok, file_data = pcall(function()
+        return self:get_vrd_log()
+    end)
+    if not ok then
+        log:error('get vrd log error: %s', file_data)
+    end
+    if file_data then
+        for _, data in pairs(file_data) do
+            table.insert(self.vrd_dump, data)
+        end
     end
 end
 
-function smc_mcu_object:get_vrd_dump_info()
-    -- 没有触发异常则在一键收集时收一次
-    if #self.vrd_dump == 0 then
-        self.vrd_dump = self.interface:get_vrd_dump()
+function smc_mcu_object:get_vrd_log()
+    local file_name = VRD_DUMP_FILE_PATH .. self.mcu.Id
+    local file, err = file_sec.open_s(file_name, "r")
+    if not file then
+        log:error('open %s failed, err: %s', file_name, err)
+        return
     end
-    return self.vrd_dump
+    local print_data = utils.close(file, pcall(file.read, file, 'a'))
+    if print_data == '' then
+        log:error('failed to read data from %s', file_name)
+        return
+    else
+        log:info('Data read from file: %s', print_data)
+    end
+
+    return json.decode(print_data)
+end
+
+local MAX_DUMP_NUM = 10
+function smc_mcu_object:get_vrd_dump_info(mcu_id)
+    local vrd_dump_per_time = ''
+    local sec = os.time()
+    local time = os.date('log time:%Y-%m-%d %H:%M:%S', sec)
+
+    vrd_dump_per_time = vrd_dump_per_time .. time .. '\n'
+    local head
+    head = string.format('%-20s | %-4s | %s\n', 'Id', 'VrdNum', 'Value')
+    vrd_dump_per_time = vrd_dump_per_time .. head
+    local total_dump_info , total_count = self.interface:get_vrd_dump()
+    if total_dump_info and #total_dump_info ~= 0 then
+        vrd_dump_per_time = vrd_dump_per_time .. get_per_vrd_dump_data(mcu_id, total_dump_info, total_count) .. '\n'
+    end
+    
+    if self.vrd_dump and #self.vrd_dump == MAX_DUMP_NUM then
+        table.remove(self.vrd_dump,1)
+    end
+    if not self.vrd_dump then 
+        self.vrd_dump = {}
+    end
+    table.insert(self.vrd_dump, vrd_dump_per_time)
+
+    utils.mkdir_with_parents(VRD_DUMP_FILE_PATH, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
+    local file_name = VRD_DUMP_FILE_PATH .. self.mcu.Id
+    local file, err = file_sec.open_s(file_name, 'wb+')
+    if not file then
+        log:error('open vrd dump file failed, err: %s', err)
+        return
+    end
+    utils.close(file, pcall(file.write, file, json.encode(self.vrd_dump)))
+    return
 end
 
 function smc_mcu_object:register_firmware_inventory(bus)

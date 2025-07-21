@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.103] -2025-7-18
+扩充mcu的vrd寄存器信息收集个数
+扩充mcu的vrd寄存器信息收集个数(事件触发)
+增加MCUregister_len长度获取失败使用默认值
+VRD临终遗言持久化
+
 ## [1.70.102] -2025-7-18
 支持映射mcu,vrd升级错误码信息
 

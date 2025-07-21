@@ -62,3 +62,33 @@ function TestSmcInterface:test_get_next_frame_offset_failed()
     _, retrans = smc_interace:get_next_frame_offset(offset, retrans, support_query, params_list)
     lu.assertEquals(retrans['retry_times'], 0)
 end
+
+function TestSmcInterface:test_get_vrd_dump_specification()
+    local blkread = smc_interace.blkread
+    smc_interace.blkread = function()
+        return true, '123'
+    end
+    local ok, total_len, register_len = pcall(smc_interace.get_vrd_dump_specification, smc_interace)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(total_len, 12849)
+    lu.assertEquals(register_len, 51)
+    smc_interace.blkread = blkread
+end
+
+function TestSmcInterface:test_get_vrd_dump_data()
+    local blkread = smc_interace.blkread
+    smc_interace.blkread = function()
+        return false
+    end
+    local g = smc_interace.get_vrd_dump_specification
+    smc_interace.get_vrd_dump_specification = function()
+        return false, false
+    end
+
+    local ok, total_dump_info, total_count= pcall(smc_interace.get_vrd_dump_data, smc_interace)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(total_dump_info, {})
+    lu.assertEquals(total_count, 13)
+    smc_interace.blkread = blkread
+    smc_interace.get_vrd_dump_specification = g
+end

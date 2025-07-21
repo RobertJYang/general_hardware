@@ -43,7 +43,7 @@ function mcu_service:on_add_object(class_name, object, position)
                 table.insert(self.bcu_mcu_collection, obj)
                 cmn.skynet.fork(function ()
                     cmn.skynet.sleep(12000) -- 启动阶段等待2分钟后监听VRD异常
-                    obj:listen_vrd_abnormal()
+                    self:listen_vrd_abnormal(obj)
                 end)
             end
         end
@@ -69,9 +69,40 @@ function mcu_service:on_delete_object(class_name, object, position)
     end
 end
 
-function mcu_service:get_vrd_info()
-    for _, mcu in pairs(self.bcu_mcu_collection) do
-        local ok, vrd_info = pcall(function ()
+function mcu_service:listen_vrd_abnormal(obj)
+    local abnormal_flag = false
+    local retries = 0
+    local value
+    local mcu_id = obj:get_id()
+    while true do
+        value = obj.interface:get_system_event()
+        if not value or type(value) ~= 'number' then
+            retries = retries + 1
+        else
+            retries = 0
+            -- 第四位为基础板异常掉电事件
+            if value & 8 ~= 0 and not abnormal_flag then
+                log:notice('[Vrd]vrd abnormal appear, start get dump')
+                cmn.skynet.sleep(200) --硬件建议等待2s收集完成
+                obj:get_vrd_dump_info(mcu_id)
+                abnormal_flag = true
+            -- 硬件确认故障后收集一次，直到故障消失
+            elseif value & 8 == 0 and abnormal_flag then
+                log:notice('[Vrd]vrd abnormal disappear, restart to listen')
+                abnormal_flag = false
+            end
+        end
+        if retries == 10 then
+            -- 连续10次获取不到认为命令不通，停止轮询
+            break
+        end
+        cmn.skynet.sleep(500) -- 每5s检测一次
+    end
+end
+
+function mcu_service:get_vrd_info()	
+    for _, mcu in pairs(self.bcu_mcu_collection) do	
+        local ok, vrd_info = pcall(function ()	
            return mcu:get_vrd_info()
         end)
         if ok and vrd_info then
@@ -93,38 +124,22 @@ function mcu_service.new()
     return setmetatable({mcu_collection = {}}, mcu_service)
 end
 
-local VRD_DATA_LEN = 13
-local function get_vrd_dump_data(mcu_id, vrd_dump)
-    local vrd_data = {}
-    local vrd_num = ''
-    local value = {}
-    local data = ''
-    for i = 1, #vrd_dump // VRD_DATA_LEN do
-        vrd_num = 'Vrd' .. i
-        value = {}
-        for j = 1, VRD_DATA_LEN do
-            value[j] = ' ' .. vrd_dump[(i - 1) * VRD_DATA_LEN + j]
-        end
-        data = string.format('%-20s | %-4s | %-32s\n', mcu_id, vrd_num, table.concat(value))
-        vrd_data[i] = data
-    end
-    vrd_data = table.concat(vrd_data)
-    return vrd_data
-end
-
 function mcu_service:on_dump_vrd_cb(ctx, path)
-    local print_body = ''
-    local head = string.format('%-20s | %-4s | %-32s\n', 'Id', 'VrdNum', 'Value')
+    -- 单独收集每个mcu的日志，并进行格式化处理，将处理好的结果存放在对应收集次数的数组中
+    local mcu_id
     for _, mcu in pairs(self.bcu_mcu_collection) do
-        local mcu_id = mcu:get_id()
-        local vrd_dump = mcu:get_vrd_dump_info()
-        if vrd_dump and #vrd_dump ~= 0 then
-            print_body = print_body .. get_vrd_dump_data(mcu_id, vrd_dump)
-        end
+        mcu_id = mcu:get_id()
+        mcu:get_vrd_dump_info(mcu_id)
     end
-    if #print_body == 0 then
-        log:notice('vrd_dump is empty')
-        return
+
+    local print_data = ''
+    for _, mcu in pairs(self.bcu_mcu_collection) do
+        local file_data = mcu:get_vrd_log()
+        if file_data then
+            for _, v in pairs(file_data) do
+                print_data = print_data .. v
+            end
+        end
     end
     local file_name = path .. '/vrd_reg_dump'
     local file, err = file_sec.open_s(file_name, 'w+')
@@ -132,7 +147,7 @@ function mcu_service:on_dump_vrd_cb(ctx, path)
         log:error('open %s failed, err: %s', file_name, err)
         return
     end
-    utils.close(file, pcall(file.write, file, head .. print_body))
+    utils.close(file, pcall(file.write, file, print_data))
     utils_core.chmod_s(file_name, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
     log:notice('vrd ifx info collect finish')
 end

@@ -11,6 +11,10 @@
 local lu = require 'luaunit'
 local upgrade_object = require 'mcu.upgrade.upgrade_object'
 local smc_inte = require 'mcu.upgrade.smc_interface'
+local smc_mcu_object = require 'mcu.smc_mcu_object'
+local json = require 'cjson'
+local file_sec = require 'utils.file'
+local utils = require 'mc.utils'
 
 local mcu_obj = {
     mcu = {
@@ -79,3 +83,79 @@ function TestMcuObject:test_start_reset_mcu_info()
     smc_inte.blkwrite = pre_fun
 end
 
+function TestMcuObject:test_get_vrd_log_in_init()
+    local g = smc_mcu_object.get_vrd_log
+    smc_mcu_object.get_vrd_log = function()
+        return {"1", "2"}
+    end
+    local ok = pcall(smc_mcu_object.get_vrd_log_in_init, smc_mcu_object)
+    lu.assertEquals(ok, true)
+    smc_mcu_object.get_vrd_log = g
+end
+
+function TestMcuObject:test_get_vrd_log1()
+local VRD_DUMP_FILE_PATH<const> = '/data/var/log/vrd/'
+    local i = smc_mcu_object.mcu
+    smc_mcu_object.mcu = {
+        Id = 123
+    }
+    local f = file_sec.open_s
+    file_sec.open_s = function(file_name, test)
+        return file_name, 1
+    end
+    local c = utils.close
+    utils.close =function(file, ...)
+        return 'abc'
+    end
+    local ok = pcall(smc_mcu_object.get_vrd_log, smc_mcu_object)
+    lu.assertEquals(ok, false)
+    smc_mcu_object.mcu = i
+    file_sec.open_s = f
+    utils.close =c
+end
+function TestMcuObject:test_get_vrd_log2()
+local VRD_DUMP_FILE_PATH<const> = '/data/var/log/vrd/'
+    local i = smc_mcu_object.mcu
+    smc_mcu_object.mcu = {
+        Id = 123
+    }
+    local f = file_sec.open_s
+    file_sec.open_s = function(file_name, test)
+        return file_name, 1
+    end
+    local c = utils.close
+    utils.close =function(file, ...)
+        return ''
+    end
+    local ok = pcall(smc_mcu_object.get_vrd_log, smc_mcu_object)
+    lu.assertEquals(ok, true)
+    smc_mcu_object.mcu = i
+    file_sec.open_s = f
+    utils.close =c
+end
+
+function TestMcuObject:test_get_vrd_dump_info()
+    local info = {
+        get_vrd_dump = function()
+            return {'1'}, 1
+        end
+    }
+    smc_mcu_object.mcu = {
+        Id = 123
+    }
+    smc_mcu_object.interface = info
+    local i = smc_mcu_object.mcu
+    local f = file_sec.open_s
+    file_sec.open_s = function(file_name, test)
+        return false, 1
+    end
+    local c = utils.close
+    utils.close = function(file, ...)
+        return
+    end
+    local ok = pcall(smc_mcu_object.get_vrd_dump_info, smc_mcu_object)
+    lu.assertEquals(ok, true)
+    smc_mcu_object.mcu = i
+    file_sec.open_s = f
+    utils.close = c
+end
