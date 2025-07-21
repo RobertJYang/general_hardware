@@ -436,54 +436,66 @@ function smc_interface:get_system_event()
     return ret
 end
 
+local VRD_DATA_LEN = 13
 --- @function 查询Vrd故障寄存器
 --- @return any Vrd故障信息
-function smc_interface:get_vrd_dump_data()
-    local ret = {}
-    local VRD_DUMP_CMD <const> = 0x0C03D500 -- 该命令字最后一位是偏移N
-    local VRD_LEN_DUMP_CMD <const> = 0x0C03D900 --获取vrd故障诊断信息长度
-    local ok, rsp = self:blkread(VRD_LEN_DUMP_CMD, SMC_VRD_DUMP_LEN_RESP_DATA_LEN)
-    local smc_dump_len = SMC_VRD_DUMP_RESP_DATA_LEN --读取长度失败则使用原始长度
+function smc_interface:get_vrd_dump_specification()
+    local VRD_DUMP_SPECIFICATION_CMD <const> = 0x0C03D900
+    local ok, rsp = self:blkread(VRD_DUMP_SPECIFICATION_CMD, 3)
     if not ok or not rsp then
-        log:error('SMC read (vrd dump len) fail, error:%s', rsp)
-    else
-        smc_dump_len = string.unpack('H', rsp)
+        log:error("SMC read (vrd dump specification) fail, error:%s", rsp)
+        return
+
     end
-    local n = smc_dump_len // SMC_VRD_DATA_READ_OFFSET
-    local read_len = SMC_VRD_DATA_READ_OFFSET
-    for i = 0, n do
-        -- 如果是最后一次，即剩余长度<=128，则一次读取剩余长度的诊断信息
-        -- 如果不是最后一次读取，则每次读取128
-        read_len = (i == n and (smc_dump_len % SMC_VRD_DATA_READ_OFFSET) or SMC_VRD_DATA_READ_OFFSET)
-        if read_len == 0 then
-            break
-        end
-        ok, rsp = self:blkread(VRD_DUMP_CMD + i, read_len)
-        if not ok or not rsp then
-            log:error("SMC read (vrd dump) fail, error:%s", rsp)
-            return ret
-        end
-        for j = 1, #rsp do
-            table.insert(ret, string.sub(rsp, j, j):byte())
-        end
+    local b1, b2 = string.byte(rsp, 1, 2)
+    local total_len = (b2 << 8) | b1
+    local register_len = string.byte(rsp, 3)
+    -- MCU不支持register_len长度获取失败使用默认值
+    if register_len == 0 then
+        register_len = VRD_DATA_LEN
     end
-    return ret
+    local register_num = total_len // register_len
+    log:notice("total_len:%s register_num:%s register_len:%s", total_len, register_num, register_len)
+    return total_len, register_len
+end
+
+function smc_interface:get_vrd_dump_data()
+    local total_dump_info = {}
+    local total_len, total_count = self:get_vrd_dump_specification()
+    if not total_len or not total_count then
+        -- mcu版本不支持时，使用默认的总长度
+        total_len = SMC_VRD_DUMP_RESP_DATA_LEN
+        total_count = VRD_DATA_LEN
+    end
+    local VRD_DUMP_CMD <const> = 0x0C03D500
+    local ok, rsp = self:blkread(VRD_DUMP_CMD, total_len)
+    if not ok or not rsp then
+        log:error("SMC read (vrd dump) fail, error:%s", rsp)
+        return total_dump_info, total_count
+    end
+    local tmp
+    for i = 1, total_len do
+        tmp = string.sub(rsp, i, i):byte()
+        table.insert(total_dump_info, tmp)
+    end
+    return total_dump_info, total_count
 end
  
 function smc_interface:get_vrd_dump()
     local timeout = 10
-    local ret
+    local total_dump_info
+    local total_count
     repeat
-        ret = self:get_vrd_dump_data()
+        total_dump_info, total_count = self:get_vrd_dump_data()
         cmn.skynet.sleep(50)
         timeout = timeout - 1
-    until next(ret) or timeout < 0
-    if not next(ret) then
+    until next(total_dump_info) ~= nil and #total_dump_info > 0 or timeout < 0
+    if not next(total_dump_info) or #total_dump_info == 0 then
         log:error('[VrdDump]get vrd dump failed')
     else
-        log:notice('[VrdDump]get vrd dump cnt %s', #ret)
+        log:notice('[VrdDump]get vrd dump cnt %s', #total_dump_info)
     end
-    return ret
+    return total_dump_info, total_count
 end
 
 --- @function 查询生效模式
