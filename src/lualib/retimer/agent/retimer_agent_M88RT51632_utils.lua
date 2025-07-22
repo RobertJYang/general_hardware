@@ -81,8 +81,8 @@ local PARAMETERS_DYNAMIC<const> = {
     ['TemperatureCelsius'] = {
         fun = get_retimer_max_temp,
         args = {
-            ['0'] = {ctl_reg = 0xa10, sts_reg = 0xa18, use_pec = false},
-            ['1'] = {ctl_reg = 0xb10, sts_reg = 0xb18, use_pec = false}
+            ['0'] = {ctl_reg = 0xa10, sts_reg = 0xa18, use_pec = true},
+            ['1'] = {ctl_reg = 0xb10, sts_reg = 0xb18, use_pec = true}
         },
         callback = parse_temperature
     }
@@ -92,7 +92,7 @@ local PARAMETERS_DYNAMIC<const> = {
 local PARAMETERS_INHERENT<const> = {
     ['FirmwareVersion'] = {
         fun = get_retimer_prop,
-        args = {addr = 0x104c, use_pec = false},
+        args = {addr = 0x104c, use_pec = true},
         callback = parse_version
     },
 }
@@ -105,6 +105,6 @@ return {
     },
     FAILURE_VALUE = {
         ['TemperatureCelsius'] = 0,
-        ['FirmwareVersion'] = ""
+        ['FirmwareVersion'] = "N/A"
     }
 }

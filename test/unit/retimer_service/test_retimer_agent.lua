@@ -87,7 +87,11 @@ function TestRetimerAgent:test_process_update_info_fail()
             RefChip = {},
             ["FirmwareVersion"] = "",
             ["TemperatureCelsius"] = 0
-        }
+        },
+        update_firmware_version = function(...)
+        end,
+        update_firmware_severity = function(...)
+        end
     }
     local item = agent.new(retimer, "bus_id")
     item.protocol = smbus.new(function(...)
@@ -98,6 +102,15 @@ function TestRetimerAgent:test_process_update_info_fail()
     end
     lu.assertEquals(item.hysteresis, 0)
     lu.assertEquals(item.retimer.retimer_obj["TemperatureCelsius"], 0)
+
+    item.protocol.retimer_read = function(...)
+        return false, nil
+    end
+    for i = 1,3 do
+        item:update_retimer_info(PARAMETERS.PARAMETERS_INHERENT)
+    end
+    lu.assertEquals(item.hysteresis, 0)
+    lu.assertEquals(item.retimer.retimer_obj["FirmwareVersion"], "N/A")
 end
 
 function TestRetimerAgent:test_retimer_monitor_tasks()

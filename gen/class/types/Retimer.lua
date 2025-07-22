@@ -12,6 +12,99 @@ local utils = require 'mc.utils'
 
 local MRetimer = {}
 
+---@class MRetimer.FirmwareStorageChip
+---@field FirmwareStorageChip integer[]
+local TFirmwareStorageChip = {}
+TFirmwareStorageChip.__index = TFirmwareStorageChip
+TFirmwareStorageChip.group = {}
+
+local function TFirmwareStorageChip_from_obj(obj)
+    return setmetatable(obj, TFirmwareStorageChip)
+end
+
+function TFirmwareStorageChip.new(FirmwareStorageChip)
+    return TFirmwareStorageChip_from_obj({FirmwareStorageChip = FirmwareStorageChip})
+end
+---@param obj MRetimer.FirmwareStorageChip
+function TFirmwareStorageChip:init_from_obj(obj)
+    self.FirmwareStorageChip = obj.FirmwareStorageChip
+end
+
+function TFirmwareStorageChip:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TFirmwareStorageChip.group)
+end
+
+TFirmwareStorageChip.from_obj = TFirmwareStorageChip_from_obj
+
+TFirmwareStorageChip.proto_property = {'FirmwareStorageChip'}
+
+TFirmwareStorageChip.default = {{}}
+
+TFirmwareStorageChip.struct = {{name = 'FirmwareStorageChip', is_array = true, struct = nil}}
+
+function TFirmwareStorageChip:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.OptionalArray(prefix .. 'FirmwareStorageChip',
+            self.FirmwareStorageChip, 'uint8', false, errs, need_convert)
+
+    TFirmwareStorageChip:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TFirmwareStorageChip.proto_property, errs, need_convert)
+    return self
+end
+
+function TFirmwareStorageChip:unpack(_)
+    return self.FirmwareStorageChip
+end
+
+MRetimer.FirmwareStorageChip = TFirmwareStorageChip
+
+---@class MRetimer.ComponentIDEx
+---@field ComponentIDEx integer
+local TComponentIDEx = {}
+TComponentIDEx.__index = TComponentIDEx
+TComponentIDEx.group = {}
+
+local function TComponentIDEx_from_obj(obj)
+    return setmetatable(obj, TComponentIDEx)
+end
+
+function TComponentIDEx.new(ComponentIDEx)
+    return TComponentIDEx_from_obj({ComponentIDEx = ComponentIDEx or 0})
+end
+---@param obj MRetimer.ComponentIDEx
+function TComponentIDEx:init_from_obj(obj)
+    self.ComponentIDEx = obj.ComponentIDEx or 0
+end
+
+function TComponentIDEx:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TComponentIDEx.group)
+end
+
+TComponentIDEx.from_obj = TComponentIDEx_from_obj
+
+TComponentIDEx.proto_property = {'ComponentIDEx'}
+
+TComponentIDEx.default = {0}
+
+TComponentIDEx.struct = {{name = 'ComponentIDEx', is_array = false, struct = nil}}
+
+function TComponentIDEx:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ComponentIDEx', self.ComponentIDEx, 'uint32', false, errs, need_convert)
+
+    TComponentIDEx:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TComponentIDEx.proto_property, errs, need_convert)
+    return self
+end
+
+function TComponentIDEx:unpack(_)
+    return self.ComponentIDEx
+end
+
+MRetimer.ComponentIDEx = TComponentIDEx
+
 ---@class MRetimer.IpmiChannelId
 ---@field IpmiChannelId integer
 local TIpmiChannelId = {}

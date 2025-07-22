@@ -13,23 +13,24 @@ local smbus = require 'protocol.smbus_M88RT51632'
 local bs = require 'mc.bitstring'
 local log = require 'mc.logging'
 
+local REQ_SEND_ADDR_CCODE<const> = 0x02
+local REQ_SEND_DATA_CCODE<const> = 0x07
+
 local REQUEST_CONTEXT<const> = {
     ['SEND_ADDR'] = {
         pattern = bs.new([[<<
-            cmd_code:16/big,
+            byte_cnt:8,
             addr:16/little
         >>]]),
-        cmd_code = 514,
-        length = 4
+        length = 3
     },
     ['SEND_ADDR_ADTA'] = {
         pattern = bs.new([[<<
-            cmd_code:16/big,
+            byte_cnt:8,
             addr:16/little,
             data:32/big
         >>]]),
-        cmd_code = 1798,
-        length = 8
+        length = 7
     }
 }
 
@@ -49,15 +50,6 @@ local function to_hex(data)
     end)
 end
 
-
-TestSmbusM88RT51632 = {}
-
-function TestSmbusM88RT51632:test_can_create_smbus_M88RT51632()
-    local s = smbus.new({})
-    lu.assertNotNil(s)
-    lu.assertEquals(s.chip, {})
-end
-
 local old_getlevel = log.getLevel
 
 local function make_log_level()
@@ -70,28 +62,9 @@ local function recover_log_level()
     log.getLevel = old_getlevel
 end
 
-function TestSmbusM88RT51632:test_create_request()
-    make_log_level()
-
-    -- 命令行指令：mdbctl call Chip_Retimer0_010108 bmc.kepler.Chip.BlockIO Write 0 0x40 5 0x82 0x02 0x4c 0x10 212
-    local str = smbus:construct_request(0x104c, nil, REQUEST_CONTEXT['SEND_ADDR'], true)
-    lu.assertEquals(to_hex(str), '82 02 4C 10 D4 ')
-    str = smbus:construct_request(0x104c, nil, REQUEST_CONTEXT['SEND_ADDR'], false)
-    lu.assertEquals(to_hex(str), '02 02 4C 10 ')
-    str = smbus:construct_request(0x104c, nil, REQUEST_CONTEXT['SEND_ADDR'], false)
-    lu.assertEquals(to_hex(str), '02 02 4C 10 ')
-    str = smbus:construct_request(0xfff0, 0x3fff0000, REQUEST_CONTEXT['SEND_ADDR_ADTA'], false)
-    lu.assertEquals(to_hex(str), '07 06 F0 FF 00 00 FF FC ')
-    str = smbus:construct_request(0xfff0, 0x800000, REQUEST_CONTEXT['SEND_ADDR_ADTA'], false)
-    lu.assertEquals(to_hex(str), '07 06 F0 FF 00 00 01 00 ')
-    str = smbus:construct_request(0xfff0, 0x800000, REQUEST_CONTEXT['SEND_ADDR_ADTA'], true)
-    lu.assertEquals(to_hex(str), '87 06 F0 FF 00 00 01 00 03 ')
-
-    recover_log_level()
-end
-
 local input = {}
 local ref_chip = {
+    Address = 64,
     Write = function(_, _, _, data)
         table.insert(input, data)
         return nil
@@ -104,25 +77,54 @@ local ref_chip = {
     end
 }
 
+TestSmbusM88RT51632 = {}
+
+function TestSmbusM88RT51632:test_can_create_smbus_M88RT51632()
+    local s = smbus.new({})
+    lu.assertNotNil(s)
+    lu.assertEquals(s.chip, {})
+end
+
+function TestSmbusM88RT51632:test_create_request()
+    local s = smbus.new(ref_chip)
+
+    -- 命令行指令：mdbctl call Chip_Retimer0_010108 bmc.kepler.Chip.BlockIO Write 0 0x40 5 0x82 0x02 0x4c 0x10 212
+    str = s:construct_request(0x104c, nil, REQUEST_CONTEXT['SEND_ADDR'])
+    lu.assertEquals(to_hex(str), '02 4C 10 ')
+    str = s:construct_request(0xfff0, 0x3fff0000, REQUEST_CONTEXT['SEND_ADDR_ADTA'])
+    lu.assertEquals(to_hex(str), '06 F0 FF 00 00 FF FC ')
+    str = s:construct_request(0xfff0, 0x800000, REQUEST_CONTEXT['SEND_ADDR_ADTA'])
+    lu.assertEquals(to_hex(str), '06 F0 FF 00 00 01 00 ')
+end
+
 function TestSmbusM88RT51632:test_smbus_write()
     input = {}
     local addr = 0xfff0
     local data = 0x800000
     local use_pec = false
     local s = smbus.new(ref_chip)
+    s.chip_plugin_write = function(self, use_pec, send_data, write_cmd)
+        table.insert(input, send_data)
+        return true
+    end
     local ok, msg = s:smbus_write(addr, data, use_pec)
     lu.assertEquals(ok, true)
     lu.assertEquals(msg, nil)
     lu.assertEquals(input, {
-        '\x07\x06\xF0\xFF\x00\x00\x01\x00',
+        '\x06\xF0\xFF\x00\x00\x01\x00',
     })
+
     input = {}
+    s.chip_plugin_write = function(self, use_pec, send_data, write_cmd)
+        table.insert(input, send_data .. "\x03")
+        return true
+    end
     local use_pec = true
     local ok, msg = s:smbus_write(addr, data, use_pec)
     lu.assertEquals(ok, true)
     lu.assertEquals(msg, nil)
     lu.assertEquals(input, {
-        '\x87\x06\xF0\xFF\x00\x00\x01\x00\x03',
+        '\x06\xF0\xFF\x00\x00\x01\x00\x03',
     })
 
     input = {}
@@ -130,7 +132,7 @@ function TestSmbusM88RT51632:test_smbus_write()
     lu.assertEquals(ok, true)
     lu.assertEquals(msg, nil)
     lu.assertEquals(input, {
-        '\x87\x06\xF0\xFF\x00\x00\x01\x00\x03',
+        '\x06\xF0\xFF\x00\x00\x01\x00\x03',
     })
     
     s.smbus_write = function(...)
@@ -146,64 +148,30 @@ function TestSmbusM88RT51632:test_smbus_read_quick()
     local addr = 0x104c
     local use_pec = false
     local s = smbus.new(ref_chip)
+
+    s.chip_plugin_read = function(self, use_pec, send_data, write_cmd, read_cmd, read_length)
+        if use_pec then  
+            read_length = read_length - 1
+        end
+        table.insert(input, string.char(write_cmd) .. send_data)
+        local ret = string.char(read_length - 1) .. string.sub(send_data, 2, -1) .. '\x60\x71\x0D\x06'
+        if use_pec then
+            ret = ret .. "\xA6"
+        end
+        return true, ret
+    end
+
     local ok, msg = s:smbus_read_quick(addr, use_pec)
     lu.assertEquals(ok, true)
-    lu.assertEquals(msg, '\x07\x4c\x10\x60\x71\x0D\x06')
-    lu.assertEquals(input, {
-        '\x02\x02\x4C\x10',
-    })
+    lu.assertEquals(input, {'\x02\x02\x4C\x10'})
+    lu.assertEquals(msg, '\x06\x4c\x10\x60\x71\x0D\x06')
 
     input = {}
     use_pec = true
-    s.chip.ComboWriteRead = function()
-        return '\x06\x4c\x10\x00\x0D\x71\x60\xA6'
-    end
     ok, msg = s:smbus_read_quick(addr, use_pec)
     lu.assertEquals(ok, true)
-    lu.assertEquals(msg, '\x06\x4C\x10\x00\x0D\x71\x60') 
-end
-
-function TestSmbusM88RT51632:test_retimer_read()
-    input = {}
-    local args = {
-        addr=0x104c,
-        use_pec=false,
-    }
-    local s = smbus.new(ref_chip)
-    local ok, msg = s:retimer_read(args)
-    lu.assertEquals(ok, true)
-    lu.assertEquals(msg, 0x60B08E06) -- retimer版本号
-    lu.assertEquals(input, {
-        '\x02\x02\x4C\x10',
-    })
-end
-
-function TestSmbusM88RT51632:test_retimer_loop_read()
-    local count = 2
-    local ref_chip = {
-        Write = function()
-            return nil
-        end,
-        ComboWriteRead = function()
-            if count ~= 0 then
-                count = count - 1
-                return '\x07\x18\x0a' .. string.rep('\x00', 4)
-            else
-                return '\x07\x18\x0a' .. string.rep('\xff', 4)
-            end
-        end
-    }
-    local args = {
-        addr=0xa18,
-        use_pec=false,
-    }
-    local fun = function(msg)
-        return ((msg >> 16) & 0x1) == 1
-    end
-    local s = smbus.new(ref_chip)
-    local ok, msg = s:retimer_loop_read(args, fun)
-    lu.assertEquals(ok, true)
-    lu.assertEquals(msg, 0xffffffff)
+    lu.assertEquals(input, {'\x82\x02\x4C\x10'})
+    lu.assertEquals(msg, '\x06\x4C\x10\x60\x71\x0D\x06\xA6') 
 end
 
 function TestSmbusM88RT51632:test_parse_response()

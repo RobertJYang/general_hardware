@@ -4410,6 +4410,21 @@
                             "$ref": "base.json#/U8"
                         }
                     ]
+                },
+                "ComponentIDEx": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        }
+                    ]
+                },
+                "FirmwareStorageChip": {
+                    "refInterface": "bmc.kepler.Chip.BlockIO",
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
+                        }
+                    ]
                 }
             },
             "type": "object",

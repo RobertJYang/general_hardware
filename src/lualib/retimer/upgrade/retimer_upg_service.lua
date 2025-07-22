@@ -29,53 +29,71 @@ local RET_ERR<const> = -1
 --- @param firmware_type string 升级类型
 --- @param file_path string 升级文件目录/dev/shm/upgrade/FirmwareX
 function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path, parameters)
-    -- 解析出升级目录和文件名
-    local dir, firmware_name = parser_cfg.parse_dir(file_path)
-
-    -- 判断固件属于哪种芯片
-    local firmware_chip_type = self.cfgs[firmware_name].component_id_ex
-    local chip_callback = self.register_chips_callback[firmware_chip_type]
-    if chip_callback == nil then
-        log:error('[RetimerUpgrade] Has no register chiptype %s.', firmware_chip_type)
-        fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR, parameters)
-        return
-    end
-    
-    -- 解压固件
-    utils.secure_tar_unzip(
-        file_path,
-        dir,
-        0x6400000, -- 最大解压限制100M
-        1024
-    )
-    
-    -- 固件升级准备回调
-    local ok = chip_callback.upgrade_prepare_func(self, dir)
-    if not ok then
-        log:error('[RetimerUpgrade] Prepare failed.')
+    -- 解析出升级目录
+    if string.match(file_path, "Firmware1$") == nil then
         fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR, parameters)
         return
     end
 
-    -- 解析出文件路径对应的cfg配置文件，并获取升级列表
-    self.retimer_upgrade_list = self:get_upgrade_list(firmware_chip_type)
-    if not self.retimer_upgrade_list then
-        log:error('[RetimerUpgrade] Can not find retimer with chiptype %s.', firmware_chip_type)
-        fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, RET_ERR, parameters)
-        return
-    end
+    local upgrade_status = RET_OK
+    -- 没有可升级的资源树对象标志位
+    local no_upgrade_target = true
+    local dir = parser_cfg.parse_dir(file_path)
+    -- 遍历解析hpm包update.cfg得到的固件配置self.cfgs,示例：firmware_name：Firmware1到Firmware5
+    for firmware_name, cfg in pairs(self.cfgs) do
+        -- 判断固件属于哪种芯片
+        local firmware_chip_type = cfg.component_id_ex 
 
-    local ret = RET_OK
-    -- 遍历升级列表，匹配二进制文件
-    for _, retimer in pairs(self.retimer_upgrade_list) do
-        local ok = chip_callback.upgrade_single_retimer_func(retimer, dir)
-        if not ok then
-            log:error('[RetimerUpgrade] upgrade retimer %s failed.', retimer.name)
-            ret = RET_ERR
+        -- 解析出文件路径对应的cfg配置文件，并获取升级列表
+        self.retimer_upgrade_list = self:get_upgrade_list(firmware_chip_type)
+        if #self.retimer_upgrade_list == 0 then
+            log:notice('[RetimerUpgrade] Can not find retimer with chip type %s.', firmware_chip_type)
+            goto continue
         end
+        no_upgrade_target = false
+
+        local chip_callback = self.register_chips_callback[firmware_chip_type]
+        if chip_callback == nil then
+            log:error('[RetimerUpgrade] Has no register chiptype %s.', firmware_chip_type)
+            upgrade_status = RET_ERR
+            goto continue
+        end
+    
+        -- 解压固件
+        utils.secure_tar_unzip( dir .. firmware_name, dir,
+            0x6400000, -- 最大解压限制100M
+            1024
+        )
+        
+        -- 固件升级准备回调
+        local ok = chip_callback.upgrade_prepare_func(self, dir, firmware_chip_type)
+        if not ok then
+            log:error('[RetimerUpgrade] Prepare failed.')
+            upgrade_status = RET_ERR
+            goto continue
+        end
+        
+        -- 遍历升级列表，匹配二进制文件
+        for _, retimer in pairs(self.retimer_upgrade_list) do
+            local ok = chip_callback.upgrade_single_retimer_func(retimer, dir, firmware_chip_type)
+            if not ok then
+                log:error('[RetimerUpgrade] upgrade retimer %s failed.', retimer.name)
+                upgrade_status = RET_ERR
+            end
+            chip_callback.upgrade_single_retimer_finish_func(self, retimer)
+        end
+
+        -- 固件升级结束回调
+        chip_callback.upgrade_finish_func(self)
+
+        ::continue::
     end
-    chip_callback.upgrade_finish_func(self)
-    fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, ret, parameters)
+
+    if no_upgrade_target then
+        upgrade_status = RET_ERR
+    end
+    log:notice("[RetimerUpgrade] final upgrade status is %s", upgrade_status)
+    fw_mgmt:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, upgrade_status, parameters)
 end
 
 -- 通过升级文件路径获取升级固件列表
@@ -98,7 +116,7 @@ function retimer_upg_service:on_upgrade_prepare(context, system_id, firmware_typ
         return
     end
     self.cfgs = parser_cfg.get_cfgs(cfg_path)
-    log:info('[RetimerUpgrade] Prepare retimer upgrade, firmware_type= %s', firmware_type)
+    log:notice('[RetimerUpgrade] Prepare retimer upgrade, firmware_type= %s', firmware_type)
 
     local version = ''
     fw_mgmt:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, version, RET_OK, parameters)
@@ -144,7 +162,15 @@ function retimer_upg_service:init(bus, retimer_collection)
     self.cfgs = {}
 
     self.register_chips_callback = {
-        [RETIMER_CONSTANTS.CHIP_TYPE.TYPE_5902L] = require 'retimer.upgrade.retimer_upg_5902l'
+        [RETIMER_CONSTANTS.FW_TYPE.FW_5902L] = require 'retimer.upgrade.retimer_upg_5902l',
+        [RETIMER_CONSTANTS.FW_TYPE.FW_M88RT51632_X16] = require 'retimer.upgrade.retimer_upg_M88RT51632',
+        [RETIMER_CONSTANTS.FW_TYPE.FW_M88RT51632_X8X8] = require 'retimer.upgrade.retimer_upg_M88RT51632',
+        [RETIMER_CONSTANTS.FW_TYPE.FW_M88RT51632_X8X4X4] = require 'retimer.upgrade.retimer_upg_M88RT51632',
+        [RETIMER_CONSTANTS.FW_TYPE.FW_M88RT51632_X4X4X8] = require 'retimer.upgrade.retimer_upg_M88RT51632',
+        [RETIMER_CONSTANTS.FW_TYPE.FW_M88RT51632_X4X4X4X4] = require 'retimer.upgrade.retimer_upg_M88RT51632',
+        [RETIMER_CONSTANTS.FW_TYPE.FW_CS81532_X16] = require 'retimer.upgrade.retimer_upg_CS81532',
+        [RETIMER_CONSTANTS.FW_TYPE.FW_CS81532_X8X8] = require 'retimer.upgrade.retimer_upg_CS81532',
+        [RETIMER_CONSTANTS.FW_TYPE.FW_CS81532_X4X4X4X4] = require 'retimer.upgrade.retimer_upg_CS81532'
     }
 
     -- 注册固件升级监测

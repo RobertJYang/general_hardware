@@ -13,14 +13,16 @@ local context = require 'mc.context'
 local crc8 = require 'mc.crc8'
 local class = require 'mc.class'
 local utils = require 'mc.utils'
+local _, skynet = pcall(require, 'skynet')
 
 local RETIMER_CMD_REQUEST<const> = 0x40
 local RETIMER_CMD_RESPONSE<const> = 0x41
 local ADDRESS_PORT<const> = 0xfff0
 local DATA_PORT<const> = 0xfff4
 local RECEIVCE_BYTCNT<const> = 7
-local REQ_SEND_ADDR_CCODE<const> = 514
-local REQ_SEND_DATA_CCODE<const> = 1798
+local REQ_SEND_ADDR_CCODE<const> = 0x02
+local REQ_SEND_DATA_CCODE<const> = 0x07
+local RECEIVE_DATA_CCODE<const> = 0x01
 
 local RESPONSE_BODY<const> = [[<<
     count:8,
@@ -31,20 +33,18 @@ local RESPONSE_BODY<const> = [[<<
 local REQUEST_CONTEXT<const> = {
     ['SEND_ADDR'] = {
         pattern = bs.new([[<<
-            cmd_code:16/big,
+            byte_cnt:8,
             addr:16/little
         >>]]),
-        cmd_code = REQ_SEND_ADDR_CCODE,
-        length = 4
+        length = 3
     },
     ['SEND_ADDR_ADTA'] = {
         pattern = bs.new([[<<
-            cmd_code:16/big,
+            byte_cnt:8,
             addr:16/little,
             data:32/big
         >>]]),
-        cmd_code = REQ_SEND_DATA_CCODE,
-        length = 8
+        length = 7
     }
 }
 
@@ -57,24 +57,14 @@ local function reverse_bits(x)
     return ((x >> 16) | (x << 16)) & 0xffffffff
 end
 
--- 封装crc8校验，与read_data比较
-local function check_data(check_sum, data)
-    local crc = crc8(data)
-    if crc ~= check_sum then
-        log:debug('get crc: %s, real crc: %s', check_sum, crc)
-        return false
-    end
-    return true
-end
-
 local smbus_51632 = class()
 function smbus_51632:ctor(ref_chip)
     self.chip = ref_chip
 end
 
-function smbus_51632:construct_request(addr, data, pattern, use_pec)
+function smbus_51632:construct_request(addr, data, pattern)
     local request = pattern.pattern:unpack(string.rep('\x00', pattern.length), true)
-    request.cmd_code = use_pec and pattern.cmd_code | (1 << 15) or pattern.cmd_code
+    request.byte_cnt = pattern.length - 1
     request.addr = addr
     if data and request.data then
         request.data = reverse_bits(data)
@@ -83,44 +73,48 @@ function smbus_51632:construct_request(addr, data, pattern, use_pec)
     if log:getLevel() >= log.DEBUG then
         log:debug("smbus construct_request, %s", utils.to_hex(payload))
     end
-    if use_pec then
-        payload = payload .. string.char(crc8(string.char(RETIMER_CMD_REQUEST) .. payload))
-    end
     return payload
 end
 
-function smbus_51632:smbus_write(addr, data, use_pec)
-    local send_data = self:construct_request(addr, data, REQUEST_CONTEXT['SEND_ADDR_ADTA'], use_pec)
-    local ok, msg = pcall(self.chip.Write, self.chip, context.get_context_or_default(), RETIMER_CMD_REQUEST, send_data)
+function smbus_51632:chip_plugin_write(use_pec, send_data, write_cmd)
+    local ok, msg = skynet.unpack(self.chip:PluginRequest(context.get_context_or_default(),
+        'general_hardware', 'retimer_smbus_write_block',
+        skynet.packstring(use_pec, send_data, write_cmd)))
+    if not ok then 
+        log:error("PluginRequest:retimer_smbus_write_block failed, chip: %s, write_cmd: %s, send_data: %s",
+            self.chip.object_name, write_cmd, utils.to_hex(send_data)
+        )
+    end
     return ok, msg
 end
 
-function smbus_51632:smbus_read_quick(addr, use_pec)
-    local send_data = self:construct_request(addr, nil, REQUEST_CONTEXT['SEND_ADDR'], use_pec)
-    local ok, msg = pcall(self.chip.Write, self.chip, context.get_context_or_default(), RETIMER_CMD_REQUEST, send_data)
+function smbus_51632:chip_plugin_read(use_pec, send_data, write_cmd, read_cmd, read_length)
+    local ok, msg = skynet.unpack(self.chip:PluginRequest(context.get_context_or_default(),
+        'general_hardware', 'retimer_smbus_read_block',
+        skynet.packstring(use_pec, send_data, write_cmd, read_cmd, read_length)))
     if not ok then
-        log:error("smbus begin write %s fail, error: %s", utils.to_hex(send_data), msg)
-        return ok, msg
-    end
-    local read_len = RECEIVCE_BYTCNT + (use_pec and 1 or 0)
-    ok, msg = pcall(self.chip.ComboWriteRead, self.chip, context.get_context_or_default(),
-        RETIMER_CMD_REQUEST, use_pec and '\x81' or '\x01',
-        RETIMER_CMD_RESPONSE, read_len)
-    
-    if not ok then
-        log:error('smbus_read_quick ComboWriteRead fail, error: %s', msg)
-        return false, nil
-    end
-    
-    if use_pec then
-        local check_buf = '\x40\x81\x41' .. msg:sub(1, #msg - 1)
-        if not check_data(string.byte(msg:sub(#msg)), check_buf) then
-            log:error('PEC check fail %s', utils.to_hex(check_buf))
-            return false, nil
-        end
-        msg = msg:sub(1, #msg - 1)
+        log:error([[PluginRequest:retimer_smbus_read_block failed, chip: %s, write_cmd: %s, send_data: %s, ]]..
+            [[read_cmd: %s, read_length: %s]],
+            self.chip.object_name, write_cmd, utils.to_hex(send_data), read_cmd, read_length
+        )
     end
     return ok, msg
+end
+
+function smbus_51632:smbus_write(addr, data, use_pec)
+    local write_cmd = use_pec and REQ_SEND_DATA_CCODE| (1 << 7) or REQ_SEND_DATA_CCODE
+    local send_data = self:construct_request(addr, data, REQUEST_CONTEXT['SEND_ADDR_ADTA'])
+
+    return self:chip_plugin_write(use_pec, send_data, write_cmd)
+end
+
+function smbus_51632:smbus_read_quick(addr, use_pec)
+    local write_cmd = use_pec and REQ_SEND_ADDR_CCODE | (1 << 7) or REQ_SEND_ADDR_CCODE
+    local send_data = self:construct_request(addr, nil, REQUEST_CONTEXT['SEND_ADDR'])
+    local read_length = RECEIVCE_BYTCNT + (use_pec and 1 or 0)
+    local read_cmd = use_pec and RECEIVE_DATA_CCODE | (1 << 7) or RECEIVE_DATA_CCODE
+
+    return self:chip_plugin_read(use_pec, send_data, write_cmd, read_cmd, read_length)
 end
 
 function smbus_51632:retimer_write(args)
@@ -169,6 +163,10 @@ end
 
 function smbus_51632:parse_response(rawdata, addr)
     local result = bs.new(RESPONSE_BODY):unpack(rawdata, true)
+    if not result then 
+        log:error("parse response error, addr is %s",addr)
+        return false, "parse response error"
+    end
     if result.addr ~= addr then
         log:error("get wrong response, expect addr:%s, actual addr:%s", addr, result.addr)
         return false, "wrong rsp addr"

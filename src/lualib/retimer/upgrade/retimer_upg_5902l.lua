@@ -52,7 +52,7 @@ local RETIMER_5902_UPG_STATUS = {
     VALID = 0x3
 }
 
-function M.upgrade_prepare_func(upgrade_service, dir)
+function M.upgrade_prepare_func(upgrade_service, dir, firmware_chip_type)
     local file_path = dir .. UPGRADE_FILE_NAME
     -- 文件权限修改
     utils_core.chown_s(file_path, ROOT_USER_GID, OPERATOR_GID)
@@ -154,7 +154,7 @@ local function upgrade_single_retimer(retimer, dir)
     return ok
 end
 
-function M.upgrade_single_retimer_func(retimer, dir)
+function M.upgrade_single_retimer_func(retimer, dir, firmware_chip_type)
     local lock_time_out = 600
     local ok, ret_code
     while lock_time_out > 0 do
@@ -176,6 +176,10 @@ function M.upgrade_single_retimer_func(retimer, dir)
 
     log:error("[timer upgrade] upgrade failed because can not get chip lock")
     return false
+end
+
+function M.upgrade_single_retimer_finish_func(upgrade_service, retimer)
+    return true
 end
 
 function M.upgrade_finish_func(upgrade_service)

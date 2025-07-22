@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.104] -2025-7-21
+支持多厂商retimer适配
+
 ## [1.70.103] -2025-7-18
 扩充mcu的vrd寄存器信息收集个数
 扩充mcu的vrd寄存器信息收集个数(事件触发)
