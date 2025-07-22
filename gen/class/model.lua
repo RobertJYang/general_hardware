@@ -934,12 +934,6 @@ local NpuBoard = {
             ['validator'] = npu_board_class_types.CpldTestNum
         },
         ['Reset'] = {['usage'] = {'CSR'}, ['baseType'] = 'U32', ['validator'] = npu_board_class_types.Reset},
-        ['VRDUpgradeState'] = {
-            ['usage'] = {'CSR'},
-            ['baseType'] = 'U8',
-            ['default'] = 0,
-            ['validator'] = npu_board_class_types.VRDUpgradeState
-        },
         ['CollectMCULogFlag'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8',
@@ -958,7 +952,6 @@ local NpuBoard = {
         ['Count'] = 0,
         ['CpldTestNum'] = 1,
         ['Reset'] = npu_board_class_types.Reset.default[1],
-        ['VRDUpgradeState'] = 0,
         ['CollectMCULogFlag'] = 0
     },
     ['mdb_prop_configs'] = {
@@ -1235,6 +1228,14 @@ local NpuBoard = {
                 ['description'] = 'NPU模组的算力',
                 ['usage'] = {'CSR'},
                 ['validator'] = npu_board_intf_types.ComputeCapability
+            },
+            ['VRDUpgradeState'] = {
+                ['baseType'] = 'U8',
+                ['default'] = 0,
+                ['readOnly'] = true,
+                ['description'] = 'vrd升级状态, 0代表未升级，1代表升级中',
+                ['usage'] = {'CSR'},
+                ['validator'] = npu_board_intf_types.VRDUpgradeState
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -1351,7 +1352,8 @@ local NpuBoard = {
                 ['MaxPowerCapWatts'] = npu_board_intf_types.MaxPowerCapWatts.default[1],
                 ['MinPowerCapWatts'] = npu_board_intf_types.MinPowerCapWatts.default[1],
                 ['Model'] = npu_board_intf_types.Model.default[1],
-                ['ComputeCapability'] = npu_board_intf_types.ComputeCapability.default[1]
+                ['ComputeCapability'] = npu_board_intf_types.ComputeCapability.default[1],
+                ['VRDUpgradeState'] = 0
             },
             ['privileges'] = {['path'] = privilege.ReadOnly, ['methods'] = {['Reset'] = privilege.BasicSetting}},
             ['interface_types'] = npu_board_intf_types

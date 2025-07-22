@@ -13,6 +13,52 @@ local mdb = require 'mc.mdb'
 
 local NpuBoard = {}
 
+---@class NpuBoard.VRDUpgradeState
+---@field VRDUpgradeState integer
+local TVRDUpgradeState = {}
+TVRDUpgradeState.__index = TVRDUpgradeState
+TVRDUpgradeState.group = {}
+
+local function TVRDUpgradeState_from_obj(obj)
+    return setmetatable(obj, TVRDUpgradeState)
+end
+
+function TVRDUpgradeState.new(VRDUpgradeState)
+    return TVRDUpgradeState_from_obj({VRDUpgradeState = VRDUpgradeState or 0})
+end
+---@param obj NpuBoard.VRDUpgradeState
+function TVRDUpgradeState:init_from_obj(obj)
+    self.VRDUpgradeState = obj.VRDUpgradeState or 0
+end
+
+function TVRDUpgradeState:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TVRDUpgradeState.group)
+end
+
+TVRDUpgradeState.from_obj = TVRDUpgradeState_from_obj
+
+TVRDUpgradeState.proto_property = {'VRDUpgradeState'}
+
+TVRDUpgradeState.default = {0}
+
+TVRDUpgradeState.struct = {{name = 'VRDUpgradeState', is_array = false, struct = nil}}
+
+function TVRDUpgradeState:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'VRDUpgradeState', self.VRDUpgradeState, 'uint8', true, errs, need_convert)
+
+    TVRDUpgradeState:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TVRDUpgradeState.proto_property, errs, need_convert)
+    return self
+end
+
+function TVRDUpgradeState:unpack(_)
+    return self.VRDUpgradeState
+end
+
+NpuBoard.VRDUpgradeState = TVRDUpgradeState
+
 ---@class NpuBoard.ComputeCapability
 ---@field ComputeCapability string
 local TComputeCapability = {}
@@ -383,7 +429,8 @@ NpuBoard.interface = mdb.register_interface('bmc.kepler.Systems.Board.NpuBoard',
     MaxPowerCapWatts = {'q', nil, true, nil, false},
     MinPowerCapWatts = {'q', nil, true, nil, false},
     Model = {'s', nil, true, nil, false},
-    ComputeCapability = {'s', nil, true, nil, false}
+    ComputeCapability = {'s', nil, true, nil, false},
+    VRDUpgradeState = {'y', nil, true, 0, false}
 }, {Reset = {'a{ss}u', '', TResetReq, TResetRsp}}, {})
 
 return NpuBoard

@@ -11,8 +11,8 @@ local Databases = require 'database'
 local Col = require 'database.column'
 
 local DPUCard = require 'general_hardware.json_types.DPUCard'
-local System = require 'general_hardware.json_types.System'
 local def_types = require 'class.types.types'
+local System = require 'general_hardware.json_types.System'
 
 ---@class CpldValidatingTable: Table
 ---@field SystemId FieldBase
