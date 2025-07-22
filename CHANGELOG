@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.105] -2025-7-21
+vrd upgrade 属性由私有修改为上树属性
+
 ## [1.70.104] -2025-7-21
 支持多厂商retimer适配
 

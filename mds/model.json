@@ -659,6 +659,11 @@
                         "usage": [
                             "CSR"
                         ]
+                    },
+                    "VRDUpgradeState" : {
+                        "usage": [
+                            "CSR"
+                        ]
                     }
                 },
                 "methods": {
@@ -735,13 +740,6 @@
                     "CSR"
                 ],
                 "baseType": "U32"
-            },
-            "VRDUpgradeState" : {
-                "usage": [
-                    "CSR"
-                ],
-                "baseType": "U8",
-                "default": 0
             },
             "CollectMCULogFlag" : {
                 "usage": [
