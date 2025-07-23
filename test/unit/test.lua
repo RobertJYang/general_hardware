@@ -40,5 +40,6 @@ require 'protocol.test_smbus_CS81532'
 require 'retimer.test_retimer_upg_service'
 require 'retimer.test_retimer_upg_base'
 require 'retimer.test_retimer_base'
+require "device_mgmt"
 
 os.exit(lu.LuaUnit.run())

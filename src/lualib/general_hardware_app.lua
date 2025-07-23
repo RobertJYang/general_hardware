@@ -49,6 +49,7 @@ local starter_ok, starter = pcall(require, 'mc.mem_collect.starter')
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 local upgrade_service_handle = require 'mcu.upgrade.upgrade_service.upgrade_service_handle'
 local maintenance_service = require 'maintenance_service.maintenance_service'
+local device_mgmt = require 'device_mgmt.device_mgmt'
 
 local DFT_SWITCH<const> = {
     ['DftMemoryVolt'] = 1,
@@ -88,6 +89,7 @@ function gen_hw_app:ctor()
     self.cpu_ipmi = cpu_ipmi.new()
     self.dpu_ipmi = dpu_ipmi.new(self.dpu_service)
     self.maintenance_service = maintenance_service.new(self.bus)
+    self.device_mgmt = device_mgmt.new(self)
 end
 
 function gen_hw_app:check_dependencies()
