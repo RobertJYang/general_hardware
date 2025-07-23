@@ -17,6 +17,9 @@ local mdb = require 'mc.mdb'
 local ipmi = require 'ipmi'
 local fructl = require 'gpu_service.fructl_handler'
 local comp_code = ipmi.types.Cc
+local file_sec = require 'utils.file'
+local utils = require 'mc.utils'
+local utils_core = require 'utils.core'
 
 local gpu_service = class()
 
@@ -223,6 +226,47 @@ function gpu_service:get_gpu_model(b_num, d_num, f_num)
         end
     end
     return '', comp_code.ParmOutOfRange
+end
+
+function gpu_service:on_dump_gpu_info(file, obj_set, header_name)
+    file:write(header_name)
+    local buff = string.format(
+        '%-4s | %-6s | %-2s | %-20s | %-20s | %-16s | %-16s | %-10s | %-10s | %-10s | %-10s | %-4s | %s\n',
+        'Slot', 'BoardId', 'GPUType', 'Name', 'Manufacturer', 'SerialNum', 'FirmVer',
+        'Capab0', 'Capab1', 'Capab2', 'Capab3', 'SBE', 'DBE')
+    for _, v in pairs(obj_set) do
+        if string.find(string.upper(v.gpu.Manufacturer), 'NVIDIA') then
+            buff = buff .. string.format(
+            '%u | 0x%-5x | %u | %-20s | %-20s | %-16s | %-16s | 0x%-8x | 0x%-8x | 0x%-8x | 0x%-8x | %u | %u',
+            v.gpu.Slot, 0, 0, v.gpu.Name, v.gpu.Manufacturer, v.gpu.SerialNumber, v.gpu.FirmwareVersion, 
+                v.Capability0, v.Capability1, v.Capability2, v.Capability3, v.gpu.SingleBitErrorPageCount, 
+                v.gpu.DoubleBitErrorPageCount)
+        else
+            buff = buff .. string.format(
+                '%-4u | 0x%-5x | %-7u | %-20s | %-20s | %-16s | %s',
+                v.gpu.Slot, 0, 0, v.gpu.Name, v.gpu.Manufacturer, v.gpu.SerialNumber, v.gpu.FirmwareVersion)
+        end
+        buff = buff .. '\n'
+    end
+    buff = buff .. '\r\r'
+    file:write(buff)
+    log:notice('%s collect finish', header_name)
+end
+
+function gpu_service:on_dump_cb(ctx, dest_path)
+    if next(self.gpu_collection) == nil then
+        return
+    end
+    local file_name = dest_path .. '/card_info'
+    local file, err = file_sec.open_s(file_name, 'a+')
+    if not file then
+        log:error('open file failed, err: %s', err)
+        return
+    end
+    utils.safe_close_file(file, function()
+        utils_core.chmod_s(file_name, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
+        pcall(self.on_dump_gpu_info, self, file, self.gpu_collection, 'GPU Card Info\n')
+    end)
 end
 
 return singleton(gpu_service)

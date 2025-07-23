@@ -12,6 +12,86 @@ local utils = require 'mc.utils'
 local tesla_t4 = {
     protocol_dependencies = { smbus_postbox = { ref_chip = nil, buffer_len = 32, data_reg_addr = 0x5d } },
     properties = {
+        Capability0 = {
+            protocol = 'smbus_postbox',
+            action = 'on_schedule',
+            period_in_sec = 60,
+            request = {
+                name = 'Capability0',
+                opcode = 0x1,
+                capa_mask = 0x00000000,
+                data_out = 1,
+                data_len = 4,
+                data_type = 0,
+                arg1 = 0,
+                arg2 = 0,
+                capa_dword_num = 0,
+                data_mask = 0xffffffff
+            },
+            response = function(data)
+                return data
+            end
+        },
+        Capability1 = {
+            protocol = 'smbus_postbox',
+            action = 'on_schedule',
+            period_in_sec = 60,
+            request = {
+                name = 'Capability1',
+                opcode = 0x1,
+                capa_mask = 0x00000000,
+                data_out = 1,
+                data_len = 4,
+                data_type = 0,
+                arg1 = 1,
+                arg2 = 0,
+                capa_dword_num = 1,
+                data_mask = 0xffffffff
+            },
+            response = function(data)
+                return data
+            end
+        },
+        Capability2 = {
+            protocol = 'smbus_postbox',
+            action = 'on_schedule',
+            period_in_sec = 60,
+            request = {
+                name = 'Capability2',
+                opcode = 0x1,
+                capa_mask = 0x00000000,
+                data_out = 1,
+                data_len = 4,
+                data_type = 0,
+                arg1 = 2,
+                arg2 = 0,
+                capa_dword_num = 2,
+                data_mask = 0xffffffff
+            },
+            response = function(data)
+                return data
+            end
+        },
+        Capability3 = {
+            protocol = 'smbus_postbox',
+            action = 'on_schedule',
+            period_in_sec = 60,
+            request = {
+                name = 'Capability3',
+                opcode = 0x1,
+                capa_mask = 0x00000000,
+                data_out = 1,
+                data_len = 4,
+                data_type = 0,
+                arg1 = 3,
+                arg2 = 0,
+                capa_dword_num = 3,
+                data_mask = 0xffffffff
+            },
+            response = function(data)
+                return data
+            end
+        },
         InfoRomVersion = {
             protocol = 'smbus_postbox',
             action = 'on_schedule',

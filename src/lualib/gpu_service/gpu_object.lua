@@ -15,6 +15,10 @@ local class = require 'mc.class'
 local gpu_object = class()
 
 local properties = {
+    'Capability0',
+    'Capability1',
+    'Capability2',
+    'Capability3',
     'InfoRomVersion',
     'BoardPartNumber',
     'MemoryVendor',
@@ -42,6 +46,10 @@ function gpu_object:ctor(obj)
     obj.InventoryPartNumber = obj.CardPartNumber
     obj.ManufactureDate = "N/A"
     obj.InventoryModel = obj.Model
+    self.Capability0 = 0
+    self.Capability1 = 0
+    self.Capability2 = 0
+    self.Capability3 = 0
     self.gpu = obj
     self.smbus_postbox_confg_obj = {}
     self.schedulers = {}
@@ -127,7 +135,11 @@ function gpu_object:init_smbus_postbox()
         local ok, s = pcall(self.smbus_postbox_confg_obj[property], self.smbus_postbox_confg_obj)
         if ok and s and not s.is_running then
             s.on_data_change:on(function(data)
-                self:set_prop(property, data)
+                if self[property] then
+                    self[property] = data
+                else
+                    self:set_prop(property, data)
+                end
             end)
             table.insert(self.schedulers, s)
         end
