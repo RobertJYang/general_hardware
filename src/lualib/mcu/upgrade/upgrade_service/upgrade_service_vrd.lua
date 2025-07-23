@@ -29,14 +29,6 @@ upgrade_service_vrd.__index = upgrade_service_vrd
 
 local LOCK_FOREVER <const> = 0xffff
 
-local vrd_active_register_list = {
-    {Key = 'FirmwareId', Value = 'VRD'},
-    {Key = 'FirmwareType', Value = 'VRD'},
-    {Key = 'ActiveCondition', Value = 'PowerOff'},
-    {Key = 'ActiveMode', Value = 'None'},
-    {Key = 'ActiveStatus', Value = 'Idle'}
-}
-
 function upgrade_service_vrd.new(bus, db, mcu_collection)
     return setmetatable({
         bus = bus,
@@ -52,6 +44,18 @@ function upgrade_service_vrd.new(bus, db, mcu_collection)
         is_vrd_cached = {},
         before_upgrade_version = ""
     }, upgrade_service_vrd)
+end
+
+
+local function fill_register_active_list(firmware_type)
+    local fw_type = string.upper(firmware_type)
+    return {
+        {Key = 'FirmwareId', Value = fw_type},
+        {Key = 'FirmwareType', Value = fw_type},
+        {Key = 'ActiveCondition', Value = 'PowerOff'},
+        {Key = 'ActiveMode', Value = 'None'},
+        {Key = 'ActiveStatus', Value = 'Idle'}
+    }
 end
 
 -- 更新电源状态列表
@@ -107,8 +111,9 @@ local function vrd_upgrade_poweron_lock(self)
 end
 
 -- 获取VRD升级当前版本号
-local function vrd_get_upgrade_cur_version(system_id, upgrade_list)
-    if not next(upgrade_list) or system_id == defs.ALL_SYSTEM_ID then
+local function vrd_get_upgrade_cur_version(system_id, upgrade_list, firmware_type)
+    if not next(upgrade_list) or system_id == defs.ALL_SYSTEM_ID or defs.VDM_NAME then
+        -- VDM暂不支持获取版本号
         -- system_id为255时，不获取版本号
         log:error('[Vrd] Can not find int cfgs')
         return ''
@@ -135,9 +140,10 @@ local function vrd_get_upgrade_cur_version(system_id, upgrade_list)
     return ""
 end
 
-local function prepare_get_vrd_version(self, version, system_id)
+local function prepare_get_vrd_version(self, version, system_id, firmware_type)
+    -- VDM暂不支持获取版本号
     -- system_id为255时，不获取版本号
-    if system_id == defs.ALL_SYSTEM_ID then
+    if system_id == defs.ALL_SYSTEM_ID or defs.VDM_NAME then
         return version
     end
 
@@ -174,18 +180,19 @@ local function vrd_cache_update_upg_details(upg_index, upg_details)
 end
 
 -- 根据system_id缓存VRD生效文件；调用者需保证system_id有效性
-local function cache_upgrade_file(hpm_path, system_id)
+local function cache_upgrade_file(hpm_path, system_id, firmware_type)
     if not hpm_path or not vos.get_file_accessible(hpm_path)  then
         log:error('[Vrd] cache_upgrade_file: hpm path is no accessible.')
         return defs.RET.ERR
     end
 
     -- mkdir -p 多级创建目录
-    if not vos.get_file_accessible(defs.UPGRADE_VRD_VALID_FILE_DIR) then
-        os.execute('mkdir -p ' .. defs.UPGRADE_VRD_VALID_FILE_DIR)
+    if not vos.get_file_accessible(defs.FW_VALID_FILE_DIR[firmware_type]) then
+        os.execute('mkdir -p ' .. defs.FW_VALID_FILE_DIR[firmware_type])
     end
 
-    local target_path = string.format('%sHOST_%s_%s', defs.UPGRADE_VRD_VALID_FILE_DIR, system_id, defs.VRD_HPM)
+    local target_path = string.format('%sHOST_%s_%s', defs.FW_VALID_FILE_DIR[firmware_type],
+        system_id, defs.FW_HPM_NAME[firmware_type])
     local ok, err = pcall(utils.copy_file, hpm_path, target_path)
     if not ok then
         log:error('[Vrd] cache system_id(%s) vrd hpm failed, err(%s)', system_id, err)
@@ -194,10 +201,10 @@ local function cache_upgrade_file(hpm_path, system_id)
     log:notice('[Vrd] cache system_id(%s) vrd hpm successfully', system_id)
 end
 
-local function cache_vrd(obj, is_vrd_cached, hpm_path)
+local function cache_vrd(obj, is_vrd_cached, hpm_path, firmware_type)
     if obj.power_state ~= 'OFF' then
         if not is_vrd_cached[obj.system_id] then
-            cache_upgrade_file(hpm_path, obj.system_id)
+            cache_upgrade_file(hpm_path, obj.system_id, firmware_type)
             is_vrd_cached[obj.system_id] = true
         end
         return true
@@ -231,7 +238,7 @@ local function vrd_update_version(self, system_id, firmware_type, upg_ret_code)
                 return
             end
             -- 记录升级后版本
-            version = vrd_get_upgrade_cur_version(system_id, self.upgrade_list)
+            version = vrd_get_upgrade_cur_version(system_id, self.upgrade_list, firmware_type)
             if is_upgrade_version(version) then
                 break
             end
@@ -259,7 +266,7 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
 
         log:debug("[Vrd] get upgrade obj info to upgrade, upgrade index:%s", upg_index)
         -- VRD缓存并更新升级详细信息
-        if cache_vrd(upg_obj, self.is_vrd_cached, self.hpm_path) then
+        if cache_vrd(upg_obj, self.is_vrd_cached, self.hpm_path, upgrade_details.firmware_type) then
             vrd_cache_update_upg_details(upg_index, upgrade_details)
             goto continue
         end
@@ -300,7 +307,7 @@ local function serial_upgrade_fw(self, upgrade_details, parameters)
 
     for _, upg_obj_info in pairs(upgrade_details.upgrade_list) do
         -- VRD固件所在host非下电状态，则不升级并缓存升级包
-        if cache_vrd(upg_obj_info.fw_obj, self.is_vrd_cached, self.hpm_path)  then
+        if cache_vrd(upg_obj_info.fw_obj, self.is_vrd_cached, self.hpm_path, upgrade_details.firmware_type)  then
             vrd_cache_update_upg_details(upg_obj_info.fw_index, upgrade_details)
         else
             upgrade_service_comm.upgrade_one_fw(self.bus, upg_obj_info, upgrade_details)
@@ -349,12 +356,12 @@ local function vrd_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm
         -- VRD升级加上电锁
         vrd_upgrade_poweron_lock(self)
         -- 获取VRD升级前版本号
-        version = vrd_get_upgrade_cur_version(system_id, self.upgrade_list)
+        version = vrd_get_upgrade_cur_version(system_id, self.upgrade_list, firmware_type)
         if version ~= '' then
             break
         end
     end
-    self.before_upgrade_version = prepare_get_vrd_version(self, version, system_id)
+    self.before_upgrade_version = prepare_get_vrd_version(self, version, system_id, firmware_type)
     log:notice('[Vrd] the system_id(%s) before upgrade version is %s', system_id, self.before_upgrade_version)
 
     if upgrade_service_comm.is_component_concerned(self.cfgs, firmware_type) ~= defs.RET.OK then
@@ -463,7 +470,7 @@ local function vrd_upgrade_process_reply(self, system_id, firmware_type, ret_cod
 end
 
 local function is_vrd(cfg, firmware_type)
-    if firmware_type == "Vrd" and cfg.component_id == defs.convert_component[firmware_type].id and
+    if defs.NEED_VALID_FW[firmware_type] and cfg.component_id == defs.convert_component[firmware_type].id and
         cfg.component_idex == defs.convert_component[firmware_type].idex then
         return true
     end
@@ -483,7 +490,7 @@ local function save_db_cfg(self, firmware_type)
 end
 
 local function update_active_status(firmware_id, firmware_type, status)
-    log:notice('[Vrd] update active status ')
+    log:notice('[%s] update active status', firmware_type)
     local param = {}
     param[#param+1] = {Key = 'FirmwareId', Value = firmware_id}
     param[#param+1] = {Key = 'FirmwareType', Value = firmware_type}
@@ -492,16 +499,17 @@ local function update_active_status(firmware_id, firmware_type, status)
 end
 
 -- 根据system_id注册VRD生效任务
-function upgrade_service_vrd:register_vrd_active_action()
+function upgrade_service_vrd:register_vrd_active_action(firmware_type)
     -- 判断是否存在VRD生效缓存文件
-    if not next(utils_core.dir(defs.UPGRADE_VRD_VALID_FILE_DIR)) then
+    if not next(utils_core.dir(defs.FW_VALID_FILE_DIR[firmware_type])) then
         log:notice('[Vrd] no cached vrd hpm found, dont register vrd active')
         return
     end
+    local active_register_list = fill_register_active_list(firmware_type)
     local active_condition = fructl.is_multihost_type(self.bus) and 'ChassisPowerOff' or 'PowerOff'
-    vrd_active_register_list[3] = {Key = 'ActiveCondition', Value = active_condition}
-    fw_mgmt:FirmwareActiveFirmwareActiveRegisterActiveAction(context.new(), vrd_active_register_list)
-    log:notice('[Vrd] register active action successfully, ActiveCondition = %s', active_condition)
+    active_register_list[3] = {Key = 'ActiveCondition', Value = active_condition}
+    fw_mgmt:FirmwareActiveFirmwareActiveRegisterActiveAction(context.new(), active_register_list)
+    log:notice('[%s] register active action successfully, ActiveCondition = %s', firmware_type, active_condition)
 end
 
 function upgrade_service_vrd:on_upgrade_prepare(system_id, firmware_type, cfg_path, hpm_path, parameters)
@@ -584,7 +592,7 @@ function upgrade_service_vrd:on_upgrade_finish(system_id, firmware_type, paramet
 
         -- VRD注册生效策略
         ok, err = pcall(function ()
-            self:register_vrd_active_action()
+            self:register_vrd_active_action(firmware_type)
         end)
         if not ok then
             log:notice('[Vrd] try to register active action failed, err: %s', err)
@@ -601,21 +609,22 @@ end
 
 function upgrade_service_vrd:on_active_process(system_id, firmware_type)
     log:notice('[Vrd] active vrd start')
-    update_active_status('VRD', firmware_type, 'Apply')
+    update_active_status(string.upper(firmware_type), firmware_type, 'Apply')
 
     local file_path, file_tab, sys_id
-    if vos.get_file_accessible(defs.UPGRADE_VRD_VALID_FILE_DIR) then
-        for _, file_name in pairs(utils_core.dir(defs.UPGRADE_VRD_VALID_FILE_DIR)) do
+    local fw_type = string.gsub(string.lower(firmware_type), "^%l", string.upper)
+    if vos.get_file_accessible(defs.FW_VALID_FILE_DIR[fw_type]) then
+        for _, file_name in pairs(utils_core.dir(defs.FW_VALID_FILE_DIR[fw_type])) do
             -- file_name be like: HOST_<sys_id>_vrd.hpm
             file_tab = utils.string_split(file_name, '_', true)
             sys_id = tonumber(file_tab[2])
-            if not sys_id and file_name == defs.VRD_HPM then
+            if not sys_id and file_name == defs.FW_HPM_NAME[fw_type] then
                 -- 兼容老版本生效文件
                 sys_id = 1
             elseif not sys_id then
                 goto continue
             end
-            file_path = defs.UPGRADE_VRD_VALID_FILE_DIR .. file_name
+            file_path = defs.FW_VALID_FILE_DIR[fw_type] .. file_name
             fw_vrd_valid.vrd_valid_task(self, sys_id, file_path)
             ::continue::
         end

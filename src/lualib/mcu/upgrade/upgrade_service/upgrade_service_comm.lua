@@ -180,7 +180,8 @@ function upgrade_service_comm.upgrade_mcu(bus, obj, fw_info, dir, process_callba
             sub_comp:set_revision(obj.revision)
             -- MCU和VRD与其他子件命名规则不一致，需要做区分
             if sub_comp.Type ~= MCU_ENUMS.SUB_COMPONENT_TYPE.T_MCU and
-                sub_comp.Type ~= MCU_ENUMS.SUB_COMPONENT_TYPE.T_VRD then
+                sub_comp.Type ~= MCU_ENUMS.SUB_COMPONENT_TYPE.T_VRD and
+                sub_comp.Type ~= MCU_ENUMS.SUB_COMPONENT_TYPE.T_VDM then
                 sub_comp:update_firmware_version(bus)
             end
         end
@@ -204,16 +205,15 @@ local function upgrade_one_update_upg_details(ret, upg_details)
     upg_details.upgraded_cnt = upg_details.upgraded_cnt + 1
 end
 
-local function record_upgrade_log(firmware_type, ret, upg_obj, old_version)
-    if ret == MCU_ENUMS.MCU_UPGRADE_STATUS.LOW_VERSION then
-        log:operation(context:get_initiator(), log.FC__PUBLIC_OK, 'upgrade file version low')
-    end
+function upgrade_service_comm.record_upgrade_log(firmware_type, ret, upg_obj, old_version)
     if firmware_type ~= 'Vrd' then
         if ret ~= defs.RET.OK then
-            log:running(log.RLOG_ERROR, 'Upgrade %s Firmware failed', upg_obj.name)
+            log:running(log.RLOG_ERROR, 'Upgrade %s %s Firmware failed', 
+                        upg_obj.device_name, string.upper(firmware_type))
             return
         end
-        log:running(log.RLOG_INFO, 'Upgrade %s Firmware successfully', upg_obj.name)
+        log:running(log.RLOG_INFO, 'Upgrade %s %s Firmware successfully', 
+                    upg_obj.device_name, string.upper(firmware_type))
         return
     end
     local chip_name = upg_obj.path or 'Unknow'
@@ -259,8 +259,13 @@ function upgrade_service_comm.upgrade_one_fw(bus, upg_obj_info, upgrade_details)
                 end)
         end)
 
+        -- 版本过低打印操作日志
+        if ret == MCU_ENUMS.MCU_UPGRADE_STATUS.LOW_VERSION then
+            log:operation(context:get_initiator(), log.FC__PUBLIC_OK, 'upgrade file version low')
+        end
+
         -- 记录升级日志
-        record_upgrade_log(upgrade_details.firmware_type, ret, upg_obj, old_version)
+        upgrade_service_comm.record_upgrade_log(upgrade_details.firmware_type, ret, upg_obj, old_version)
         return ret
     end)
     if not ok or ret_code ~= defs.RET.OK then

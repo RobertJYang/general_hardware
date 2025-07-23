@@ -27,13 +27,13 @@ local valid = {
 
 local FRUCTRL_LOCK_TIME = 1000 -- 5min
 
-local function get_firmware_name(db, valid_path)
+local function get_firmware_name(db, valid_path, firmware_type)
     local name_list = utils_core.dir(valid_path)
     local cfg_table = db.FwUpdateCfgTable
     for _, name in ipairs(name_list) do
         local records = db:select(cfg_table):where(cfg_table.Id:eq(name),
-            cfg_table.ComponentId:eq(defs.convert_component['Vrd'].id),
-            cfg_table.ComponentIdex:eq(defs.convert_component['Vrd'].idex)):all()
+            cfg_table.ComponentId:eq(defs.convert_component[firmware_type].id),
+            cfg_table.ComponentIdex:eq(defs.convert_component[firmware_type].idex)):all()
         if #records ~= 0 then
             return name
         end
@@ -41,11 +41,11 @@ local function get_firmware_name(db, valid_path)
     return nil
 end
 
-local function get_cfg_from_db(db, firmware_name)
+local function get_cfg_from_db(db, firmware_name, firmware_type)
     local cfg_table = db.FwUpdateCfgTable
     local records = db:select(cfg_table):where(cfg_table.Id:eq(firmware_name),
-        cfg_table.ComponentId:eq(defs.convert_component['Vrd'].id),
-        cfg_table.ComponentIdex:eq(defs.convert_component['Vrd'].idex)):all()
+        cfg_table.ComponentId:eq(defs.convert_component[firmware_type].id),
+        cfg_table.ComponentIdex:eq(defs.convert_component[firmware_type].idex)):all()
     -- 当前vrd升级有且仅有一个Firmware文件
     for _, item in ipairs(records) do
         return item
@@ -62,7 +62,7 @@ end
 
 -- 通过升级文件路径获取升级固件列表
 local function get_vrd_upgrade_list(upg_vrd_obj, firmware_type, firmware_name, system_id)
-    local cfg_db = get_cfg_from_db(upg_vrd_obj.db, firmware_name)
+    local cfg_db = get_cfg_from_db(upg_vrd_obj.db, firmware_name, firmware_type)
     if not cfg_db then
         return nil
     end
@@ -104,22 +104,6 @@ local function get_single_vrd_version(obj)
     return '255'
 end
 
-local function vrd_upgrade_log_maintenance(ret, vrd_obj, old_version)
-    local chip_name = vrd_obj.path or 'Unknow'
-    log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, 'Upgrade VRD chip %s start', chip_name)
-    if ret == defs.RET.OK then
-        local new_version = get_single_vrd_version(vrd_obj)
-        log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK,
-            'Upgrade VRD chip %s from version %s to version %s successfully', chip_name, old_version, new_version)
-        log:running(log.RLOG_INFO, 'Upgrade %s VRD chip %s Firmware (From: %s) successfully',
-            vrd_obj.device_name, chip_name, old_version)
-    else
-        log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, 'Upgrade VRD chip %s fail', chip_name)
-        log:running(log.RLOG_ERROR, 'Upgrade %s VRD chip %s Firmware (From: %s) failed',
-            vrd_obj.device_name, chip_name, old_version)
-    end
-end
-
 local function load_one_fw(upg_vrd_obj, fw_info, dir, valid_details)
     log:notice("[vrd valid task] firmware start valid index:%s", fw_info.fw_index)
 
@@ -127,7 +111,7 @@ local function load_one_fw(upg_vrd_obj, fw_info, dir, valid_details)
     local ok, ret_code = pcall(function ()
         local old_version = get_single_vrd_version(fw_info.fw_obj)
         local ret = upgrade_service_comm.upgrade_mcu(upg_vrd_obj.bus, fw_info.fw_obj, fw_info, dir)
-        vrd_upgrade_log_maintenance(ret, fw_info.fw_obj, old_version)
+        upgrade_service_comm.record_upgrade_log(valid_details.firmware_type, ret, fw_info.fw_obj, old_version)
         if ret == MCU_ENUMS.MCU_UPGRADE_STATUS.LOW_VERSION then
             log:warn('[vrd valid task] upgrade file version low, firmware index:%s', fw_info.fw_index)
         end
@@ -190,8 +174,8 @@ local function serial_load_fw(upg_vrd_obj, valid_details)
     end
 end
 
-local function upgrade_task(upg_vrd_obj, valid_path, system_id)
-    local firmware_name = get_firmware_name(upg_vrd_obj.db, valid_path)
+local function upgrade_task(upg_vrd_obj, valid_path, system_id, firmware_type)
+    local firmware_name = get_firmware_name(upg_vrd_obj.db, valid_path, firmware_type)
     if firmware_name == nil then
         log:error('[McuUpgrade] Can not find upgrade file')
         return defs.RET.ERR
@@ -203,7 +187,7 @@ local function upgrade_task(upg_vrd_obj, valid_path, system_id)
         log:error('[McuUpgrade] chown upgrade file failed, error %s', rsp)
         return defs.RET.ERR
     end
-    local upgrade_list = get_vrd_upgrade_list(upg_vrd_obj, 'Vrd', firmware_name, system_id)
+    local upgrade_list = get_vrd_upgrade_list(upg_vrd_obj, firmware_type, firmware_name, system_id)
     if upgrade_list == nil or not next(upgrade_list) then
         log:error('[McuUpgrade] Can not find int cfgs')
         return defs.RET.ERR
@@ -221,7 +205,8 @@ local function upgrade_task(upg_vrd_obj, valid_path, system_id)
         upgrade_list = {},
         upgrade_list_cnt = #upgrade_list,
         valid_path = valid_path,
-        upgrade_ret_code = defs.RET.OK
+        upgrade_ret_code = defs.RET.OK,
+        firmware_type = firmware_type
     }
     for fw_index, fw_obj in pairs(upgrade_list) do
         table.insert(valid_details.upgrade_list, {
@@ -238,7 +223,7 @@ local function upgrade_task(upg_vrd_obj, valid_path, system_id)
     -- 统一更新子件版本号
     upgrade_service_comm.update_vrd_component_version(upg_vrd_obj.bus, upg_vrd_obj.mcu_collection, system_id)
     -- system_id为255时，维护日志不记录版本信息
-    if system_id == defs.ALL_SYSTEM_ID then
+    if system_id == defs.ALL_SYSTEM_ID or defs.VDM_NAME then
         return valid_details.upgrade_ret_code
     end
     -- 记录升级后的VRD版本
@@ -276,7 +261,7 @@ local function vrd_valid_task(upg_vrd_obj, sys_id, file_path)
     log:notice('[Vrd] recover vrd upgrade, No CPLD is mutually exclusive.')
     -- 2.将hpm解压,获取升级文件
     local package_info = cmn.get_package_info(file_path)
-    if not package_info or package_info.FirmwareType ~= 'Vrd' then
+    if not package_info or not defs.NEED_VALID_FW[package_info.FirmwareType] then
         log:error('[Vrd] hpm is not vrd :%s', package_info and package_info.FirmwareType)
         return
     end
@@ -290,7 +275,7 @@ local function vrd_valid_task(upg_vrd_obj, sys_id, file_path)
     end
     log:notice('[Vrd]wait vrd load success.')
     -- 4. 执行升级
-    local ret = upgrade_task(upg_vrd_obj, valid_path, sys_id)
+    local ret = upgrade_task(upg_vrd_obj, valid_path, sys_id, package_info.FirmwareType)
     log:notice('[Vrd] VRD finish upgrading. Set Flag to finish')
 
     finish_upgrade_vrd(file_path, valid_path, sys_id, upg_vrd_obj.bus)
