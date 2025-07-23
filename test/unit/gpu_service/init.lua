@@ -10,3 +10,4 @@
 UNIT_TEST = true
 require 'gpu_service.test_vastai_gpu_object'
 require 'gpu_service.test_gpu_object'
+require 'gpu_service.test_gpu_service'

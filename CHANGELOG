@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.107] -2025-7-24
+支持一键收集GPU信息
+
 ## [1.70.106] -2025-7-23
 支持新增电源固件升级功能
 

@@ -246,6 +246,7 @@ local function register_api(self)
         self.mcu_service:on_dump_cb(...)
         self.vrd_manager:on_dump_cb(...)
         self.dpu_service:on_dump_cb(...)
+        self.gpu_service:on_dump_cb(...)
     end)
 end
 
