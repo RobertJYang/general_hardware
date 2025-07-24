@@ -12,6 +12,191 @@ local utils = require 'mc.utils'
 
 local MNpuBoard = {}
 
+---@class MNpuBoard.ComputingUnitResetLocked
+---@field ComputingUnitResetLocked integer
+local TComputingUnitResetLocked = {}
+TComputingUnitResetLocked.__index = TComputingUnitResetLocked
+TComputingUnitResetLocked.group = {}
+
+local function TComputingUnitResetLocked_from_obj(obj)
+    return setmetatable(obj, TComputingUnitResetLocked)
+end
+
+function TComputingUnitResetLocked.new(ComputingUnitResetLocked)
+    return TComputingUnitResetLocked_from_obj({ComputingUnitResetLocked = ComputingUnitResetLocked or 0})
+end
+---@param obj MNpuBoard.ComputingUnitResetLocked
+function TComputingUnitResetLocked:init_from_obj(obj)
+    self.ComputingUnitResetLocked = obj.ComputingUnitResetLocked or 0
+end
+
+function TComputingUnitResetLocked:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TComputingUnitResetLocked.group)
+end
+
+TComputingUnitResetLocked.from_obj = TComputingUnitResetLocked_from_obj
+
+TComputingUnitResetLocked.proto_property = {'ComputingUnitResetLocked'}
+
+TComputingUnitResetLocked.default = {0}
+
+TComputingUnitResetLocked.struct = {{name = 'ComputingUnitResetLocked', is_array = false, struct = nil}}
+
+function TComputingUnitResetLocked:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ComputingUnitResetLocked', self.ComputingUnitResetLocked, 'uint8', false, errs,
+        need_convert)
+
+    TComputingUnitResetLocked:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TComputingUnitResetLocked.proto_property, errs, need_convert)
+    return self
+end
+
+function TComputingUnitResetLocked:unpack(_)
+    return self.ComputingUnitResetLocked
+end
+
+MNpuBoard.ComputingUnitResetLocked = TComputingUnitResetLocked
+
+---@class MNpuBoard.ComputingUnitReset
+---@field ComputingUnitReset integer
+local TComputingUnitReset = {}
+TComputingUnitReset.__index = TComputingUnitReset
+TComputingUnitReset.group = {}
+
+local function TComputingUnitReset_from_obj(obj)
+    return setmetatable(obj, TComputingUnitReset)
+end
+
+function TComputingUnitReset.new(ComputingUnitReset)
+    return TComputingUnitReset_from_obj({ComputingUnitReset = ComputingUnitReset or 0})
+end
+---@param obj MNpuBoard.ComputingUnitReset
+function TComputingUnitReset:init_from_obj(obj)
+    self.ComputingUnitReset = obj.ComputingUnitReset or 0
+end
+
+function TComputingUnitReset:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TComputingUnitReset.group)
+end
+
+TComputingUnitReset.from_obj = TComputingUnitReset_from_obj
+
+TComputingUnitReset.proto_property = {'ComputingUnitReset'}
+
+TComputingUnitReset.default = {0}
+
+TComputingUnitReset.struct = {{name = 'ComputingUnitReset', is_array = false, struct = nil}}
+
+function TComputingUnitReset:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ComputingUnitReset', self.ComputingUnitReset, 'uint8', false, errs, need_convert)
+
+    TComputingUnitReset:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TComputingUnitReset.proto_property, errs, need_convert)
+    return self
+end
+
+function TComputingUnitReset:unpack(_)
+    return self.ComputingUnitReset
+end
+
+MNpuBoard.ComputingUnitReset = TComputingUnitReset
+
+---@class MNpuBoard.GlobalResetLocked
+---@field GlobalResetLocked integer
+local TGlobalResetLocked = {}
+TGlobalResetLocked.__index = TGlobalResetLocked
+TGlobalResetLocked.group = {}
+
+local function TGlobalResetLocked_from_obj(obj)
+    return setmetatable(obj, TGlobalResetLocked)
+end
+
+function TGlobalResetLocked.new(GlobalResetLocked)
+    return TGlobalResetLocked_from_obj({GlobalResetLocked = GlobalResetLocked or 0})
+end
+---@param obj MNpuBoard.GlobalResetLocked
+function TGlobalResetLocked:init_from_obj(obj)
+    self.GlobalResetLocked = obj.GlobalResetLocked or 0
+end
+
+function TGlobalResetLocked:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGlobalResetLocked.group)
+end
+
+TGlobalResetLocked.from_obj = TGlobalResetLocked_from_obj
+
+TGlobalResetLocked.proto_property = {'GlobalResetLocked'}
+
+TGlobalResetLocked.default = {0}
+
+TGlobalResetLocked.struct = {{name = 'GlobalResetLocked', is_array = false, struct = nil}}
+
+function TGlobalResetLocked:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'GlobalResetLocked', self.GlobalResetLocked, 'uint8', false, errs, need_convert)
+
+    TGlobalResetLocked:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGlobalResetLocked.proto_property, errs, need_convert)
+    return self
+end
+
+function TGlobalResetLocked:unpack(_)
+    return self.GlobalResetLocked
+end
+
+MNpuBoard.GlobalResetLocked = TGlobalResetLocked
+
+---@class MNpuBoard.GlobalReset
+---@field GlobalReset integer
+local TGlobalReset = {}
+TGlobalReset.__index = TGlobalReset
+TGlobalReset.group = {}
+
+local function TGlobalReset_from_obj(obj)
+    return setmetatable(obj, TGlobalReset)
+end
+
+function TGlobalReset.new(GlobalReset)
+    return TGlobalReset_from_obj({GlobalReset = GlobalReset or 0})
+end
+---@param obj MNpuBoard.GlobalReset
+function TGlobalReset:init_from_obj(obj)
+    self.GlobalReset = obj.GlobalReset or 0
+end
+
+function TGlobalReset:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGlobalReset.group)
+end
+
+TGlobalReset.from_obj = TGlobalReset_from_obj
+
+TGlobalReset.proto_property = {'GlobalReset'}
+
+TGlobalReset.default = {0}
+
+TGlobalReset.struct = {{name = 'GlobalReset', is_array = false, struct = nil}}
+
+function TGlobalReset:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'GlobalReset', self.GlobalReset, 'uint8', false, errs, need_convert)
+
+    TGlobalReset:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGlobalReset.proto_property, errs, need_convert)
+    return self
+end
+
+function TGlobalReset:unpack(_)
+    return self.GlobalReset
+end
+
+MNpuBoard.GlobalReset = TGlobalReset
+
 ---@class MNpuBoard.BusType
 ---@field BusType integer
 local TBusType = {}

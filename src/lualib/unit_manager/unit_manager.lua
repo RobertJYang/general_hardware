@@ -29,10 +29,18 @@ local log_collector = require 'log_collector'
 local fpga_signal = require 'unit_manager.class.logic_fw.fpga.fpga_signal'
 local ipmi = require 'ipmi'
 local imu_cmd = require 'imu_cmd'
-local defs = require 'unit_manager.class.logic_fw.comm_defs'
 local skynet = require 'skynet'
-
+local defs = require 'unit_manager.class.logic_fw.comm_defs'
+local base_messages = require 'messages.base'
+local NPU_REGION_TYPE<const> = 2
 local comp_code = ipmi.types.Cc
+
+local RESET_INDEX<const> = 1
+local RESET<const> = 0
+local UNRESET<const> = 1
+local LOCK_INDEX<const> = 2
+local RESET_UNLOCK<const> = 0
+local REGION_NAME_IDNEX<const> = 3
 
 local unit_manager = {}
 unit_manager.__index = unit_manager
@@ -80,6 +88,7 @@ end
 
 function unit_manager:add_npuboard_obj_cb(object, position)
     local obj = c_npu_board.new(self.bus, object, position, self.db)
+    self.npu_board_map[object.path] = obj
     table.insert(self.npu_boards, obj)
     self:task_set_ref_mcu_obj(obj)
     obj:task_update()
@@ -594,6 +603,7 @@ function unit_manager:init(bus, db)
     self.npu_collecting_count_table = {}
     -- 用于记录各个MCU日志的待收集状态，即当前MCU是否需要再次触发收集日志
     self.npu_need_collect_count_table = {}
+    self.npu_board_map = {}
     self:listen_mcu_dump()
     log:info('[unit_manager] init finished.')
 end
@@ -722,6 +732,68 @@ function unit_manager:reset_npu(obj, context, slot)
 
     log:notice('[unit_manager] reset npu success.')
     log:operation(context:get_initiator(), 'general_hardware', 'Reset all chips of NPU board %s successfully', slot)
+end
+
+local REGION_PROP<const> = {
+    [0x0] = {
+        'GlobalReset', 'GlobalResetLocked', 'Global'
+    },
+    [0x1] = {
+        'ComputingUnitReset', 'ComputingUnitResetLocked', 'ComputingUnit'
+    }
+}
+
+function unit_manager:post_reset(npu_board, prop)
+    local ok, res = pcall(function()
+        npu_board:set_prop(prop[RESET_INDEX], UNRESET)
+    end)
+    if not ok then
+        log:error('[unit_manager]unreset npu board fail, err %s', res)
+    end
+    return ok
+end
+
+function unit_manager:reset_npu_region(npu_board, context, region_id)
+    local prop = REGION_PROP[region_id]
+    if not prop then
+        log:error('[unit_manager]reset npu device fail, doamin id(%s) invalid', region_id)
+        error(base_messages.PropertyValueNotInList(region_id, 'DomainId'))
+    end
+    local ok, res = pcall(function()
+        npu_board:set_prop(prop[LOCK_INDEX], RESET_UNLOCK)
+        npu_board:set_prop(prop[RESET_INDEX], RESET)
+    end)
+    if not ok then
+        log:error('[unit_manager]reset npu device(doamin:%s) fail, err is %s', region_id, res)
+        self:post_reset(npu_board, prop)
+        log:operation(context:get_initiator(), 'general_hardware',
+            'Reset NPU Board %s Domain failed', prop[REGION_NAME_IDNEX])
+        error(base_messages.InternalError())
+    else
+        ok = self:post_reset(npu_board, prop)
+        if not ok then
+            log:operation(context:get_initiator(), 'general_hardware',
+                'Reset NPU Board %s Domain failed', prop[REGION_NAME_IDNEX])
+            error(base_messages.InternalError())
+        else
+            log:operation(context:get_initiator(), 'general_hardware',
+                'Reset NPU Board %s Domain successfully', prop[REGION_NAME_IDNEX])
+        end
+    end
+end
+
+function unit_manager:reset_npu_device(obj, context, region_id)
+    local npu_board = self.npu_board_map[obj.path]
+    if not npu_board then
+        log:error('[unit_manager] reset npu device failed')
+        return false
+    end
+
+    if npu_board:get_prop('BusType') == NPU_REGION_TYPE then
+        return self:reset_npu_region(npu_board, context, region_id)
+    else
+        return self:reset_npu(obj, context, npu_board:get_prop('Slot'))
+    end
 end
 
 -- 通过position在天池组件合集种找到指定对象句柄
