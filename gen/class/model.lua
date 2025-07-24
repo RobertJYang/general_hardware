@@ -939,6 +939,12 @@ local NpuBoard = {
             ['baseType'] = 'U8',
             ['default'] = 0,
             ['validator'] = npu_board_class_types.CollectMCULogFlag
+},
+        ['BusType'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = npu_board_class_types.BusType
         }
     },
     ['default_props'] = {
@@ -952,7 +958,8 @@ local NpuBoard = {
         ['Count'] = 0,
         ['CpldTestNum'] = 1,
         ['Reset'] = npu_board_class_types.Reset.default[1],
-        ['CollectMCULogFlag'] = 0
+        ['CollectMCULogFlag'] = 0,
+        ['BusType'] = 0
     },
     ['mdb_prop_configs'] = {
         ['bmc.kepler.Systems.Board'] = {
@@ -1263,8 +1270,20 @@ local NpuBoard = {
     ['mdb_method_configs'] = {
         ['bmc.kepler.Systems.Board.NpuBoard'] = {
             ['Reset'] = {
-                ['description'] = '复位DPU卡',
+                ['description'] = '复位NPU板',
                 ['req'] = {{['baseType'] = 'U32', ['description'] = '槽位号', ['param'] = 'Slot'}},
+                ['rsp'] = {},
+                ['privilege'] = {'BasicSetting'}
+            },
+            ['ResetDevice'] = {
+                ['description'] = '支持按区域复位NPU板',
+                ['req'] = {
+                    {
+                        ['baseType'] = 'U8',
+                        ['description'] = '复位NPU的区域Id：0xff复位全域，0x0保留，0x1复位计算单元',
+                        ['param'] = 'RegionId'
+                    }
+                },
                 ['rsp'] = {},
                 ['privilege'] = {'BasicSetting'}
             }
@@ -1355,7 +1374,10 @@ local NpuBoard = {
                 ['ComputeCapability'] = npu_board_intf_types.ComputeCapability.default[1],
                 ['VRDUpgradeState'] = 0
             },
-            ['privileges'] = {['path'] = privilege.ReadOnly, ['methods'] = {['Reset'] = privilege.BasicSetting}},
+            ['privileges'] = {
+                ['path'] = privilege.ReadOnly,
+                ['methods'] = {['Reset'] = privilege.BasicSetting, ['ResetDevice'] = privilege.BasicSetting}
+            },
             ['interface_types'] = npu_board_intf_types
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -10984,6 +11006,15 @@ function M.ImplNpuBoardNpuBoardReset(cb)
     class('NpuBoard')['bmc.kepler.Systems.Board.NpuBoard'].Reset = function(obj, ctx, ...)
         local req = npu_board_intf_types.ResetReq.new(...):validate(nil, nil, true)
         local rsp = npu_board_intf_types.ResetRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplNpuBoardNpuBoardResetDevice(cb)
+    class('NpuBoard')['bmc.kepler.Systems.Board.NpuBoard'].ResetDevice = function(obj, ctx, ...)
+        local req = npu_board_intf_types.ResetDeviceReq.new(...):validate(nil, nil, true)
+        local rsp = npu_board_intf_types.ResetDeviceRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end

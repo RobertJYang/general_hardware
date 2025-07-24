@@ -573,6 +573,10 @@ function general_hardware_service:ImplNpuBoardNpuBoardReset(cb)
     model.ImplNpuBoardNpuBoardReset(cb)
 end
 
+function general_hardware_service:ImplNpuBoardNpuBoardResetDevice(cb)
+    model.ImplNpuBoardNpuBoardResetDevice(cb)
+end
+
 function general_hardware_service:ImplNpuBoardPropertiesGetOptions(cb)
     model.ImplNpuBoardPropertiesGetOptions(cb)
 end

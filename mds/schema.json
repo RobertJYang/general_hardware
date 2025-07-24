@@ -1026,6 +1026,13 @@
                     ]
                 },
                 "CollectMCULogFlag": {
+                    "allOf": [	
+                        {	
+                            "$ref": "base.json#/U8"	
+                        }	
+                    ]	
+                },
+                "BusType": {
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
