@@ -10,6 +10,7 @@
 local lu = require 'luaunit'
 local smc_interace = require 'mcu.upgrade.smc_interface'
 local cmn = require 'common'
+local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 
 TestSmcInterface = {}
 
@@ -91,4 +92,38 @@ function TestSmcInterface:test_get_vrd_dump_data()
     lu.assertEquals(total_count, 13)
     smc_interace.blkread = blkread
     smc_interace.get_vrd_dump_specification = g
+end
+
+-- 测试第一帧传入后状态不为BUSY
+function TestSmcInterface:test_send_upgrade_file_not_busy_after_first_frame()
+    local test_data = string.rep('B', 200)
+    local params_list = {delay = 1, subsection_size = 96, smc_data_len = 96}
+    local sub_comp = {Index = 1}
+    -- 记录原始函数
+    local orig_transfer = smc_interace.transfer_subcomp_upgrade_data
+    local orig_next_frame = smc_interace.get_next_frame_offset
+    local orig_query_status = smc_interace.query_upgrade_status
+    smc_interace.transfer_subcomp_upgrade_data = function(self, file_type, pack_data)
+        return true
+    end
+    smc_interace.get_next_frame_offset = function(self, offset, retrans, support_query, params_list)
+        return offset, retrans
+    end
+    -- query_upgrade_status: 第一次调用返回非BUSY，后续返回BUSY
+    local call_count = 0
+    smc_interace.query_upgrade_status = function(self)
+        call_count = call_count + 1
+        if call_count == 1 then
+            return MCU_ENUMS.SMC_CALL_STATUS_CODE.SUCCESS -- 非BUSY
+        else
+            return MCU_ENUMS.SMC_CALL_STATUS_CODE.BUSY
+        end
+    end
+
+    local ok = smc_interace:send_upgrade_file(sub_comp, test_data, params_list, nil, true)
+    lu.assertEquals(ok, false)
+    -- 还原被mock的函数
+    smc_interace.transfer_subcomp_upgrade_data = orig_transfer
+    smc_interace.get_next_frame_offset = orig_next_frame
+    smc_interace.query_upgrade_status = orig_query_status
 end
