@@ -675,6 +675,15 @@
                             "Slot": {}
                         },
                         "rsp": {}
+                    },
+                    "ResetDevice": {
+                        "privilege": [
+                            "BasicSetting"
+                        ],
+                        "req": {
+                            "RegionId": {}
+                        },
+                        "rsp": {}
                     }
                 }
             }
@@ -742,6 +751,13 @@
                 "baseType": "U32"
             },
             "CollectMCULogFlag" : {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0
+            },
+            "BusType": {
                 "usage": [
                     "CSR"
                 ],

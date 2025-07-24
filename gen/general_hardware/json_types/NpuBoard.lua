@@ -335,6 +335,94 @@ end
 
 NpuBoard.PowerWatts = TPowerWatts
 
+---@class NpuBoard.ResetDeviceRsp
+local TResetDeviceRsp = {}
+TResetDeviceRsp.__index = TResetDeviceRsp
+TResetDeviceRsp.group = {}
+
+local function TResetDeviceRsp_from_obj(obj)
+    return setmetatable(obj, TResetDeviceRsp)
+end
+
+function TResetDeviceRsp.new()
+    return TResetDeviceRsp_from_obj({})
+end
+---@param obj NpuBoard.ResetDeviceRsp
+function TResetDeviceRsp:init_from_obj(obj)
+
+end
+
+function TResetDeviceRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TResetDeviceRsp.group)
+end
+
+TResetDeviceRsp.from_obj = TResetDeviceRsp_from_obj
+
+TResetDeviceRsp.proto_property = {}
+
+TResetDeviceRsp.default = {}
+
+TResetDeviceRsp.struct = {}
+
+function TResetDeviceRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TResetDeviceRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TResetDeviceRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TResetDeviceRsp:unpack(_)
+end
+
+NpuBoard.ResetDeviceRsp = TResetDeviceRsp
+
+---@class NpuBoard.ResetDeviceReq
+---@field RegionId integer
+local TResetDeviceReq = {}
+TResetDeviceReq.__index = TResetDeviceReq
+TResetDeviceReq.group = {}
+
+local function TResetDeviceReq_from_obj(obj)
+    return setmetatable(obj, TResetDeviceReq)
+end
+
+function TResetDeviceReq.new(RegionId)
+    return TResetDeviceReq_from_obj({RegionId = RegionId})
+end
+---@param obj NpuBoard.ResetDeviceReq
+function TResetDeviceReq:init_from_obj(obj)
+    self.RegionId = obj.RegionId
+end
+
+function TResetDeviceReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TResetDeviceReq.group)
+end
+
+TResetDeviceReq.from_obj = TResetDeviceReq_from_obj
+
+TResetDeviceReq.proto_property = {'RegionId'}
+
+TResetDeviceReq.default = {0}
+
+TResetDeviceReq.struct = {{name = 'RegionId', is_array = false, struct = nil}}
+
+function TResetDeviceReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'RegionId', self.RegionId, 'uint8', false, errs, need_convert)
+
+    TResetDeviceReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TResetDeviceReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TResetDeviceReq:unpack(_)
+    return self.RegionId
+end
+
+NpuBoard.ResetDeviceReq = TResetDeviceReq
+
 ---@class NpuBoard.ResetRsp
 local TResetRsp = {}
 TResetRsp.__index = TResetRsp
@@ -431,6 +519,6 @@ NpuBoard.interface = mdb.register_interface('bmc.kepler.Systems.Board.NpuBoard',
     Model = {'s', nil, true, nil, false},
     ComputeCapability = {'s', nil, true, nil, false},
     VRDUpgradeState = {'y', nil, true, 0, false}
-}, {Reset = {'a{ss}u', '', TResetReq, TResetRsp}}, {})
+}, {Reset = {'a{ss}u', '', TResetReq, TResetRsp}, ResetDevice = {'a{ss}y', '', TResetDeviceReq, TResetDeviceRsp}}, {})
 
 return NpuBoard

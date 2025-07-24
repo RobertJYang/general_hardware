@@ -12,6 +12,52 @@ local utils = require 'mc.utils'
 
 local MNpuBoard = {}
 
+---@class MNpuBoard.BusType
+---@field BusType integer
+local TBusType = {}
+TBusType.__index = TBusType
+TBusType.group = {}
+
+local function TBusType_from_obj(obj)
+    return setmetatable(obj, TBusType)
+end
+
+function TBusType.new(BusType)
+    return TBusType_from_obj({BusType = BusType or 0})
+end
+---@param obj MNpuBoard.BusType
+function TBusType:init_from_obj(obj)
+    self.BusType = obj.BusType or 0
+end
+
+function TBusType:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TBusType.group)
+end
+
+TBusType.from_obj = TBusType_from_obj
+
+TBusType.proto_property = {'BusType'}
+
+TBusType.default = {0}
+
+TBusType.struct = {{name = 'BusType', is_array = false, struct = nil}}
+
+function TBusType:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'BusType', self.BusType, 'uint8', false, errs, need_convert)
+
+    TBusType:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TBusType.proto_property, errs, need_convert)
+    return self
+end
+
+function TBusType:unpack(_)
+    return self.BusType
+end
+
+MNpuBoard.BusType = TBusType
+
 ---@class MNpuBoard.CollectMCULogFlag
 ---@field CollectMCULogFlag integer
 local TCollectMCULogFlag = {}

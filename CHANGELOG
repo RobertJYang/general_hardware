@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.109] -2025-7-24
+支持按区域复位NPU板
+
 ## [1.70.108] -2025-7-24
 支持gpu卡接入南向硬件框架
 
