@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.110] -2025-7-24
+MCU升级可靠性
+
 ## [1.70.109] -2025-7-24
 修复设置 SDI/DPU的PxeOption的操作日志记录错误问题、
 修复设置PxeOption值为1和2的操作日志记录相反问题

@@ -276,11 +276,29 @@ function smc_interface:get_next_frame_offset(offset, retrans, support_query, par
     end
     return offset, retrans
 end
+
+function smc_interface:pack_upgrade_frame(data, offset, length, smc_data_len)
+    -- 最后一帧不足192字节取实际字节数
+    local written_len
+    if offset + smc_data_len >= length then
+        written_len = length - offset
+    else
+        written_len = smc_data_len
+    end
+
+    local str = string.sub(data, offset + 1, offset + written_len)
+    local pack_data = smc_transfer_file_data:pack({
+        offset = offset,
+        data = str
+    })
+    return pack_data, written_len
+end
+
 --- @function SMC传输子件调用文件
 --- @param file_type any 文件类型
 --- @param data any 文件数据
 --- @return any 新的文件数据偏移
-function smc_interface:send_upgrade_file(sub_comp, data, params_list, process_callback, not_support_query)
+function smc_interface:send_upgrade_file(sub_comp, data, params_list, process_callback, is_acu)
     if not sub_comp then
         return nil
     end
@@ -288,35 +306,34 @@ function smc_interface:send_upgrade_file(sub_comp, data, params_list, process_ca
     local offset = 0
     local fail_cnt = 0
     local written_len = 0
-    local str, pack_data
+    local pack_data
+    local first_frame_sent = false
 
     log:notice("wait %s ms to transfer MCU file each %s byte, len:%s", params_list.delay * 10,
         params_list.subsection_size, params_list.smc_data_len)
 
     local support_query = false
-    if not not_support_query then
+    if not is_acu then
         support_query = self:query_next_frame_offset()
     end
     local retrans = {retry_times = 0, last_2k_pos = 0, total_times = 0}
     while offset < length do
-        -- 最后一帧不足192字节取实际字节数
-        if offset + params_list.smc_data_len >= length then
-            written_len = length - offset
-        else
-            written_len = params_list.smc_data_len
-        end
-
-        str = string.sub(data, offset + 1, offset + written_len)
-        pack_data = smc_transfer_file_data:pack({
-            offset = offset,
-            data = str
-        })
+        pack_data, written_len = self:pack_upgrade_frame(data, offset, length, params_list.smc_data_len)
 
         local ok = self:transfer_subcomp_upgrade_data(1, pack_data)
         if ok then
             offset = offset + written_len
         else
             fail_cnt = fail_cnt + 1
+        end
+
+        if not first_frame_sent and ok and is_acu then
+            first_frame_sent = true
+            local status = self:query_upgrade_status()
+            if status ~= MCU_ENUMS.SMC_CALL_STATUS_CODE.BUSY then
+                log:error("First frame sent but MCU not in BUSY status, status: %s", status)
+                return false
+            end
         end
 
         if fail_cnt > 10 then
