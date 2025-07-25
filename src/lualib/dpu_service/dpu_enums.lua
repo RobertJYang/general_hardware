@@ -382,8 +382,8 @@ dpu_enums.pxe_option_table = {
     [4] = "UefiIpv6",
     [5] = "UefiIpv4AndIpv6",
     ['DPU'] = {
-        [1] = "HttpsIpv4",        -- SDI不支持该项
-        [2] = "HttpsIpv4AndIpv6", -- SDI不支持该项
+        [1] = "HttpsIpv4AndIpv6", -- SDI不支持该项
+        [2] = "HttpsIpv4",        -- SDI不支持该项
         [3] = "HttpsIpv6"         -- SDI不支持该项
     }
 }
@@ -393,10 +393,19 @@ dpu_enums.pxe_option_table_r = {
     ["UefiIpv6"] = 4,
     ["UefiIpv4AndIpv6"] = 5,
     ['DPU'] = {
-        ["HttpsIpv4"] = 1,        -- SDI不支持该项
-        ["HttpsIpv4AndIpv6"] = 2, -- SDI不支持该项
+        ["HttpsIpv4AndIpv6"] = 1, -- SDI不支持该项
+        ["HttpsIpv4"] = 2,        -- SDI不支持该项
         ["HttpsIpv6"] = 3         -- SDI不支持该项
     }
+}
+
+dpu_enums.pxe_option_log_table = {
+    ["UefiIpv4"] = "UEFI PXE(IPV4)",
+    ["HttpsIpv4"] = "https PXE(IPV4)",        
+    ["HttpsIpv4AndIpv6"] = "https PXE(IPV4 & IPV6)", 
+    ["HttpsIpv6"] = "https PXE(IPV6)",         
+    ["UefiIpv6"] = "UEFI PXE(IPV6)",
+    ["UefiIpv4AndIpv6"] = "UEFI PXE(IPV4 & IPV6)"
 }
 
 dpu_enums.function_class = {

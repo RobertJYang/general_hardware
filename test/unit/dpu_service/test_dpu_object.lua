@@ -415,7 +415,7 @@ end
 function TestDpuObj:test_set_pxe_option()
     local pxe_opt = 'UefiIpv4AndIpv6'
     local ret = self.dpu_object:set_pxe_option(pxe_opt)
-    lu.assertEquals(ret, false)
+    lu.assertEquals(ret, true)
 end
 
 function TestDpuObj:test_fetch_dpu_uuid()

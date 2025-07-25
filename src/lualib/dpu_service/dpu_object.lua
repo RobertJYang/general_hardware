@@ -275,12 +275,12 @@ function dpu_object:add_prop_before_change_callback()
             local l_ctx = ctx.get_context()
             if not ok then
                 log:operation(l_ctx:get_initiator(), 'general_hardware',
-                'Set the Https State of PCIeCard%s(%s) to %s successfully',
-                self.pciecard['SlotID'], self.pciecard['Name'], value)
+                'Set the Https State of PCIeCard%s(%s) to %s failed',
+                self.pciecard['SlotID'], self.pciecard['Name'], dpu_enums.pxe_option_log_table[value])
             else
                 log:operation(l_ctx:get_initiator(), 'general_hardware',
-                'Set the Https State of PCIeCard%s(%s) to %s failed',
-                self.pciecard['SlotID'], self.pciecard['Name'], value)
+                'Set the Https State of PCIeCard%s(%s) to %s succsessfully',
+                self.pciecard['SlotID'], self.pciecard['Name'], dpu_enums.pxe_option_log_table[value])
             end
             return ok
         end
@@ -1048,7 +1048,7 @@ function dpu_object:fetch_pxe_option()
 end
 
 function dpu_object:set_pxe_option(pxe_opt)
-    if self:get_pxe_option(pxe_opt) then
+    if not self:get_pxe_option(pxe_opt) then
         log:error('[DPU] invalid pxe option: %s', pxe_opt)
         return false
     end
