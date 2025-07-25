@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.114] -2025-7-29
+开启配置锁定后，更改bios启动项，预期失败，实际成功
+
 ## [1.70.113] -2025-7-29
 优化GPU的Family、Partnumber刷新逻辑，与默认值区分
 
