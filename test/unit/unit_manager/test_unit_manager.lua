@@ -13,6 +13,7 @@ local unit = require 'unit_manager.class.unit.unit'
 local unit_manager = require 'unit_manager.unit_manager'
 local npu_board = require 'unit_manager.class.unit.acu.npu_board'
 local cmn = require 'common'
+local base_messages = require 'messages.base'
 
 TestUnitManager = {}
 
@@ -102,4 +103,125 @@ function TestUnitManager:test_unregister_cpld_firmware_info()
     lu.assertEquals(unit_manager.logic_fw[1].id, 2)
 
     client.PFirmwareInventoryFirmwareInventoryDelete = old_func.FirmwareInventoryDelete
+end
+
+function TestUnitManager:test_post_reset()
+    local REGION_PROP<const> = {
+        [0x0] = {
+            'GlobalReset', 'GlobalResetLocked', 'Global'
+        },
+        [0x1] = {
+            'ComputingUnitReset', 'ComputingUnitResetLocked', 'ComputingUnit'
+        }
+    }
+    local ok = unit_manager:post_reset({
+        set_prop = function()
+            return true
+        end
+    }, REGION_PROP)
+    lu.assertEquals(ok, true)
+
+    ok = unit_manager:post_reset({
+        set_prop = function()
+            error('set fail')
+        end
+    }, REGION_PROP)
+    lu.assertEquals(ok, false)
+end
+
+local function construct_ctx()
+    local ctx = {}
+    ctx.ChanType = 1
+    ctx.get_initiator = function()
+        return {}
+    end
+
+    return ctx
+end
+
+function TestUnitManager:test_reset_npu_region()
+    local npu_board = {
+        set_prop = function()
+            return true
+        end
+    }
+    local ok, res = pcall(function()
+        unit_manager:reset_npu_region(npu_board, construct_ctx(), 0xff)
+    end)
+    lu.assertEquals(ok, false)
+    lu.assertEquals(res.name, base_messages.PropertyValueNotInListMessage.Name)
+
+    npu_board = {
+        set_prop = function()
+            error('set fail')
+        end
+    }
+    ok, res = pcall(function()
+        unit_manager:reset_npu_region(npu_board, construct_ctx(), 0x0)
+    end)
+    lu.assertEquals(ok, false)
+    lu.assertEquals(res.name, base_messages.InternalErrorMessage.Name)
+
+    npu_board = {
+        set_prop = function()
+            return true
+        end
+    }
+    ok = pcall(function()
+        unit_manager:reset_npu_region(npu_board, construct_ctx(), 0x0)
+    end)
+    lu.assertEquals(ok, true)
+
+    ok = pcall(function()
+        unit_manager:reset_npu_region(npu_board, construct_ctx(), 0x1)
+    end)
+    lu.assertEquals(ok, true)
+end
+
+function TestUnitManager:test_reset_npu_device()
+    unit_manager.npu_board_map = {
+        ['npu'] = {
+            set_prop = function()
+                return true
+            end,
+            get_prop = function()
+                return 1
+            end
+        }
+    }
+
+    local ok = unit_manager:reset_npu_device({
+        path = 'npu1'
+    })
+    lu.assertEquals(ok, false)
+
+    unit_manager.npu_board_map = {
+        ['npu'] = {
+            set_prop = function()
+                return true
+            end,
+            get_prop = function()
+                return 2
+            end
+        }
+    }
+    ok = unit_manager:reset_npu_device({
+        path = 'npu'
+    }, construct_ctx(), 0x01)
+    lu.assertEquals(ok, nil)
+
+    unit_manager.npu_board_map = {
+        ['npu'] = {
+            set_prop = function()
+                return true
+            end,
+            get_prop = function()
+                return 1
+            end
+        }
+    }
+    ok = unit_manager:reset_npu_device({
+        path = 'npu'
+    }, construct_ctx(), 0x01)
+    lu.assertEquals(ok, nil)
 end

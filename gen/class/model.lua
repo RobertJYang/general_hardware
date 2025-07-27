@@ -945,6 +945,30 @@ local NpuBoard = {
             ['baseType'] = 'U8',
             ['default'] = 0,
             ['validator'] = npu_board_class_types.BusType
+        },
+        ['GlobalReset'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = npu_board_class_types.GlobalReset
+        },
+        ['GlobalResetLocked'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = npu_board_class_types.GlobalResetLocked
+        },
+        ['ComputingUnitReset'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = npu_board_class_types.ComputingUnitReset
+        },
+        ['ComputingUnitResetLocked'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = npu_board_class_types.ComputingUnitResetLocked
         }
     },
     ['default_props'] = {
@@ -959,7 +983,11 @@ local NpuBoard = {
         ['CpldTestNum'] = 1,
         ['Reset'] = npu_board_class_types.Reset.default[1],
         ['CollectMCULogFlag'] = 0,
-        ['BusType'] = 0
+        ['BusType'] = 0,
+        ['GlobalReset'] = 0,
+        ['GlobalResetLocked'] = 0,
+        ['ComputingUnitReset'] = 0,
+        ['ComputingUnitResetLocked'] = 0
     },
     ['mdb_prop_configs'] = {
         ['bmc.kepler.Systems.Board'] = {

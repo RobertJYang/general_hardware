@@ -763,6 +763,34 @@
                 ],
                 "baseType": "U8",
                 "default": 0
+            },
+            "GlobalReset": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0
+            },
+            "GlobalResetLocked": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0
+            },
+            "ComputingUnitReset": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0
+            },
+            "ComputingUnitResetLocked": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0
             }
         }
     },
