@@ -37,6 +37,7 @@ local properties = {
 }
 
 function gpu_object:ctor(obj)
+    obj.Family = "N/A"
     obj.AssetType = "PCIe GPU Card"
     obj.InventorySerialNumber = obj.SerialNumber
     obj.InventoryFirmwareVersion = obj.CardFirmwareVersion
@@ -196,7 +197,12 @@ function gpu_object:set_prop(prop, val)
         return
     end
     if self.gpu[prop] ~= val then
-        self.gpu[prop] = val
+        if prop == 'PartNumber' and val == '' then
+            log:debug('GPU %s is %s', prop, val)
+            self:set_prop('PartNumber', 'Unknown')
+        else
+            self.gpu[prop] = val
+        end
         if prop == 'SN' then
             self:set_prop('InventorySerialNumber', val)
         elseif prop == 'FirmwareVersion' then

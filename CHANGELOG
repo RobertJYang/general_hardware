@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.113] -2025-7-29
+优化GPU的Family、Partnumber刷新逻辑，与默认值区分
+
 ## [1.70.112] -2025-7-28
 优化MCU日志收集
 
