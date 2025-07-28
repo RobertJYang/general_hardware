@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.70.111",
+    "version": "1.70.112",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -39,6 +39,9 @@
             },
             {
                 "conan": "frudata/[>1.0.0]"
+            },
+            {
+                "conan": "fructrl/[>1.0.0]"
             },
             {
                 "conan": "ipmi_core/[>=1.50.23]"

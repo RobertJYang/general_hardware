@@ -232,7 +232,7 @@ end
 
 function general_hardware_client:OnSystemsFruCtrlPropertiesChanged(cb)
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), '/bmc', cb,
-        'bmc.kepler.Systems.FruCtrl', {'PowerState'})
+        'bmc.kepler.Systems.FruCtrl', {'PowerState', 'SysResetDetected'})
 end
 
 function general_hardware_client:OnSystemsFruCtrlInterfacesAdded(cb)
