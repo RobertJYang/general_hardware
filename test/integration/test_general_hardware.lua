@@ -24,6 +24,7 @@ local test_cpld_signal = require 'logic_fw.test_cpld_signal'
 local test_sr_prepare = require 'test_sr_prepare'
 local test_ipmi = require 'test_ipmi'
 local test_logic_fw = require 'test_cpld_self_test'
+local test_mcu_log = require 'test_mcu_log'
 
 local client = require 'general_hardware.client'
 
@@ -38,6 +39,7 @@ local function prepare_test_data()
     local TEST_SELF_MDS_PATH < const > = '/apps/general_hardware/mds'
     local TEST_DISC_MDS_PATH < const > = '/apps/hwdiscovery/mds'
     local TEST_FRUDATA_MDS_PATH < const > = '/apps/frudata/mds'
+    local TEST_FRUCTRL_MDS_PATH < const > = '/apps/fructrl/mds'
     local TEST_USR_PATH < const > = 'usr/lib64'
     local TEST_DATA_PATH < const > = 'data'
 
@@ -77,6 +79,11 @@ local function prepare_test_data()
     os.execute('mkdir -p ' .. test_data_dir .. TEST_FRUDATA_MDS_PATH)
     utils.copy_file('temp/opt/bmc/apps/frudata/mds/schema.json',
         test_data_dir .. TEST_FRUDATA_MDS_PATH .. '/schema.json')
+        
+    os.execute('mkdir -p ' .. test_data_dir .. TEST_FRUCTRL_MDS_PATH)
+    utils.copy_file('temp/opt/bmc/apps/fructrl/mds/schema.json',
+        test_data_dir .. TEST_FRUCTRL_MDS_PATH .. '/schema.json')
+
     -- 拷贝依赖文件
     os.execute('mkdir -p ' .. test_data_dir .. '/apps/ipmi_core/mds')
     utils.copy_file('temp/opt/bmc/apps/ipmi_core/mds/schema.json',
@@ -221,6 +228,8 @@ local function main()
     test_manufacture.test_all_dft_method(bus)
     log:notice('================ test cpu ================')
     test_cpu.main(bus)
+    log:notice('================ test mcu log ================')
+    test_mcu_log.main(bus)
     skynet.call('.general_hardware', 'lua', 'exit')
     log:notice('================ test gpu ================')
     test_gpu.main(bus)
@@ -243,6 +252,7 @@ skynet.start(function()
     skynet.uniqueservice('key_mgmt/service/main')
     skynet.uniqueservice('hwdiscovery/service/main')
     skynet.uniqueservice('ipmi_core/service/main')
+    skynet.uniqueservice('fructrl/service/main')
     skynet.uniqueservice('frudata/service/main')
     skynet.uniqueservice('firmware_mgmt/service/main')
     skynet.uniqueservice('hwproxy/service/main')

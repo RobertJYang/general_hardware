@@ -44,6 +44,11 @@ common.skynet = {
             skynet.fork(cb, ...)
         end
     end,
+    fork_once = function (cb, ...)
+        if ok then
+            skynet.fork_once(cb, ...)
+        end
+    end,
     sleep = function (timeout)
         if ok then
             skynet.sleep(timeout)

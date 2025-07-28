@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.70.112] -2025-7-28
+优化MCU日志收集
+
 ## [1.70.111] -2025-7-27
 支持按区域复位NPU板
 

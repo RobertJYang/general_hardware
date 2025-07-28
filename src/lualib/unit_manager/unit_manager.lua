@@ -568,9 +568,13 @@ function unit_manager:listen_mcu_dump()
         log:notice('receive bmc reset signature')
         self:update_npu_logs()
     end)
-    log_collector.log_dump_reset_os_sig:on(function()
+    log_collector.log_npu_mcu_dump_reset_os_sig:on(function()
         log:notice('receive os reset signature')
-        self:update_npu_logs()
+        cmn.skynet.fork_once(function()
+            -- 上电后等待10分钟，确保NPU MCU已完成NPU串口日志转储
+            cmn.skynet.sleep(60000)
+            self:update_npu_logs()
+        end)
     end)
 end
 

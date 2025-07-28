@@ -27,14 +27,27 @@ function log_collector.monitor_pmu_status()
     end, {SystemId = 1})
 end
 
+function log_collector.monitor_reset_os_status()
+    client:OnSystemsFruCtrlPropertiesChanged(function(values, _, _)
+        if values.SysResetDetected and values.SysResetDetected:value() == 1 then
+            log_collector.log_npu_mcu_dump_reset_os_sig:emit()
+        end
+    end, {SystemId = 1})
+end
+
 function log_collector.init()
     log_collector.pcie_card_log_base_dir = PCIE_CARD_LOG_BASE_DIR
     log_collector.log_timeout = LOG_TIMEOUT
     log_collector.log_dump_reset_os_sig = signal.new()
     log_collector.log_dump_reset_bmc_sig = signal.new()
+    log_collector.log_npu_mcu_dump_reset_os_sig = signal.new()
     if not UNIT_TEST then
         -- UT不执行该监听，UT中没有client会导致失败
         log_collector.monitor_pmu_status()
+    end
+    if not UNIT_TEST then
+        -- UT不执行该监听，UT中没有client会导致失败
+        log_collector.monitor_reset_os_status()
     end
 
     -- BMC启动时默认等待一段时间后启动日志收集, 但如果超时之前出现其他立即触发收集的场景，则不用再收集

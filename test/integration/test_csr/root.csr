@@ -31,6 +31,11 @@
                 }
             ]
         },
+        "FruCtrl_1": {
+            "Id": 1,
+            "SysResetDetected": "<=/FruCtrl_1.GracefulShutdownTimeoutEnabled",
+            "GracefulShutdownTimeoutEnabled": 0
+        },
         "IpmiCore_1": {}
     }
 }
