@@ -22,7 +22,8 @@ local obj = {
     SN = '1111111111111111',
     FirmwareVersion = '1.0.0',
     InventorySerialNumber = '1111111111111111',
-    InventoryFirmwareVersion = '1.0.0'
+    InventoryFirmwareVersion = '1.0.0',
+    PartNumber = '1.0.0'
 }
 
 function TestGpu:testinit()
@@ -45,6 +46,8 @@ function TestGpu:test_set_prop()
     local gpu_object = gpu_object.new(obj)
     gpu_object:set_prop('SN', '1234')
     gpu_object:set_prop('FirmwareVersion', '1.2.3')
+    gpu_object:set_prop('PartNumber', '')
     lu.assertEquals(gpu_object.gpu.InventorySerialNumber, '1234')
     lu.assertEquals(gpu_object.gpu.InventoryFirmwareVersion, '1.2.3')
+    lu.assertEquals(gpu_object.gpu.PartNumber, 'Unknown')
 end
