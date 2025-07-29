@@ -953,6 +953,13 @@
                         }
                     ]
                 },
+                "VRDUpgradeState": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
                 "PcbID": {
                     "allOf": [
                         {
@@ -1018,19 +1025,12 @@
                         }
                     ]
                 },
-                "VRDUpgradeState": {
+                "CollectMCULogFlag": {
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
                         }
                     ]
-                },
-                "CollectMCULogFlag": {
-                    "allOf": [	
-                        {	
-                            "$ref": "base.json#/U8"	
-                        }	
-                    ]	
                 },
                 "BusType": {
                     "allOf": [
@@ -1112,7 +1112,8 @@
                     "MaxPowerCapWatts",
                     "MinPowerCapWatts",
                     "Model",
-                    "ComputeCapability"
+                    "ComputeCapability",
+                    "VRDUpgradeState"
                 ],
                 "bmc.kepler.Object.Properties": []
             },
@@ -3175,14 +3176,14 @@
                     "CurrentUpgradeStatus"
                 ],
                 "bmc.kepler.Systems.NetworkAdapter": [
-                    "Name",
-                    "Manufacturer",
-                    "Position",
-                    "Type",
-                    "BoardID",
+                    "NetworkAdapterName",
+                    "NetworkAdapterManufacturer",
+                    "NetworkAdapterPosition",
+                    "NetworkAdapterType",
+                    "NetworkAdapterBoardID",
                     "AssociatedResource",
-                    "Description",
-                    "SerialNumber",
+                    "NetworkAdapterDescription",
+                    "NetworkAdapterSerialNumber",
                     "ID",
                     "SystemID",
                     "DisplayName",
@@ -3484,14 +3485,14 @@
                     "CurrentUpgradeStatus"
                 ],
                 "bmc.kepler.Systems.NetworkAdapter": [
-                    "Name",
-                    "Manufacturer",
-                    "Position",
-                    "Type",
-                    "BoardID",
+                    "NetworkAdapterName",
+                    "NetworkAdapterManufacturer",
+                    "NetworkAdapterPosition",
+                    "NetworkAdapterType",
+                    "NetworkAdapterBoardID",
                     "AssociatedResource",
-                    "Description",
-                    "SerialNumber",
+                    "NetworkAdapterDescription",
+                    "NetworkAdapterSerialNumber",
                     "ID",
                     "SystemID",
                     "DisplayName",
@@ -5002,16 +5003,16 @@
                 "bmc.kepler.Inventory.Hardware": [
                     "AssetType",
                     "AssetName",
-                    "SerialNumber",
-                    "FirmwareVersion",
-                    "PCBVersion",
-                    "Manufacturer",
+                    "InventorySerialNumber",
+                    "InventoryFirmwareVersion",
+                    "InventoryPCBVersion",
+                    "InventoryManufacturer",
                     "AssetTag",
-                    "PartNumber",
+                    "InventoryPartNumber",
                     "ManufactureDate",
                     "Slot",
-                    "UUID",
-                    "Model"
+                    "InventoryUUID",
+                    "InventoryModel"
                 ],
                 "bmc.kepler.Object.Properties": []
             },
@@ -6967,20 +6968,68 @@
                 "bmc.kepler.Inventory.Hardware": [
                     "AssetType",
                     "AssetName",
-                    "SerialNumber",
-                    "FirmwareVersion",
+                    "InventorySerialNumber",
+                    "InventoryFirmwareVersion",
                     "PCBVersion",
-                    "Manufacturer",
+                    "InventoryManufacturer",
                     "AssetTag",
-                    "PartNumber",
+                    "InventoryPartNumber",
                     "ManufactureDate",
-                    "Slot",
-                    "UUID",
-                    "Model"
+                    "InventorySlot",
+                    "InventoryUUID",
+                    "InventoryModel"
                 ],
                 "bmc.kepler.Object.Properties": []
             },
             "path": "/bmc/kepler/Systems/${SystemId}/Processors/GPU/${Id}",
+            "additionalProperties": false
+        },
+        "VRDFirmware": {
+            "properties": {
+                "UID": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "BoardType": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "ChipType": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "SoftwareId": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "RefChip": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
+                        },
+                        {
+                            "refInterfaces": [
+                                "bmc.kepler.Chip.BlockIO",
+                                "bmc.kepler.Chip"
+                            ]
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
             "additionalProperties": false
         }
     },
@@ -7094,6 +7143,9 @@
         },
         "^GPU_": {
             "$ref": "#/defs/GPU"
+        },
+        "^VRDFirmware_": {
+            "$ref": "#/defs/VRDFirmware"
         }
     },
     "$schema": "https://json-schema.org/draft/2019-09/schema#",

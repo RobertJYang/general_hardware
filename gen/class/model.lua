@@ -44,6 +44,7 @@ local system_info_list_class_types = require 'class.types.SystemInfoList'
 local customize_sign_class_types = require 'class.types.CustomizeSign'
 local vrd_ipmi_channel_config_class_types = require 'class.types.VrdIPMIChannelConfig'
 local gpu_class_types = require 'class.types.GPU'
+local vrd_firmware_class_types = require 'class.types.VRDFirmware'
 local board_intf_types = require 'general_hardware.json_types.Board'
 local unit_intf_types = require 'general_hardware.json_types.Unit'
 local properties_intf_types = require 'general_hardware.json_types.Properties'
@@ -939,7 +940,7 @@ local NpuBoard = {
             ['baseType'] = 'U8',
             ['default'] = 0,
             ['validator'] = npu_board_class_types.CollectMCULogFlag
-},
+        },
         ['BusType'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8',
@@ -7644,6 +7645,7 @@ local DPUCard = {
                     }
                 },
                 ['rsp'] = {},
+                ['description'] = '导入证书',
                 ['privilege'] = {'SecurityMgmt'}
             }
         },
@@ -10945,6 +10947,40 @@ local MaintenanceCsr = {
     })
 }
 
+local VRDFirmware = {
+    ['prop_configs'] = {
+        ['UID'] = {['usage'] = {'CSR'}, ['baseType'] = 'String', ['validator'] = vrd_firmware_class_types.UID},
+        ['BoardType'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'String',
+            ['validator'] = vrd_firmware_class_types.BoardType
+        },
+        ['ChipType'] = {
+            ['usage'] = { 'CSR' },
+            ['baseType'] = 'String',
+            ['validator'] = vrd_firmware_class_types.ChipType
+        },
+        ['SoftwareId'] = {
+            ['usage'] = { 'CSR' },
+            ['baseType'] = 'String',
+            ['validator'] = vrd_firmware_class_types.SoftwareId
+        },
+        ['RefChip'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['refInterfaces'] = {'bmc.kepler.Chip.BlockIO', 'bmc.kepler.Chip'},
+            ['validator'] = vrd_firmware_class_types.RefChip
+        }
+    },
+    ['default_props'] = {
+        ['UID'] = vrd_firmware_class_types.UID.default[1],
+        ['BoardType'] = vrd_firmware_class_types.BoardType.default[1],
+        ['ChipType'] = vrd_firmware_class_types.ChipType.default[1],
+        ['SoftwareId'] = vrd_firmware_class_types.SoftwareId.default[1],
+        ['RefChip'] = vrd_firmware_class_types.RefChip.default[1]
+    }
+}
+
 local M = {}
 
 function M.init(bus)
@@ -10991,6 +11027,7 @@ function M.init(bus)
     class('VrdIPMIChannelConfig', VrdIPMIChannelConfig):set_bus(bus)
     class('GPU', GPU):set_bus(bus)
     class('MaintenanceCsr', MaintenanceCsr):set_bus(bus)
+    class('VRDFirmware', VRDFirmware):set_bus(bus)
 end
 
 -- The callback needs to be registered during app initialization

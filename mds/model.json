@@ -4833,5 +4833,43 @@
                 }
             }
         }
+    },
+    "VRDFirmware": {
+        "properties": {
+            "UID": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "BoardType": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "ChipType": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "SoftwareId": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "RefChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterfaces": [
+                    "bmc.kepler.Chip.BlockIO",
+                    "bmc.kepler.Chip"
+                ]
+            }
+        }
     }
 }
