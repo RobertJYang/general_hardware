@@ -129,7 +129,7 @@ GeneralHardwareIpmiCmds.SetDpuBootOption = {
     req = msg.SetDpuBootOptionReq,
     rsp = msg.SetDpuBootOptionRsp,
     manufacturer = {0, 1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.RestSDI = {
@@ -149,7 +149,7 @@ GeneralHardwareIpmiCmds.RestSDI = {
     req = msg.RestSDIReq,
     rsp = msg.RestSDIRsp,
     manufacturer = {0, 1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.SetDpuNMI = {
@@ -169,7 +169,7 @@ GeneralHardwareIpmiCmds.SetDpuNMI = {
     req = msg.SetDpuNMIReq,
     rsp = msg.SetDpuNMIRsp,
     manufacturer = {0, 1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.SetDpuPowerState = {
@@ -189,7 +189,7 @@ GeneralHardwareIpmiCmds.SetDpuPowerState = {
     req = msg.SetDpuPowerStateReq,
     rsp = msg.SetDpuPowerStateRsp,
     manufacturer = {0, 1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.SetDpuResetLinkage = {
@@ -209,7 +209,7 @@ GeneralHardwareIpmiCmds.SetDpuResetLinkage = {
     req = msg.SetDpuResetLinkageReq,
     rsp = msg.SetDpuResetLinkageRsp,
     manufacturer = {0, 1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.GetDpuResetLinkage = {
@@ -288,7 +288,7 @@ GeneralHardwareIpmiCmds.SetHttpsEnable = {
     req = msg.SetHttpsEnableReq,
     rsp = msg.SetHttpsEnableRsp,
     manufacturer = {-1, -1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.GetDpuPxeOption = {
@@ -327,7 +327,7 @@ GeneralHardwareIpmiCmds.SetDpuPxeOption = {
     req = msg.SetDpuPxeOptionReq,
     rsp = msg.SetDpuPxeOptionRsp,
     manufacturer = {0, 1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.GetDpuSecureBoot = {
@@ -367,7 +367,7 @@ GeneralHardwareIpmiCmds.SetDpuSecureBoot = {
     req = msg.SetDpuSecureBootReq,
     rsp = msg.SetDpuSecureBootRsp,
     manufacturer = {0, -1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.GetDpuStorageIP = {
@@ -448,7 +448,7 @@ GeneralHardwareIpmiCmds.SetDpuIp = {
     req = msg.SetDpuIpReq,
     rsp = msg.SetDpuIpRsp,
     manufacturer = {0, 1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.SetDpuSolSwitch = {
@@ -468,7 +468,7 @@ GeneralHardwareIpmiCmds.SetDpuSolSwitch = {
     req = msg.SetDpuSolSwitchReq,
     rsp = msg.SetDpuSolSwitchRsp,
     manufacturer = {0, 1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.SetDpuBiosLogLevel = {
@@ -488,7 +488,7 @@ GeneralHardwareIpmiCmds.SetDpuBiosLogLevel = {
     req = msg.SetDpuBiosLogLevelReq,
     rsp = msg.SetDpuBiosLogLevelRsp,
     manufacturer = {0, 1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.GetDpuSolSwitch = {
@@ -545,7 +545,7 @@ GeneralHardwareIpmiCmds.SetSystemInfoParameters = {
     req = msg.SetSystemInfoParametersReq,
     rsp = msg.SetSystemInfoParametersRsp,
     manufacturer = {-1, -1},
-    sysLockedPolicy = 'Allowed'
+    sysLockedPolicy = 'Forbidden'
 }
 
 GeneralHardwareIpmiCmds.GetSystemInfoParameters = {

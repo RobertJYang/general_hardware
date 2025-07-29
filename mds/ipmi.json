@@ -98,6 +98,7 @@
              "priority": "Default",
             "role": "Operator",
             "privilege": ["BasicSetting"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3C"},
@@ -122,6 +123,7 @@
              "priority": "Default",
             "role": "Operator",
             "privilege": ["PowerMgmt"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
@@ -146,6 +148,7 @@
              "priority": "Default",
             "role": "Operator",
             "privilege": ["PowerMgmt"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
@@ -169,6 +172,7 @@
              "priority": "Default",
             "role": "Operator",
             "privilege": ["PowerMgmt"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
@@ -193,6 +197,7 @@
              "priority": "Default",
             "role": "Operator",
             "privilege": ["BasicSetting"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
@@ -284,6 +289,7 @@
             "priority": "Default",
             "role": "Operator",
             "privilege": ["BasicSetting"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3C"},
@@ -329,6 +335,7 @@
             "priority": "Default",
             "role": "Operator",
             "privilege": ["BasicSetting"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3C"},
@@ -374,6 +381,7 @@
             "priority": "Default",
             "role": "Operator",
             "privilege": ["BasicSetting"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3C"},
@@ -465,6 +473,7 @@
              "priority": "Default",
             "role": "Operator",
             "privilege": ["BasicSetting"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
@@ -490,6 +499,7 @@
              "priority": "Default",
             "role": "Operator",
             "privilege": ["BasicSetting"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
@@ -513,6 +523,7 @@
              "priority": "Default",
             "role": "Operator",
             "privilege": ["BasicSetting"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x3c"},
@@ -582,6 +593,7 @@
              "priority": "Default",
             "role": "Operator",
             "privilege": ["BasicSetting"],
+            "sysLockedPolicy": "Forbidden",
             "req": [
                 {"data": "ParameterSelector", "baseType": "U8", "len": "1B", "value": "0xC2"},
                 {"data": "Data", "baseType": "String", "len": "*"}
