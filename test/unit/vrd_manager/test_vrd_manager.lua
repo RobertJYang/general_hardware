@@ -15,6 +15,7 @@ local vrd_object = require 'vrd.vrd_object'
 local ipmi = require 'ipmi'
 local enums = require 'ipmi.enums'
 local vrd_enums = require 'vrd.enum.vrd_enums'
+local client = require 'general_hardware.client'
 
 local channel_type = enums.ChannelType
 local comp_code = ipmi.types.Cc
@@ -74,4 +75,13 @@ function TestVrdManager:test_parse_with_real_data()
     })
     local cc = obj:parse_vrd_rsp_info(payload)
     assert(cc == comp_code.Success)
+end
+
+function TestVrdManager:test_set_vrd_to_invalid()
+    local obj = vrd_object.new({})
+    client.GetSmBiosObjects = function ()
+        return {{ SmbiosStatus = 3}}
+    end
+    obj:set_vrd_to_invalid()
+    assert(obj.vrd.VrdTemperatureCelsius == 0x7EFF)
 end
