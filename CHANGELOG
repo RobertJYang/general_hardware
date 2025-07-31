@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.1] -2025-7-31
+支持IPMI命令获取管理插卡PCIe眼图信息
+
 ## [1.80.0] -2025-7-29
 支持VRD固件独立升级功能对象生成
 

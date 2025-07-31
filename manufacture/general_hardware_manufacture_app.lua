@@ -46,6 +46,7 @@ function manufacture_app:register_ipmi()
     self.app:register_ipmi_cmd(ipmi_req.SetCpldChannel, jtag_test.set_cpld_channel)
     self.app:register_ipmi_cmd(ipmi_req.GetCpldDeviceidInfo, jtag_test.get_cpld_deviceid_info)
     self.app:register_ipmi_cmd(ipmi_req.GetEyeDiagram, eye_diagrame.get_eye_diagrame_result)
+    self.app:register_ipmi_cmd(ipmi_req.GetPCIeEyeDiagram, eye_diagrame.get_pcie_eye_diagrame)
 end
 
 function manufacture_app:init()

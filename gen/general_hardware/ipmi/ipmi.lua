@@ -604,6 +604,28 @@ GeneralHardwareIpmiCmds.GetEyeDiagram = {
     sysLockedPolicy = 'Allowed'
 }
 
+GeneralHardwareIpmiCmds.GetPCIeEyeDiagram = {
+    name = 'GetPCIeEyeDiagram',
+    prio = types.Priority.Default,
+    netfn = 0x30,
+    cmd = 0x90,
+    role = types.Role.User,
+    privilege = privilege.ReadOnly,
+    sensitive = false,
+    restricted_channels = {},
+    filters = [=[*,*,*,6B]=],
+    decode = [=[<<ManufactureId:3/unit:8, 0x6B:1/unit:8, ChipId:2/]=] ..
+        [=[unit:8, MacroId:2/unit:8, LaneId:2/unit:8, TestMod]=] ..
+        [=[e:1/unit:8, ScanMode:1/unit:8, PreTap:1/unit:8, Pa]=] ..
+        [=[tternType:1/unit:8, EyeType:1/unit:8, PathType:1/u]=] .. [=[nit:8, Win:4/unit:8, BerThr:4/unit:8>>]=],
+    encode = [=[<<CompletionCode:1/unit:8, ManufactureId:3/unit:8,]=] ..
+        [=[ Bottom:4/unit:8, Top:4/unit:8, Left:4/unit:8, Rig]=] .. [=[ht:4/unit:8>>]=],
+    req = msg.GetPCIeEyeDiagramReq,
+    rsp = msg.GetPCIeEyeDiagramRsp,
+    manufacturer = {0, 1},
+    sysLockedPolicy = 'Allowed'
+}
+
 GeneralHardwareIpmiCmds.GetCpuModulePower = {
     name = 'GetCpuModulePower',
     prio = types.Priority.Default,

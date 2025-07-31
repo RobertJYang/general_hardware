@@ -114,8 +114,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -449,8 +448,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -795,8 +793,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -906,9 +903,6 @@
                             "$ref": "base.json#/U16"
                         },
                         {
-                            "options": {
-                                "volatile": true
-                            },
                             "title": "PowerWatts"
                         }
                     ]
@@ -1234,8 +1228,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -1548,8 +1541,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -1862,8 +1854,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -2164,8 +2155,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -2456,8 +2446,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -2741,8 +2730,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -3057,8 +3045,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -3345,8 +3332,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "false",
-                                "volatile": true
+                                "emitsChangedSignal": "false"
                             }
                         }
                     ]
@@ -4778,8 +4764,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "true",
-                                "volatile": true
+                                "emitsChangedSignal": "true"
                             }
                         }
                     ]
@@ -4791,8 +4776,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "true",
-                                "volatile": true
+                                "emitsChangedSignal": "true"
                             }
                         }
                     ]
@@ -4804,8 +4788,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "true",
-                                "volatile": true
+                                "emitsChangedSignal": "true"
                             }
                         }
                     ]
@@ -4817,8 +4800,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "true",
-                                "volatile": true
+                                "emitsChangedSignal": "true"
                             }
                         }
                     ]
@@ -4830,8 +4812,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "true",
-                                "volatile": true
+                                "emitsChangedSignal": "true"
                             }
                         }
                     ]
@@ -4843,8 +4824,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "true",
-                                "volatile": true
+                                "emitsChangedSignal": "true"
                             }
                         }
                     ]
@@ -6857,8 +6837,7 @@
                         },
                         {
                             "options": {
-                                "emitsChangedSignal": "true",
-                                "volatile": true
+                                "emitsChangedSignal": "true"
                             }
                         }
                     ]
