@@ -18,6 +18,7 @@ local client = require 'general_hardware.client'
 local json = require 'cjson'
 local context = require 'mc.context'
 local cmn = require 'common'
+local drv = require 'libsoc_adapter.serdes'
 
 local EYE_DIAGRAME_TYPE_TABLE<const> = {
     [0] = 'PCIe0',
@@ -60,6 +61,44 @@ local TASK_STATUS<const> = {
     INIT = 'init',
     STARTED = 'started',
     FINISHED = 'finished'
+}
+
+local SCAN_MODE_OPTIONS<const> = {
+    [0x00] = "FIXED_POINT",
+    [0x01] = "ISI",
+    [0x02] = "WIDTH",
+    [0x03] = "HEIGHT",
+    [0xff] = ""
+}
+
+local PRE_TAP_OPTIONS<const> = {
+    [0x01] = "PRE_TAP_BIT0",
+    [0x02] = "PRE_TAP_BIT1",
+    [0x03] = "PRE_TAP_BIT01",
+    [0xff] = ""
+}
+
+local PATTERN_TYPE_OPTIONS<const> = {
+    [0x00] = "PRE_TAP_BIT0",
+    [0x01] = "PRE_TAP_BIT1",
+    [0xff] = ""
+}
+
+local EYE_TYPE_OPTIONS<const> = {
+    [0x00] = "EYE_BASIC",
+    [0x01] = "EYE_TAP1",
+    [0x02] = "EYE_TAP2",
+    [0xff] = ""
+}
+local PATH_TYPE_OPTIONS<const> = {
+    [0x01] = "EYE_PATH_Q",
+    [0x02] = "EYE_PATH_I",
+    [0x04] = "EYE_PATH_QB",
+    [0x05] = "EYE_PATH_Q_QB",
+    [0x08] = "EYE_PATH_IB",
+    [0x0a] = "EYE_PATH_I_IB",
+    [0x0f] = "EYE_PATH_COMPOSITE",
+    [0xff] = ""
 }
 
 local eye_diagram_result = false
@@ -164,6 +203,113 @@ function eye_diagrame.get_eye_diagrame_result(req, ctx)
     end
 
     return ret
+end
+
+local function is_macro_and_lane_valid(macro_id, lane_id)
+    if macro_id < 0 or macro_id > 6 then
+        return false
+    end
+    -- 当macro_id为5/6时，lan_id的范围在[0, 1]
+    if macro_id == 5 or macro_id == 6 then
+        return lane_id >= 0 and lane_id <= 1
+    end
+
+    --当macro_id为[0, 4]时，lan_id只能为0
+    return lane_id == 0
+end
+
+local function get_four_eye_diagram(req, ctx)
+    local ret = msg.GetPCIeEyeDiagramRsp.new(comp_code.Success, 0, 0, 0, 0, 0)
+    local serdes_drv = drv.new()
+    local args = drv.SERDES_EYE_ARGS_S.new()
+    args.chip_id = req.ChipId
+    args.macro_id = req.MacroId
+    args.start_sds_id = req.LaneId
+    args.scan_mode = req.ScanMode == 0xff and args.scan_mode or req.ScanMode
+    args.pre_tap = req.PreTap == 0xff and args.pre_tap or req.PreTap
+    args.pattern_type = req.PatternType == 0xff and args.pattern_type or req.PatternType
+    args.eye_type = req.EyeType == 0xff and args.eye_type or req.EyeType
+    args.path_type = req.PathType == 0xff and args.path_type or req.PathType
+    args.eye_win = req.Win == 0xffffffff and args.eye_win or req.Win
+    args.eye_thr = req.BerThr == 0x7fffffff and args.eye_thr or req.BerThr
+    args.eye_avg_num = 1
+    local ok, result = pcall(serdes_drv.get_four_eye_diagram, serdes_drv, args)
+    if not ok then
+        log:error('get four eye diagram failed, err = %s', result)
+        ret.CompletionCode = comp_code.DataNotAvailable
+        return ret
+    end
+    ret.ManufactureId = req.ManufactureId
+    ret.Bottom = result.bottom
+    ret.Top = result.top
+    ret.Left = result.left
+    ret.Right = result.right
+    return ret
+end
+
+-- 预留全眼图的ipmi接口，目前暂无需求实现
+local function get_full_eye_diagram(req, ctx)
+    log:error('TestMode[%s] is not supported', req.TestMode)
+    return msg.GetPCIeEyeDiagramRsp.new(comp_code.InvalidFieldRequest, 0, 0, 0, 0, 0)
+end
+
+local TEST_MODE_OPTIONS<const> = {
+    [0x00] = get_four_eye_diagram,
+    [0x01] = get_full_eye_diagram
+}
+
+local function check_params(req)
+    if req.ChipId ~= 0 then
+        log:error("ChipId[%s] is invalid", req.ChipId)
+        return false
+    end
+    if not is_macro_and_lane_valid(req.MacroId, req.LaneId) then
+        log:error("MacroId[%s], LaneId[%s] is invalid", req.MacroId, req.LaneId)
+        return false
+    end
+
+    if not TEST_MODE_OPTIONS[req.TestMode] then
+        log:error('TestMode[%s] is invalid', req.TestMode)
+        return false
+    end
+
+    if not SCAN_MODE_OPTIONS[req.ScanMode] then
+        log:error('ScanMode[%s] is invalid', req.ScanMode)
+        return false
+    end
+
+    if not PRE_TAP_OPTIONS[req.PreTap] then
+        log:error('PreTap[%s] is invalid', req.PreTap)
+        return false
+    end
+
+    if not PATTERN_TYPE_OPTIONS[req.PatternType] then
+        log:error('PatternType[%s] is invalid', req.PatternType)
+        return false
+    end
+
+    if not EYE_TYPE_OPTIONS[req.EyeType] then
+        log:error('EyeType[%s] is invalid', req.EyeType)
+        return false
+    end
+
+    if not PATH_TYPE_OPTIONS[req.PathType] then
+        log:error('PathType[%s] is invalid', req.PathType)
+        return false
+    end
+
+    return true
+end
+
+function eye_diagrame.get_pcie_eye_diagrame(req, ctx)
+    log:debug("eye diagrame TestMode: %s, ScanMode: %s, PreTap: %s, PatternType: %s, EyeType: %s, PathType: %s",
+        req.TestMode, req.ScanMode, req.PreTap, req.PatternType, req.EyeType, req.PathType)
+
+    if not check_params(req) then
+        return msg.GetPCIeEyeDiagramRsp.new(comp_code.ParmOutOfRange, 0, 0, 0, 0, 0)
+    end
+
+    return TEST_MODE_OPTIONS[req.TestMode](req, ctx)
 end
 
 return eye_diagrame

@@ -79,12 +79,130 @@ local function test_get_cpu_module_power(bus)
     lu.assertEquals(rsp_data.Power, 160)    -- bcu.sr中配置的为160
 end
 
+local GET_FOUR_EYE_DIAGRAM = [[<<
+    CompletionCode,
+    ManufactureId:3/unit:8,
+    Bottom:4/unit:8,
+    Top:4/unit:8,
+    Left:4/unit:8,
+    Right:4/unit:8
+>>]]
+
+local function test_get_four_eye_diagram(bus)
+    log:notice('============== test_get_four_eye_diagram ===========')
+    local data = '\xdb\x07\x00\x6b\x00\x00\x01\x00\x00\x00\x00\xff\x03\xff\x00\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    local ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    local rsp_data = bs.new(GET_FOUR_EYE_DIAGRAM):unpack(rsp)
+    lu.assertEquals(rsp_data.CompletionCode, cc.Success)
+    lu.assertEquals(rsp_data.ManufactureId, 0x0007DB)
+    lu.assertEquals(rsp_data.Bottom, 0x64)
+    lu.assertEquals(rsp_data.Top, 0x0A)
+    lu.assertEquals(rsp_data.Left, 0xFFFFFF9C)
+    lu.assertEquals(rsp_data.Right, 0xFFFFFFF6)
+    data = '\xdb\x07\x00\x6b\x00\x00\x01\x00\x00\x00\x01\xff\x03\xff\x00\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xCC)
+end
+
+local function check_chip_id(bus)
+    local data = '\xdb\x07\x00\x6b\x01\x00\x01\x00\x00\x00\x00\xff\x03\xff\x00\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    local ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xC9)
+end
+
+local function chcek_macro_and_lane_id(bus)
+    -- macro_id 不在[0, 6]范围
+    local data = '\xdb\x07\x00\x6b\x00\x00\x07\x00\x00\x00\x00\xff\x03\xff\x00\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    local ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    local rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xC9)
+    -- macro_id = 6, lane_id = 2
+    data = '\xdb\x07\x00\x6b\x00\x00\x06\x00\x02\x00\x00\xff\x03\xff\x00\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xC9)
+    -- macro_id 在[0, 4], lane_id不为0
+    data = '\xdb\x07\x00\x6b\x00\x00\x01\x00\x01\x00\x00\xff\x03\xff\x00\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xC9)
+end
+
+local function check_test_mode(bus)
+    local data = '\xdb\x07\x00\x6b\x00\x00\x01\x00\x00\x02\x00\xff\x03\xff\x00\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    local ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xC9)
+end
+
+local function check_scan_mode(bus)
+    local data = '\xdb\x07\x00\x6b\x00\x00\x01\x00\x00\x00\x04\xff\x03\xff\x00\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    local ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xC9)
+end
+
+local function check_pre_tap(bus)
+    local data = '\xdb\x07\x00\x6b\x00\x00\x01\x00\x00\x00\x00\x04\x03\xff\x00\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    local ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xC9)
+end
+
+local function check_pattern_type(bus)
+    local data = '\xdb\x07\x00\x6b\x00\x00\x01\x00\x00\x00\x00\xff\x03\x02\x00\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    local ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xC9)
+end
+
+local function check_eye_type(bus)
+    local data = '\xdb\x07\x00\x6b\x00\x00\x01\x00\x00\x00\x00\xff\x03\xff\x03\xff\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    local ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xC9)
+end
+
+local function check_path_type(bus)
+    local data = '\xdb\x07\x00\x6b\x00\x00\x01\x00\x00\x00\x00\xff\x03\xff\x00\x03\xe8\xfd\x00\x00\x10\x27\x00\x00'
+    local ok, rsp = ipmi_send_msg(bus, 0x30, 0x90, data)
+    lu.assertTrue(ok, rsp)
+    rsp_data = string.unpack('I', rsp)
+    lu.assertEquals(rsp_data, 0xC9)
+end
+
+local function test_get_four_eye_diagram_check_params(bus)
+    check_chip_id(bus)
+    chcek_macro_and_lane_id(bus)
+    check_test_mode(bus)
+    check_scan_mode(bus)
+    check_pre_tap(bus)
+    check_pattern_type(bus)
+    check_eye_type(bus)
+    check_path_type(bus)
+end
+
 function test_ipmi.test_ipmi_cmd(bus)
     test_report_trusted_module_info(bus, 0x30, 0x92)
     test_get_security_module_info(bus)
     test_get_gpu_chip_info(bus)
     test_get_cpld_device_id_info(bus)
     test_get_cpu_module_power(bus)
+    test_get_four_eye_diagram(bus)
+    test_get_four_eye_diagram_check_params(bus)
 end
 
 return test_ipmi

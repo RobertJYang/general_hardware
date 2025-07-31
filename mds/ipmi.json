@@ -659,6 +659,36 @@
                 {"data": "Data", "baseType": "String", "len": "*"}
             ]
         },
+        "GetPCIeEyeDiagram": {
+            "netfn": "0x30",
+            "cmd": "0x90",
+            "priority": "Default",
+            "role": "User",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x6B"},
+                {"data": "ChipId", "baseType": "U16", "len": "2B"},
+                {"data": "MacroId", "baseType": "U16", "len": "2B"},
+                {"data": "LaneId", "baseType": "U16", "len": "2B"},
+                {"data": "TestMode", "baseType": "U8", "len": "1B"},
+                {"data": "ScanMode", "baseType": "U8", "len": "1B"},
+                {"data": "PreTap", "baseType": "U8", "len": "1B"},
+                {"data": "PatternType", "baseType": "U8", "len": "1B"},
+                {"data": "EyeType", "baseType": "U8", "len": "1B"},
+                {"data": "PathType", "baseType": "U8", "len": "1B"},
+                {"data": "Win", "baseType": "U32", "len": "4B"},
+                {"data": "BerThr", "baseType": "S32", "len": "4B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "Bottom", "baseType": "S32", "len": "4B"},
+                {"data": "Top", "baseType": "S32", "len": "4B"},
+                {"data": "Left", "baseType": "S32", "len": "4B"},
+                {"data": "Right", "baseType": "S32", "len": "4B"}
+            ]
+        },
         "GetCpuModulePower": {
             "netfn": "0x30",
             "cmd": "0x93",
