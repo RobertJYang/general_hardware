@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.2] -2025-7-31
+修复下电VRD温度异常导致异常调速的问题
+
 ## [1.80.1] -2025-7-31
 支持IPMI命令获取管理插卡PCIe眼图信息
 

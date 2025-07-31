@@ -12,11 +12,13 @@ local bs = require 'mc.bitstring'
 local log = require 'mc.logging'
 local enums = require 'ipmi.enums'
 local vrd_enums = require 'vrd.enum.vrd_enums'
+local client = require 'general_hardware.client'
 
 local channel_type = enums.ChannelType
 local comp_code = ipmi.types.Cc
 
 local max_retry<const> = 5
+local SMBIOS_WRITE_FINISH<const> = 3
 
 local vrd_object = {}
 vrd_object.__index = vrd_object
@@ -129,7 +131,14 @@ function vrd_object:set_vrd_to_invalid()
     self.vrd.CpuNADVDDTemp = 0xFFFF
     self.vrd.CpuNBDVDDTemp = 0xFFFF
     self.vrd.CpuDDRVddqTemp = 0xFFFF
-    self.vrd.VrdTemperatureCelsius = 0xFFFF
+
+    -- os上电状态才置为异常值
+    local smbios_objs = client:GetSmBiosObjects()
+    for _, smbios_obj in pairs(smbios_objs) do
+        if smbios_obj.SmbiosStatus == SMBIOS_WRITE_FINISH then
+            self.vrd.VrdTemperatureCelsius = 0x7EFF
+        end
+    end
 end
 
 -- 当不在位时重置为无效值
