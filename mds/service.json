@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.80.2",
+    "version": "1.80.3",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -229,6 +229,11 @@
     "options": {
         "qemu": {
             "description": "qemu决定general_hardware是否支持qemu",
+            "option": [true, false],
+            "default": false
+        },
+        "chipv2_enabled": {
+            "description": "使能chipv2芯片特性",
             "option": [true, false],
             "default": false
         }
