@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.4] -2025-8-1
+修复构建问题
+
 ## [1.80.3] -2025-8-1
 修复DFT12V电压测试失败的问题
 
