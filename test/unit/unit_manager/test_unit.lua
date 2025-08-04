@@ -33,3 +33,22 @@ function TestUnit:test_cpld_self_test_process_failed()
     local ok = unit:cpld_self_test_process(1, 0xaa)
     lu.assertEquals(ok, nil)
 end
+
+function TestUnit:test_cpld_self_test_reg()
+    unit.get_prop = function(name)
+        return 1
+    end
+    local temp = unit.mds_obj
+    unit.mds_obj = {
+        get_property = function()
+            return 1
+        end
+    }
+    unit.fail_count_list = {1}
+
+    local ok = pcall(function ()
+        return unit:cpld_self_test()        
+    end)
+    lu.assertEquals(ok, true)
+    unit.mds_obj = temp
+end
