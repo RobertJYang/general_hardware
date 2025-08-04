@@ -249,7 +249,16 @@ function c_unit:cpld_self_test()
     if not ok or val_read == nil then
         return
     end
+    local ret = self.mds_obj:get_property('CpldTestReg')
     local cpld_test_num = self:get_prop('CpldTestNum') or 1
+    if ret ~= 0 then
+        for i = 1, cpld_test_num do
+            self.fail_count_list[i] = self.fail_count_list[i] and self.fail_count_list[i] + 4 or 4
+        end
+        log:debug("get CpldTestReg ret = %s, cpld_test_num = %s", ret, cpld_test_num)
+        self:update_cpld_status(cpld_test_num)
+        return
+    end
     self:cpld_self_test_process(cpld_test_num, val_read)
 end
 

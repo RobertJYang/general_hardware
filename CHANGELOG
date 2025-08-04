@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.6] -2025-8-4
+修复12sas背板升级过程中，手动执行AC下电，系统恢复后前台无告警提示
+
 ## [1.80.5] -2025-8-4
 cleancode问题扫描清理
 
