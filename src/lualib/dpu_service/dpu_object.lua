@@ -1022,7 +1022,7 @@ function dpu_object:get_dpu_uuid()
 end
 
 function dpu_object:fetch_pxe_option()
-    --华为云诉求，mcu调用5次失败，就不再更新pxe option
+    --mcu调用5次失败，就不再更新pxe option
     if self.fetch_pxe_option_task then
         return
     end
