@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.7] -2025-8-6
+修复vrd版本获取异常
+
 ## [1.80.6] -2025-8-4
 修复12sas背板升级过程中，手动执行AC下电，系统恢复后前台无告警提示
 

@@ -112,7 +112,7 @@ end
 
 -- 获取VRD升级当前版本号
 local function vrd_get_upgrade_cur_version(system_id, upgrade_list, firmware_type)
-    if not next(upgrade_list) or system_id == defs.ALL_SYSTEM_ID or defs.VDM_NAME then
+    if not next(upgrade_list) or system_id == defs.ALL_SYSTEM_ID or firmware_type == defs.VDM_NAME then
         -- VDM暂不支持获取版本号
         -- system_id为255时，不获取版本号
         log:error('[Vrd] Can not find int cfgs')
@@ -143,7 +143,7 @@ end
 local function prepare_get_vrd_version(self, version, system_id, firmware_type)
     -- VDM暂不支持获取版本号
     -- system_id为255时，不获取版本号
-    if system_id == defs.ALL_SYSTEM_ID or defs.VDM_NAME then
+    if system_id == defs.ALL_SYSTEM_ID or firmware_type == defs.VDM_NAME then
         return version
     end
 
