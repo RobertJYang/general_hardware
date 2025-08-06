@@ -10,6 +10,23 @@
 -- Description: 定义模块需要的通用常量和方法
 local defs = {}
 
+defs.UPGRADE_CPLD_VALID_FILE_DIR = "/data/opt/bmc/up_cfg"
+-- 冷热升级valid文件分开存放
+defs.HOT_UPGRADE_CPLD_VALID_FILE_DIR = "/data/opt/bmc/hot_up_cfg"
+
+defs.UPGRADE_FPGA_TMP_PATH = '/data/backup/fpga/tmp/fpga.hpm'
+defs.UPGRADE_FPGA_GOLD_PATH = '/data/backup/fpga/gold/fpga.hpm'
+
+defs.UPGRADING_FPGA = 0 -- 0: 无FPGA升级  1: 存在FPGA升级
+defs.UPGRADING_CPLD = 0 -- 0: 无CPLD升级  1: 存在CPLD升级
+defs.ACTIVING_CPLD = 0 -- 0: 无CPLD生效  1: 存在CPLD生效
+
+defs.SINGEL_SYSTEM_ID = 1
+defs.ALL_SYSTEM_ID = 0xff
+
+defs.START_RYTRY_TIME = 10 -- 启动时版本获取重试时长间隔10s
+defs.RYTRY_TIME = 1 -- 非启动时版本获取重试时长间隔1s
+
 defs.RET = {
     OK = 0,
     ERR = (-1),
@@ -28,22 +45,5 @@ defs.CPLD_ACTIVE_MODE = {
     IMMED = 1, -- 热升级标志，load，立即refresh
     ONLY_ACTIVE = 2 -- 额外场景，不load, 仅refresh
 }
-
-defs.UPGRADE_CPLD_VALID_FILE_DIR = "/data/opt/bmc/up_cfg"
--- 冷热升级valid文件分开存放
-defs.HOT_UPGRADE_CPLD_VALID_FILE_DIR = "/data/opt/bmc/hot_up_cfg"
-
-defs.UPGRADE_FPGA_TMP_PATH = '/data/backup/fpga/tmp/fpga.hpm'
-defs.UPGRADE_FPGA_GOLD_PATH = '/data/backup/fpga/gold/fpga.hpm'
-
-defs.UPGRADING_FPGA = 0 -- 0: 无FPGA升级  1: 存在FPGA升级
-defs.UPGRADING_CPLD = 0 -- 0: 无CPLD升级  1: 存在CPLD升级
-defs.ACTIVING_CPLD = 0 -- 0: 无CPLD生效  1: 存在CPLD生效
-
-defs.SINGEL_SYSTEM_ID = 1
-defs.ALL_SYSTEM_ID = 0xff
-
-defs.START_RYTRY_TIME = 10 -- 启动时版本获取重试时长间隔10s
-defs.RYTRY_TIME = 1 -- 非启动时版本获取重试时长间隔1s
 
 return defs

@@ -223,7 +223,7 @@ local function upgrade_task(upg_vrd_obj, valid_path, system_id, firmware_type)
     -- 统一更新子件版本号
     upgrade_service_comm.update_vrd_component_version(upg_vrd_obj.bus, upg_vrd_obj.mcu_collection, system_id)
     -- system_id为255时，维护日志不记录版本信息
-    if system_id == defs.ALL_SYSTEM_ID or defs.VDM_NAME then
+    if system_id == defs.ALL_SYSTEM_ID or firmware_type == defs.VDM_NAME then
         return valid_details.upgrade_ret_code
     end
     -- 记录升级后的VRD版本
