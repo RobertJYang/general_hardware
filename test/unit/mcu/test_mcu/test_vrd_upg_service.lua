@@ -16,6 +16,7 @@ local ini_parser = require 'mc.v2_persistence'
 local upgrade_service_vrd = require 'mcu.upgrade.upgrade_service.upgrade_service_vrd'
 local upgrade_service_mcu = require 'mcu.upgrade.upgrade_service.upgrade_service_mcu'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
+local upgrade_service_object = require 'mcu.upgrade.upgrade_service.upgrade_service_object'
 local upgrade_object = require 'mcu.upgrade.upgrade_object'
 
 local fructl = require 'mcu.upgrade.fructl_handler'
@@ -36,13 +37,27 @@ local active_ret
 
 local old_function ={}
 local upgrade_object_new = upgrade_object.new
+local vrd_instance = nil
 
 local cfg = {}
 
 local function stub_functions_2()
     upgrade_service_handle.is_activing =false
-    upgrade_service_vrd.get_instance().is_vrd_upgrading = false
+    upgrade_service_vrd.is_vrd_upgrading = false
     upgrade_service_mcu.get_instance().is_mcu_upgrading = false
+
+    -- Initialize the upgrade service object with VRD service
+    upgrade_service_object.get_instance():init_upgrade_service_obj(nil, nil, mcu_collection)
+
+    -- Stub the upgrade service object to return a controllable VRD instance
+    old_function.get_upgrade_service_obj = upgrade_service_object.get_instance().get_upgrade_service_obj
+    vrd_instance = upgrade_service_object.get_instance().vrd_upgrade_service
+    upgrade_service_object.get_instance().get_upgrade_service_obj = function(self, firmware_type)
+        if firmware_type == 'Vrd' or firmware_type == 'Vdm' then
+            return vrd_instance
+        end
+        return old_function.get_upgrade_service_obj(self, firmware_type)
+    end
 
     old_function.get_cfgs = parse_cfg.get_cfgs
     parse_cfg.get_cfgs = function ()
@@ -68,7 +83,7 @@ local function stub_functions_2()
         return true
     end
 
-    upgrade_service_vrd.get_instance().is_vrd_upgrading = false
+    upgrade_service_vrd.is_vrd_upgrading = false
 
     old_function.get_power_status = fructl.get_power_status
     fructl.get_power_status = function ()
@@ -152,7 +167,7 @@ local function recover_functions()
     parse_cfg.save_cfg = old_function.save_cfg
     ini_parser.load_file = old_function.load_file
     fw_mgmt.PFileFileChown = old_function.PFileFileChown
-    upgrade_service_vrd.get_instance().is_vrd_upgrading = false
+    upgrade_service_vrd.is_vrd_upgrading = false
     fructl.get_power_status = old_function.get_power_status
     mdb.get_sub_objects = old_function.get_sub_objects
     utils.secure_tar_unzip = old_function.secure_tar_unzips
@@ -166,6 +181,9 @@ local function recover_functions()
     fw_mgmt.FirmwareActiveFirmwareActiveActiveProcessReply = old_function.FirmwareActiveFirmwareActiveActiveProcessReply
     fw_mgmt.FirmwareActiveFirmwareActiveRegisterActiveAction =
         old_function.FirmwareActiveFirmwareActiveRegisterActiveAction
+    if old_function.get_upgrade_service_obj then
+        upgrade_service_object.get_instance().get_upgrade_service_obj = old_function.get_upgrade_service_obj
+    end
 end
 
 local mcu_collection = {
@@ -230,7 +248,7 @@ local mcu_collection = {
 }
 
 local function stub_vrd_upg_instances()
-    upgrade_service_vrd.get_instance().mcu_collection = mcu_collection
+    upgrade_service_vrd.mcu_collection = mcu_collection
     cfg = {
         Firmware1 =
         {
@@ -243,7 +261,7 @@ local function stub_vrd_upg_instances()
 end
 
 local function stub_low_version_vrd_upg_instances(ver)
-    upgrade_service_vrd.get_instance().mcu_collection = mcu_collection
+    upgrade_service_vrd.mcu_collection = mcu_collection
     cfg = {
         Firmware1 =
         {
@@ -284,10 +302,10 @@ end
 function TestVrdUpgService:test_is_upgrading_vrd()
     stub_vrd_upg_instances()
     stub_functions()
-    upgrade_service_vrd.get_instance().is_vrd_upgrading = true
+    vrd_instance.is_vrd_upgrading = true
     upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
     lu.assertEquals(upgrade_ret, OTHERS_UPGRADING)
-    upgrade_service_vrd.get_instance().is_vrd_upgrading = false
+    vrd_instance.is_vrd_upgrading = false
     recover_functions()
 end
 
@@ -310,7 +328,7 @@ function TestVrdUpgService:test_serial_upgrade_vrd()
     stub_vrd_upg_instances()
     stub_functions()
     old_function.SetLockStatus = upgrade_service_mcu.get_instance().mcu_collection[1].mcu.LockChip.SetLockStatus
-    upgrade_service_vrd.get_instance().mcu_collection[1].mcu.LockChip.SetLockStatus = nil
+    upgrade_service_vrd.mcu_collection[1].mcu.LockChip.SetLockStatus = nil
     upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
     lu.assertEquals(upgrade_ret, RET_OK)
     upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1')

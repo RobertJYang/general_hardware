@@ -41,5 +41,6 @@ require 'retimer.test_retimer_upg_service'
 require 'retimer.test_retimer_upg_base'
 require 'retimer.test_retimer_base'
 require "device_mgmt"
+require 'vrd'
 
 os.exit(lu.LuaUnit.run())

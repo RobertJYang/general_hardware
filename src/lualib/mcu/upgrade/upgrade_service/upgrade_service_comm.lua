@@ -206,13 +206,13 @@ local function upgrade_one_update_upg_details(ret, upg_details)
 end
 
 function upgrade_service_comm.record_upgrade_log(firmware_type, ret, upg_obj, old_version)
-    if firmware_type ~= 'Vrd' then
+    if firmware_type ~= 'Vrd' and firmware_type ~= 'Independent_Vrd' then
         if ret ~= defs.RET.OK then
-            log:running(log.RLOG_ERROR, 'Upgrade %s %s Firmware failed', 
+            log:running(log.RLOG_ERROR, 'Upgrade %s %s Firmware failed',
                         upg_obj.device_name, string.upper(firmware_type))
             return
         end
-        log:running(log.RLOG_INFO, 'Upgrade %s %s Firmware successfully', 
+        log:running(log.RLOG_INFO, 'Upgrade %s %s Firmware successfully',
                     upg_obj.device_name, string.upper(firmware_type))
         return
     end
@@ -363,6 +363,15 @@ end
 
 function upgrade_service_comm.upgrade_prepare(firmware_type, upgrade_list)
     set_upgarde_flag(firmware_type, upgrade_list)
+end
+
+function upgrade_service_comm.update_active_status(firmware_id, firmware_type, status)
+    log:notice('[%s] update active status', firmware_type)
+    local param = {}
+    param[#param+1] = {Key = 'FirmwareId', Value = firmware_id}
+    param[#param+1] = {Key = 'FirmwareType', Value = firmware_type}
+    param[#param+1] = {Key = 'ActiveStatus', Value = status}
+    fw_mgmt:FirmwareActiveFirmwareActiveUpdateActiveStatus(context.new(), param)
 end
 
 return upgrade_service_comm

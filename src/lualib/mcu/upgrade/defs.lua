@@ -28,22 +28,26 @@ defs.convert_component = {
     ["Vrd"] = {type = MCU_ENUMS.SUB_COMPONENT_TYPE.T_VRD, id = 0x17, idex = 0x7D},
     ["Pll"] = {type = MCU_ENUMS.SUB_COMPONENT_TYPE.T_PLL, id = nil, idex = nil},
     ["UsbHub"] = {type = MCU_ENUMS.SUB_COMPONENT_TYPE.T_USBHUB, id = nil, idex = nil},
-    ["Vdm"] = {type = MCU_ENUMS.SUB_COMPONENT_TYPE.T_VDM, id = 0x1d, idex = 0x1D000005}
+    ["Vdm"] = {type = MCU_ENUMS.SUB_COMPONENT_TYPE.T_VDM, id = 0x1d, idex = 0x1D000005},
+    ["Independent_Vrd"] = {type = MCU_ENUMS.SUB_COMPONENT_TYPE.T_VRD, id = 0x17, idex = 0x17000002}
 }
 
 defs.FW_VALID_FILE_DIR = {
     ['Vrd'] = '/data/backup/vrd/up_cfg/',
-    ['Vdm'] = '/data/backup/vdm/up_cfg/'
+    ['Vdm'] = '/data/backup/vdm/up_cfg/',
+    ['Independent_Vrd'] = '/data/backup/independent_vrd/up_cfg/'
 }
 
 defs.NEED_VALID_FW = {
     ['Vrd'] = true,
-    ['Vdm'] = true
+    ['Vdm'] = true,
+    ['Independent_Vrd'] = true
 }
 
 defs.FW_HPM_NAME = {
     ['Vrd'] = 'vrd.hpm',
-    ['Vdm'] = 'vdm.hpm'
+    ['Vdm'] = 'vdm.hpm',
+    ['Independent_Vrd'] = 'Independent_Vrd.hpm'
 }
 
 defs.firmware_type = {

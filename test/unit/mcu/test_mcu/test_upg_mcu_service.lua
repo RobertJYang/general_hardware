@@ -39,7 +39,7 @@ local cfg = {}
 
 local function stub_functions_2()
     upgrade_service_handle.is_activing =false
-    upgrade_service_vrd.get_instance().is_vrd_upgrading = false
+    upgrade_service_vrd.is_vrd_upgrading = false
     upgrade_service_mcu.get_instance().is_mcu_upgrading = false
 
     old_function.get_cfgs = parse_cfg.get_cfgs
@@ -66,7 +66,7 @@ local function stub_functions_2()
         return true
     end
 
-    upgrade_service_vrd.get_instance().is_vrd_upgrading = false
+    upgrade_service_vrd.is_vrd_upgrading = false
 
     old_function.get_power_status = fructl.get_power_status
     fructl.get_power_status = function ()
@@ -149,7 +149,7 @@ local function recover_functions()
     parse_cfg.save_cfg = old_function.save_cfg
     ini_parser.load_file = old_function.load_file
     fw_mgmt.PFileFileChown = old_function.PFileFileChown
-    upgrade_service_vrd.get_instance().is_vrd_upgrading = false
+    upgrade_service_vrd.is_vrd_upgrading = false
     fructl.get_power_status = old_function.get_power_status
     mdb.get_sub_objects = old_function.get_sub_objects
     utils.secure_tar_unzip = old_function.secure_tar_unzips

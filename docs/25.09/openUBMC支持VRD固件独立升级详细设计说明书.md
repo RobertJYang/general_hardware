@@ -129,55 +129,90 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
 <!-- 描述该方案的整体实现，内容包括：涉及的关键点，实现策略等 -->
 ```mermaid
 classDiagram
+    %% 主服务层
     class independent_vrd_service {
-        +bus: object
-        +cfgs: table
+        -ind_vrd_collection: table[]
+        +init()
+        +new()
+    }
+    
+    %% 升级管理层
+    class vrd_upgrade {
+        -vrd_collection: table[]
         +on_upgrade_prepare()
         +on_upgrade_process()
         +on_upgrade_finish()
-        +on_active_process()
-    }
-    
-    class MP2882 {
-        +RefChip: table
-        +ChipType: string
-        +smc: smc_interface
-        +info_list: table[]
-        +bus: object
-        +new()
-        +vrd_upgrade_prepare()
-        +vrd_upgrade_task()
-        +upgrade_process()
-        +upgrade_finish()
-        +vrd_valid_task()
-    }
-    class More_Chip {
-        +RefChip: table
-        +ChipType: string
-        +smc: smc_interface
-        +info_list: table[]
-        +bus: object
         +new()
     }
     
-    class smc_interface {
-        +chip: object
-        +get_subcomp_upgrade_detail()
-        +init_upgrade()
-        +start_upgrade()
+    class upgrade_service_vrd {
+        +on_upgrade_prepare()
+        +on_upgrade_process()
+        +on_upgrade_finish()
         +new()
     }
     
-    class mcu_subject {
-        +register_upgrade_observer()
-        +register_active_observer()
-        +get_instance()
+    %% 芯片抽象层
+    class smc_mcu_object {
+        <<abstract>>
+        #interface: object
+        +register_firmware_inventory()*
+        +init()
+    }
+    
+    %% 具体芯片实现
+    class mp2882 {
+        +new()
+    }
+    
+    class other_vrd_chip {
+        <<future extension>>
+        +new()
+    }
+    
+    %% 观察者模式
+    class upgrade_subject {
+        <<singleton>>
+        -upgrade_observers: table
+        -active_observers: table
+        +new()
+    }
+    
+    %% 子组件管理
+    class sub_component {
+        +register_vrd_firmware_info(obj, bus)
+        +new(index, detail)
+    }
+    
+    %% 基础对象
+    class mcu_object_base {
+        <<abstract>>
+        #object: table
+        +insert_subcomp_detail(component)
     }
 
-    independent_vrd_service "1" o-- "*" More_Chip : manages
-    independent_vrd_service "1" o-- "*" MP2882 : manages
-    MP2882 "1" o-- "1" smc_interface : uses
-    mcu_subject "1" o-- "1" smc_interface : uses
+    %% 继承关系
+    smc_mcu_object --|> mcu_object_base
+    mp2882 --|> smc_mcu_object
+    
+    %% 组合关系
+    independent_vrd_service "1" *-- "1" vrd_upgrade : contains
+    vrd_upgrade "1" *-- "1" upgrade_service_vrd : delegates
+    independent_vrd_service "1" o-- "*" mp2882 : manages
+    independent_vrd_service "1" o-- "*" other_vrd_chip : manages
+    smc_mcu_object "1" o-- "*" sub_component : manages
+    
+    %% 观察者模式关系
+    upgrade_subject "1" o-- "*" vrd_upgrade : observes
+    
+    %% 配置数据
+    class VRDFirmware_Config {
+        <<configuration>>
+        +RefChip: U8[]
+        +ChipType: string
+    }
+    
+    VRDFirmware_Config ..> independent_vrd_service : configures
 ```
 
 #### 2.1.1.2 开发视图
@@ -185,12 +220,11 @@ classDiagram
 
 ```mermaid
 graph TB
-    subgraph "general_hardware组件"
-        A[independent_vrd_service] --> B[MP2882]
-        A --> C[More_Chip]
-        B --> D[smc_interface]
-        C --> D
-        A --> E[mcu_subject]
+    subgraph "外部接口层"
+        J[Web API] --> F
+        K[CLI] --> F
+        L[IPMI] --> F
+        M[Redfish] --> F
     end
     
     subgraph "firmware_mgmt组件"
@@ -199,82 +233,42 @@ graph TB
         G --> I[package_manager]
     end
     
-    subgraph "外部接口层"
-        J[Web API] --> F
-        K[CLI] --> F
-        L[IPMI] --> F
-        M[Redfish] --> F
+    subgraph "upgrade_subject - 观察者框架"
+        E[upgrade_subject]
     end
     
-    F --> A
+    subgraph "general_hardware组件"
+        subgraph "主要服务"
+            A[independent_vrd_service]
+            VU[vrd_upgrade]
+            USV[upgrade_service_vrd]
+        end
+        
+        subgraph "芯片实现"
+            B[mp2882]
+            C[other_vrd_chip]
+            D[smc_mcu_object]
+        end
+        
+        subgraph "子组件"
+            SC[sub_component]
+        end
+        
+        A --> VU
+        VU --> USV
+        A --> B
+        A --> C
+        B --> D
+        D --> SC
+    end
+    
+    F --> E
+    E --> VU
 ```
-
-**代码结构说明：**
-- `independent_vrd_service`：VRD独立升级服务主类，负责协调整个升级流程
-- `MP2882`：MP2882芯片专用升级处理类
-- `More_Chip`：其他类型VRD芯片的通用升级处理类
-- `smc_interface`：SMC接口封装类，提供与硬件通信的统一接口
-- `mcu_subject`：MCU主题类，实现观察者模式，管理升级事件通知
 
 #### 2.1.1.3 运行视图
 <!-- 运行视图面向系统运行，描述系统启动过程、运行期交互的视图，主要解决系统运行期交互，描述各可执行交付件在运行期的交互关系 -->
-```mermaid
-sequenceDiagram
-    participant User as 用户
-    participant API as 升级接口
-    participant FM as firmware_mgmt
-    participant GH as general_hardware
-
-    Note over User,GH: 升级准备阶段
-    User->>API: 触发升级接口
-    API->>FM: 调用升级接口
-    FM->>GH: 发送prepare信号
-    activate GH
-    GH->>GH: 标记升级标记
-    GH->>GH: 设置上电锁
-    GH->>GH: 从硬件获取版本号
-    GH-->>FM: 返回成功
-    deactivate GH
-
-    Note over User,GH: 升级处理阶段
-    FM->>GH: 发送process信号
-    activate GH
-    GH->>GH: 获取升级列表
-    GH->>GH: 设置上电锁
-
-    alt OS上电
-        GH->>GH: 缓存升级包
-        GH-->>FM: 返回成功
-    else OS未上电
-        GH->>GH: 初始化通道
-        alt 初始化失败
-            GH-->>FM: 返回失败
-        else 初始化成功
-            GH->>GH: 发送升级文件
-            alt 发送失败
-                GH-->>FM: 返回失败
-            else 发送成功
-                GH->>GH: 发送生效文件
-                alt 发送失败
-                    GH-->>FM: 返回失败
-                else 发送成功
-                    GH-->>FM: 返回成功
-                end
-            end
-        end
-    end
-    deactivate GH
-
-    Note over User,GH: 升级完成阶段
-    FM->>GH: 发送finish信号
-    activate GH
-    GH->>FM: 注册生效策略
-    GH-->>FM: 返回成功
-    deactivate GH
-
-    FM-->>API: 升级完成
-    API-->>User: 升级结果
-```
+流程与mcu下vrd升级保持一致
 
 ### 2.1.2 内部依赖分析
 <!-- 是否涉及与其他组件接口依赖，如果涉及需要确认当前是否已完成，是否匹配当前需求开发诉求 -->
@@ -319,12 +313,12 @@ sequenceDiagram
 ### 2.1.11 用例场景分析
 <!-- 以表格的形式输出该需求涉及的用例场景 -->
 
-| 用例编号 | 用例名称 | 用例描述 | 前置条件 | 执行步骤 | 预期结果 | 优先级 |
-| ------- | ------- | ------- | ------- | ------- | ------- | ------- |
-| UC001 | VRD固件版本查询 | 查询系统中所有VRD芯片的当前固件版本 | 系统正常运行 | 1. 调用版本查询接口<br>2. 解析返回结果 | 返回所有VRD芯片的版本信息 | 高 |
-| UC002 | 单个VRD芯片升级 | 对指定的VRD芯片进行固件升级 | 升级包已上传且验证通过 | 1. 选择目标VRD芯片<br>2. 执行升级操作<br>3. 监控升级进度<br>4. 验证升级结果 | VRD芯片升级成功，版本更新 | 高 |
-| UC003 | VRD固件升级失败处理 | 处理VRD固件升级失败的情况 | 升级过程中发生错误 | 1. 检测升级失败<br>2. 记录错误信息 | 升级报错 | 高 |
-| UC004 | VRD在os上电升级下电生效 | os上电升级返回成功但是实际下电才生效 | os上电| 1. os上电升级VRD固件<br>2. 执行os下电<br>3. VRD生效 | VRD生效成功 | 高 |
+| 用例编号 | 用例名称 | 用例描述 | 前置条件 | 执行步骤 | 预期结果 |
+| ------- | ------- | ------- | ------- | ------- | ------- |
+| 1 | VRD固件版本查询 | 查询系统中所有VRD芯片的当前固件版本 | 系统正常运行 | 1. 调用版本查询接口<br>2. 解析返回结果 | 返回所有VRD芯片的版本信息 |
+| 2 | VRD在os下电升级 | 对指定的VRD芯片进行固件升级 | 升级包已上传且验证通过 | 1. 选择目标VRD芯片<br>2. 执行升级操作<br>3. 监控升级进度<br>4. 验证升级结果 | VRD芯片升级成功，版本更新 |
+| 3 | VRD固件升级失败处理 | 处理VRD固件升级失败的情况 | 升级过程中发生错误 | 1. 检测升级失败<br>2. 记录错误信息 | 升级报错 |
+| 4 | VRD在os上电升级下电生效 | os上电升级返回成功但是实际下电才生效 | os上电| 1. os上电升级VRD固件<br>2. 执行os下电<br>3. VRD生效 | VRD生效成功 |
 
 ## 2.2 非功能质量属性设计
 ### 2.2.1 扩展性分析
@@ -332,20 +326,44 @@ sequenceDiagram
 
 本设计采用模块化和可扩展的架构，具有良好的扩展性：
 
-1. **芯片类型扩展**：通过`More_Chip`基类和工厂模式，可以轻松添加新的VRD芯片类型支持
-2. **升级策略扩展**：采用策略模式，可以灵活添加新的升级策略和算法
-3. **接口扩展**：基于统一的接口设计，可以zai
-4. **功能扩展**：通过观察者模式，可以灵活添加新的升级事件处理逻辑
+1. **芯片类型扩展**：
+   - 基于`smc_mcu_object`抽象基类的继承体系，添加新VRD芯片只需继承该基类并实现自己的方法
+   - 通过`ChipType`配置字段自动加载对应的芯片实现类，支持运行时动态扩展
+   - 芯片实现类遵循统一的接口规范，降低集成复杂度
+
+2. **升级策略扩展**：
+   - 采用委托模式，`vrd_upgrade`类委托给`upgrade_service_vrd`处理具体升级逻辑
+   - 升级服务可以独立演进，不影响上层接口
+
+3. **接口扩展**：
+   - 基于观察者模式的`upgrade_subject`，支持多个观察者订阅升级事件
+   - 统一的升级接口设计（prepare、process、finish、active），便于扩展新的升级阶段
+   - 支持不同固件类型的升级管理
+
+4. **功能扩展**：
+   - 通过观察者模式，可以灵活添加新的升级事件处理逻辑而不修改核心代码
+   - 子组件管理机制支持复杂的固件结构扩展
+   - 配置驱动的设计，通过修改配置即可支持新的硬件平台
 
 ### 2.2.2 重用性分析
 <!-- 是否为通用处理方式、接口，如果是得考虑重用性 -->
 
 本设计具有良好的重用性：
 
-1. **通用接口**：`smc_interface`提供统一的硬件通信接口，可被其他硬件管理功能重用
-2. **升级框架**：升级流程框架可被其他固件升级功能重用
-3. **配置管理**：VRD配置管理模块可被其他硬件配置功能重用
-4. **事件机制**：观察者模式的事件机制可被其他功能重用
+1. **通用接口**：
+   - `upgrade_subject`观察者模式框架可被其他升级功能重用
+
+2. **升级框架**：
+   - `upgrade_service_vrd`提供的升级流程框架可被其他VRD相关功能重用
+   - 升级状态跟踪和错误处理机制具有通用性
+
+3. **配置管理**：
+   - 基于ChipType的动态加载机制可被其他硬件配置功能重用
+
+4. **事件机制**：
+   - 观察者模式的事件分发机制可被其他功能模块重用
+   - 信号（signal）机制提供松耦合的事件通知，具有通用性
+   - 子组件管理机制可被其他复杂硬件管理功能重用
 
 ### 2.2.3 可测试性分析
 <!-- 此需求如何验证，是否可直接验证，or通过XXX功能覆盖验证，or需要单独怎加测试接口验证 -->
@@ -432,19 +450,16 @@ flowchart TD
 #### 3.1.3.1 单元测试
 
 **测试用例设计：**
-
-| 测试用例ID | 测试对象 | 输入条件 | 预期输出 | 测试覆盖 |
-| --------- | ------- | ------- | ------- | ------- |
-| UT001 | independent_vrd_service.new() | 有效bus和cfgs参数 | 成功创建实例 | 构造函数 |
-| UT002 | independent_vrd_service.on_upgrade_prepare() | 有效升级参数 | 返回准备成功状态 | 升级准备 |
-| UT003 | independent_vrd_service.on_upgrade_process() | 正常升级流程 | 返回升级成功状态 | 升级执行 |
-| UT004 | vrd_upgrade_prepare() | 有效芯片参数 | 返回准备成功 | 芯片升级准备 |
-| UT005 | upgrade_process() | 正常升级包 | 返回升级成功 | 芯片升级执行 |
-
-**测试覆盖率目标：**
-- 代码覆盖率：≥90%
-- 分支覆盖率：≥85%
-- 函数覆盖率：≥95%
+test/unit/vrd/
+├── init.lua
+├── independent_vrd/
+│   ├── chip/
+│   │   ├── test_mp2882.lua
+│   │   └── test_vrd_upgrade.lua
+│   └── test_ind_vrd_service.lua
+└── vrd/
+    └── chip/
+        └── test_vrd_chip_service.lua
 
 #### 3.1.3.2 集成测试
 <!-- IT，主要是组件/模块内的集成测试，测试对象是模块/组件接口。IT测试设计将模块/组件当作黑盒测试，IT测试用例中禁止对组件/模块内部代码打桩，如果确实有少量场景难以构造，可以考虑在测试框架中统一打桩并提供接口供测试用例调用构造场景。

@@ -8,7 +8,6 @@
 -- See the Mulan PSL v2 for more details.
 
 -- Description: vrd升级
-local singleton = require 'mc.singleton'
 local skynet = require 'skynet'
 local utils = require 'mc.utils'
 local utils_core = require 'utils.core'
@@ -45,7 +44,6 @@ function upgrade_service_vrd.new(bus, db, mcu_collection)
         before_upgrade_version = ""
     }, upgrade_service_vrd)
 end
-
 
 local function fill_register_active_list(firmware_type)
     local fw_type = string.upper(firmware_type)
@@ -489,15 +487,6 @@ local function save_db_cfg(self, firmware_type)
     end
 end
 
-local function update_active_status(firmware_id, firmware_type, status)
-    log:notice('[%s] update active status', firmware_type)
-    local param = {}
-    param[#param+1] = {Key = 'FirmwareId', Value = firmware_id}
-    param[#param+1] = {Key = 'FirmwareType', Value = firmware_type}
-    param[#param+1] = {Key = 'ActiveStatus', Value = status}
-    fw_mgmt:FirmwareActiveFirmwareActiveUpdateActiveStatus(context.new(), param)
-end
-
 -- 根据system_id注册VRD生效任务
 function upgrade_service_vrd:register_vrd_active_action(firmware_type)
     -- 判断是否存在VRD生效缓存文件
@@ -609,7 +598,7 @@ end
 
 function upgrade_service_vrd:on_active_process(system_id, firmware_type)
     log:notice('[Vrd] active vrd start')
-    update_active_status(string.upper(firmware_type), firmware_type, 'Apply')
+    upgrade_service_comm.update_active_status(string.upper(firmware_type), firmware_type, 'Apply')
 
     local file_path, file_tab, sys_id
     local fw_type = string.gsub(string.lower(firmware_type), "^%l", string.upper)
@@ -659,4 +648,4 @@ function upgrade_service_vrd:get_vrd_load()
     return false
 end
 
-return singleton(upgrade_service_vrd)
+return upgrade_service_vrd
