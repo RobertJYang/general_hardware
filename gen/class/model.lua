@@ -10968,7 +10968,7 @@ local VRDFirmware = {
         ['RefChip'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8[]',
-            ['refInterfaces'] = {'bmc.kepler.Chip.BlockIO', 'bmc.kepler.Chip'},
+            ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
             ['validator'] = vrd_firmware_class_types.RefChip
         }
     },

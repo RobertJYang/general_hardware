@@ -10,6 +10,7 @@
 local singleton = require 'mc.singleton'
 local log = require 'mc.logging'
 local vrd_chip_object = require 'vrd.chip.vrd_chip_obj'
+local ind_vrd_service = require 'independent_vrd.ind_vrd_service'
 local mcu_service = require 'mcu.mcu_service'
 local cmn = require 'common'
 
@@ -47,15 +48,21 @@ function sub_component_service.new()
     return setmetatable({}, sub_component_service)
 end
 
+local function update_vrd_info(self, vrd_info)
+    log:notice('[VrdChip] listen vrd_info changed')
+    for _, v in pairs(self.vrd_chips) do
+        v:update_vrd_info(vrd_info)
+    end
+end
+
 function sub_component_service:init()
     self.vrd_chips = {}
     self.vrd_info = {}
-    local mcu_ser = mcu_service.get_instance()
-    mcu_ser.vrd_info_changed:on(function (vrd_info)
-        log:notice('[VrdChip] listen vrd_info changed')
-        for _, v in pairs(self.vrd_chips) do
-            v:update_vrd_info(vrd_info)
-        end
+    mcu_service.get_instance().vrd_info_changed:on(function (vrd_info)
+        update_vrd_info(self, vrd_info)
+    end)
+    ind_vrd_service.get_instance().vrd_info_changed:on(function (vrd_info)
+        update_vrd_info(self, vrd_info)
     end)
     log:info('[sub_component_service] init finished.')
 end

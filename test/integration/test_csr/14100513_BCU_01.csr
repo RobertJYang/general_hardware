@@ -219,21 +219,24 @@
             "HealthStatus": 0
         },
         "MCUFirmware_1": {
-        "UID": "00000001050302023924",
-        "RefChip": "#/Smc_FanBoardSMC",
-        "LockChip": "#/Smc_FanBoardSMC",
-        "Address": 96,
-        "Protocol": "SMC",
-        "SoftwareId": "MCU-BC83FDCA",
-        "BoardType": "BCU"
+            "UID": "00000001050302023924",
+            "RefChip": "#/Smc_FanBoardSMC",
+            "LockChip": "#/Smc_FanBoardSMC",
+            "Address": 96,
+            "Protocol": "SMC",
+            "SoftwareId": "MCU-BC83FDCA",
+            "BoardType": "BCU"
         },
-		"VrdMgmt_1": {
-			"SystemId": "${Slot} |> expr(($1 + 1) // 2)",
-			"CpuId": "${Slot}"
-		},
 		"VrdChip": {
             "@Parent": "VrdMgmt_1",
             "Name": "VrdChip0"
+        },
+        "VRDFirmware_xxx": {
+            "UID": "00000001050302023924",
+            "BoardType": "BCU",
+            "SoftwareId": "VRD-BC83FDCA",
+            "RefChip": "#/Smc_FanBoardSMC",
+            "ChipType": "MP2882"
         }
     }
 }

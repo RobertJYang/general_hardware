@@ -50,6 +50,7 @@ local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 local upgrade_service_handle = require 'mcu.upgrade.upgrade_service.upgrade_service_handle'
 local maintenance_service = require 'maintenance_service.maintenance_service'
 local device_mgmt = require 'device_mgmt.device_mgmt'
+local independent_vrd_service = require 'independent_vrd.ind_vrd_service'
 
 local DFT_SWITCH<const> = {
     ['DftMemoryVolt'] = 1,
@@ -79,7 +80,7 @@ function gen_hw_app:ctor()
     self.vrd_power_service = vrd_power_service.new()
     self.sr_upg_service = sr_upg_service.new()
     self.mcu_service = mcu_service.new()
-    self.vrd_chip_service = vrd_chip_service.new()
+    self.independent_vrd_service = independent_vrd_service.new()
     self.service_manager:register('mcu', self.mcu_service)
     self.retimer_service = retimer_service.new()
     self.security_service = security_service.new()
@@ -90,6 +91,7 @@ function gen_hw_app:ctor()
     self.dpu_ipmi = dpu_ipmi.new(self.dpu_service)
     self.maintenance_service = maintenance_service.new(self.bus)
     self.device_mgmt = device_mgmt.new(self)
+    self.vrd_chip_service = vrd_chip_service.new()
 end
 
 function gen_hw_app:check_dependencies()
@@ -147,6 +149,10 @@ function gen_hw_app:register_reboot_methods()
             log:error('Reboot iBMC failed.Vrd upgrade is progress,please wait')
             return -1
         end
+        if independent_vrd_service.get_instance().vrd_upgrade_obj:is_upgrading_or_activing() then
+            log:error('Reboot iBMC failed. ind_vrd upgrade is progress, please wait')
+            return -1
+        end
         if maintenance_csr:get_is_importing() then
             log:error('Reboot iBMC failed.Csr import is progress,please wait')
             return -1
@@ -178,6 +184,7 @@ function gen_hw_app:init_on_add_object()
         self.security_service:on_add_object(class_name, object, position)
         self.dpu_service:on_add_object(class_name, object, position)
         self.gpu_service:on_add_object(class_name, object, position)
+        self.independent_vrd_service:on_add_object(class_name, object, position)
         self:on_add_dft_object(class_name, object, position)
     end)
 end
@@ -195,6 +202,7 @@ function gen_hw_app:init_on_delete_object()
         self.card_manager:on_delete_object(class_name, object, position)
         self.dpu_service:on_delete_object(class_name, object, position)
         self.gpu_service:on_delete_object(class_name, object, position)
+        self.independent_vrd_service:on_delete_object(class_name, object, position)
         self:on_delete_dft_object(class_name, object, position)
     end)
 end
@@ -207,11 +215,12 @@ local function register_object(self)
     self.upg_subject_service:init()
     self.sr_upg_service:init(self.bus)
     self.mcu_service:init(self.bus, self.db)
-    self.vrd_chip_service:init()
+    self.independent_vrd_service:init(self.bus, self.db)
     self.retimer_service:init(self.bus)
     self.security_service:init(self.db)
     self.dpu_service:init(self.bus)
     self.common_ipmi:init(self.db)
+    self.vrd_chip_service:init()
     self.signal = logic_fw_signal.init(self.bus, self.db, self.unit_manager.logic_fw)
 end
 

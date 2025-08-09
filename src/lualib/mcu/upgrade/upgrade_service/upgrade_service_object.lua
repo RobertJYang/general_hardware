@@ -24,8 +24,8 @@ function upgrade_service_object:get_upgrade_service_obj(firmware_type)
     log:debug('get upgrade service obj: firmware_type = %s', firmware_type)
     local upgrade_service_obj_switch = {
         [defs.firmware_type.MCU] = upgrade_service_mcu.get_instance(),
-        [defs.firmware_type.VRD] = upgrade_service_vrd.get_instance(),
-        [defs.firmware_type.VDM] = upgrade_service_vrd.get_instance()
+        [defs.firmware_type.VRD] = self.vrd_upgrade_service,
+        [defs.firmware_type.VDM] = self.vrd_upgrade_service
     }
     local upgrade_service_obj = upgrade_service_obj_switch[firmware_type]
     if not upgrade_service_obj then
@@ -38,7 +38,7 @@ end
 function upgrade_service_object:init_upgrade_service_obj(bus, db, mcu_collection)
     log:notice('init upgrade service obj')
     upgrade_service_mcu.new(bus, db, mcu_collection)
-    upgrade_service_vrd.new(bus, db, mcu_collection)
+    self.vrd_upgrade_service = upgrade_service_vrd.new(bus, db, mcu_collection)
 end
 
 return singleton(upgrade_service_object)
