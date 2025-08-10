@@ -23,7 +23,7 @@ local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
 
 local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
-local I2C_WRITE_LEN = 256
+local I2C_WRITE_LEN = 228
 local MAX_WRITE_LEN = 0X60000
 
 local MANUFACTURE <const> = {
