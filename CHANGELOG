@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.10] -2025-8-11
+smc forward级联场景升级cpld失败，长度过长,修改长度为128
+
 ## [1.80.9] -2025-8-10
 smc forward级联场景升级cpld失败，长度过长
 
