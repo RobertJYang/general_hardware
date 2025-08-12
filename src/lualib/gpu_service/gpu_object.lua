@@ -36,7 +36,7 @@ local properties = {
     'ResetRequired'
 }
 
-function gpu_object:ctor(obj)
+function gpu_object:ctor(obj, total_power_sig)
     obj.Family = "N/A"
     obj.AssetType = "PCIe GPU Card"
     obj.InventorySerialNumber = obj.SerialNumber
@@ -54,6 +54,7 @@ function gpu_object:ctor(obj)
     self.gpu = obj
     self.smbus_postbox_confg_obj = {}
     self.schedulers = {}
+    self.metrics_sig = total_power_sig
 end
 
 function gpu_object:init_gpu_property()
@@ -207,6 +208,10 @@ function gpu_object:set_prop(prop, val)
             self:set_prop('InventorySerialNumber', val)
         elseif prop == 'FirmwareVersion' then
             self:set_prop('InventoryFirmwareVersion', val)
+        end
+
+        if prop == 'PowerWatts' and self.metrics_sig then
+            self.metrics_sig:emit()
         end
     end
 end

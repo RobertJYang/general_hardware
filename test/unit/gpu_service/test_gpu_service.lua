@@ -48,3 +48,24 @@ function TestGpuService:test_on_dump_gpu_info()
     local ok = pcall(gpu_service.on_dump_gpu_info, gpu_service, file, obj_set, 'GPU board Info\n')
     lu.assertEquals(ok, true)
 end
+
+function TestGpuService:test_update_total_power()
+    gpu_service.gpu_metrics = {ConsumedPowerWatt = 0}
+    local gpu = {['PowerWatts'] = 10}
+    pcall(gpu_service.update_total_power, gpu_service)
+    lu.assertEquals( gpu_service.gpu_metrics['ConsumedPowerWatt'], 0)
+    gpu_service.gpu_collection = {{gpu = gpu}}
+    pcall(gpu_service.update_total_power, gpu_service)
+    lu.assertEquals( gpu_service.gpu_metrics['ConsumedPowerWatt'], 10)
+end
+
+function TestGpuService:test_on_delete_object()
+    pcall(gpu_service.on_delete_object, gpu_service, 'GPUs', 'mds_obj', 'position')
+    lu.assertEquals(nil, gpu_service.gpu_metrics)
+end
+
+function TestGpuService:test_on_add_object()
+    local obj = {name = 'name'}
+    pcall(gpu_service.on_add_object, gpu_service, 'GPUs', obj, 'position')
+    lu.assertEquals(obj, gpu_service.gpu_metrics)
+end

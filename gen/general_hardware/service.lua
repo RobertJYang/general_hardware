@@ -20,9 +20,10 @@ if not ok then
     datas = nil -- 如果没有datas配置，证明当前组件不需要datas，仅打开数据库
 end
 
+local ProcessorMetricsTypes = require 'general_hardware.json_types.ProcessorMetrics'
+local PropertiesTypes = require 'general_hardware.json_types.Properties'
 local BoardTypes = require 'general_hardware.json_types.Board'
 local UnitTypes = require 'general_hardware.json_types.Unit'
-local PropertiesTypes = require 'general_hardware.json_types.Properties'
 local CpuBoardTypes = require 'general_hardware.json_types.CpuBoard'
 local NpuBoardTypes = require 'general_hardware.json_types.NpuBoard'
 local NpuBoardsTypes = require 'general_hardware.json_types.NpuBoards'
@@ -50,6 +51,15 @@ local GPUTypes = require 'general_hardware.json_types.GPU'
 local PowerTypes = require 'general_hardware.json_types.Power'
 local StatusTypes = require 'general_hardware.json_types.Status'
 local MaintenanceTypes = require 'general_hardware.json_types.Maintenance'
+
+local GPUs = mdb.register_object('/bmc/kepler/Systems/:SystemId/Processors/GPU', {
+    {name = 'bmc.kepler.Systems.Processor.ProcessorMetrics', interface = ProcessorMetricsTypes.interface},
+    {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
+})
+
+function GPUs:ctor(SystemId)
+    self.path = '/bmc/kepler/Systems/' .. SystemId .. '/Processors/GPU'
+end
 
 local ExpBoard = mdb.register_object('/bmc/kepler/Systems/:SystemId/Boards/ExpBoard/:Id', {
     {name = 'bmc.kepler.Systems.Board', interface = BoardTypes.interface},
@@ -388,6 +398,11 @@ local general_hardware_service = class(app_base.Service)
 
 general_hardware_service.package = 'general_hardware'
 
+function general_hardware_service:CreateGPUs(SystemId, prop_setting_cb)
+    local path = '/bmc/kepler/Systems/' .. SystemId .. '/Processors/GPU'
+    return object_manage.create_object('GPUs', path, path, prop_setting_cb)
+end
+
 function general_hardware_service:CreateExpBoard(SystemId, Id, prop_setting_cb)
     local path = '/bmc/kepler/Systems/' .. SystemId .. '/Boards/ExpBoard/' .. Id
     return object_manage.create_object('ExpBoard', path, path, prop_setting_cb)
@@ -551,6 +566,26 @@ end
 function general_hardware_service:CreateMaintenanceCsr(prop_setting_cb)
     return object_manage.create_object('MaintenanceCsr', 'MaintenanceCsr_0',
         '/bmc/kepler/UpdateService/Maintenance/Csr', prop_setting_cb)
+end
+
+function general_hardware_service:ImplGPUsProcessorMetricsSetBandwidthThreshold(cb)
+    model.ImplGPUsProcessorMetricsSetBandwidthThreshold(cb)
+end
+
+function general_hardware_service:ImplGPUsProcessorMetricsGetBandwidthHistory(cb)
+    model.ImplGPUsProcessorMetricsGetBandwidthHistory(cb)
+end
+
+function general_hardware_service:ImplGPUsProcessorMetricsClearBandwidthHistory(cb)
+    model.ImplGPUsProcessorMetricsClearBandwidthHistory(cb)
+end
+
+function general_hardware_service:ImplGPUsPropertiesGetOptions(cb)
+    model.ImplGPUsPropertiesGetOptions(cb)
+end
+
+function general_hardware_service:ImplGPUsPropertiesGetPropertiesByOptions(cb)
+    model.ImplGPUsPropertiesGetPropertiesByOptions(cb)
 end
 
 function general_hardware_service:ImplExpBoardPropertiesGetOptions(cb)

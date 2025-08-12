@@ -45,9 +45,10 @@ local customize_sign_class_types = require 'class.types.CustomizeSign'
 local vrd_ipmi_channel_config_class_types = require 'class.types.VrdIPMIChannelConfig'
 local gpu_class_types = require 'class.types.GPU'
 local vrd_firmware_class_types = require 'class.types.VRDFirmware'
+local processor_metrics_intf_types = require 'general_hardware.json_types.ProcessorMetrics'
+local properties_intf_types = require 'general_hardware.json_types.Properties'
 local board_intf_types = require 'general_hardware.json_types.Board'
 local unit_intf_types = require 'general_hardware.json_types.Unit'
-local properties_intf_types = require 'general_hardware.json_types.Properties'
 local cpu_board_intf_types = require 'general_hardware.json_types.CpuBoard'
 local npu_board_intf_types = require 'general_hardware.json_types.NpuBoard'
 local npu_boards_intf_types = require 'general_hardware.json_types.NpuBoards'
@@ -75,6 +76,141 @@ local gpu_intf_types = require 'general_hardware.json_types.GPU'
 local power_intf_types = require 'general_hardware.json_types.Power'
 local status_intf_types = require 'general_hardware.json_types.Status'
 local maintenance_intf_types = require 'general_hardware.json_types.Maintenance'
+
+local GPUs = {
+    ['mdb_prop_configs'] = {
+        ['bmc.kepler.Systems.Processor.ProcessorMetrics'] = {
+            ['ConsumedPowerWatt'] = {
+                ['baseType'] = 'U32',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
+                ['default'] = 0,
+                ['description'] = '此类处理器的总功耗',
+                ['usage'] = {'CSR'},
+                ['validator'] = processor_metrics_intf_types.ConsumedPowerWatt
+            },
+            ['BandwidthPercent'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'true'},
+                ['description'] = '此类处理器的整体占用率（%）',
+                ['validator'] = processor_metrics_intf_types.BandwidthPercent
+            },
+            ['BandwidthThresholdPercent'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['description'] = '此类处理器整体占用率过高告警的门限值（%）',
+                ['validator'] = processor_metrics_intf_types.BandwidthThresholdPercent
+            }
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['ClassName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '对象类名',
+                ['validator'] = properties_intf_types.ClassName
+            },
+            ['ObjectName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['description'] = '对象名',
+                ['validator'] = properties_intf_types.ObjectName
+            },
+            ['ObjectIdentifier'] = {
+                ['baseType'] = 'Struct',
+                ['$ref'] = '#/defs/StructIdentifier',
+                ['readOnly'] = true,
+                ['description'] = '对象标志符',
+                ['validator'] = properties_intf_types.ObjectIdentifier
+            }
+        }
+    },
+    ['mdb_method_configs'] = {
+        ['bmc.kepler.Systems.Processor.ProcessorMetrics'] = {
+            ['SetBandwidthThreshold'] = {
+                ['req'] = {
+                    {
+                        ['baseType'] = 'U8',
+                        ['description'] = '整体占用率过高告警的门限值（%）',
+                        ['param'] = 'BandwidthThresholdPercent'
+                    }
+                },
+                ['rsp'] = {
+                    {
+                        ['baseType'] = 'S32',
+                        ['description'] = '整体占用率过高告警门限值的设置结果',
+                        ['param'] = 'Result'
+                    }
+                },
+                ['description'] = '设置此类处理器整体占用率过高告警的门限值'
+            },
+            ['GetBandwidthHistory'] = {
+                ['req'] = {},
+                ['rsp'] = {
+                    {
+                        ['baseType'] = 'String',
+                        ['description'] = '处理器整体占用率的历史数据',
+                        ['param'] = 'History'
+                    }
+                },
+                ['description'] = '获取此类处理器整体占用率的历史数据'
+            },
+            ['ClearBandwidthHistory'] = {
+                ['req'] = {},
+                ['rsp'] = {},
+                ['description'] = '清除此类处理器整体占用率的历史数据'
+            }
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['GetOptions'] = {
+                ['req'] = {
+                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
+                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
+                },
+                ['rsp'] = {
+                    {
+                        ['baseType'] = 'Struct',
+                        ['$ref'] = '#/defs/Options',
+                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
+                        ['param'] = 'Options'
+                    }
+                },
+                ['description'] = '按接口名和属性名查询属性的能力选项'
+            },
+            ['GetPropertiesByOptions'] = {
+                ['req'] = {
+                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
+                        ['baseType'] = 'Struct',
+                        ['$ref'] = '#/defs/Options',
+                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
+                        ['param'] = 'Options'
+                    }
+                },
+                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
+                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+            }
+        }
+    },
+    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Systems/:SystemId/Processors/GPU'),
+    ['new_mdb_objects'] = mdb.new_objects_builder({
+        ['bmc.kepler.Systems.Processor.ProcessorMetrics'] = {
+            ['property_defaults'] = {
+                ['ConsumedPowerWatt'] = 0,
+                ['BandwidthPercent'] = processor_metrics_intf_types.BandwidthPercent.default[1],
+                ['BandwidthThresholdPercent'] = processor_metrics_intf_types.BandwidthThresholdPercent.default[1]
+            },
+            ['interface_types'] = processor_metrics_intf_types
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['property_defaults'] = {
+                ['ClassName'] = properties_intf_types.ClassName.default[1],
+                ['ObjectName'] = properties_intf_types.ObjectName.default[1],
+                ['ObjectIdentifier'] = properties_intf_types.ObjectIdentifier.default[1]
+            },
+            ['interface_types'] = properties_intf_types
+        }
+    })
+}
 
 local ExpBoard = {
     ['prop_configs'] = {
@@ -10984,6 +11120,7 @@ local VRDFirmware = {
 local M = {}
 
 function M.init(bus)
+    class('GPUs', GPUs):set_bus(bus)
     class('ExpBoard', ExpBoard):set_bus(bus)
     class('CpuBoard', CpuBoard):set_bus(bus)
     class('NpuBoard', NpuBoard):set_bus(bus)
@@ -11028,6 +11165,51 @@ function M.init(bus)
     class('GPU', GPU):set_bus(bus)
     class('MaintenanceCsr', MaintenanceCsr):set_bus(bus)
     class('VRDFirmware', VRDFirmware):set_bus(bus)
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplGPUsProcessorMetricsSetBandwidthThreshold(cb)
+    class('GPUs')['bmc.kepler.Systems.Processor.ProcessorMetrics'].SetBandwidthThreshold = function(obj, ctx, ...)
+        local req = processor_metrics_intf_types.SetBandwidthThresholdReq.new(...):validate(nil, nil, true)
+        local rsp = processor_metrics_intf_types.SetBandwidthThresholdRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplGPUsProcessorMetricsGetBandwidthHistory(cb)
+    class('GPUs')['bmc.kepler.Systems.Processor.ProcessorMetrics'].GetBandwidthHistory = function(obj, ctx, ...)
+        local req = processor_metrics_intf_types.GetBandwidthHistoryReq.new(...):validate(nil, nil, true)
+        local rsp = processor_metrics_intf_types.GetBandwidthHistoryRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplGPUsProcessorMetricsClearBandwidthHistory(cb)
+    class('GPUs')['bmc.kepler.Systems.Processor.ProcessorMetrics'].ClearBandwidthHistory = function(obj, ctx, ...)
+        local req = processor_metrics_intf_types.ClearBandwidthHistoryReq.new(...):validate(nil, nil, true)
+        local rsp = processor_metrics_intf_types.ClearBandwidthHistoryRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplGPUsPropertiesGetOptions(cb)
+    class('GPUs')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
+        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
+        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplGPUsPropertiesGetPropertiesByOptions(cb)
+    class('GPUs')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
+        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
+        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
 end
 
 -- The callback needs to be registered during app initialization

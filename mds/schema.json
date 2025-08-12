@@ -1,5 +1,33 @@
 {
     "defs": {
+        "GPUs": {
+            "properties": {
+                "ConsumedPowerWatt": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "true",
+                                "volatile": true
+                            }
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {
+                "bmc.kepler.Systems.Processor.ProcessorMetrics": [
+                    "ConsumedPowerWatt",
+                    "BandwidthPercent",
+                    "BandwidthThresholdPercent"
+                ],
+                "bmc.kepler.Object.Properties": []
+            },
+            "path": "/bmc/kepler/Systems/${SystemId}/Processors/GPU",
+            "additionalProperties": false
+        },
         "ExpBoard": {
             "properties": {
                 "Slot": {
@@ -7031,6 +7059,9 @@
     "id": "bmc",
     "type": "object",
     "patternProperties": {
+        "^GPUs_": {
+            "$ref": "#/defs/GPUs"
+        },
         "^ExpBoard_": {
             "$ref": "#/defs/ExpBoard"
         },
@@ -7145,44 +7176,6 @@
     },
     "$schema": "https://json-schema.org/draft/2019-09/schema#",
     "structs": {
-        "LogicUnitObject": {
-            "type": "object",
-            "properties": {
-                "key": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/String"
-                        }
-                    ]
-                },
-                "value": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/U32"
-                        }
-                    ]
-                }
-            }
-        },
-        "LogicVerObject": {
-            "type": "object",
-            "properties": {
-                "key": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/String"
-                        }
-                    ]
-                },
-                "value": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/String"
-                        }
-                    ]
-                }
-            }
-        },
         "StructIdentifier": {
             "type": "object",
             "properties": {
@@ -7253,6 +7246,44 @@
                     ]
                 },
                 "emitsChangedSignal": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                }
+            }
+        },
+        "LogicUnitObject": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "value": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        }
+                    ]
+                }
+            }
+        },
+        "LogicVerObject": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "value": {
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
