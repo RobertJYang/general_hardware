@@ -20,6 +20,7 @@ local comp_code = ipmi.types.Cc
 local file_sec = require 'utils.file'
 local utils = require 'mc.utils'
 local utils_core = require 'utils.core'
+local signal = require "mc.signal"
 
 local gpu_service = class()
 
@@ -32,6 +33,11 @@ function gpu_service:ctor(bus)
     self.gpu_collection = {}
     self.load_task_start = false
     self.smbus_postbox_task_start = false
+    self.gpu_metrics = nil
+    self.gpu_total_power_sig = signal.new()
+    self.gpu_total_power_sig:on(function()
+        self:update_total_power()
+    end)
 end
 
 function gpu_service:init()
@@ -41,6 +47,10 @@ function gpu_service:on_add_object(class_name, object, position)
     local switch = {
         ['GPU'] = function ()
             self:add_object(object, position)
+        end,
+        ['GPUs'] = function()
+            self.gpu_metrics = object
+            self:update_total_power()
         end
     }
 
@@ -55,10 +65,11 @@ local last_power_status = 'ON'
 function gpu_service:add_object(obj, position)
     local gpu
     if obj.Manufacturer == VASTAI_MANU then
-        gpu = vastai_gpu_object.new(obj)
+        gpu = vastai_gpu_object.new(obj, self.gpu_total_power_sig)
     else
-        gpu = gpu_object.new(obj)
+        gpu = gpu_object.new(obj, self.gpu_total_power_sig)
     end
+
     table.insert(self.gpu_collection, gpu)
     if self.load_task_start then
         return
@@ -97,6 +108,20 @@ function gpu_service:add_object(obj, position)
     end)
 end
 
+function gpu_service:update_total_power()
+    if self.gpu_metrics then
+        local total_power = 0
+        for _, obj in pairs(self.gpu_collection) do
+            if not obj.gpu or not obj.gpu['PowerWatts'] then
+                log:error("get powerwatts failed.")
+            else
+                total_power = total_power + obj.gpu['PowerWatts']
+            end
+        end
+        self.gpu_metrics['ConsumedPowerWatt'] = total_power
+    end
+end
+
 local function remove_ele_by_position(list, position)
     for i, obj in pairs(list) do
         if obj.position == position then
@@ -110,6 +135,10 @@ function gpu_service:on_delete_object(class_name, mds_obj, position)
     local switch = {
         ['GPU'] = function()
             remove_ele_by_position(self.gpu_collection, position)
+        end,
+        ['GPUs'] = function()
+            log:notice('Delete object, class: %s, position: %s', class_name, position)
+            self.gpu_metrics = nil
         end
     }
 

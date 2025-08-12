@@ -1,4 +1,20 @@
 {
+    "GPUs": {
+        "package": "GPUs",
+        "path": "/bmc/kepler/Systems/:SystemId/Processors/GPU",
+        "interfaces": {
+            "bmc.kepler.Systems.Processor.ProcessorMetrics": {
+                "properties": {
+                   "ConsumedPowerWatt": {
+                    "options":{
+                        "volatile": true
+                    },
+                    "usage": ["CSR"]
+                   }
+                }
+            }
+        }
+    },
     "ExpBoard": {
         "path": "/bmc/kepler/Systems/${SystemId}/Boards/ExpBoard/${Id}",
         "privilege": ["ReadOnly"],

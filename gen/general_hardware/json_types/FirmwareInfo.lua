@@ -66,6 +66,52 @@ end
 
 FirmwareInfo.Object = TObject
 
+---@class FirmwareInfo.EstimatedDuration
+---@field EstimatedDuration integer
+local TEstimatedDuration = {}
+TEstimatedDuration.__index = TEstimatedDuration
+TEstimatedDuration.group = {}
+
+local function TEstimatedDuration_from_obj(obj)
+    return setmetatable(obj, TEstimatedDuration)
+end
+
+function TEstimatedDuration.new(EstimatedDuration)
+    return TEstimatedDuration_from_obj({EstimatedDuration = EstimatedDuration})
+end
+---@param obj FirmwareInfo.EstimatedDuration
+function TEstimatedDuration:init_from_obj(obj)
+    self.EstimatedDuration = obj.EstimatedDuration
+end
+
+function TEstimatedDuration:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TEstimatedDuration.group)
+end
+
+TEstimatedDuration.from_obj = TEstimatedDuration_from_obj
+
+TEstimatedDuration.proto_property = {'EstimatedDuration'}
+
+TEstimatedDuration.default = {0}
+
+TEstimatedDuration.struct = {{name = 'EstimatedDuration', is_array = false, struct = nil}}
+
+function TEstimatedDuration:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'EstimatedDuration', self.EstimatedDuration, 'uint32', true, errs, need_convert)
+
+    TEstimatedDuration:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TEstimatedDuration.proto_property, errs, need_convert)
+    return self
+end
+
+function TEstimatedDuration:unpack(_)
+    return self.EstimatedDuration
+end
+
+FirmwareInfo.EstimatedDuration = TEstimatedDuration
+
 ---@class FirmwareInfo.MaxPackageSizeMiB
 ---@field MaxPackageSizeMiB integer
 local TMaxPackageSizeMiB = {}
@@ -819,7 +865,8 @@ FirmwareInfo.interface = mdb.register_interface('bmc.kepler.UpdateService.Firmwa
     Parameters = {'a{ss}', nil, false, nil, false},
     State = {'s', nil, false, nil, false},
     Severity = {'s', nil, false, nil, false},
-    MaxPackageSizeMiB = {'i', nil, true, nil, false}
+    MaxPackageSizeMiB = {'i', nil, true, nil, false},
+    EstimatedDuration = {'u', {}, true, nil, false}
 }, {}, {})
 
 return FirmwareInfo
