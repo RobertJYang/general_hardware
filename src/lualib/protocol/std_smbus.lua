@@ -871,10 +871,10 @@ function std_smbus:WriteProtext(command)
 end
 
 -- 查询CPLD厂商
-function std_smbus:GetCpldManufacture()
+function std_smbus:GetCpldManufacture(arg)
     local recv_data = self:_send_and_receive_request_in_frames({
         lun = 0x80,
-        arg = 0x00,
+        arg = arg,
         opcode = 0x104A,
         offset = 0x00,
         length = self.buffer_len - HEADER_LEN,
@@ -902,10 +902,10 @@ function std_smbus:GetMcuManufacture()
 end
 
 -- 查询CPLD升级状态
-function std_smbus:GetCpldUpgradeStatus()
+function std_smbus:GetCpldUpgradeStatus(arg)
     local recv_data = self:_send_and_receive_request_in_frames({
         lun = 0x80,
-        arg = 0x00,
+        arg = arg,
         opcode = 0x1050,
         offset = 0x00,
         length = self.buffer_len - HEADER_LEN,
@@ -930,10 +930,10 @@ function std_smbus:GetVrdUpgradeStatus()
 end
 
 -- 查询CPLD版本
-function std_smbus:GetCpldFwVer()
+function std_smbus:GetCpldFwVer(arg)
     local rsp = self:_send_and_receive_request_in_frames({
         lun = 0x80,
-        arg = 0x00,
+        arg = arg,
         opcode = 0x1047,
         offset = 0x00,
         length = self.buffer_len - HEADER_LEN,
@@ -1013,7 +1013,8 @@ function std_smbus:GetHardwareInfoByArg(arg, len)
 end
 
 -- Firmware升级
-function std_smbus:UpgradeFirmware(fw_path, ratio_numerator, ratio_denominator, system_id, firmware_type, parameters)
+function std_smbus:UpgradeFirmware(
+        fw_path, ratio_numerator, ratio_denominator, system_id, firmware_type, parameters, cpld_id)
     log:notice("start to upgrade %s", firmware_type)
     local NOTIFY_BOUNDARY <const> = 15
     local fp = file_sec.open_s(fw_path, 'rb')
@@ -1031,7 +1032,8 @@ function std_smbus:UpgradeFirmware(fw_path, ratio_numerator, ratio_denominator, 
 
     while offset < fw_stream_len do
         local ok = skynet.unpack(self.chip:PluginRequest(ctx, 'general_hardware', 'upgrade',
-            skynet.packstring(fw_path, firmware_type, self.buffer_len, self.slave_address, offset, MAX_SEND_LEN)))
+            skynet.packstring(fw_path, firmware_type, self.buffer_len, self.slave_address,
+                offset, MAX_SEND_LEN, cpld_id)))
         if not ok then
             log:notice("[DPU] Upgrade %s fail", firmware_type)
             return false
@@ -1049,10 +1051,10 @@ function std_smbus:UpgradeFirmware(fw_path, ratio_numerator, ratio_denominator, 
 end
 
 -- 生效CPLD
-function std_smbus:VaildCpld()
+function std_smbus:VaildCpld(arg)
     return self:_send_and_receive_request_in_frames({
         lun = 0x80,
-        arg = 0xf0,
+        arg = arg,
         opcode = 0x1049,
         offset = 0x00,
         length =  self.buffer_len - HEADER_LEN,
@@ -1143,6 +1145,34 @@ function std_smbus:ImportPublicKey(key_stream)
     end
 
     return true
+end
+
+function std_smbus:GetLLDPStatus()
+    local recv_data = self:_send_and_receive_request_in_frames({
+        lun = 0x80,
+        arg = 0x00,
+        opcode = 0x1056,
+        offset = 0x00,
+        length = self.buffer_len - HEADER_LEN,
+        data = '\x05'
+    }, 2)
+    return bs.new([[<<type,status>>]]):unpack(recv_data, true)
+end
+
+function std_smbus:SetLLDPStatus(status)
+    -- 5表示DPU的LLDP开关
+    local req = table.concat({
+        string.char(5),
+        string.char(status)
+    })
+    return self:_send_and_receive_request_in_frames({
+        lun = 0x80,
+        arg = 0x00,
+        opcode = 0x1055,
+        offset = 0x00,
+        length = #req,
+        data = req
+    }, 0)
 end
 
 return std_smbus

@@ -3302,6 +3302,14 @@
                             "CSR"
                         ]
                     },
+                    "MultiLogicVersion": {
+                    },
+                    "CPLDCount": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": 1
+                    },
                     "PowerState": {
                         "usage": [
                             "ResetPer"
@@ -3337,6 +3345,9 @@
                     },
                     "ImportPublicKey": {
                         "privilege":["SecurityMgmt"]
+                    },
+                    "SetLLDPStatus": {
+                        "privilege":["BasicSetting"]
                     }
                 }
             },
@@ -3625,6 +3636,18 @@
                 ],
                 "baseType": "Boolean",
                 "default": false
+            },
+            "CPUBoardName": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "NICBoardName": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
             }
         }
     },

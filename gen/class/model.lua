@@ -5578,7 +5578,7 @@ local BoardPCIeCard = {
                 ['TemperatureCelsius'] = network_adapter_intf_types.TemperatureCelsius.default[1],
                 ['TemperatureStatus'] = network_adapter_intf_types.TemperatureStatus.default[1],
                 ['MaxOperatingTemperatureCelsius'] =
-                    network_adapter_intf_types.MaxOperatingTemperatureCelsius.default[1],
+                network_adapter_intf_types.MaxOperatingTemperatureCelsius.default[1],
                 ['LLDPSupported'] = network_adapter_intf_types.LLDPSupported.default[1],
                 ['FruId'] = network_adapter_intf_types.FruId.default[1],
                 ['PredictiveFault'] = network_adapter_intf_types.PredictiveFault.default[1],
@@ -7119,6 +7119,16 @@ local DPUCard = {
             ['baseType'] = 'Boolean',
             ['default'] = false,
             ['validator'] = dpu_card_class_types.IgnoreSerialCableAlarm
+        },
+        ['CPUBoardName'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'String',
+            ['validator'] = dpu_card_class_types.CPUBoardName
+        },
+        ['NICBoardName'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'String',
+            ['validator'] = dpu_card_class_types.NICBoardName
         }
     },
     ['default_props'] = {
@@ -7128,7 +7138,9 @@ local DPUCard = {
         ['RefWPChip'] = dpu_card_class_types.RefWPChip.default[1],
         ['SerialRecordConnect'] = dpu_card_class_types.SerialRecordConnect.default[1],
         ['RefFrudata'] = dpu_card_class_types.RefFrudata.default[1],
-        ['IgnoreSerialCableAlarm'] = false
+        ['IgnoreSerialCableAlarm'] = false,
+        ['CPUBoardName'] = dpu_card_class_types.CPUBoardName.default[1],
+        ['NICBoardName'] = dpu_card_class_types.NICBoardName.default[1]
     },
     ['mdb_prop_configs'] = {
         ['bmc.kepler.Systems.DPUCard'] = {
@@ -7228,6 +7240,23 @@ local DPUCard = {
                 ['description'] = 'Cpld版本',
                 ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_intf_types.LogicVersion
+            },
+            ['MultiLogicVersion'] = {
+                ['baseType'] = 'Dictionary',
+                ['readOnly'] = true,
+                ['description'] = 'DPU卡的CPLD版本号，格式 {“CPLD1”: “2.03”, “CPLD2”: “2.04”}',
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['$ref'] = '#/defs/LogicVerObject',
+                ['validator'] = dpu_card_intf_types.MultiLogicVersion
+            },
+            ['CPLDCount'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['description'] = 'DPU卡的数量',
+                ['usage'] = {'CSR'},
+                ['default'] = 1,
+                ['validator'] = dpu_card_intf_types.CPLDCount
             },
             ['PowerState'] = {
                 ['baseType'] = 'String',
@@ -7783,6 +7812,30 @@ local DPUCard = {
                 ['rsp'] = {},
                 ['description'] = '导入证书',
                 ['privilege'] = {'SecurityMgmt'}
+            },
+            ['SetLLDPStatus'] = {
+                ['req'] = {
+                    {['baseType'] = 'U8', ['description'] = '待操作的网口ID', ['param'] = 'PortId'},
+                    {
+                        ['baseType'] = 'U8',
+                        ['description'] = 'LLDP使能状态，0-关闭，1-开始',
+                        ['param'] = 'Status'
+                    }
+                },
+                ['rsp'] = {},
+                ['description'] = '设置LLDP使能状态',
+                ['privilege'] = {'BasicSetting'}
+            },
+            ['GetLLDPStatus'] = {
+                ['req'] = {{['baseType'] = 'U8', ['description'] = '待操作的网口ID', ['param'] = 'PortId'}},
+                ['rsp'] = {
+                    {
+                        ['baseType'] = 'U8',
+                        ['description'] = 'LLDP使能状态，0-关闭，1-开始',
+                        ['param'] = 'Status'
+                    }
+                },
+                ['description'] = '获取LLDP使能状态'
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -7832,6 +7885,8 @@ local DPUCard = {
                 ['MRCLogLevel'] = dpu_card_intf_types.MRCLogLevel.default[1],
                 ['UEFILogLevel'] = dpu_card_intf_types.UEFILogLevel.default[1],
                 ['LogicVersion'] = dpu_card_intf_types.LogicVersion.default[1],
+                ['MultiLogicVersion'] = dpu_card_intf_types.MultiLogicVersion.default[1],
+                ['CPLDCount'] = 1,
                 ['PowerState'] = 'Off',
                 ['MPUBusyStatus'] = dpu_card_intf_types.MPUBusyStatus.default[1],
                 ['VrdVersion'] = dpu_card_intf_types.VrdVersion.default[1],
@@ -7855,7 +7910,8 @@ local DPUCard = {
                     ['Reset'] = privilege.PowerMgmt,
                     ['SetPowerState'] = privilege.PowerMgmt,
                     ['SetBootOption'] = privilege.BasicSetting,
-                    ['ImportPublicKey'] = privilege.SecurityMgmt
+                    ['ImportPublicKey'] = privilege.SecurityMgmt,
+                    ['SetLLDPStatus'] = privilege.BasicSetting
                 }
             },
             ['interface_types'] = dpu_card_intf_types
@@ -11092,12 +11148,12 @@ local VRDFirmware = {
             ['validator'] = vrd_firmware_class_types.BoardType
         },
         ['ChipType'] = {
-            ['usage'] = { 'CSR' },
+            ['usage'] = {'CSR'},
             ['baseType'] = 'String',
             ['validator'] = vrd_firmware_class_types.ChipType
         },
         ['SoftwareId'] = {
-            ['usage'] = { 'CSR' },
+            ['usage'] = {'CSR'},
             ['baseType'] = 'String',
             ['validator'] = vrd_firmware_class_types.SoftwareId
         },
@@ -11658,6 +11714,24 @@ function M.ImplDPUCardDPUCardImportPublicKey(cb)
     class('DPUCard')['bmc.kepler.Systems.DPUCard'].ImportPublicKey = function(obj, ctx, ...)
         local req = dpu_card_intf_types.ImportPublicKeyReq.new(...):validate(nil, nil, true)
         local rsp = dpu_card_intf_types.ImportPublicKeyRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplDPUCardDPUCardSetLLDPStatus(cb)
+    class('DPUCard')['bmc.kepler.Systems.DPUCard'].SetLLDPStatus = function(obj, ctx, ...)
+        local req = dpu_card_intf_types.SetLLDPStatusReq.new(...):validate(nil, nil, true)
+        local rsp = dpu_card_intf_types.SetLLDPStatusRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplDPUCardDPUCardGetLLDPStatus(cb)
+    class('DPUCard')['bmc.kepler.Systems.DPUCard'].GetLLDPStatus = function(obj, ctx, ...)
+        local req = dpu_card_intf_types.GetLLDPStatusReq.new(...):validate(nil, nil, true)
+        local rsp = dpu_card_intf_types.GetLLDPStatusRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end

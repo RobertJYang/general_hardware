@@ -788,6 +788,14 @@ function general_hardware_service:ImplDPUCardDPUCardImportPublicKey(cb)
     model.ImplDPUCardDPUCardImportPublicKey(cb)
 end
 
+function general_hardware_service:ImplDPUCardDPUCardSetLLDPStatus(cb)
+    model.ImplDPUCardDPUCardSetLLDPStatus(cb)
+end
+
+function general_hardware_service:ImplDPUCardDPUCardGetLLDPStatus(cb)
+    model.ImplDPUCardDPUCardGetLLDPStatus(cb)
+end
+
 function general_hardware_service:ImplDPUCardPropertiesGetOptions(cb)
     model.ImplDPUCardPropertiesGetOptions(cb)
 end

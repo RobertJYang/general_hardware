@@ -21,6 +21,7 @@ local lu = require('luaunit')
 
 require 'protocol.test_smbus_5902'
 require 'protocol.test_smbus_M88RT51632'
+require 'protocol.test_std_smbus'
 require 'sr_upg_service'
 require 'unit_manager'
 require 'vrd_manager'
@@ -35,6 +36,7 @@ require 'gpu_service'
 require 'npu_service'
 require 'test_security_module.test_security_object'
 require "dpu_service.test_dpu_object"
+require "dpu_service.test_dpu_service"
 require 'retimer.agent.test_retimer_agent_CS81532_utils'
 require 'protocol.test_smbus_CS81532'
 require 'retimer.test_retimer_upg_service'

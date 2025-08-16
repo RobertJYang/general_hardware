@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.12] -2025-8-13
+SP923H双CPLD适配，LLDP使能
+
 ## [1.80.11] -2025-8-11
 新增GPU总功率获取
 

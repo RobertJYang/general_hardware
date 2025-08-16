@@ -26,8 +26,8 @@ local file_sec = require 'utils.file'
 local vos = require 'utils.vos'
 local custom_messages = require 'messages.custom'
 local dpu_upgrade_object = require 'dpu_service.dpu_upgrade_object'
-local dpu_enums = require 'dpu_service.dpu_enums'
 local cmn = require 'common'
+local dpu_enums = require 'dpu_service.dpu_enums'
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 
 local E_OK = 0 -- 函数执行成功返回0
@@ -56,6 +56,13 @@ local TMP_HTTPS_CERT_PUB_FILE<const> = "/dev/shm/tmp/publick_ca.crt"
 local MAX_HTTPS_CERT_FILE_LEN<const> = 100 * 1024 -- 证书最大大小为100k
 local ADMINISTRATOR_USER_UID<const> = 502
 local ADMINISTRATOR_GID<const> = 204
+local LLDP_ENABLE<const> = 1
+local LLDP_DISABLE<const> = 0
+local LLDP_STATUS_TYPE<const> = 5
+local COMPUTING_BOARD_PORT1<const> = 4
+local COMPUTING_BOARD_PORT2<const> = 5
+local COMPUTING_BOARD_PORT_OFFSET<const> = 4
+
 local PUBLIC_KEY_URI_TYPE = 'URI'
 local PUBLIC_KEY_TEXT_TYPE = 'text'
 local SOL_SWITCH_TYPE = {
@@ -340,6 +347,7 @@ function dpu_service:update_sdi_property(bus, dpu_obj)
     dpu_obj:fetch_bios_status()
     dpu_obj:fetch_mpu_busy_status()
     dpu_obj:fetch_secure_boot()
+    dpu_obj:fetch_LLDP_status()
     dpu_obj:establish_serial_record_connection(self.bus) -- 启动建立串口录音连接任务
     skynet.sleep(500) -- 周期5s
 end
@@ -441,10 +449,10 @@ function dpu_service:monitor_serial_connection(dpu_obj)
     end
 end
 
-local function get_fw_version(firmware_type, dpu)
+local function get_fw_version(firmware_type, dpu, cpld_id)
     local fw_version = {
         ['Mcu'] = dpu.dpucard['MCUVersion'],
-        ['DPUCpld'] = dpu.dpucard['LogicVersion'],
+        ['DPUCpld'] = dpu.dpucard['MultiLogicVersion'][string.format("CPLD%s", cpld_id)],
         ['DPUVrd'] = dpu.dpucard['VrdVersion']
     }
 
@@ -467,7 +475,7 @@ local function in_uid(uids, uid)
     return false
 end
 
-function dpu_service:is_valid_firmware(firmware_type, cfg, dpu)
+function dpu_service:is_valid_firmware(firmware_type, cfg, dpu, cpld_id)
     if not in_uid(cfg.uids, dpu.uid) then
         log:notice('[DPU] invalid uid: %s', dpu.uid)
         return false
@@ -479,22 +487,70 @@ function dpu_service:is_valid_firmware(firmware_type, cfg, dpu)
 
     local cur_manufacture_id = {
         ['Mcu'] = dpu.mcu_manufacture_id,
-        ['DPUCpld'] = dpu.cpld_manufacture_id,
+        ['DPUCpld'] = dpu.cpld_manufacture_ids[cpld_id],
         ['DPUVrd'] = 0 -- VRD只有一个厂商，当前固定为0
     }
     -- Byte0代表厂商，与当前环境的DPU厂商进行比较
     local manufacture_id = cfg.component_idex & 0xFF
     if manufacture_id ~= cur_manufacture_id[firmware_type] then
-        log:notice('[DPU] cur_manufacture_id: %s', cur_manufacture_id[firmware_type])
+        log:notice('[DPU] manufacture_id: %s, cur_manufacture_id: %s',
+            manufacture_id, cur_manufacture_id[firmware_type])
         return false
     end
 
     return true
 end
 
+function dpu_service:is_dpu_mcu(firmware_type, cfg_path)
+    if not utils.FIRMWARE_TYPE_COMPONENT_ID[firmware_type] then
+        log:debug("This is not a dpu mcu, firmware type not match")
+        return false
+    end
+
+    if not utils.get_firmware_uid(cfg_path, 'Firmware1', 'UID') then
+        log:debug("This is not a dpu mcu, can not get UID")
+        return false
+    end
+    return true
+end
+
+local function get_vme_file(dir)
+    local files = utils_core.dir(dir)
+    for _, file in pairs(files) do
+        if file:match('.vme$') then
+            return file
+        end
+    end
+    return nil
+end
+
 -- @brief: process the received UpgradePrepareSignal emitted from firmware_mgmt
 function dpu_service:on_upgrade_prepare(_, system_id, firmware_type, cfg_path, _, parameters)
     log:notice("[dpu_service] prepare_upgrade, firmware_type:%s", firmware_type)
+    local cpld_id = 1
+    if firmware_type == 'DPUCpld' then
+        local file_path = string.match(cfg_path, '/.+/') .. 'Firmware1'
+        if file_sec.check_real_path_s(file_path) ~= E_OK then
+            log:error("[dpu_service] file %s not exist", file_path)
+            return
+        end
+        local dir = utils.uncompress_firmware(file_path)
+        if not utils_core.is_dir(dir) then
+            log:error("[dpu_service] uncompress firmware failed")
+            return
+        end
+        local file_name = get_vme_file(dir)
+        if not file_name then
+            log:error("[dpu_service] firmware package incorrect")
+            return
+        end
+        cpld_id = utils.check_CPLD_upgrade_name(file_name)
+        log:notice("[dpu_service] the current upgrade is the CPLD%s", cpld_id)
+    end
+    if not self:is_dpu_mcu(firmware_type, cfg_path) then
+        return
+    end
+
     local ok, rsp = client:PFileFileChown(ctx.new(), nil, cfg_path, 104, 104)  --设置配置文件属主为secbox
     if not ok then
         log:error('[DPU] chown cfg file failed, error %s', rsp)
@@ -507,7 +563,7 @@ function dpu_service:on_upgrade_prepare(_, system_id, firmware_type, cfg_path, _
     for _, dpu in pairs(self.dpu_objects) do
         dpu.firmware_name = nil
         for k, cfg in pairs(cfgs) do
-            if self:is_valid_firmware(firmware_type, cfg, dpu) then
+            if self:is_valid_firmware(firmware_type, cfg, dpu, cpld_id) then
                 log:notice('[DPU] add firmware config, component_id: %s, component_idex: %s',
                     cfg.component_id, cfg.component_idex)
                 self.upgradable_cfgs[k] = cfg
@@ -522,7 +578,7 @@ function dpu_service:on_upgrade_prepare(_, system_id, firmware_type, cfg_path, _
     end
 
     local _, dpu = next(self.dpu_objects)
-    local cur_fw_version = get_fw_version(firmware_type, dpu)
+    local cur_fw_version = get_fw_version(firmware_type, dpu, cpld_id)
     -- Notify the firmware_mgmt app an available dpu version
     client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, cur_fw_version,
         utils.DBUS_CALL_CODE.RET_OK, parameters)
@@ -541,17 +597,17 @@ local function get_fw_path(firmware_type, dpu, dir)
 
     local fw_raw = fw_raw_table[firmware_type]
     if not fw_raw then
-        return fw_path
+        return fw_path, nil
     end
 
     for k, v in pairs(fw_raw) do
         fw_path = dir .. v
         if vos.get_file_accessible(fw_path) then
-            return fw_path
+            return fw_path, v
         end
     end
 
-    return ''
+    return '', nil
 end
 
 function dpu_service:upgrade_task(system_id, firmware_type, file_path, firmware_name, parameters)
@@ -567,11 +623,13 @@ function dpu_service:upgrade_task(system_id, firmware_type, file_path, firmware_
             goto continue
         end
 
-        local fw_path = get_fw_path(firmware_type, dpu, dir)
+        local fw_path, file_name = get_fw_path(firmware_type, dpu, dir)
+        local cpld_id = utils.check_CPLD_upgrade_name(file_name)
         local upgrade_object = dpu_upgrade_object.new(dpu)
         if vos.get_file_accessible(fw_path) then
             local ok, status = pcall(function()
-                return upgrade_object:upgrade(fw_path, dpu_index, self.dpu_count, system_id, firmware_type, parameters)
+                return upgrade_object:upgrade(
+                    fw_path, dpu_index, self.dpu_count, system_id, firmware_type, parameters, cpld_id)
             end)
             if not ok or not status then
                 log:error("[DPU] %s upgrade fail, status: %s", dpu.uid, status)
@@ -1505,6 +1563,61 @@ function dpu_service:import_public_key(obj, context, type, content)
     end
     utils.remove_file(TMP_HTTPS_CERT_PUB_FILE)
     log:operation(context:get_initiator(), "general_hardware", "Import public certificate success")
+end
+
+function dpu_service:set_LLDP_status(obj, context, port_id, status)
+    local cur_status, new_status
+    if port_id ~= COMPUTING_BOARD_PORT1 and port_id ~= COMPUTING_BOARD_PORT2 then
+        log:error("set LLDP status param error, port_id: %s", port_id)
+        error(custom_messages.OperationFailed())
+    end
+    if status ~= LLDP_DISABLE and status ~= LLDP_ENABLE then
+        log:error("set LLDP status param error, status: %s", status)
+        error(custom_messages.OperationFailed())
+    end
+    local dpu = self:get_dpu_obj_by_path(obj.path)
+    if not dpu then
+        log:error("get dpu object by path(%s) failed", obj.path)
+        error(custom_messages.OperationFailed())
+    end
+
+    local ok, value = dpu:get_dpu_LLDP_status()
+    if not ok then
+        log:error("get dpu LLDP status failed, error: %s", value)
+        error(custom_messages.OperationFailed())
+    end
+    if value.type ~= LLDP_STATUS_TYPE then
+        log:error("get dpu LLDP status type error, type: %s", value.type)
+        error(custom_messages.OperationFailed())
+    end
+    cur_status = value.status
+    if port_id == COMPUTING_BOARD_PORT1 then
+        new_status = status == 0 and cur_status & 2 or cur_status | 1
+    end
+    if port_id == COMPUTING_BOARD_PORT2 then
+        new_status = status == 0 and cur_status & 1 or cur_status | 2
+    end
+    ok, value = dpu:set_dpu_LLDP_status(new_status)
+    if not ok then
+        log:error("set dpu LLDP status to %s failed, error: %s", new_status, value)
+        error(custom_messages.OperationFailed())
+    end
+end
+
+function dpu_service:get_LLDP_status(obj, context, port_id)
+    local cur_status
+    if port_id ~= COMPUTING_BOARD_PORT1 and port_id ~= COMPUTING_BOARD_PORT2 then
+        log:error("get LLDP status param error, port_id: %s", port_id)
+        error(custom_messages.OperationFailed())
+    end
+    local dpu = self:get_dpu_obj_by_path(obj.path)
+    if not dpu then
+        log:error("get dpu object by path(%s) failed", obj.path)
+        error(custom_messages.OperationFailed())
+    end
+    cur_status = dpu.LLDP_status
+    -- port4返回bit0的值，port5返回bit1的值
+    return (cur_status >> (port_id - COMPUTING_BOARD_PORT_OFFSET)) & 1
 end
 
 local function dpu_register_observer(self)

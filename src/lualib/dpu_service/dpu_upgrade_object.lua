@@ -152,12 +152,12 @@ local function judge_cpld_status(status, list)
     return false
 end
 
-function dpu_upgrade_object:query_cpld_upgrade_status()
+function dpu_upgrade_object:query_cpld_upgrade_status(cpld_id)
     local ok, ret = pcall(function()
-        return self.std_smbus:GetCpldUpgradeStatus()
+        return self.std_smbus:GetCpldUpgradeStatus(cpld_id - 1)
     end)
     if not ok then
-        log:error('[DPU] can not upgrade cpld now, status: %s', ret)
+        log:error('[DPU] CPLD%s can not upgrade cpld now, status: %s', cpld_id, ret)
         return
     end
     return ret.status
@@ -165,76 +165,78 @@ end
 
 function dpu_upgrade_object:cpld_upgrade(fw_path, ...)
     log:notice('[DPU] start to upgrade sdi cpld')
+    local numerator, denominator, system_id, firmware_type, parameters, cpld_id = ...
     -- Step 1: 查询cpld状态，确认是否可以升级
     local is_idle = utils.retry_func(100, 10, function()
-        local status = self:query_cpld_upgrade_status()
-        log:notice('[DPU] query CPLD upgrade status, status code %s', status)
+        local status = self:query_cpld_upgrade_status(cpld_id)
+        log:notice('[DPU] query CPLD%s upgrade status, status code %s', cpld_id, status)
         return status ~= nil and judge_cpld_status(status, can_upgrade_list)
     end)
     if not is_idle then
-        log:error('[DPU] Mcu is busy, cannot upgrade')
+        log:error('[DPU] CPLD%s mcu is busy, cannot upgrade', cpld_id)
         return false
     end
 
-    log:notice('[DPU] Step 1: make sure cpld can upgrade')
+    log:notice('[DPU] Step 1: make sure cpld%s can upgrade', cpld_id)
     -- Step 2: 发送升级文件
-    local numerator, denominator, system_id, firmware_type, parameters = ...
     local send_file_success = utils.retry_func(100, 10 ,function ()
-        return self.std_smbus:UpgradeFirmware(fw_path, numerator, denominator, system_id, firmware_type, parameters)
+        return self.std_smbus:UpgradeFirmware(
+            fw_path, numerator, denominator, system_id, firmware_type, parameters, cpld_id)
     end)
 
     if not send_file_success then
-        log:error('[DPU] fail to send upgrade file to Cpld')
+        log:error('[DPU] CPLD%s fail to send upgrade file to Cpld', cpld_id)
         return false
     end
-    log:notice('[DPU] Step 2: send upgrade file to Cpld successfully')
+    log:notice('[DPU] Step 2: CPLD%s send upgrade file to Cpld successfully', cpld_id)
 
     -- Step 3: 确认升级状态,根据基线最多等待900s
-    local upgrade_success = self:wait_upgrade_success()
+    local upgrade_success = self:wait_upgrade_success(cpld_id)
     if not upgrade_success then
-        log:error('[DPU] upgrade cpld overtime')
+        log:error('[DPU] CPLD%s upgrade cpld overtime', cpld_id)
         return false
     end
     
     -- Step 4: 开始生效
     local valid_ok, err = utils.retry_func(100, 10, function ()
         return pcall(function ()
-            return self.std_smbus:VaildCpld()
+            return self.std_smbus:VaildCpld(cpld_id - 1)
         end)
     end)
     if not valid_ok then
-        log:error('[DPU] start to vaild cpld failed, err:%s', err)
+        log:error('[DPU] CPLD%s start to vaild cpld failed, err:%s', cpld_id, err)
         return false
     end
 
     -- Step 5: 确认生效状态，根据基线最多等待900s
-    local valid_success = self:wait_valid_success()
+    local valid_success = self:wait_valid_success(cpld_id)
     if not valid_success then
-        log:error('[DPU] valid cpld overtime')
+        log:error('[DPU] valid cpld%s overtime', cpld_id)
         return false
     end
-    log:notice('[DPU] Step 5: valid cpld with Mcu successfully')
+    log:notice('[DPU] Step 5: valid cpld%s with Mcu successfully', cpld_id)
     return true
 end
 
-function dpu_upgrade_object:wait_upgrade_success()
+function dpu_upgrade_object:wait_upgrade_success(cpld_id)
     for i = 1, 900 do
         local ok, ret = pcall(function ()
-            return self.std_smbus:GetCpldUpgradeStatus()
+            return self.std_smbus:GetCpldUpgradeStatus(cpld_id - 1)
         end)
         -- 升级失败、擦除失败、生效失败直接退出
         if ok and judge_cpld_status(ret.status, upgrade_failed_list) then
-            log:error('[DPU] upgrade cpld failed, status: %s', ret.status)
+            log:error('[DPU] CPLD%s upgrade cpld failed, status: %s', cpld_id, ret.status)
             return false
         end
         -- 升级成功继续
         if ok and ret.status == 3 then
-            log:notice('[DPU] Step 3: upgrade cpld with Mcu successfully')
+            log:notice('[DPU] Step 3: CPLD%s upgrade cpld with Mcu successfully', cpld_id)
             return true
         end
 
         if i % 10 == 0 then
-            log:notice('[DPU] check upgrade status 900 second, now: %s, upgrade_status: %s', i, ret.status)
+            log:notice('[DPU] CPLD%s check upgrade status 900 second, now: %s, upgrade_status: %s',
+                cpld_id, i, ret.status)
         end
 
         -- 其它情况重试
@@ -244,21 +246,21 @@ function dpu_upgrade_object:wait_upgrade_success()
     return false
 end
 
-function dpu_upgrade_object:wait_valid_success()
-    log:notice('[DPU] Step 4: start to valid cpld with Mcu')
+function dpu_upgrade_object:wait_valid_success(cpld_id)
+    log:notice('[DPU] Step 4: CPLD%s start to valid cpld with Mcu', cpld_id)
     for i = 1, 900 do
         local ok, value = pcall(function ()
-            return self.std_smbus:GetCpldUpgradeStatus()
+            return self.std_smbus:GetCpldUpgradeStatus(cpld_id - 1)
         end)
 
         -- 升级失败、擦除失败、生效失败直接退出
         if ok and judge_cpld_status(value.status, upgrade_failed_list) then
-            log:error('[DPU] upgrade cpld failed, status: %s', value.status)
+            log:error('[DPU] upgrade cpld%s failed, status: %s', cpld_id, value.status)
             return false
         end
         -- 确认是否空闲
         if ok and value.status == 0 then
-            log:notice('[DPU] Step 5: upgrade clpd with Mcu successfully')
+            log:notice('[DPU] Step 5: upgrade clpd%s with Mcu successfully', cpld_id)
             return true
         end
         -- 其它情况重试
@@ -333,13 +335,13 @@ function dpu_upgrade_object:chip_unlock(ctx)
     end)
 end
 
-function dpu_upgrade_object:upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters)
+function dpu_upgrade_object:upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters, upgrade_id)
     local upgrade = {
         ['Mcu'] = function()
             return self:mcu_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters)
         end,
         ['DPUCpld'] = function()
-            return self:cpld_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters)
+            return self:cpld_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters, upgrade_id)
         end,
         ['DPUVrd'] = function()
             return self:vrd_upgrade(fw_path, dpu_index, dpu_count, system_id, firmware_type, parameters)

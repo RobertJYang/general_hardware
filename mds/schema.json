@@ -4625,6 +4625,18 @@
                         }
                     ]
                 },
+                "CPLDCount": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "false"
+                            }
+                        }
+                    ]
+                },
                 "VrdVersion": {
                     "allOf": [
                         {
@@ -4944,6 +4956,20 @@
                             "$ref": "base.json#/Boolean"
                         }
                     ]
+                },
+                "CPUBoardName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "NICBoardName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
                 }
             },
             "type": "object",
@@ -4962,6 +4988,8 @@
                     "MRCLogLevel",
                     "UEFILogLevel",
                     "LogicVersion",
+                    "MultiLogicVersion",
+                    "CPLDCount",
                     "PowerState",
                     "MPUBusyStatus",
                     "VrdVersion",
