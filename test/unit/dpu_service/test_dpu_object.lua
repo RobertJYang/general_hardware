@@ -23,6 +23,7 @@ local event = require 'infrastructure.event'
 local context = require 'mc.context'
 local log = require 'mc.logging'
 local sd_bus = require 'sd_bus'
+local mdb = require 'mc.mdb'
 
 TestDpuObj = {}
 
@@ -33,6 +34,7 @@ local DPUCARD_METRICS_INTF<const> = 'bmc.kepler.Systems.DPUCard.Metrics'
 local DPUCARD_SYSTEM_INTF<const> = 'bmc.kepler.Systems.DPUCard.System'
 local TLV_OS_STATUS<const> = 6
 local TLV_POWER_STATUS<const> = 1 -- 获取DPU卡电源状态
+local FUNCTION_CLASS_FOR_DPU<const> = 11
 
 local CONFIG_BMC<const> = 0
 
@@ -56,6 +58,7 @@ local mds_obj = {
     [DPUCARD_INTF] = {
         MCUVersion = '0.0.0',
         LogicVersion = '0.0',
+        MultiLogicVersion = {},
         VrdVersion = '0',
         BootSourceOverrideMode = 0,
         BootSourceOverrideEnabled = 0,
@@ -65,14 +68,16 @@ local mds_obj = {
         PfMacInfo = {},
         StorageIpAddr = '0.0.0.0',
         StorageIpVlan = 0,
-        SystemLoadedStatus = 0
+        SystemLoadedStatus = 0,
+        CPLDCount = 2
     },
     [PCIECARD_INTF] = {
         SlotID = 1,
         BoardName = board_name,
         BoardID = board_id,
         Description = description,
-        NodeID = 'PCIeCard0'
+        NodeID = 'PCIeCard0',
+        FunctionClass = FUNCTION_CLASS_FOR_DPU
     },
     [DPUCARD_SYSTEM_INTF] = {
         BIOSVersion = 'NA',
@@ -89,7 +94,9 @@ local mds_obj = {
     InventoryModel = '',
     -- 资产清单接口数据源打桩
     Model = 'Model1',
-    SlotID = 1
+    SlotID = 1,
+    CPUBoardName = 'CPU',
+    NICBoardName = 'NIC'
 }
 
 function TestDpuObj:setupClass()
@@ -270,11 +277,17 @@ function TestDpuObj:test_fetch_mac_address()
 end
 
 function TestDpuObj:test_fetch_cpld_fw_ver()
+    self.dpu_object:fetch_cpld_fw_ver()
+    lu.assertEquals(self.dpu_object.dpucard.LogicVersion, '0.0')
+
     self.dpu_object.std_smbus.GetCpldFwVer = function()
         return '1.02'
     end
     self.dpu_object:fetch_cpld_fw_ver()
+    
     lu.assertEquals(self.dpu_object.dpucard.LogicVersion, '1.02')
+    lu.assertEquals(self.dpu_object.dpucard.MultiLogicVersion['CPLD1'], '1.02')
+    lu.assertEquals(self.dpu_object.dpucard.MultiLogicVersion['CPLD2'], '1.02')
 end
 
 function TestDpuObj:test_fetch_vrd_fw_ver()
@@ -286,13 +299,14 @@ function TestDpuObj:test_fetch_vrd_fw_ver()
 end
 
 function TestDpuObj:test_update_fw_ver()
-    self.dpu_object.cpld_fw_obj = {}
+    local cpld1_fw_obj = {}
+    local cpld2_fw_obj = {}
+    self.dpu_object.cpld_fw_obj = {cpld1_fw_obj, cpld2_fw_obj}
     self.dpu_object.mcu_fw_obj = {}
-    self.dpu_object.vrd_fw_obj = {}
     self.dpu_object:update_fw_ver()
     lu.assertEquals(self.dpu_object.mcu_fw_obj.Version, '1.2.3')
-    lu.assertEquals(self.dpu_object.cpld_fw_obj.Version, '1.02')
-    lu.assertEquals(self.dpu_object.vrd_fw_obj.Version, '1')
+    lu.assertEquals(self.dpu_object.cpld_fw_obj[1].Version, '1.02')
+    lu.assertEquals(self.dpu_object.cpld_fw_obj[2].Version, '1.02')
 end
 
 function TestDpuObj:test_get_cpld_manufacture_id()
@@ -302,7 +316,7 @@ function TestDpuObj:test_get_cpld_manufacture_id()
         }
     end
     self.dpu_object:get_cpld_manufacture_id()
-    lu.assertEquals(self.dpu_object.cpld_manufacture_id, 2)
+    lu.assertEquals(self.dpu_object.cpld_manufacture_ids, {2, 2})
 end
 
 function TestDpuObj:test_get_mcu_manufacture_id()
@@ -973,3 +987,135 @@ function TestDpuObj:test_get_extend_card_presence()
     dpu_object.set_presence = tmp
     dpu_object.is_dpu_card = tmp_card
 end
+
+function TestDpuObj:test_set_dpu_LLDP_status()
+    dpu_object.dpucard = {
+        CPLDCount = 1
+    }
+    local ret, _ = dpu_object:set_dpu_LLDP_status("")
+    lu.assertEquals(ret, false)
+
+    dpu_object.dpucard.CPLDCount = 2
+    dpu_object.std_smbus = {
+        SetLLDPStatus = function()
+            return true
+        end
+    }
+    lu.assertEquals(dpu_object:set_dpu_LLDP_status(""), true)
+end
+
+function TestDpuObj:Test_fetch_LLDP_status()
+    local mock1 = dpu_object.get_dpu_LLDP_status
+    dpu_object.get_dpu_LLDP_status = function()
+        return false, {type = 5}
+    end
+    dpu_object.fetch_LLDP_status_switch = nil
+    dpu_object:fetch_LLDP_status()
+    lu.assertEquals(dpu_object.fetch_LLDP_status_switch, nil)
+    
+    dpu_object.fetch_LLDP_status_switch = 111
+    dpu_object:fetch_LLDP_status()
+    lu.assertEquals(dpu_object.fetch_LLDP_status_switch, false)
+
+    dpu_object.get_dpu_LLDP_status = function()
+        return true, {type = 4, status = 6}
+    end
+    dpu_object:fetch_LLDP_status()
+    lu.assertEquals(dpu_object.fetch_LLDP_status_switch, true)
+    lu.assertEquals(dpu_object.LLDP_status, nil)
+
+    dpu_object.get_dpu_LLDP_status = function()
+        return true, {type = 5, status = 6}
+    end
+    dpu_object:fetch_LLDP_status()
+    lu.assertEquals(dpu_object.fetch_LLDP_status_switch, true)
+    lu.assertEquals(dpu_object.LLDP_status, 6)
+
+    dpu_object.get_dpu_LLDP_status = mock1
+end
+
+function TestDpuObj:Test_get_dpu_LLDP_status()
+    dpu_object.dpucard = {
+        CPLDCount = 1
+    }
+
+    local ret, _ = dpu_object:get_dpu_LLDP_status()
+    lu.assertEquals(ret, false)
+
+    dpu_object.dpucard = {
+        CPLDCount = 2
+    }
+    dpu_object.std_smbus = {
+        GetLLDPStatus = function(...)
+            return "resp"
+        end
+    }
+
+    local _, value = dpu_object:get_dpu_LLDP_status()
+    lu.assertEquals(value, "resp")
+end
+
+function TestDpuObj:Test_get_sdi_cpld_info()
+
+    dpu_object.dpucard = {
+        CPLDCount = 1
+    }
+
+    dpu_object.std_smbus = {
+        GetCpldInfo = function(...)
+            return "resp"
+        end
+    }
+    local mock1 = log_collector.get_log_dir
+    local mock2 = log_collector.create_dir
+
+    log_collector.get_log_dir = function()
+        return "path"
+    end
+    log_collector.create_dir = function()
+        return true
+    end
+    dpu_object.pciecard = {
+        SlotID = 'slotid'
+    }
+    dpu_object:get_sdi_cpld_info()
+    lu.assertIsTrue(vos.get_file_accessible('pathsmartNic_cpld_infoslotid'))
+    utils.remove_file('pathsmartNic_cpld_infoslotid')
+
+    log_collector.get_log_dir = mock1
+    log_collector.create_dir = mock2
+end
+
+function TestDpuObj:Test_register_cpld_firmware_info()
+    local mock1 =  skynet.fork 
+    skynet.fork = function(cb)
+        cb()
+    end
+    dpu_object.get_slot_id = function()
+        return 'slotid'
+    end
+    local mock2 = mdb.get_object
+    mdb.get_object = function()
+    end
+    dpu_object.cpld_fw_id = 'id'
+    dpu_object.pciecard = {
+        BoardName = 'BoardName'
+    }
+    dpu_object.dpucard = {
+        CPLDCount = 1,
+        MultiLogicVersion = {
+            'version'
+        }
+    }
+    local mock = utils.retry_func
+    utils.retry_func = function()
+        return 'rsp'
+    end
+
+    dpu_object:register_cpld_firmware_info("bus")
+    lu.assertEquals('id', dpu_object.registered_fw_id)
+    
+    utils.retry_func = mock
+    skynet.fork = mock1
+    mdb.get_object = mock2
+end 

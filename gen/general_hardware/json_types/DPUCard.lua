@@ -445,6 +445,52 @@ end
 
 DPUCard.PowerState = TPowerState
 
+---@class DPUCard.CPLDCount
+---@field CPLDCount integer
+local TCPLDCount = {}
+TCPLDCount.__index = TCPLDCount
+TCPLDCount.group = {}
+
+local function TCPLDCount_from_obj(obj)
+    return setmetatable(obj, TCPLDCount)
+end
+
+function TCPLDCount.new(CPLDCount)
+    return TCPLDCount_from_obj({CPLDCount = CPLDCount or 1})
+end
+---@param obj DPUCard.CPLDCount
+function TCPLDCount:init_from_obj(obj)
+    self.CPLDCount = obj.CPLDCount or 1
+end
+
+function TCPLDCount:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TCPLDCount.group)
+end
+
+TCPLDCount.from_obj = TCPLDCount_from_obj
+
+TCPLDCount.proto_property = {'CPLDCount'}
+
+TCPLDCount.default = {0}
+
+TCPLDCount.struct = {{name = 'CPLDCount', is_array = false, struct = nil}}
+
+function TCPLDCount:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'CPLDCount', self.CPLDCount, 'uint8', true, errs, need_convert)
+
+    TCPLDCount:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TCPLDCount.proto_property, errs, need_convert)
+    return self
+end
+
+function TCPLDCount:unpack(_)
+    return self.CPLDCount
+end
+
+DPUCard.CPLDCount = TCPLDCount
+
 ---@class DPUCard.LogicVersion
 ---@field LogicVersion string
 local TLogicVersion = {}
@@ -1006,6 +1052,191 @@ end
 
 DPUCard.BootSourceOverrideMode = TBootSourceOverrideMode
 
+---@class DPUCard.GetLLDPStatusRsp
+---@field Status integer
+local TGetLLDPStatusRsp = {}
+TGetLLDPStatusRsp.__index = TGetLLDPStatusRsp
+TGetLLDPStatusRsp.group = {}
+
+local function TGetLLDPStatusRsp_from_obj(obj)
+    return setmetatable(obj, TGetLLDPStatusRsp)
+end
+
+function TGetLLDPStatusRsp.new(Status)
+    return TGetLLDPStatusRsp_from_obj({Status = Status})
+end
+---@param obj DPUCard.GetLLDPStatusRsp
+function TGetLLDPStatusRsp:init_from_obj(obj)
+    self.Status = obj.Status
+end
+
+function TGetLLDPStatusRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetLLDPStatusRsp.group)
+end
+
+TGetLLDPStatusRsp.from_obj = TGetLLDPStatusRsp_from_obj
+
+TGetLLDPStatusRsp.proto_property = {'Status'}
+
+TGetLLDPStatusRsp.default = {0}
+
+TGetLLDPStatusRsp.struct = {{name = 'Status', is_array = false, struct = nil}}
+
+function TGetLLDPStatusRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'Status', self.Status, 'uint8', false, errs, need_convert)
+
+    TGetLLDPStatusRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetLLDPStatusRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetLLDPStatusRsp:unpack(_)
+    return self.Status
+end
+
+DPUCard.GetLLDPStatusRsp = TGetLLDPStatusRsp
+
+---@class DPUCard.GetLLDPStatusReq
+---@field PortId integer
+local TGetLLDPStatusReq = {}
+TGetLLDPStatusReq.__index = TGetLLDPStatusReq
+TGetLLDPStatusReq.group = {}
+
+local function TGetLLDPStatusReq_from_obj(obj)
+    return setmetatable(obj, TGetLLDPStatusReq)
+end
+
+function TGetLLDPStatusReq.new(PortId)
+    return TGetLLDPStatusReq_from_obj({PortId = PortId})
+end
+---@param obj DPUCard.GetLLDPStatusReq
+function TGetLLDPStatusReq:init_from_obj(obj)
+    self.PortId = obj.PortId
+end
+
+function TGetLLDPStatusReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetLLDPStatusReq.group)
+end
+
+TGetLLDPStatusReq.from_obj = TGetLLDPStatusReq_from_obj
+
+TGetLLDPStatusReq.proto_property = {'PortId'}
+
+TGetLLDPStatusReq.default = {0}
+
+TGetLLDPStatusReq.struct = {{name = 'PortId', is_array = false, struct = nil}}
+
+function TGetLLDPStatusReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'PortId', self.PortId, 'uint8', false, errs, need_convert)
+
+    TGetLLDPStatusReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetLLDPStatusReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetLLDPStatusReq:unpack(_)
+    return self.PortId
+end
+
+DPUCard.GetLLDPStatusReq = TGetLLDPStatusReq
+
+---@class DPUCard.SetLLDPStatusRsp
+local TSetLLDPStatusRsp = {}
+TSetLLDPStatusRsp.__index = TSetLLDPStatusRsp
+TSetLLDPStatusRsp.group = {}
+
+local function TSetLLDPStatusRsp_from_obj(obj)
+    return setmetatable(obj, TSetLLDPStatusRsp)
+end
+
+function TSetLLDPStatusRsp.new()
+    return TSetLLDPStatusRsp_from_obj({})
+end
+---@param obj DPUCard.SetLLDPStatusRsp
+function TSetLLDPStatusRsp:init_from_obj(obj)
+
+end
+
+function TSetLLDPStatusRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSetLLDPStatusRsp.group)
+end
+
+TSetLLDPStatusRsp.from_obj = TSetLLDPStatusRsp_from_obj
+
+TSetLLDPStatusRsp.proto_property = {}
+
+TSetLLDPStatusRsp.default = {}
+
+TSetLLDPStatusRsp.struct = {}
+
+function TSetLLDPStatusRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TSetLLDPStatusRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSetLLDPStatusRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TSetLLDPStatusRsp:unpack(_)
+end
+
+DPUCard.SetLLDPStatusRsp = TSetLLDPStatusRsp
+
+---@class DPUCard.SetLLDPStatusReq
+---@field PortId integer
+---@field Status integer
+local TSetLLDPStatusReq = {}
+TSetLLDPStatusReq.__index = TSetLLDPStatusReq
+TSetLLDPStatusReq.group = {}
+
+local function TSetLLDPStatusReq_from_obj(obj)
+    return setmetatable(obj, TSetLLDPStatusReq)
+end
+
+function TSetLLDPStatusReq.new(PortId, Status)
+    return TSetLLDPStatusReq_from_obj({PortId = PortId, Status = Status})
+end
+---@param obj DPUCard.SetLLDPStatusReq
+function TSetLLDPStatusReq:init_from_obj(obj)
+    self.PortId = obj.PortId
+    self.Status = obj.Status
+end
+
+function TSetLLDPStatusReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSetLLDPStatusReq.group)
+end
+
+TSetLLDPStatusReq.from_obj = TSetLLDPStatusReq_from_obj
+
+TSetLLDPStatusReq.proto_property = {'PortId', 'Status'}
+
+TSetLLDPStatusReq.default = {0, 0}
+
+TSetLLDPStatusReq.struct = {
+    {name = 'PortId', is_array = false, struct = nil}, {name = 'Status', is_array = false, struct = nil}
+}
+
+function TSetLLDPStatusReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'PortId', self.PortId, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'Status', self.Status, 'uint8', false, errs, need_convert)
+
+    TSetLLDPStatusReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSetLLDPStatusReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TSetLLDPStatusReq:unpack(_)
+    return self.PortId, self.Status
+end
+
+DPUCard.SetLLDPStatusReq = TSetLLDPStatusReq
+
 ---@class DPUCard.ImportPublicKeyRsp
 local TImportPublicKeyRsp = {}
 TImportPublicKeyRsp.__index = TImportPublicKeyRsp
@@ -1463,6 +1694,105 @@ end
 
 DPUCard.SetDpuNmiReq = TSetDpuNmiReq
 
+---@class DPUCard.LogicVerObject
+---@field key string
+---@field value string
+local TLogicVerObject = {}
+TLogicVerObject.__index = TLogicVerObject
+TLogicVerObject.group = {}
+
+local function TLogicVerObject_from_obj(obj)
+    return setmetatable(obj, TLogicVerObject)
+end
+
+function TLogicVerObject.new(dict)
+    return TLogicVerObject_from_obj(dict)
+end
+
+---@param obj DPUCard.LogicVerObject
+function TLogicVerObject:init_from_obj(obj)
+    self = obj
+end
+
+function TLogicVerObject:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TLogicVerObject.group)
+end
+
+TLogicVerObject.from_obj = TLogicVerObject_from_obj
+
+TLogicVerObject.proto_property = {}
+
+TLogicVerObject.default = {}
+
+TLogicVerObject.struct = {}
+
+function TLogicVerObject:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    for k, v in pairs(self) do
+
+        validate.Optional(prefix .. 'key', k, 'string', false, errs, need_convert)
+
+        validate.Optional(prefix .. 'value', v, 'string', false, errs, need_convert)
+
+    end
+
+    TLogicVerObject:remove_error_props(errs, self)
+    return self
+end
+
+function TLogicVerObject:unpack(_)
+    return self
+end
+
+DPUCard.LogicVerObject = TLogicVerObject
+
+---@class DPUCard.MultiLogicVersion
+---@field MultiLogicVersion DPUCard.LogicVerObject
+local TMultiLogicVersion = {}
+TMultiLogicVersion.__index = TMultiLogicVersion
+TMultiLogicVersion.group = {}
+
+local function TMultiLogicVersion_from_obj(obj)
+    return setmetatable(obj, TMultiLogicVersion)
+end
+
+function TMultiLogicVersion.new(MultiLogicVersion)
+    return TMultiLogicVersion_from_obj({MultiLogicVersion = MultiLogicVersion})
+end
+---@param obj DPUCard.MultiLogicVersion
+function TMultiLogicVersion:init_from_obj(obj)
+    self.MultiLogicVersion = obj.MultiLogicVersion
+end
+
+function TMultiLogicVersion:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TMultiLogicVersion.group)
+end
+
+TMultiLogicVersion.from_obj = TMultiLogicVersion_from_obj
+
+TMultiLogicVersion.proto_property = {'MultiLogicVersion'}
+
+TMultiLogicVersion.default = {DPUCard.LogicVerObject.default}
+
+TMultiLogicVersion.struct = {{name = 'MultiLogicVersion', is_array = false, struct = DPUCard.LogicVerObject.struct}}
+
+function TMultiLogicVersion:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    DPUCard.LogicVerObject.new(self.MultiLogicVersion):validate(prefix, errs, need_convert)
+
+    TMultiLogicVersion:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TMultiLogicVersion.proto_property, errs, need_convert)
+    return self
+end
+
+function TMultiLogicVersion:unpack(_)
+    return self.MultiLogicVersion
+end
+
+DPUCard.MultiLogicVersion = TMultiLogicVersion
+
 ---@class DPUCard.SystemLoadedStatus
 ---@field SystemLoadedStatus DPUCard.SystemBootStatus
 local TSystemLoadedStatus = {}
@@ -1630,6 +1960,8 @@ DPUCard.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard', {
     MRCLogLevel = {'y', nil, false, nil, false},
     UEFILogLevel = {'y', nil, false, nil, false},
     LogicVersion = {'s', nil, true, nil, false},
+    MultiLogicVersion = {'a{ss}', {}, true, nil, false},
+    CPLDCount = {'y', {}, true, 1, false},
     PowerState = {'s', {'EMIT_CHANGE'}, true, 'Off', false},
     MPUBusyStatus = {'y', {'EMIT_CHANGE'}, false, nil, false},
     VrdVersion = {'s', {}, true, nil, false},
@@ -1645,7 +1977,9 @@ DPUCard.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard', {
     Reset = {'a{ss}', '', TResetReq, TResetRsp},
     SetPowerState = {'a{ss}y', '', TSetPowerStateReq, TSetPowerStateRsp},
     SetBootOption = {'a{ss}yy', '', TSetBootOptionReq, TSetBootOptionRsp},
-    ImportPublicKey = {'a{ss}ss', '', TImportPublicKeyReq, TImportPublicKeyRsp}
+    ImportPublicKey = {'a{ss}ss', '', TImportPublicKeyReq, TImportPublicKeyRsp},
+    SetLLDPStatus = {'a{ss}yy', '', TSetLLDPStatusReq, TSetLLDPStatusRsp},
+    GetLLDPStatus = {'a{ss}y', 'y', TGetLLDPStatusReq, TGetLLDPStatusRsp}
 }, {})
 
 return DPUCard

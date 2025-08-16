@@ -127,4 +127,16 @@ function utils.get_firmware_uid(cfg_path, firmware_name, uid_name)
     return payload[firmware_name][uid_name]
 end
 
+-- 检查CPLD的升级文件名，如果使四段式则返回第几片CPLD，非四段式返回1
+function utils.check_CPLD_upgrade_name(file_name)
+    if not file_name then
+        return 1
+    end
+    local last_number = string.match(file_name, "^cpld_[^_]+_[^_]+_([0-9]+)%.vme$")
+    if not last_number then
+        return 1
+    end
+    return tonumber(last_number) + 1
+end
+
 return utils

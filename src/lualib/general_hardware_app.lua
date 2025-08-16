@@ -406,6 +406,12 @@ function gen_hw_app:register_rpc()
     self:ImplDPUCardDPUCardImportPublicKey(function(obj, ctx, type, file_path)
         return self.dpu_service:import_public_key(obj, ctx, type, file_path)
     end)
+    self:ImplDPUCardDPUCardGetLLDPStatus(function(obj, ctx, port_id)
+        return self.dpu_service:get_LLDP_status(obj, ctx, port_id)
+    end)
+    self:ImplDPUCardDPUCardSetLLDPStatus(function(obj, ctx, port_id, status)
+        return self.dpu_service:set_LLDP_status(obj, ctx, port_id, status)
+    end)
 
     -- 导入导出注册
     config_manage.on_import(function(ctx, config_data, import_type)

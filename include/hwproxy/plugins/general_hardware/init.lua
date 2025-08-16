@@ -142,12 +142,12 @@ local function process_error_code(req, offset, error_code, cycle)
     return is_continue, offset
 end
 
-local function upgrade_fw(chip, fw_path, firmware_type, buffer_len, slave_address, offset, max_send_len)
-    log:notice("[DPU] start to upgrade %s with plugins offset: %s", firmware_type, offset)
+local function upgrade_fw(chip, fw_path, firmware_type, buffer_len, slave_address, offset, max_send_len, cpld_id)
+    log:notice("[DPU] CPLD%s start to upgrade %s with plugins offset: %s", cpld_id, firmware_type, offset)
 
     local fp = file_sec.open_s(fw_path, 'rb')
     if not fp then
-        log:error('[DPU] open firmware file fail')
+        log:error('[DPU] CPLD%s open firmware file fail', cpld_id)
         return false
     end
     local fw_stream = utils.close(fp, pcall(fp.read, fp, 'a'))
@@ -157,7 +157,7 @@ local function upgrade_fw(chip, fw_path, firmware_type, buffer_len, slave_addres
     local is_continue
     local req = {
         lun = 0,
-        arg = 0,
+        arg = cpld_id - 1,
         opcode = FIRMWARE_OPCODE[firmware_type],
     }
 
@@ -195,8 +195,9 @@ local function upgrade_fw(chip, fw_path, firmware_type, buffer_len, slave_addres
     return true
 end
 
-function cmds.upgrade(chip, fw_path, firmware_type, buffer_len, slave_address, offset, max_send_len)
-    local ok, status = pcall(upgrade_fw, chip, fw_path, firmware_type, buffer_len, slave_address, offset, max_send_len)
+function cmds.upgrade(chip, fw_path, firmware_type, buffer_len, slave_address, offset, max_send_len, cpld_id)
+    local ok, status = pcall(upgrade_fw, chip, fw_path, firmware_type, buffer_len, slave_address,
+        offset, max_send_len, cpld_id)
     if not ok or not status then
         log:error("[DPU] upgrade fail, status: %s", status)
         return false

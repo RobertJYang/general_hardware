@@ -32,7 +32,8 @@ local vos = require 'utils.vos'
 local dpu_object = {
     fetch_pxe_option_task = false,
     fetch_power_failed_switch = true,
-    fetch_secure_boot_switch = true
+    fetch_secure_boot_switch = true,
+    fetch_LLDP_status_switch = true
 }
 dpu_object.__index = dpu_object
 
@@ -186,6 +187,8 @@ function dpu_object.new(obj, position)
         dpu_position = position,
         mcu_fw_id = string.format('MCU_DPU_%s', position),
         cpld_fw_id = string.format('CPLD_DPU_%s', position),
+        cpld1_fw_id = string.format('CPLD1_DPU_%s', position),
+        cpld2_fw_id = string.format('CPLD2_DPU_%s', position),
         vrd_fw_id = string.format('DPU_VRD_%s', position),
         -- "-"为占位符，通过厂商ID替换
         mcu_fw_raw = {
@@ -194,7 +197,9 @@ function dpu_object.new(obj, position)
         },
         cpld_fw_raw = {
             f1 = 'cpld_-.vme', -- 大于等于6.0
-            f2 = string.format('cpld_%x_-.vme', obj['BoardID'])}, -- 5.0
+            f2 = string.format('cpld_%x_-.vme', obj['BoardID']), -- 5.0
+            f3 = string.format('cpld_%x_-_00.vme', obj['BoardID']),
+            f4 = string.format('cpld_%x_-_01.vme', obj['BoardID'])},
         vrd_fw_raw = {
             f1 = 'vrd_00.hex', -- 只有一个厂商，固定名称
             f2 = string.format('vrd_%x.hex', obj['BoardID'])},
@@ -740,16 +745,22 @@ function dpu_object:fetch_mem_size()
 end
 
 function dpu_object:fetch_cpld_fw_ver()
-    local ok, value = pcall(function()
-        return self.std_smbus:GetCpldFwVer()
-    end)
-    if not ok then
-        log:debug('[DPU] get cpld version fail, error: %s', value)
-        return
+    local cpld_num = self.dpucard.CPLDCount
+    local multi_logic_version = {}
+    for arg = 1, cpld_num, 1 do
+        local ok, value = pcall(function()
+            return self.std_smbus:GetCpldFwVer(arg - 1)
+        end)
+        if not ok then
+            log:debug('[DPU] get cpld%d version fail, error: %s', arg, value)
+            return
+        end
+        multi_logic_version[string.format("CPLD%d", arg)] = value
     end
 
-    self.dpucard['LogicVersion'] = value
-    return value
+    self.dpucard['LogicVersion'] = multi_logic_version.CPLD1
+    self.dpucard['MultiLogicVersion'] = multi_logic_version
+    return multi_logic_version
 end
 
 function dpu_object:fetch_vrd_fw_ver()
@@ -780,39 +791,53 @@ function dpu_object:update_fw_ver()
     end
 
     -- 尝试获取并更新sdi cpld版本号
-    version = self:fetch_cpld_fw_ver()
-    if self.cpld_fw_obj and version and self.cpld_fw_obj.Version ~= version then
-        log:notice('[update cpld fw ver] update CPLD version %s', version)
-        self.cpld_fw_obj.Version = version
+    local multi_logic_version = self:fetch_cpld_fw_ver()
+    local cpld_num = self.dpucard.CPLDCount
+    for i = 1, cpld_num, 1 do
+        if self.cpld_fw_obj and self.cpld_fw_obj[i] and multi_logic_version
+            and self.cpld_fw_obj[i].Version ~= multi_logic_version["CPLD" .. i] then
+            log:notice('[update cpld fw ver] update CPLD%s version %s', i, multi_logic_version["CPLD" .. i])
+            self.cpld_fw_obj[i].Version = multi_logic_version["CPLD" .. i]
+        end
     end
 
-    -- 尝试获取并更新sdi vrd版本号
-    version = self:fetch_vrd_fw_ver()
-    if self.vrd_fw_obj and version and self.vrd_fw_obj.Version ~= version then
-        log:notice('[update vrd fw ver] update VRD version %s', version)
-        self.vrd_fw_obj.Version = version
+    if not self:is_dpu_card() then
+        -- 尝试获取并更新sdi vrd版本号
+        version = self:fetch_vrd_fw_ver()
+        if self.vrd_fw_obj and version and self.vrd_fw_obj.Version ~= version then
+            log:notice('[update vrd fw ver] update VRD version %s', version)
+            self.vrd_fw_obj.Version = version
+        end
     end
 
 end
 
 function dpu_object:get_cpld_manufacture_id()
-    local ok, value = pcall(function()
-        return self.std_smbus:GetCpldManufacture()
-    end)
-    if not ok then
-        log:error('[DPU] get manufacture fail, error: %s', value)
-        return
+    local cpld_num = self.dpucard.CPLDCount
+    self.cpld_manufacture_ids = {}
+    for arg = 1, cpld_num, 1 do
+        local ok, value = pcall(function()
+            return self.std_smbus:GetCpldManufacture(arg - 1)
+        end)
+        if not ok then
+            log:error('[DPU] get CPLD%s manufacture fail, error: %s', arg, value)
+            return
+        end
+    
+        if not value or not value.manufacture_id then
+            log:error('[DPU] get CPLD%d manufacture fail', arg)
+            return
+        end
+
+        table.insert(self.cpld_manufacture_ids, value.manufacture_id)
     end
 
-    if not value or not value.manufacture_id then
-        log:error('[DPU] get manufacture fail')
-        return
-    end
-
-    self.cpld_manufacture_id = value.manufacture_id
     -- 将cpld固件中的-占位符替换为厂商ID
     for k, v in pairs(self.cpld_fw_raw) do
-        self.cpld_fw_raw[k] = string.gsub(v, "-", string.format('%02x', value.manufacture_id))
+        local manufacture_id = self.cpld_manufacture_ids[utils.check_CPLD_upgrade_name(v)]
+        if manufacture_id then
+            self.cpld_fw_raw[k] = string.gsub(v, "-", string.format('%02x', manufacture_id))
+        end
     end
 end
 
@@ -833,30 +858,45 @@ function dpu_object:get_mcu_manufacture_id()
 end
 
 function dpu_object:register_cpld_firmware_info(bus)
-    log:notice('[DPU] cpld register firmware: Id %s, version: %s', self.cpld_fw_id, self.dpucard['LogicVersion'])
-    skynet.fork(function()
-        local params = {
-            Id = self.cpld_fw_id,
-            Name = 'PCIe'.. self:get_slot_id() .. ' CPLD',
-            Version = self.dpucard['LogicVersion'],
-            BuildNum = '',
-            ReleaseDate = '',
-            LowestSupportedVersion = '',
-            SoftwareId = 'CPLD-' .. self.pciecard['BoardName'],
-            Manufacturer = 'Huawei',
-            Location = '',
-            State = 'Enabled',
-            Severity = 'Informational'
-        }
+    local cpld_num = self.dpucard.CPLDCount
+    local cpld_fw_id, version, software_id
+    local board_name = ''
+    self.cpld_fw_obj = {}
 
-        local ok, rsp = utils.retry_func(100, 6, client.PFirmwareInventoryFirmwareInventoryAdd,
-            client, ctx.new(), params, true, 1, 10)     -- DPU CPLD的升级包需要tmp目录10MB空间
-        if not ok then
-            log:error('[DPU] fail to register firmware %s error message: %s', params.Id, rsp)
-        else
-            self.cpld_fw_obj = mdb.get_object(bus, utils.FWINVENTORY_PATH .. params.Id, utils.FIRMWARE_INFO_INTERFACE)
-            self.registered_fw_id = params.Id -- Firmware inventory object path suffix on d-bus
-            log:notice('[DPU] register DPU CPLD(%s) to firmware inventory', params.Id)
+    skynet.fork(function()
+        for i = 1, cpld_num, 1 do
+            cpld_fw_id = cpld_num == 1 and self.cpld_fw_id or
+                (i == 1 and self.cpld1_fw_id or self.cpld2_fw_id)
+            version = self.dpucard.MultiLogicVersion[i]
+            if cpld_num > 1 then
+                board_name = ' ' .. (i == 2 and self.inner.CPUBoardName or self.inner.NICBoardName)
+            end
+            software_id = 'CPLD-' .. self.pciecard['BoardName'] .. '-' .. i
+            log:notice('[DPU] cpld register firmware: Id %s, version: %s', cpld_fw_id, version)
+
+            local params = {
+                Id = cpld_fw_id,
+                Name = 'PCIe'.. self:get_slot_id() .. board_name .. ' CPLD',
+                Version = version,
+                BuildNum = '',
+                ReleaseDate = '',
+                LowestSupportedVersion = '',
+                SoftwareId = software_id,
+                Manufacturer = 'Huawei',
+                Location = '',
+                State = 'Enabled',
+                Severity = 'Informational'
+            }
+    
+            local ok, rsp = utils.retry_func(100, 6, client.PFirmwareInventoryFirmwareInventoryAdd,
+                client, ctx.new(), params, true, 1, 10)     -- DPU CPLD的升级包需要tmp目录10MB空间
+            if not ok then
+                log:error('[DPU] fail to register firmware %s error message: %s', params.Id, rsp)
+            else
+                self.cpld_fw_obj[i] = mdb.get_object(bus, utils.FWINVENTORY_PATH .. params.Id, utils.FIRMWARE_INFO_INTERFACE)
+                self.registered_fw_id = params.Id -- Firmware inventory object path suffix on d-bus
+                log:notice('[DPU] register DPU CPLD(%s) to firmware inventory', params.Id)
+            end
         end
     end)
 end
@@ -1015,6 +1055,27 @@ function dpu_object:set_dpu_secure_boot(secure_boot)
     end)
 end
 
+function dpu_object:get_dpu_LLDP_status()
+    local cpld_num = self.dpucard.CPLDCount
+    if cpld_num == 1 then
+        return false, "single cpld dpu not support this operation"
+    end
+    local ok, value = pcall(function ()
+        return self.std_smbus:GetLLDPStatus()
+    end)
+    return ok, value
+end
+
+function dpu_object:set_dpu_LLDP_status(status)
+    local cpld_num = self.dpucard.CPLDCount
+    if cpld_num == 1 then
+        return false, "single cpld dpu not support this operation"
+    end
+    return pcall(function ()
+        return self.std_smbus:SetLLDPStatus(status)
+    end)
+end
+
 function dpu_object:get_dpu_uuid()
     return pcall(function()
         return self.std_smbus:GetUUID()
@@ -1108,6 +1169,27 @@ function dpu_object:set_secure_boot(secure_boot)
     end
 
     return ok
+end
+
+function dpu_object:fetch_LLDP_status()
+    local ok, value = self:get_dpu_LLDP_status()
+    if not ok then
+        if not self.fetch_LLDP_status_switch then 
+            return
+        end
+        log:error("[DPU] Cannot get LLDP status from MCU, error: %s", value)
+        self.fetch_LLDP_status_switch = false
+        return
+    end
+
+    self.fetch_LLDP_status_switch = true
+
+    -- 5表示LLDP使能开关
+    if value.type ~= 5 then
+        return
+    end
+
+    self.LLDP_status = value.status
 end
 
 function dpu_object:fetch_dpu_uuid()
@@ -1651,12 +1733,17 @@ function dpu_object:get_mcu_event_info(err_code)
 end
 
 function dpu_object:get_sdi_cpld_info()
-    local ok, resp = pcall(function()
-        return self.std_smbus:GetCpldInfo()
-    end)
-    if not ok then
-        log:error('[DPU] get cpld log failed, error: %s', resp)
-        return
+    local cpld_num = self.dpucard.CPLDCount
+    local cpld_info = ''
+    for arg = 1, cpld_num, 1 do
+        local ok, resp = pcall(function()
+            return self.std_smbus:GetCpldInfo(arg - 1)
+        end)
+        if not ok then
+            log:error('[DPU] CPLD%s get cpld log failed, error: %s', arg, resp)
+            return
+        end
+        cpld_info = cpld_info .. "\n\n" .. resp
     end
 
     local log_dir = log_collector.get_log_dir(self.pciecard)
@@ -1677,7 +1764,7 @@ function dpu_object:get_sdi_cpld_info()
     end
 
     mc_utils.safe_close_file(fp, function()
-        local txt = 'offset 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F\n\n' .. resp
+        local txt = 'offset 00 01 02 03 04 05 06 07 08 09 0A 0B 0C 0D 0E 0F' .. cpld_info
         fp:write(txt)
     end)
 

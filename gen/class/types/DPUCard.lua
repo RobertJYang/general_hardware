@@ -14,6 +14,98 @@ local def_types = require 'class.types.types'
 
 local MDPUCard = {}
 
+---@class MDPUCard.NICBoardName
+---@field NICBoardName string
+local TNICBoardName = {}
+TNICBoardName.__index = TNICBoardName
+TNICBoardName.group = {}
+
+local function TNICBoardName_from_obj(obj)
+    return setmetatable(obj, TNICBoardName)
+end
+
+function TNICBoardName.new(NICBoardName)
+    return TNICBoardName_from_obj({NICBoardName = NICBoardName})
+end
+---@param obj MDPUCard.NICBoardName
+function TNICBoardName:init_from_obj(obj)
+    self.NICBoardName = obj.NICBoardName
+end
+
+function TNICBoardName:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TNICBoardName.group)
+end
+
+TNICBoardName.from_obj = TNICBoardName_from_obj
+
+TNICBoardName.proto_property = {'NICBoardName'}
+
+TNICBoardName.default = {''}
+
+TNICBoardName.struct = {{name = 'NICBoardName', is_array = false, struct = nil}}
+
+function TNICBoardName:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'NICBoardName', self.NICBoardName, 'string', false, errs, need_convert)
+
+    TNICBoardName:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TNICBoardName.proto_property, errs, need_convert)
+    return self
+end
+
+function TNICBoardName:unpack(_)
+    return self.NICBoardName
+end
+
+MDPUCard.NICBoardName = TNICBoardName
+
+---@class MDPUCard.CPUBoardName
+---@field CPUBoardName string
+local TCPUBoardName = {}
+TCPUBoardName.__index = TCPUBoardName
+TCPUBoardName.group = {}
+
+local function TCPUBoardName_from_obj(obj)
+    return setmetatable(obj, TCPUBoardName)
+end
+
+function TCPUBoardName.new(CPUBoardName)
+    return TCPUBoardName_from_obj({CPUBoardName = CPUBoardName})
+end
+---@param obj MDPUCard.CPUBoardName
+function TCPUBoardName:init_from_obj(obj)
+    self.CPUBoardName = obj.CPUBoardName
+end
+
+function TCPUBoardName:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TCPUBoardName.group)
+end
+
+TCPUBoardName.from_obj = TCPUBoardName_from_obj
+
+TCPUBoardName.proto_property = {'CPUBoardName'}
+
+TCPUBoardName.default = {''}
+
+TCPUBoardName.struct = {{name = 'CPUBoardName', is_array = false, struct = nil}}
+
+function TCPUBoardName:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'CPUBoardName', self.CPUBoardName, 'string', false, errs, need_convert)
+
+    TCPUBoardName:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TCPUBoardName.proto_property, errs, need_convert)
+    return self
+end
+
+function TCPUBoardName:unpack(_)
+    return self.CPUBoardName
+end
+
+MDPUCard.CPUBoardName = TCPUBoardName
+
 ---@class MDPUCard.IgnoreSerialCableAlarm
 ---@field IgnoreSerialCableAlarm boolean
 local TIgnoreSerialCableAlarm = {}
