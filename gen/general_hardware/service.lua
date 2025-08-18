@@ -10,6 +10,7 @@
 local ipmi = require 'ipmi'
 local mdb = require 'mc.mdb'
 local class = require 'mc.class'
+local context = require 'mc.context'
 local open_db = require 'general_hardware.db'
 local app_base = require 'mc.service_app_base'
 local object_manage = require 'mc.mdb.object_manage'
@@ -33,6 +34,7 @@ local M2Types = require 'general_hardware.json_types.M2'
 local NetworkAdapterTypes = require 'general_hardware.json_types.NetworkAdapter'
 local NetworkAdapterMetricsTypes = require 'general_hardware.json_types.NetworkAdapterMetrics'
 local VrdMgmtTypes = require 'general_hardware.json_types.VrdMgmt'
+local MetricTypes = require 'general_hardware.json_types.Metric'
 local VrdChipTypes = require 'general_hardware.json_types.VrdChip'
 local VrdPowerTypes = require 'general_hardware.json_types.VrdPower'
 local RetimerTypes = require 'general_hardware.json_types.Retimer'
@@ -209,6 +211,7 @@ end
 
 local VrdMgmt = mdb.register_object('/bmc/kepler/Systems/:SystemId/VrdMgmt/:Id', {
     {name = 'bmc.kepler.Systems.VrdMgmt', interface = VrdMgmtTypes.interface},
+    {name = 'bmc.kepler.Metric', interface = MetricTypes.interface},
     {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
 })
 
@@ -580,30 +583,6 @@ function general_hardware_service:ImplGPUsProcessorMetricsClearBandwidthHistory(
     model.ImplGPUsProcessorMetricsClearBandwidthHistory(cb)
 end
 
-function general_hardware_service:ImplGPUsPropertiesGetOptions(cb)
-    model.ImplGPUsPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplGPUsPropertiesGetPropertiesByOptions(cb)
-    model.ImplGPUsPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplExpBoardPropertiesGetOptions(cb)
-    model.ImplExpBoardPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplExpBoardPropertiesGetPropertiesByOptions(cb)
-    model.ImplExpBoardPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplCpuBoardPropertiesGetOptions(cb)
-    model.ImplCpuBoardPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplCpuBoardPropertiesGetPropertiesByOptions(cb)
-    model.ImplCpuBoardPropertiesGetPropertiesByOptions(cb)
-end
-
 function general_hardware_service:ImplNpuBoardNpuBoardReset(cb)
     model.ImplNpuBoardNpuBoardReset(cb)
 end
@@ -612,80 +591,8 @@ function general_hardware_service:ImplNpuBoardNpuBoardResetDevice(cb)
     model.ImplNpuBoardNpuBoardResetDevice(cb)
 end
 
-function general_hardware_service:ImplNpuBoardPropertiesGetOptions(cb)
-    model.ImplNpuBoardPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplNpuBoardPropertiesGetPropertiesByOptions(cb)
-    model.ImplNpuBoardPropertiesGetPropertiesByOptions(cb)
-end
-
 function general_hardware_service:ImplNpuBoardsNpuBoardsSetNpuPowerCap(cb)
     model.ImplNpuBoardsNpuBoardsSetNpuPowerCap(cb)
-end
-
-function general_hardware_service:ImplNpuBoardsPropertiesGetOptions(cb)
-    model.ImplNpuBoardsPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplNpuBoardsPropertiesGetPropertiesByOptions(cb)
-    model.ImplNpuBoardsPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplPsuBoardPropertiesGetOptions(cb)
-    model.ImplPsuBoardPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplPsuBoardPropertiesGetPropertiesByOptions(cb)
-    model.ImplPsuBoardPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplPeuBoardPropertiesGetOptions(cb)
-    model.ImplPeuBoardPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplPeuBoardPropertiesGetPropertiesByOptions(cb)
-    model.ImplPeuBoardPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplHddBackplanePropertiesGetOptions(cb)
-    model.ImplHddBackplanePropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplHddBackplanePropertiesGetPropertiesByOptions(cb)
-    model.ImplHddBackplanePropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplFanBoardPropertiesGetOptions(cb)
-    model.ImplFanBoardPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplFanBoardPropertiesGetPropertiesByOptions(cb)
-    model.ImplFanBoardPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplBoardsPropertiesGetOptions(cb)
-    model.ImplBoardsPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplBoardsPropertiesGetPropertiesByOptions(cb)
-    model.ImplBoardsPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplRiserCardPropertiesGetOptions(cb)
-    model.ImplRiserCardPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplRiserCardPropertiesGetPropertiesByOptions(cb)
-    model.ImplRiserCardPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplM2TransferCardPropertiesGetOptions(cb)
-    model.ImplM2TransferCardPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplM2TransferCardPropertiesGetPropertiesByOptions(cb)
-    model.ImplM2TransferCardPropertiesGetPropertiesByOptions(cb)
 end
 
 function general_hardware_service:ImplBoardNICCardNetworkAdapterStartRemovingDevice(cb)
@@ -696,14 +603,6 @@ function general_hardware_service:ImplBoardNICCardNetworkAdapterDumpBlackBox(cb)
     model.ImplBoardNICCardNetworkAdapterDumpBlackBox(cb)
 end
 
-function general_hardware_service:ImplBoardNICCardPropertiesGetOptions(cb)
-    model.ImplBoardNICCardPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplBoardNICCardPropertiesGetPropertiesByOptions(cb)
-    model.ImplBoardNICCardPropertiesGetPropertiesByOptions(cb)
-end
-
 function general_hardware_service:ImplBoardPCIeCardNetworkAdapterStartRemovingDevice(cb)
     model.ImplBoardPCIeCardNetworkAdapterStartRemovingDevice(cb)
 end
@@ -712,60 +611,16 @@ function general_hardware_service:ImplBoardPCIeCardNetworkAdapterDumpBlackBox(cb
     model.ImplBoardPCIeCardNetworkAdapterDumpBlackBox(cb)
 end
 
-function general_hardware_service:ImplBoardPCIeCardPropertiesGetOptions(cb)
-    model.ImplBoardPCIeCardPropertiesGetOptions(cb)
+function general_hardware_service:ImplVrdMgmtMetricGetData(cb)
+    model.ImplVrdMgmtMetricGetData(cb)
 end
 
-function general_hardware_service:ImplBoardPCIeCardPropertiesGetPropertiesByOptions(cb)
-    model.ImplBoardPCIeCardPropertiesGetPropertiesByOptions(cb)
+function general_hardware_service:ImplVrdMgmtMetricGetItems(cb)
+    model.ImplVrdMgmtMetricGetItems(cb)
 end
 
-function general_hardware_service:ImplChassisBMCPropertiesGetOptions(cb)
-    model.ImplChassisBMCPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplChassisBMCPropertiesGetPropertiesByOptions(cb)
-    model.ImplChassisBMCPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplVrdMgmtPropertiesGetOptions(cb)
-    model.ImplVrdMgmtPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplVrdMgmtPropertiesGetPropertiesByOptions(cb)
-    model.ImplVrdMgmtPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplVrdChipPropertiesGetOptions(cb)
-    model.ImplVrdChipPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplVrdChipPropertiesGetPropertiesByOptions(cb)
-    model.ImplVrdChipPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplVrdPowerPropertiesGetOptions(cb)
-    model.ImplVrdPowerPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplVrdPowerPropertiesGetPropertiesByOptions(cb)
-    model.ImplVrdPowerPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplRetimerPropertiesGetOptions(cb)
-    model.ImplRetimerPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplRetimerPropertiesGetPropertiesByOptions(cb)
-    model.ImplRetimerPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplSecurityModulePropertiesGetOptions(cb)
-    model.ImplSecurityModulePropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplSecurityModulePropertiesGetPropertiesByOptions(cb)
-    model.ImplSecurityModulePropertiesGetPropertiesByOptions(cb)
+function general_hardware_service:ImplVrdMgmtMetricSynDataAcquisitionEnable(cb)
+    model.ImplVrdMgmtMetricSynDataAcquisitionEnable(cb)
 end
 
 function general_hardware_service:ImplDPUCardDPUCardSetDpuNmi(cb)
@@ -796,14 +651,6 @@ function general_hardware_service:ImplDPUCardDPUCardGetLLDPStatus(cb)
     model.ImplDPUCardDPUCardGetLLDPStatus(cb)
 end
 
-function general_hardware_service:ImplDPUCardPropertiesGetOptions(cb)
-    model.ImplDPUCardPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDPUCardPropertiesGetPropertiesByOptions(cb)
-    model.ImplDPUCardPropertiesGetPropertiesByOptions(cb)
-end
-
 function general_hardware_service:ImplDftMemoryVoltManufactureStart(cb)
     model.ImplDftMemoryVoltManufactureStart(cb)
 end
@@ -814,14 +661,6 @@ end
 
 function general_hardware_service:ImplDftMemoryVoltManufactureGetResult(cb)
     model.ImplDftMemoryVoltManufactureGetResult(cb)
-end
-
-function general_hardware_service:ImplDftMemoryVoltPropertiesGetOptions(cb)
-    model.ImplDftMemoryVoltPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDftMemoryVoltPropertiesGetPropertiesByOptions(cb)
-    model.ImplDftMemoryVoltPropertiesGetPropertiesByOptions(cb)
 end
 
 function general_hardware_service:ImplDft12V0VlotManufactureStart(cb)
@@ -836,14 +675,6 @@ function general_hardware_service:ImplDft12V0VlotManufactureGetResult(cb)
     model.ImplDft12V0VlotManufactureGetResult(cb)
 end
 
-function general_hardware_service:ImplDft12V0VlotPropertiesGetOptions(cb)
-    model.ImplDft12V0VlotPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDft12V0VlotPropertiesGetPropertiesByOptions(cb)
-    model.ImplDft12V0VlotPropertiesGetPropertiesByOptions(cb)
-end
-
 function general_hardware_service:ImplDft5V0VlotManufactureStart(cb)
     model.ImplDft5V0VlotManufactureStart(cb)
 end
@@ -854,14 +685,6 @@ end
 
 function general_hardware_service:ImplDft5V0VlotManufactureGetResult(cb)
     model.ImplDft5V0VlotManufactureGetResult(cb)
-end
-
-function general_hardware_service:ImplDft5V0VlotPropertiesGetOptions(cb)
-    model.ImplDft5V0VlotPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDft5V0VlotPropertiesGetPropertiesByOptions(cb)
-    model.ImplDft5V0VlotPropertiesGetPropertiesByOptions(cb)
 end
 
 function general_hardware_service:ImplDft3V3VlotManufactureStart(cb)
@@ -876,14 +699,6 @@ function general_hardware_service:ImplDft3V3VlotManufactureGetResult(cb)
     model.ImplDft3V3VlotManufactureGetResult(cb)
 end
 
-function general_hardware_service:ImplDft3V3VlotPropertiesGetOptions(cb)
-    model.ImplDft3V3VlotPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDft3V3VlotPropertiesGetPropertiesByOptions(cb)
-    model.ImplDft3V3VlotPropertiesGetPropertiesByOptions(cb)
-end
-
 function general_hardware_service:ImplDftCardPresenceManufactureStart(cb)
     model.ImplDftCardPresenceManufactureStart(cb)
 end
@@ -894,14 +709,6 @@ end
 
 function general_hardware_service:ImplDftCardPresenceManufactureGetResult(cb)
     model.ImplDftCardPresenceManufactureGetResult(cb)
-end
-
-function general_hardware_service:ImplDftCardPresencePropertiesGetOptions(cb)
-    model.ImplDftCardPresencePropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDftCardPresencePropertiesGetPropertiesByOptions(cb)
-    model.ImplDftCardPresencePropertiesGetPropertiesByOptions(cb)
 end
 
 function general_hardware_service:ImplDftButtonCellManufactureStart(cb)
@@ -916,14 +723,6 @@ function general_hardware_service:ImplDftButtonCellManufactureGetResult(cb)
     model.ImplDftButtonCellManufactureGetResult(cb)
 end
 
-function general_hardware_service:ImplDftButtonCellPropertiesGetOptions(cb)
-    model.ImplDftButtonCellPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDftButtonCellPropertiesGetPropertiesByOptions(cb)
-    model.ImplDftButtonCellPropertiesGetPropertiesByOptions(cb)
-end
-
 function general_hardware_service:ImplDftCpldManufactureStart(cb)
     model.ImplDftCpldManufactureStart(cb)
 end
@@ -934,14 +733,6 @@ end
 
 function general_hardware_service:ImplDftCpldManufactureGetResult(cb)
     model.ImplDftCpldManufactureGetResult(cb)
-end
-
-function general_hardware_service:ImplDftCpldPropertiesGetOptions(cb)
-    model.ImplDftCpldPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDftCpldPropertiesGetPropertiesByOptions(cb)
-    model.ImplDftCpldPropertiesGetPropertiesByOptions(cb)
 end
 
 function general_hardware_service:ImplDftHwChannelManufactureStart(cb)
@@ -956,14 +747,6 @@ function general_hardware_service:ImplDftHwChannelManufactureGetResult(cb)
     model.ImplDftHwChannelManufactureGetResult(cb)
 end
 
-function general_hardware_service:ImplDftHwChannelPropertiesGetOptions(cb)
-    model.ImplDftHwChannelPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDftHwChannelPropertiesGetPropertiesByOptions(cb)
-    model.ImplDftHwChannelPropertiesGetPropertiesByOptions(cb)
-end
-
 function general_hardware_service:ImplDftFlashManufactureStart(cb)
     model.ImplDftFlashManufactureStart(cb)
 end
@@ -974,14 +757,6 @@ end
 
 function general_hardware_service:ImplDftFlashManufactureGetResult(cb)
     model.ImplDftFlashManufactureGetResult(cb)
-end
-
-function general_hardware_service:ImplDftFlashPropertiesGetOptions(cb)
-    model.ImplDftFlashPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDftFlashPropertiesGetPropertiesByOptions(cb)
-    model.ImplDftFlashPropertiesGetPropertiesByOptions(cb)
 end
 
 function general_hardware_service:ImplDftJTAGManufactureStart(cb)
@@ -996,14 +771,6 @@ function general_hardware_service:ImplDftJTAGManufactureGetResult(cb)
     model.ImplDftJTAGManufactureGetResult(cb)
 end
 
-function general_hardware_service:ImplDftJTAGPropertiesGetOptions(cb)
-    model.ImplDftJTAGPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDftJTAGPropertiesGetPropertiesByOptions(cb)
-    model.ImplDftJTAGPropertiesGetPropertiesByOptions(cb)
-end
-
 function general_hardware_service:ImplDftIOTestManufactureStart(cb)
     model.ImplDftIOTestManufactureStart(cb)
 end
@@ -1016,32 +783,15 @@ function general_hardware_service:ImplDftIOTestManufactureGetResult(cb)
     model.ImplDftIOTestManufactureGetResult(cb)
 end
 
-function general_hardware_service:ImplDftIOTestPropertiesGetOptions(cb)
-    model.ImplDftIOTestPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplDftIOTestPropertiesGetPropertiesByOptions(cb)
-    model.ImplDftIOTestPropertiesGetPropertiesByOptions(cb)
-end
-
-function general_hardware_service:ImplGPUPropertiesGetOptions(cb)
-    model.ImplGPUPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplGPUPropertiesGetPropertiesByOptions(cb)
-    model.ImplGPUPropertiesGetPropertiesByOptions(cb)
-end
-
 function general_hardware_service:ImplMaintenanceCsrMaintenanceImport(cb)
     model.ImplMaintenanceCsrMaintenanceImport(cb)
 end
 
-function general_hardware_service:ImplMaintenanceCsrPropertiesGetOptions(cb)
-    model.ImplMaintenanceCsrPropertiesGetOptions(cb)
-end
-
-function general_hardware_service:ImplMaintenanceCsrPropertiesGetPropertiesByOptions(cb)
-    model.ImplMaintenanceCsrPropertiesGetPropertiesByOptions(cb)
+---@param MetricName string
+---@param TagPath string
+function general_hardware_service:VrdMgmtMetricCollectSignal(MetricName, TagPath)
+    self.bus:signal('/bmc/kepler/Systems/${SystemId}/VrdMgmt/${Id}', 'bmc.kepler.Metric', 'CollectSignal', 'a{ss}ss',
+        context.get_context() or {}, MetricName, TagPath)
 end
 
 function general_hardware_service:get_bus()

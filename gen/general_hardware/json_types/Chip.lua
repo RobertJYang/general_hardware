@@ -176,11 +176,11 @@ local function THealthStatus_from_obj(obj)
 end
 
 function THealthStatus.new(HealthStatus)
-    return THealthStatus_from_obj({HealthStatus = HealthStatus or 1})
+    return THealthStatus_from_obj({HealthStatus = HealthStatus or 0})
 end
 ---@param obj Chip.HealthStatus
 function THealthStatus:init_from_obj(obj)
-    self.HealthStatus = obj.HealthStatus or 1
+    self.HealthStatus = obj.HealthStatus or 0
 end
 
 function THealthStatus:remove_error_props(errs, obj)
@@ -404,7 +404,7 @@ end
 Chip.SetAccessibilityReq = TSetAccessibilityReq
 
 Chip.interface = mdb.register_interface('bmc.kepler.Chip', {
-    HealthStatus = {'y', nil, true, 1, false},
+    HealthStatus = {'y', nil, true, 0, false},
     PowerStatus = {'y', nil, true, 1, false},
     SelfTestResult = {'y', nil, true, 1, false},
     LockStatus = {'y', {'EMIT_CHANGE'}, true, nil, false}

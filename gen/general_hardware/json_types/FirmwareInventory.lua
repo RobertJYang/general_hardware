@@ -66,6 +66,152 @@ end
 
 FirmwareInventory.Object = TObject
 
+---@class FirmwareInventory.FirmwareInfoItem
+---@field FirmwareId string
+---@field FirmwareInfo FirmwareInventory.Object
+local TFirmwareInfoItem = {}
+TFirmwareInfoItem.__index = TFirmwareInfoItem
+TFirmwareInfoItem.group = {}
+
+local function TFirmwareInfoItem_from_obj(obj)
+    return setmetatable(obj, TFirmwareInfoItem)
+end
+
+function TFirmwareInfoItem.new(FirmwareId, FirmwareInfo)
+    return TFirmwareInfoItem_from_obj({FirmwareId = FirmwareId, FirmwareInfo = FirmwareInfo})
+end
+---@param obj FirmwareInventory.FirmwareInfoItem
+function TFirmwareInfoItem:init_from_obj(obj)
+    self.FirmwareId = obj.FirmwareId
+    self.FirmwareInfo = obj.FirmwareInfo
+end
+
+function TFirmwareInfoItem:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TFirmwareInfoItem.group)
+end
+
+TFirmwareInfoItem.from_obj = TFirmwareInfoItem_from_obj
+
+TFirmwareInfoItem.proto_property = {'FirmwareId', 'FirmwareInfo'}
+
+TFirmwareInfoItem.default = {'', FirmwareInventory.Object.default}
+
+TFirmwareInfoItem.struct = {
+    {name = 'FirmwareId', is_array = false, struct = nil},
+    {name = 'FirmwareInfo', is_array = false, struct = FirmwareInventory.Object.struct}
+}
+
+function TFirmwareInfoItem:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    FirmwareInventory.Object.new(self.FirmwareInfo):validate(prefix, errs, need_convert)
+
+    validate.Optional(prefix .. 'FirmwareId', self.FirmwareId, 'string', false, errs, need_convert)
+
+    TFirmwareInfoItem:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TFirmwareInfoItem.proto_property, errs, need_convert)
+    return self
+end
+
+function TFirmwareInfoItem:unpack(_)
+    return self.FirmwareId, self.FirmwareInfo
+end
+
+FirmwareInventory.FirmwareInfoItem = TFirmwareInfoItem
+
+---@class FirmwareInventory.GetAllFirmwareInfoRsp
+---@field FirmwareInfoList FirmwareInventory.FirmwareInfoItem[]
+local TGetAllFirmwareInfoRsp = {}
+TGetAllFirmwareInfoRsp.__index = TGetAllFirmwareInfoRsp
+TGetAllFirmwareInfoRsp.group = {}
+
+local function TGetAllFirmwareInfoRsp_from_obj(obj)
+    obj.FirmwareInfoList = utils.from_obj(FirmwareInventory.FirmwareInfoItem, obj.FirmwareInfoList, true)
+    return setmetatable(obj, TGetAllFirmwareInfoRsp)
+end
+
+function TGetAllFirmwareInfoRsp.new(FirmwareInfoList)
+    return TGetAllFirmwareInfoRsp_from_obj({FirmwareInfoList = FirmwareInfoList})
+end
+---@param obj FirmwareInventory.GetAllFirmwareInfoRsp
+function TGetAllFirmwareInfoRsp:init_from_obj(obj)
+    self.FirmwareInfoList = obj.FirmwareInfoList
+end
+
+function TGetAllFirmwareInfoRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetAllFirmwareInfoRsp.group)
+end
+
+TGetAllFirmwareInfoRsp.from_obj = TGetAllFirmwareInfoRsp_from_obj
+
+TGetAllFirmwareInfoRsp.proto_property = {'FirmwareInfoList'}
+
+TGetAllFirmwareInfoRsp.default = {{}}
+
+TGetAllFirmwareInfoRsp.struct = {
+    {name = 'FirmwareInfoList', is_array = true, struct = FirmwareInventory.FirmwareInfoItem.struct}
+}
+
+function TGetAllFirmwareInfoRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    for _, v in pairs(self.FirmwareInfoList) do
+        FirmwareInventory.FirmwareInfoItem.new(v.FirmwareId, v.FirmwareInfo):validate(prefix, errs, need_convert)
+    end
+
+    TGetAllFirmwareInfoRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetAllFirmwareInfoRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetAllFirmwareInfoRsp:unpack(raw)
+    return utils.unpack(raw, self.FirmwareInfoList, true)
+end
+
+FirmwareInventory.GetAllFirmwareInfoRsp = TGetAllFirmwareInfoRsp
+
+---@class FirmwareInventory.GetAllFirmwareInfoReq
+local TGetAllFirmwareInfoReq = {}
+TGetAllFirmwareInfoReq.__index = TGetAllFirmwareInfoReq
+TGetAllFirmwareInfoReq.group = {}
+
+local function TGetAllFirmwareInfoReq_from_obj(obj)
+    return setmetatable(obj, TGetAllFirmwareInfoReq)
+end
+
+function TGetAllFirmwareInfoReq.new()
+    return TGetAllFirmwareInfoReq_from_obj({})
+end
+---@param obj FirmwareInventory.GetAllFirmwareInfoReq
+function TGetAllFirmwareInfoReq:init_from_obj(obj)
+
+end
+
+function TGetAllFirmwareInfoReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetAllFirmwareInfoReq.group)
+end
+
+TGetAllFirmwareInfoReq.from_obj = TGetAllFirmwareInfoReq_from_obj
+
+TGetAllFirmwareInfoReq.proto_property = {}
+
+TGetAllFirmwareInfoReq.default = {}
+
+TGetAllFirmwareInfoReq.struct = {}
+
+function TGetAllFirmwareInfoReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TGetAllFirmwareInfoReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetAllFirmwareInfoReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetAllFirmwareInfoReq:unpack(_)
+end
+
+FirmwareInventory.GetAllFirmwareInfoReq = TGetAllFirmwareInfoReq
+
 ---@class FirmwareInventory.DeleteRsp
 local TDeleteRsp = {}
 TDeleteRsp.__index = TDeleteRsp
@@ -263,7 +409,8 @@ FirmwareInventory.AddReq = TAddReq
 
 FirmwareInventory.interface = mdb.register_interface('bmc.kepler.UpdateService.FirmwareInventory', {}, {
     Add = {'a{ss}a{ss}bqi', '', TAddReq, TAddRsp},
-    Delete = {'a{ss}s', '', TDeleteReq, TDeleteRsp}
+    Delete = {'a{ss}s', '', TDeleteReq, TDeleteRsp},
+    GetAllFirmwareInfo = {'a{ss}', 'a(sa{ss})', TGetAllFirmwareInfoReq, TGetAllFirmwareInfoRsp}
 }, {})
 
 return FirmwareInventory

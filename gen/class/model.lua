@@ -58,6 +58,7 @@ local m2_intf_types = require 'general_hardware.json_types.M2'
 local network_adapter_intf_types = require 'general_hardware.json_types.NetworkAdapter'
 local network_adapter_metrics_intf_types = require 'general_hardware.json_types.NetworkAdapterMetrics'
 local vrd_mgmt_intf_types = require 'general_hardware.json_types.VrdMgmt'
+local metric_intf_types = require 'general_hardware.json_types.Metric'
 local vrd_chip_intf_types = require 'general_hardware.json_types.VrdChip'
 local vrd_power_intf_types = require 'general_hardware.json_types.VrdPower'
 local retimer_intf_types = require 'general_hardware.json_types.Retimer'
@@ -85,7 +86,6 @@ local GPUs = {
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
                 ['default'] = 0,
-                ['description'] = '此类处理器的总功耗',
                 ['usage'] = {'CSR'},
                 ['validator'] = processor_metrics_intf_types.ConsumedPowerWatt
             },
@@ -93,13 +93,11 @@ local GPUs = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = '此类处理器的整体占用率（%）',
                 ['validator'] = processor_metrics_intf_types.BandwidthPercent
             },
             ['BandwidthThresholdPercent'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '此类处理器整体占用率过高告警的门限值（%）',
                 ['validator'] = processor_metrics_intf_types.BandwidthThresholdPercent
             }
         },
@@ -107,20 +105,17 @@ local GPUs = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
@@ -128,67 +123,11 @@ local GPUs = {
     ['mdb_method_configs'] = {
         ['bmc.kepler.Systems.Processor.ProcessorMetrics'] = {
             ['SetBandwidthThreshold'] = {
-                ['req'] = {
-                    {
-                        ['baseType'] = 'U8',
-                        ['description'] = '整体占用率过高告警的门限值（%）',
-                        ['param'] = 'BandwidthThresholdPercent'
-                    }
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'S32',
-                        ['description'] = '整体占用率过高告警门限值的设置结果',
-                        ['param'] = 'Result'
-                    }
-                },
-                ['description'] = '设置此类处理器整体占用率过高告警的门限值'
+                ['req'] = {{['baseType'] = 'U8', ['param'] = 'BandwidthThresholdPercent'}},
+                ['rsp'] = {{['baseType'] = 'S32', ['param'] = 'Result'}}
             },
-            ['GetBandwidthHistory'] = {
-                ['req'] = {},
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['description'] = '处理器整体占用率的历史数据',
-                        ['param'] = 'History'
-                    }
-                },
-                ['description'] = '获取此类处理器整体占用率的历史数据'
-            },
-            ['ClearBandwidthHistory'] = {
-                ['req'] = {},
-                ['rsp'] = {},
-                ['description'] = '清除此类处理器整体占用率的历史数据'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
-            }
+            ['GetBandwidthHistory'] = {['req'] = {}, ['rsp'] = {{['baseType'] = 'String', ['param'] = 'History'}}},
+            ['ClearBandwidthHistory'] = {['req'] = {}, ['rsp'] = {}}
         }
     },
     ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Systems/:SystemId/Processors/GPU'),
@@ -255,7 +194,6 @@ local ExpBoard = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8',
             ['default'] = 0,
-            ['description'] = '是否支持时间同步到扩展板cpld, 0 不支持， 1支持',
             ['validator'] = exp_board_class_types.SyncTimeSupport
         }
     },
@@ -277,105 +215,90 @@ local ExpBoard = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardID
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -383,63 +306,54 @@ local ExpBoard = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.NodeId
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['CpldStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = board_intf_types.CpldStatus
             },
@@ -447,7 +361,6 @@ local ExpBoard = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MultiLogicVersion
             },
@@ -455,20 +368,17 @@ local ExpBoard = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['validator'] = board_intf_types.SerialNumber
             }
         },
@@ -476,27 +386,23 @@ local ExpBoard = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
             ['Type'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.Type
             },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -504,52 +410,18 @@ local ExpBoard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -674,112 +546,96 @@ local CpuBoard = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardID
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -787,63 +643,54 @@ local CpuBoard = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.NodeId
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['CpldStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = board_intf_types.CpldStatus
             },
@@ -851,7 +698,6 @@ local CpuBoard = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MultiLogicVersion
             },
@@ -859,14 +705,12 @@ local CpuBoard = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['validator'] = board_intf_types.SerialNumber
             }
         },
@@ -874,27 +718,23 @@ local CpuBoard = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
             ['Type'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.Type
             },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -902,14 +742,12 @@ local CpuBoard = {
             ['Platform'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '平台类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = cpu_board_intf_types.Platform
             },
             ['BIOSVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'BIOS版本号，一host对应多个bcu的场景下只有主bcu显示',
                 ['usage'] = {'CSR'},
                 ['validator'] = cpu_board_intf_types.BIOSVersion
             }
@@ -918,52 +756,18 @@ local CpuBoard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -1131,105 +935,90 @@ local NpuBoard = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardID
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -1237,63 +1026,54 @@ local NpuBoard = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.NodeId
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['CpldStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.CpldStatus
             },
@@ -1301,7 +1081,6 @@ local NpuBoard = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MultiLogicVersion
             },
@@ -1309,21 +1088,18 @@ local NpuBoard = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SerialNumber
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             }
         },
@@ -1331,27 +1107,23 @@ local NpuBoard = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
             ['Type'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.Type
             },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -1359,7 +1131,6 @@ local NpuBoard = {
             ['PowerWatts'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = 'NPU模组功耗值，单位W',
                 ['options'] = {['volatile'] = true},
                 ['usage'] = {'CSR'},
                 ['alias'] = 'NPUPowerWatts',
@@ -1368,7 +1139,6 @@ local NpuBoard = {
             ['PowerCapWatts'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = 'NPU模组功耗封顶值，单位W',
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['usage'] = {'CSR'},
                 ['validator'] = npu_board_intf_types.PowerCapWatts
@@ -1376,28 +1146,24 @@ local NpuBoard = {
             ['MaxPowerCapWatts'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = 'NPU模组支持的最大功耗封顶值，单位W',
                 ['usage'] = {'CSR'},
                 ['validator'] = npu_board_intf_types.MaxPowerCapWatts
             },
             ['MinPowerCapWatts'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = 'NPU模组支持的最小功耗封顶值，单位W',
                 ['usage'] = {'CSR'},
                 ['validator'] = npu_board_intf_types.MinPowerCapWatts
             },
             ['Model'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'NPU模组型号',
                 ['usage'] = {'CSR'},
                 ['validator'] = npu_board_intf_types.Model
             },
             ['ComputeCapability'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'NPU模组的算力',
                 ['usage'] = {'CSR'},
                 ['validator'] = npu_board_intf_types.ComputeCapability
             },
@@ -1405,7 +1171,6 @@ local NpuBoard = {
                 ['baseType'] = 'U8',
                 ['default'] = 0,
                 ['readOnly'] = true,
-                ['description'] = 'vrd升级状态, 0代表未升级，1代表升级中',
                 ['usage'] = {'CSR'},
                 ['validator'] = npu_board_intf_types.VRDUpgradeState
             }
@@ -1414,20 +1179,17 @@ local NpuBoard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
@@ -1435,51 +1197,14 @@ local NpuBoard = {
     ['mdb_method_configs'] = {
         ['bmc.kepler.Systems.Board.NpuBoard'] = {
             ['Reset'] = {
-                ['description'] = '复位NPU板',
-                ['req'] = {{['baseType'] = 'U32', ['description'] = '槽位号', ['param'] = 'Slot'}},
+                ['req'] = {{['baseType'] = 'U32', ['param'] = 'Slot'}},
                 ['rsp'] = {},
                 ['privilege'] = {'BasicSetting'}
             },
             ['ResetDevice'] = {
-                ['description'] = '支持按区域复位NPU板',
-                ['req'] = {
-                    {
-                        ['baseType'] = 'U8',
-                        ['description'] = '复位NPU的区域Id：0xff复位全域，0x0保留，0x1复位计算单元',
-                        ['param'] = 'RegionId'
-                    }
-                },
+                ['req'] = {{['baseType'] = 'U8', ['param'] = 'RegionId'}},
                 ['rsp'] = {},
                 ['privilege'] = {'BasicSetting'}
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -1564,20 +1289,17 @@ local NpuBoards = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
@@ -1589,48 +1311,11 @@ local NpuBoards = {
                     {
                         ['baseType'] = 'Array',
                         ['items'] = {['$ref'] = '#/defs/PowerCapConfigsItem'},
-                        ['description'] = '设置NPU封顶功耗参数列表',
                         ['param'] = 'PowerCapConfigs'
                     }
                 },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'U8[]',
-                        ['description'] = '设置失败的NPU模组Id数组',
-                        ['param'] = 'FailedList'
-                    }
-                },
-                ['description'] = '设置NPU封顶功耗',
+                ['rsp'] = {{['baseType'] = 'U8[]', ['param'] = 'FailedList'}},
                 ['privilege'] = {'ConfigureSelf'}
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -1707,105 +1392,90 @@ local PsuBoard = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardID
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -1813,63 +1483,54 @@ local PsuBoard = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.NodeId
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['CpldStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.CpldStatus
             },
@@ -1877,7 +1538,6 @@ local PsuBoard = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MultiLogicVersion
             },
@@ -1885,20 +1545,17 @@ local PsuBoard = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['validator'] = board_intf_types.SerialNumber
             }
         },
@@ -1906,27 +1563,23 @@ local PsuBoard = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
             ['Type'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.Type
             },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -1934,52 +1587,18 @@ local PsuBoard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -2092,105 +1711,90 @@ local PeuBoard = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardID
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -2198,63 +1802,54 @@ local PeuBoard = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.NodeId
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['CpldStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.CpldStatus
             },
@@ -2262,7 +1857,6 @@ local PeuBoard = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MultiLogicVersion
             },
@@ -2270,20 +1864,17 @@ local PeuBoard = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['validator'] = board_intf_types.SerialNumber
             }
         },
@@ -2291,27 +1882,23 @@ local PeuBoard = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
             ['Type'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.Type
             },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -2319,52 +1906,18 @@ local PeuBoard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -2479,105 +2032,90 @@ local HddBackplane = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardID
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -2585,91 +2123,78 @@ local HddBackplane = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.NodeId
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SerialNumber
             },
             ['CpldStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = board_intf_types.CpldStatus
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['MultiLogicUnit'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['MultiLogicVersion'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['validator'] = board_intf_types.MultiLogicVersion
             }
         },
@@ -2677,27 +2202,23 @@ local HddBackplane = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
             ['Type'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.Type
             },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -2705,7 +2226,6 @@ local HddBackplane = {
             ['StartSlot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '指定硬盘起始槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = hdd_backplane_intf_types.StartSlot
             }
@@ -2714,52 +2234,18 @@ local HddBackplane = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -2877,105 +2363,90 @@ local FanBoard = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardID
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -2983,90 +2454,77 @@ local FanBoard = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.NodeId
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['CpldStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = board_intf_types.CpldStatus
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['validator'] = board_intf_types.SerialNumber
             },
             ['MultiLogicUnit'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['MultiLogicVersion'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['validator'] = board_intf_types.MultiLogicVersion
             }
         },
@@ -3074,27 +2532,23 @@ local FanBoard = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
             ['Type'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.Type
             },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -3102,52 +2556,18 @@ local FanBoard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -3215,7 +2635,6 @@ local Boards = {
             ['VrdUpgradeSimulated'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = false,
-                ['description'] = '模拟VRD升级功能(0:正常升级，1：模拟升级)',
                 ['default'] = 0,
                 ['validator'] = simulate_intf_types.VrdUpgradeSimulated
             }
@@ -3224,52 +2643,18 @@ local Boards = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -3335,105 +2720,90 @@ local RiserCard = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardID
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -3441,70 +2811,60 @@ local RiserCard = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.NodeId
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SerialNumber
             },
             ['CpldStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
                 ['usage'] = {'CSR', 'SHM'},
                 ['default'] = 255,
                 ['validator'] = board_intf_types.CpldStatus
@@ -3512,21 +2872,18 @@ local RiserCard = {
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['MultiLogicUnit'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['MultiLogicVersion'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['validator'] = board_intf_types.MultiLogicVersion
             }
         },
@@ -3534,27 +2891,23 @@ local RiserCard = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
             ['Type'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.Type
             },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -3562,52 +2915,18 @@ local RiserCard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -3722,105 +3041,90 @@ local M2TransferCard = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardID
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -3828,91 +3132,78 @@ local M2TransferCard = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.NodeId
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SerialNumber
             },
             ['CpldStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.CpldStatus
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['MultiLogicUnit'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['MultiLogicVersion'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['validator'] = board_intf_types.MultiLogicVersion
             }
         },
@@ -3920,27 +3211,23 @@ local M2TransferCard = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
             ['Type'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.Type
             },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -3948,7 +3235,6 @@ local M2TransferCard = {
             ['StartSlot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '指定硬盘起始槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = hdd_backplane_intf_types.StartSlot
             }
@@ -3957,14 +3243,12 @@ local M2TransferCard = {
             ['M2SlotPresence'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'M.2盘在位情况,每个bit表示一个槽位,bit0表示SSD1在位,bit1表示SSD2在位',
                 ['usage'] = {'CSR'},
                 ['validator'] = m2_intf_types.M2SlotPresence
             },
             ['M2SlotMaxCount'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'M.2盘的上限',
                 ['validator'] = m2_intf_types.M2SlotMaxCount
             }
         },
@@ -3972,52 +3256,18 @@ local M2TransferCard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -4118,28 +3368,24 @@ local BoardNICCard = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['alias'] = 'BoardNICCardName',
                 ['validator'] = board_intf_types.Name
@@ -4147,35 +3393,30 @@ local BoardNICCard = {
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['default'] = 65535,
                 ['validator'] = board_intf_types.BoardID
@@ -4183,42 +3424,36 @@ local BoardNICCard = {
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -4226,42 +3461,36 @@ local BoardNICCard = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['alias'] = 'BoardNodeId',
                 ['validator'] = board_intf_types.NodeId
@@ -4269,47 +3498,36 @@ local BoardNICCard = {
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['validator'] = board_intf_types.SerialNumber
             },
-            ['CpldStatus'] = {
-                ['baseType'] = 'U8',
-                ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
-                ['validator'] = board_intf_types.CpldStatus
-            },
+            ['CpldStatus'] = {['baseType'] = 'U8', ['readOnly'] = true, ['validator'] = board_intf_types.CpldStatus},
             ['MultiLogicUnit'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['MultiLogicVersion'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['validator'] = board_intf_types.MultiLogicVersion
             }
         },
@@ -4317,27 +3535,23 @@ local BoardNICCard = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
             ['Type'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.Type
             },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -4345,35 +3559,30 @@ local BoardNICCard = {
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡型号名称',
                 ['alias'] = 'NetworkAdapterName',
                 ['validator'] = network_adapter_intf_types.Name
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商名称',
                 ['alias'] = 'NetworkAdapterManufacturer',
                 ['validator'] = network_adapter_intf_types.Manufacturer
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡容器信息',
                 ['alias'] = 'NetworkAdapterPosition',
                 ['validator'] = network_adapter_intf_types.Position
             },
             ['Type'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '网卡类型',
                 ['alias'] = 'NetworkAdapterType',
                 ['validator'] = network_adapter_intf_types.Type
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['alias'] = 'NetworkAdapterBoardID',
                 ['default'] = 65535,
                 ['validator'] = network_adapter_intf_types.BoardID
@@ -4381,270 +3590,218 @@ local BoardNICCard = {
             ['AssociatedResource'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡资源归属',
                 ['usage'] = {'CSR'},
                 ['validator'] = network_adapter_intf_types.AssociatedResource
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡描述',
                 ['alias'] = 'NetworkAdapterDescription',
                 ['validator'] = network_adapter_intf_types.Description
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['alias'] = 'NetworkAdapterSerialNumber',
                 ['validator'] = network_adapter_intf_types.SerialNumber
             },
-            ['ID'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['description'] = '网卡ID',
-                ['validator'] = network_adapter_intf_types.ID
-            },
+            ['ID'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = network_adapter_intf_types.ID},
             ['SystemID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '系统ID',
                 ['validator'] = network_adapter_intf_types.SystemID
             },
             ['DisplayName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡显示名称',
                 ['validator'] = network_adapter_intf_types.DisplayName
             },
             ['DeviceLocator'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡丝印信息',
                 ['validator'] = network_adapter_intf_types.DeviceLocator
             },
             ['NetworkPortCount'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '网口个数',
                 ['validator'] = network_adapter_intf_types.NetworkPortCount
             },
             ['Model'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '芯片型号',
                 ['validator'] = network_adapter_intf_types.Model
             },
             ['ChipVendor'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '芯片厂商',
                 ['validator'] = network_adapter_intf_types.ChipVendor
             },
             ['ModelDescription'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '芯片型号描述',
                 ['validator'] = network_adapter_intf_types.ModelDescription
             },
             ['ChipManufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '芯片厂商',
                 ['validator'] = network_adapter_intf_types.ChipManufacturer
             },
             ['DriverName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '驱动名称',
                 ['validator'] = network_adapter_intf_types.DriverName
             },
             ['DriverVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '驱动版本',
                 ['validator'] = network_adapter_intf_types.DriverVersion
             },
             ['SlotNumber'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['validator'] = network_adapter_intf_types.SlotNumber
             },
             ['NetDevFuncCapabilities'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '网卡支持的协议，0:Disabled 1:Ethernet 2:FC 4:iSCSI 8:FCoE 16:OPA 32:IB',
                 ['validator'] = network_adapter_intf_types.NetDevFuncCapabilities
             },
             ['RootBDF'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡BDF信息',
                 ['validator'] = network_adapter_intf_types.RootBDF
             },
             ['FirmwareVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '固件版本',
                 ['validator'] = network_adapter_intf_types.FirmwareVersion
             },
             ['VendorID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商ID',
                 ['validator'] = network_adapter_intf_types.VendorID
             },
             ['DeviceID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '设备ID',
                 ['validator'] = network_adapter_intf_types.DeviceID
             },
             ['SubsystemVendorID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '子系统厂商ID',
                 ['validator'] = network_adapter_intf_types.SubsystemVendorID
             },
             ['SubsystemDeviceID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '子系统设备ID',
                 ['validator'] = network_adapter_intf_types.SubsystemDeviceID
             },
             ['BoardName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名称',
                 ['validator'] = network_adapter_intf_types.BoardName
             },
             ['BoardIDHex'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '十六进制单板ID',
                 ['validator'] = network_adapter_intf_types.BoardIDHex
             },
             ['ComponentUniqueID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['validator'] = network_adapter_intf_types.ComponentUniqueID
             },
             ['PCBVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本',
                 ['validator'] = network_adapter_intf_types.PCBVersion
             },
             ['SupportedMctp'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
-                ['description'] = '网卡是否支持MCTP',
                 ['validator'] = network_adapter_intf_types.SupportedMctp
             },
             ['HotPluggable'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
-                ['description'] = '网卡是否支持热插拔',
                 ['validator'] = network_adapter_intf_types.HotPluggable
             },
             ['ReadyToRemove'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
-                ['description'] = '热拔出是否已准备好',
                 ['validator'] = network_adapter_intf_types.ReadyToRemove
             },
             ['AttentionHotPlugState'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '热插拔状态：0 - 不可操作；1 - 可拔出；2 - 可插入；其他 - 未知',
                 ['validator'] = network_adapter_intf_types.AttentionHotPlugState
             },
             ['PreviousSerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '更换前的序列号',
                 ['validator'] = network_adapter_intf_types.PreviousSerialNumber
             },
             ['TemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
-                ['description'] = '芯片温度',
                 ['validator'] = network_adapter_intf_types.TemperatureCelsius
             },
             ['TemperatureStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '芯片温度状态：0 - 正常；1 - 失效',
                 ['validator'] = network_adapter_intf_types.TemperatureStatus
             },
             ['MaxOperatingTemperatureCelsius'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '网卡在稳态下支持的最大温度',
                 ['validator'] = network_adapter_intf_types.MaxOperatingTemperatureCelsius
             },
             ['LLDPSupported'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
-                ['description'] = '网卡是否支持LLDP',
                 ['validator'] = network_adapter_intf_types.LLDPSupported
             },
-            ['FruId'] = {
-                ['baseType'] = 'U8',
-                ['readOnly'] = true,
-                ['description'] = '网卡电子标签',
-                ['validator'] = network_adapter_intf_types.FruId
-            },
+            ['FruId'] = {['baseType'] = 'U8', ['readOnly'] = true, ['validator'] = network_adapter_intf_types.FruId},
             ['PredictiveFault'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = false,
-                ['description'] = '预测故障标志位',
                 ['validator'] = network_adapter_intf_types.PredictiveFault
             },
             ['DiagnosticFault'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = false,
-                ['description'] = '故障诊断定位标志位',
                 ['validator'] = network_adapter_intf_types.DiagnosticFault
             },
             ['ReplacedFlag'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '网卡更换标志位',
                 ['validator'] = network_adapter_intf_types.ReplacedFlag
             },
             ['SupportedLLDP'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
-                ['description'] = '网卡是否支持LLDP',
                 ['validator'] = network_adapter_intf_types.SupportedLLDP
             },
             ['ParentCardSlotId'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联上一级卡的槽位号',
                 ['validator'] = network_adapter_intf_types.ParentCardSlotId
             },
             ['PfMacInfo'] = {
                 ['baseType'] = 'Array',
                 ['items'] = {['$ref'] = '#/defs/PfMacInfoItem'},
                 ['readOnly'] = true,
-                ['description'] = 'Physical Function Mac信息',
                 ['validator'] = network_adapter_intf_types.PfMacInfo
             },
             ['BandwidthThresholdPercent'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '网络带宽占用率门限',
                 ['validator'] = network_adapter_intf_types.BandwidthThresholdPercent
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡NodeId',
                 ['validator'] = network_adapter_intf_types.NodeId
             }
         },
@@ -4652,64 +3809,27 @@ local BoardNICCard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Systems.NetworkAdapter'] = {
-            ['StartRemovingDevice'] = {
-                ['description'] = '启动设备热拔',
-                ['req'] = {{['baseType'] = 'String', ['description'] = '设备号', ['param'] = 'ID'}},
-                ['rsp'] = {}
-            },
+            ['StartRemovingDevice'] = {['req'] = {{['baseType'] = 'String', ['param'] = 'ID'}}, ['rsp'] = {}},
             ['DumpBlackBox'] = {
-                ['description'] = '收集黑匣子日志,当前仅SDI 5.1的网络卡支持',
-                ['req'] = {{['baseType'] = 'String', ['description'] = '日志保存路径', ['param'] = 'Path'}},
-                ['rsp'] = {{['baseType'] = 'U32', ['description'] = '任务ID', ['param'] = 'TaskId'}}
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                ['req'] = {{['baseType'] = 'String', ['param'] = 'Path'}},
+                ['rsp'] = {{['baseType'] = 'U32', ['param'] = 'TaskId'}}
             }
         }
     },
@@ -4857,63 +3977,54 @@ local BoardPCIeCard = {
             ['Slot'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Slot
             },
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.ProductName
             },
             ['SilkText'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '丝印信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SilkText
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['default'] = 65535,
                 ['validator'] = board_intf_types.BoardID
@@ -4921,42 +4032,36 @@ local BoardPCIeCard = {
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
@@ -4964,42 +4069,36 @@ local BoardPCIeCard = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['alias'] = 'BoardNodeId',
                 ['validator'] = board_intf_types.NodeId
@@ -5007,47 +4106,36 @@ local BoardPCIeCard = {
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefComponent
             },
             ['RefFru'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.RefFru
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['validator'] = board_intf_types.SerialNumber
             },
-            ['CpldStatus'] = {
-                ['baseType'] = 'U8',
-                ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
-                ['validator'] = board_intf_types.CpldStatus
-            },
+            ['CpldStatus'] = {['baseType'] = 'U8', ['readOnly'] = true, ['validator'] = board_intf_types.CpldStatus},
             ['MultiLogicUnit'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['MultiLogicVersion'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['validator'] = board_intf_types.MultiLogicVersion
             }
         },
@@ -5055,26 +4143,18 @@ local BoardPCIeCard = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
-            ['Type'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
-                ['validator'] = unit_intf_types.Type
-            },
+            ['Type'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = unit_intf_types.Type},
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -5082,35 +4162,30 @@ local BoardPCIeCard = {
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡型号名称',
                 ['alias'] = 'NetworkAdapterName',
                 ['validator'] = network_adapter_intf_types.Name
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商名称',
                 ['alias'] = 'NetworkAdapterManufacturer',
                 ['validator'] = network_adapter_intf_types.Manufacturer
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡容器信息',
                 ['alias'] = 'NetworkAdapterPosition',
                 ['validator'] = network_adapter_intf_types.Position
             },
             ['Type'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '网卡类型',
                 ['alias'] = 'NetworkAdapterType',
                 ['validator'] = network_adapter_intf_types.Type
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['alias'] = 'NetworkAdapterBoardID',
                 ['default'] = 65535,
                 ['validator'] = network_adapter_intf_types.BoardID
@@ -5118,270 +4193,218 @@ local BoardPCIeCard = {
             ['AssociatedResource'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡资源归属',
                 ['usage'] = {'CSR'},
                 ['validator'] = network_adapter_intf_types.AssociatedResource
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡描述',
                 ['alias'] = 'NetworkAdapterDescription',
                 ['validator'] = network_adapter_intf_types.Description
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['alias'] = 'NetworkAdapterSerialNumber',
                 ['validator'] = network_adapter_intf_types.SerialNumber
             },
-            ['ID'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['description'] = '网卡ID',
-                ['validator'] = network_adapter_intf_types.ID
-            },
+            ['ID'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = network_adapter_intf_types.ID},
             ['SystemID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '系统ID',
                 ['validator'] = network_adapter_intf_types.SystemID
             },
             ['DisplayName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡显示名称',
                 ['validator'] = network_adapter_intf_types.DisplayName
             },
             ['DeviceLocator'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡丝印信息',
                 ['validator'] = network_adapter_intf_types.DeviceLocator
             },
             ['NetworkPortCount'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '网口个数',
                 ['validator'] = network_adapter_intf_types.NetworkPortCount
             },
             ['Model'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '芯片型号',
                 ['validator'] = network_adapter_intf_types.Model
             },
             ['ChipVendor'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '芯片厂商',
                 ['validator'] = network_adapter_intf_types.ChipVendor
             },
             ['ModelDescription'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '芯片型号描述',
                 ['validator'] = network_adapter_intf_types.ModelDescription
             },
             ['ChipManufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '芯片厂商',
                 ['validator'] = network_adapter_intf_types.ChipManufacturer
             },
             ['DriverName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '驱动名称',
                 ['validator'] = network_adapter_intf_types.DriverName
             },
             ['DriverVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '驱动版本',
                 ['validator'] = network_adapter_intf_types.DriverVersion
             },
             ['SlotNumber'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['validator'] = network_adapter_intf_types.SlotNumber
             },
             ['NetDevFuncCapabilities'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '网卡支持的协议，0:Disabled 1:Ethernet 2:FC 4:iSCSI 8:FCoE 16:OPA 32:IB',
                 ['validator'] = network_adapter_intf_types.NetDevFuncCapabilities
             },
             ['RootBDF'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡BDF信息',
                 ['validator'] = network_adapter_intf_types.RootBDF
             },
             ['FirmwareVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '固件版本',
                 ['validator'] = network_adapter_intf_types.FirmwareVersion
             },
             ['VendorID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商ID',
                 ['validator'] = network_adapter_intf_types.VendorID
             },
             ['DeviceID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '设备ID',
                 ['validator'] = network_adapter_intf_types.DeviceID
             },
             ['SubsystemVendorID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '子系统厂商ID',
                 ['validator'] = network_adapter_intf_types.SubsystemVendorID
             },
             ['SubsystemDeviceID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '子系统设备ID',
                 ['validator'] = network_adapter_intf_types.SubsystemDeviceID
             },
             ['BoardName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名称',
                 ['validator'] = network_adapter_intf_types.BoardName
             },
             ['BoardIDHex'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '十六进制单板ID',
                 ['validator'] = network_adapter_intf_types.BoardIDHex
             },
             ['ComponentUniqueID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['validator'] = network_adapter_intf_types.ComponentUniqueID
             },
             ['PCBVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本',
                 ['validator'] = network_adapter_intf_types.PCBVersion
             },
             ['SupportedMctp'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
-                ['description'] = '网卡是否支持MCTP',
                 ['validator'] = network_adapter_intf_types.SupportedMctp
             },
             ['HotPluggable'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
-                ['description'] = '网卡是否支持热插拔',
                 ['validator'] = network_adapter_intf_types.HotPluggable
             },
             ['ReadyToRemove'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
-                ['description'] = '热拔出是否已准备好',
                 ['validator'] = network_adapter_intf_types.ReadyToRemove
             },
             ['AttentionHotPlugState'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '热插拔状态：0 - 不可操作；1 - 可拔出；2 - 可插入；其他 - 未知',
                 ['validator'] = network_adapter_intf_types.AttentionHotPlugState
             },
             ['PreviousSerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '更换前的序列号',
                 ['validator'] = network_adapter_intf_types.PreviousSerialNumber
             },
             ['TemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
-                ['description'] = '芯片温度',
                 ['validator'] = network_adapter_intf_types.TemperatureCelsius
             },
             ['TemperatureStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '芯片温度状态：0 - 正常；1 - 失效',
                 ['validator'] = network_adapter_intf_types.TemperatureStatus
             },
             ['MaxOperatingTemperatureCelsius'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '网卡在稳态下支持的最大温度',
                 ['validator'] = network_adapter_intf_types.MaxOperatingTemperatureCelsius
             },
             ['LLDPSupported'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
-                ['description'] = '网卡是否支持LLDP',
                 ['validator'] = network_adapter_intf_types.LLDPSupported
             },
-            ['FruId'] = {
-                ['baseType'] = 'U8',
-                ['readOnly'] = true,
-                ['description'] = '网卡电子标签',
-                ['validator'] = network_adapter_intf_types.FruId
-            },
+            ['FruId'] = {['baseType'] = 'U8', ['readOnly'] = true, ['validator'] = network_adapter_intf_types.FruId},
             ['PredictiveFault'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = false,
-                ['description'] = '预测故障标志位',
                 ['validator'] = network_adapter_intf_types.PredictiveFault
             },
             ['DiagnosticFault'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = false,
-                ['description'] = '故障诊断定位标志位',
                 ['validator'] = network_adapter_intf_types.DiagnosticFault
             },
             ['ReplacedFlag'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '网卡更换标志位',
                 ['validator'] = network_adapter_intf_types.ReplacedFlag
             },
             ['SupportedLLDP'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
-                ['description'] = '网卡是否支持LLDP',
                 ['validator'] = network_adapter_intf_types.SupportedLLDP
             },
             ['ParentCardSlotId'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联上一级卡的槽位号',
                 ['validator'] = network_adapter_intf_types.ParentCardSlotId
             },
             ['PfMacInfo'] = {
                 ['baseType'] = 'Array',
                 ['items'] = {['$ref'] = '#/defs/PfMacInfoItem'},
                 ['readOnly'] = true,
-                ['description'] = 'Physical Function Mac信息',
                 ['validator'] = network_adapter_intf_types.PfMacInfo
             },
             ['BandwidthThresholdPercent'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '网络带宽占用率门限',
                 ['validator'] = network_adapter_intf_types.BandwidthThresholdPercent
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡NodeId',
                 ['validator'] = network_adapter_intf_types.NodeId
             }
         },
@@ -5389,7 +4412,6 @@ local BoardPCIeCard = {
             ['LinkWidthCapability'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡支持的最大带宽能力',
                 ['usage'] = {'CSR'},
                 ['default'] = 'N/A',
                 ['validator'] = network_adapter_metrics_intf_types.LinkWidthCapability
@@ -5397,7 +4419,6 @@ local BoardPCIeCard = {
             ['LinkSpeedCapability'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡支持的最大速率能力',
                 ['usage'] = {'CSR'},
                 ['default'] = 'N/A',
                 ['validator'] = network_adapter_metrics_intf_types.LinkSpeedCapability
@@ -5405,7 +4426,6 @@ local BoardPCIeCard = {
             ['LinkWidth'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡实际带宽',
                 ['usage'] = {'CSR'},
                 ['default'] = 'N/A',
                 ['validator'] = network_adapter_metrics_intf_types.LinkWidth
@@ -5413,7 +4433,6 @@ local BoardPCIeCard = {
             ['LinkSpeed'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '网卡实际速率',
                 ['usage'] = {'CSR'},
                 ['default'] = 'N/A',
                 ['validator'] = network_adapter_metrics_intf_types.LinkSpeed
@@ -5422,7 +4441,6 @@ local BoardPCIeCard = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = '光模块最大温度,用于调速,单位:摄氏度',
                 ['validator'] = network_adapter_metrics_intf_types.SFPMaxTemperatureCelsius
             }
         },
@@ -5430,64 +4448,27 @@ local BoardPCIeCard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Systems.NetworkAdapter'] = {
-            ['StartRemovingDevice'] = {
-                ['description'] = '启动设备热拔',
-                ['req'] = {{['baseType'] = 'String', ['description'] = '设备号', ['param'] = 'ID'}},
-                ['rsp'] = {}
-            },
+            ['StartRemovingDevice'] = {['req'] = {{['baseType'] = 'String', ['param'] = 'ID'}}, ['rsp'] = {}},
             ['DumpBlackBox'] = {
-                ['description'] = '收集黑匣子日志,当前仅SDI 5.1的网络卡支持',
-                ['req'] = {{['baseType'] = 'String', ['description'] = '日志保存路径', ['param'] = 'Path'}},
-                ['rsp'] = {{['baseType'] = 'U32', ['description'] = '任务ID', ['param'] = 'TaskId'}}
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                ['req'] = {{['baseType'] = 'String', ['param'] = 'Path'}},
+                ['rsp'] = {{['baseType'] = 'U32', ['param'] = 'TaskId'}}
             }
         }
     },
@@ -5714,11 +4695,7 @@ local LogicFirmware = {
             ['validator'] = logic_firmware_class_types.ValidAction
         },
         ['SystemId'] = {['baseType'] = 'U8', ['default'] = 1, ['validator'] = logic_firmware_class_types.SystemId},
-        ['DeviceID'] = {
-            ['baseType'] = 'U8[]',
-            ['description'] = 'cpld 对应的device的id列表,四个字节为一个厂商',
-            ['validator'] = logic_firmware_class_types.DeviceID
-        },
+        ['DeviceID'] = {['baseType'] = 'U8[]', ['validator'] = logic_firmware_class_types.DeviceID},
         ['ComponentType'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8',
@@ -5731,14 +4708,12 @@ local LogicFirmware = {
         },
         ['ComponentID'] = {
             ['baseType'] = 'U8',
-            ['description'] = '用于区分组件，若该字段未定义则默认值为0xFF',
             ['default'] = 255,
             ['usage'] = {'CSR'},
             ['validator'] = logic_firmware_class_types.ComponentID
         },
         ['ComponentIDEx'] = {
             ['baseType'] = 'U32',
-            ['description'] = '用于区分细分组件，若该字段未定义则默认值为0xFFFFFFFF',
             ['default'] = 4294967295,
             ['usage'] = {'CSR'},
             ['validator'] = logic_firmware_class_types.ComponentIDEx
@@ -5816,185 +4791,141 @@ local ChassisBMC = {
             ['Number'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '逻辑编号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Number
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器信息(如:chassis)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Position
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Name
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Manufacturer
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.Description
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardID
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PartNumber
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.PcbVersion
             },
             ['LogicUnit'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
-                ['description'] = '逻辑位号(U位号)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.LogicUnit
             },
             ['FruID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '关联Fru对象的FruID属性',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.FruID
             },
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '板卡丝印信息(如:PCIe Riser1)',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.DeviceName
             },
             ['BoardType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.BoardType
             },
             ['NodeId'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1',
                 ['usage'] = {'CSR'},
                 ['validator'] = board_intf_types.NodeId
             },
-            ['Slot'] = {
-                ['baseType'] = 'U8',
-                ['readOnly'] = true,
-                ['description'] = '槽位号',
-                ['validator'] = board_intf_types.Slot
-            },
+            ['Slot'] = {['baseType'] = 'U8', ['readOnly'] = true, ['validator'] = board_intf_types.Slot},
             ['ProductName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名',
                 ['validator'] = board_intf_types.ProductName
             },
-            ['SilkText'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['description'] = '丝印信息',
-                ['validator'] = board_intf_types.SilkText
-            },
+            ['SilkText'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = board_intf_types.SilkText},
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '逻辑版本号(cpld)',
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['validator'] = board_intf_types.SRVersion
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['validator'] = board_intf_types.MCUVersion
             },
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '封装电源版本号',
                 ['validator'] = board_intf_types.PSIPVersion
             },
             ['PowerWatts'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '功率',
                 ['validator'] = board_intf_types.PowerWatts
             },
             ['RunningStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '监控cpld和mcu的运行状态(1:正常运行,0:异常)',
                 ['validator'] = board_intf_types.RunningStatus
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '引用到Component对象',
                 ['validator'] = board_intf_types.RefComponent
             },
-            ['RefFru'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['description'] = '引用到Fru对象',
-                ['validator'] = board_intf_types.RefFru
-            },
+            ['RefFru'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = board_intf_types.RefFru},
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['validator'] = board_intf_types.SerialNumber
             },
-            ['CpldStatus'] = {
-                ['baseType'] = 'U8',
-                ['readOnly'] = true,
-                ['description'] = 'Cpld状态',
-                ['validator'] = board_intf_types.CpldStatus
-            },
+            ['CpldStatus'] = {['baseType'] = 'U8', ['readOnly'] = true, ['validator'] = board_intf_types.CpldStatus},
             ['MultiLogicUnit'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicUnitObject',
-                ['description'] = '单板所有逻辑位号,key:cpld名,value:逻辑位号',
                 ['validator'] = board_intf_types.MultiLogicUnit
             },
             ['MultiLogicVersion'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
                 ['$ref'] = '#/defs/LogicVerObject',
-                ['description'] = '单板所有逻辑版本号,key:cpld名,value:逻辑版本号',
                 ['validator'] = board_intf_types.MultiLogicVersion
             }
         },
@@ -6002,26 +4933,18 @@ local ChassisBMC = {
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
-            ['Type'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['description'] = '组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)',
-                ['validator'] = unit_intf_types.Type
-            },
+            ['Type'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = unit_intf_types.Type},
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '天池组件Eeprom中的sr版本号',
                 ['validator'] = unit_intf_types.HWSRVersion
             },
             ['CurrentUpgradeStatus'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '0表示未在升级，1:mcu正在升级，2cpld正在升级',
                 ['validator'] = unit_intf_types.CurrentUpgradeStatus
             }
         },
@@ -6029,52 +4952,18 @@ local ChassisBMC = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -6142,192 +5031,158 @@ local VrdMgmt = {
             ['SystemId'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '系统Id',
                 ['usage'] = {'CSR'},
                 ['validator'] = vrd_mgmt_intf_types.SystemId
             },
             ['CpuId'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '所关联的CPU id',
                 ['usage'] = {'CSR'},
                 ['validator'] = vrd_mgmt_intf_types.CpuId
             },
             ['Cpu0v9TACore'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = 'Vrd供电信息，供电区域类型为CORE，DieId为1',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.Cpu0v9TACore
             },
             ['Cpu0v75DDRVDD'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = 'Vrd供电信息，供电区域类型为DDR，无DieId',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.Cpu0v75DDRVDD
             },
             ['Cpu0v9TBCore'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = 'Vrd供电信息，供电区域类型为CORE，DieId为3',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.Cpu0v9TBCore
             },
             ['Cpu0v9Uncore'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = 'Vrd供电信息，供电区域类型为UNCORE，无DieId',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.Cpu0v9Uncore
             },
             ['Cpu0v8NADVDD'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = 'Vrd供电信息，供电区域类型为Nimbus，DieId为0',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.Cpu0v8NADVDD
             },
             ['Cpu0v8NBDVDD'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = 'Vrd供电信息，供电区域类型为Nimbus，DieId为2',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.Cpu0v8NBDVDD
             },
             ['Cpu1v1DDRVddq'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = 'Vrd供电信息，供电区域类型为VDDQ，无DieId',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.Cpu1v1DDRVddq
             },
             ['CpuTACoreTemp'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = '临时Vrd供电信息，供电区域类型为CORE，DieId为1',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.CpuTACoreTemp
             },
             ['CpuDDRVDDTemp'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = '临时Vrd供电信息，供电区域类型为DDR，无DieId',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.CpuDDRVDDTemp
             },
             ['CpuTBCoreTemp'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = '临时Vrd供电信息，供电区域类型为CORE，DieId为3',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.CpuTBCoreTemp
             },
             ['CpuUncoreTemp'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = '临时Vrd供电信息，供电区域类型为UNCORE，无DieId',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.CpuUncoreTemp
             },
             ['CpuNADVDDTemp'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = '临时Vrd供电信息，供电区域类型为Nimbus，DieId为0',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.CpuNADVDDTemp
             },
             ['CpuNBDVDDTemp'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = '临时Vrd供电信息，供电区域类型为Nimbus，DieId为2',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.CpuNBDVDDTemp
             },
             ['CpuDDRVddqTemp'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = false,
-                ['description'] = '临时Vrd供电信息，供电区域类型为VDDQ，无DieId',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.CpuDDRVddqTemp
             },
             ['VrdTemperatureCelsius'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = true,
-                ['description'] = 'Vrd温度，用作调速',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.VrdTemperatureCelsius
             },
-            ['Health'] = {
-                ['baseType'] = 'U8',
-                ['readOnly'] = true,
-                ['description'] = '健康状态',
-                ['validator'] = vrd_mgmt_intf_types.Health
-            },
-            ['Watts'] = {
-                ['baseType'] = 'Double',
-                ['readOnly'] = false,
-                ['description'] = '功率',
-                ['validator'] = vrd_mgmt_intf_types.Watts
-            },
+            ['Health'] = {['baseType'] = 'U8', ['readOnly'] = true, ['validator'] = vrd_mgmt_intf_types.Health},
+            ['Watts'] = {['baseType'] = 'Double', ['readOnly'] = false, ['validator'] = vrd_mgmt_intf_types.Watts},
             ['Status'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Vrd值为无效值时，Status置为0，有效值时，置位为1',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = vrd_mgmt_intf_types.Status
             }
         },
+        ['bmc.kepler.Metric'] = {},
         ['bmc.kepler.Object.Properties'] = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
+        ['bmc.kepler.Metric'] = {
+            ['GetData'] = {
+                ['req'] = {{['baseType'] = 'String[]', ['param'] = 'MetricName'}},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
+                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/DataCollectionItem'}, ['param'] = 'Val'}
+                }
             },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+            ['GetItems'] = {
+                ['req'] = {},
+                ['rsp'] = {
+                    {['baseType'] = 'String', ['param'] = 'Component'},
+                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/TagProp'}, ['param'] = 'Classification'},
+                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/TagProp'}, ['param'] = 'Identification'},
+                    {['baseType'] = 'String[]', ['param'] = 'MetricName'}
+                }
+            },
+            ['SynDataAcquisitionEnable'] = {['req'] = {{['baseType'] = 'U8', ['param'] = 'Enabled'}}, ['rsp'] = {}}
+        }
+    },
+    ['mdb_signal_configs'] = {
+        ['bmc.kepler.Metric'] = {
+            ['CollectSignal'] = {
+                {['baseType'] = 'String', ['param'] = 'MetricName'}, {['baseType'] = 'String', ['param'] = 'TagPath'}
             }
         }
     },
@@ -6359,6 +5214,11 @@ local VrdMgmt = {
             ['privileges'] = {['path'] = privilege.ReadOnly},
             ['interface_types'] = vrd_mgmt_intf_types
         },
+        ['bmc.kepler.Metric'] = {
+            ['property_defaults'] = {},
+            ['privileges'] = {['path'] = privilege.ReadOnly},
+            ['interface_types'] = metric_intf_types
+        },
         ['bmc.kepler.Object.Properties'] = {
             ['property_defaults'] = {
                 ['ClassName'] = properties_intf_types.ClassName.default[1],
@@ -6377,26 +5237,14 @@ local VrdChip = {
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = false,
-                ['description'] = '芯片名称 Type+No',
                 ['usage'] = {'CSR'},
                 ['validator'] = vrd_chip_intf_types.Name
             },
-            ['Vendor'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = false,
-                ['description'] = '芯片厂商',
-                ['validator'] = vrd_chip_intf_types.Vendor
-            },
-            ['Type'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = false,
-                ['description'] = '芯片类型',
-                ['validator'] = vrd_chip_intf_types.Type
-            },
+            ['Vendor'] = {['baseType'] = 'String', ['readOnly'] = false, ['validator'] = vrd_chip_intf_types.Vendor},
+            ['Type'] = {['baseType'] = 'String', ['readOnly'] = false, ['validator'] = vrd_chip_intf_types.Type},
             ['FirmwareVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = false,
-                ['description'] = '固件版本',
                 ['validator'] = vrd_chip_intf_types.FirmwareVersion
             }
         },
@@ -6404,52 +5252,18 @@ local VrdChip = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -6483,35 +5297,30 @@ local VrdPower = {
             ['SystemId'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '系统id',
                 ['usage'] = {'CSR'},
                 ['validator'] = vrd_power_intf_types.SystemId
             },
             ['CpuId'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'cpu index取值范围为0 ~ n',
                 ['usage'] = {'CSR'},
                 ['validator'] = vrd_power_intf_types.CpuId
             },
             ['Type'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '电源供电区域类型, 0: Core, 1: Uncore, 2: DDr, 3: Nimbus, 4: VDDQ',
                 ['usage'] = {'CSR'},
                 ['validator'] = vrd_power_intf_types.Type
             },
             ['DieId'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '电源供电die区域, 0: NA, 1: TA, 2: NB, 3: TB, 255: 不涉及',
                 ['usage'] = {'CSR'},
                 ['validator'] = vrd_power_intf_types.DieId
             },
             ['Voltage'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = true,
-                ['description'] = '电源电压，单位 V',
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['usage'] = {'CSR'},
                 ['validator'] = vrd_power_intf_types.Voltage
@@ -6519,7 +5328,6 @@ local VrdPower = {
             ['CurrentAmps'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = true,
-                ['description'] = '电源电流，单位 A',
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['usage'] = {'CSR'},
                 ['validator'] = vrd_power_intf_types.CurrentAmps
@@ -6527,7 +5335,6 @@ local VrdPower = {
             ['TemperatureCelsius'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = true,
-                ['description'] = '电源温度，单位℃',
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['usage'] = {'CSR'},
                 ['validator'] = vrd_power_intf_types.TemperatureCelsius
@@ -6537,52 +5344,18 @@ local VrdPower = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -6787,21 +5560,18 @@ local Retimer = {
             ['ChipName'] = {
                 ['readOnly'] = true,
                 ['baseType'] = 'String',
-                ['description'] = '芯片名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = retimer_intf_types.ChipName
             },
             ['ChipType'] = {
                 ['readOnly'] = true,
                 ['baseType'] = 'U8',
-                ['description'] = '芯片类型：0为5902L、1为5902H、2为5901、3为ds280',
                 ['usage'] = {'CSR'},
                 ['validator'] = retimer_intf_types.ChipType
             },
             ['FirmwareVersion'] = {
                 ['readOnly'] = true,
                 ['baseType'] = 'String',
-                ['description'] = 'retimer版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = retimer_intf_types.FirmwareVersion
             },
@@ -6809,21 +5579,18 @@ local Retimer = {
                 ['readOnly'] = true,
                 ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
                 ['baseType'] = 'S16',
-                ['description'] = 'retimer的温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = retimer_intf_types.TemperatureCelsius
             },
             ['ChipLocation'] = {
                 ['readOnly'] = true,
                 ['baseType'] = 'String',
-                ['description'] = '芯片位置号(丝印)',
                 ['usage'] = {'CSR'},
                 ['validator'] = retimer_intf_types.ChipLocation
             },
             ['DieID'] = {
                 ['readOnly'] = true,
                 ['baseType'] = 'String',
-                ['description'] = '芯片 DIEID',
                 ['usage'] = {'CSR'},
                 ['validator'] = retimer_intf_types.DieID
             },
@@ -6831,7 +5598,6 @@ local Retimer = {
                 ['readOnly'] = true,
                 ['options'] = {['volatile'] = true, ['emitsChangedSignal'] = 'true'},
                 ['baseType'] = 'U8',
-                ['description'] = '芯片健康状态：0为正常，1为异常',
                 ['usage'] = {'CSR'},
                 ['validator'] = retimer_intf_types.HealthStatus
             }
@@ -6840,52 +5606,18 @@ local Retimer = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -6932,14 +5664,12 @@ local SecurityModule = {
             ['Presence'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '在位情况',
                 ['usage'] = {'CSR'},
                 ['validator'] = security_module_intf_types.Presence
             },
             ['Health'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '健康状态',
                 ['usage'] = {'CSR', 'PoweroffPer'},
                 ['default'] = 255,
                 ['validator'] = security_module_intf_types.Health
@@ -6947,7 +5677,6 @@ local SecurityModule = {
             ['Protocol'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '协议类型',
                 ['usage'] = {'CSR', 'PoweroffPer'},
                 ['default'] = 'TPM/TCM',
                 ['validator'] = security_module_intf_types.Protocol
@@ -6955,7 +5684,6 @@ local SecurityModule = {
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商名称',
                 ['usage'] = {'CSR', 'PoweroffPer'},
                 ['default'] = 'N/A',
                 ['validator'] = security_module_intf_types.Manufacturer
@@ -6963,7 +5691,6 @@ local SecurityModule = {
             ['ProtocolVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '协议版本',
                 ['usage'] = {'CSR', 'PoweroffPer'},
                 ['default'] = 'N/A',
                 ['validator'] = security_module_intf_types.ProtocolVersion
@@ -6971,7 +5698,6 @@ local SecurityModule = {
             ['FirmwareVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '固件版本',
                 ['usage'] = {'CSR', 'PoweroffPer'},
                 ['default'] = 'N/A',
                 ['validator'] = security_module_intf_types.FirmwareVersion
@@ -6981,52 +5707,18 @@ local SecurityModule = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -7147,49 +5839,38 @@ local DPUCard = {
             ['BootSourceOverrideMode'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '系统启动项0：未设置1：PXE启动2：本地磁盘启动',
                 ['default'] = 255,
                 ['validator'] = dpu_card_intf_types.BootSourceOverrideMode
             },
             ['PxeOption'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = false,
-                ['description'] = 'DPU卡的PXE启动选项',
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'BasicSetting'}},
                 ['default'] = 'UefiIpv4',
                 ['validator'] = dpu_card_intf_types.PxeOption
             },
-            ['UUID'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['description'] = 'DPU卡的UUID',
-                ['validator'] = dpu_card_intf_types.UUID
-            },
+            ['UUID'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = dpu_card_intf_types.UUID},
             ['BootSourceOverrideEnabled'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '系统启动固化选项，0：单次生效1：永久生效',
                 ['default'] = 255,
                 ['validator'] = dpu_card_intf_types.BootSourceOverrideEnabled
             },
             ['M2SlotMaxCount'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'M.2卡的上限',
                 ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_intf_types.M2SlotMaxCount
             },
             ['NetworkAdapterMaxCount'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '网卡最大数量',
                 ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_intf_types.NetworkAdapterMaxCount
             },
             ['Model'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'DPU卡名称，如IT21SHSK',
                 ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_intf_types.Model
             },
@@ -7198,28 +5879,24 @@ local DPUCard = {
                 ['$ref'] = '#/defs/SystemBootStatus',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = 'DPU卡的OS启动状态',
                 ['usage'] = {'CSR', 'ResetPer'},
                 ['validator'] = dpu_card_intf_types.SystemLoadedStatus
             },
             ['SRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'SR版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_intf_types.SRVersion
             },
             ['UID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '组件唯一标识',
                 ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_intf_types.UID
             },
             ['MRCLogLevel'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = false,
-                ['description'] = 'DPU卡BIOS MRC日志等级',
                 ['enum'] = {1, 2},
                 ['usage'] = {'ResetPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'BasicSetting'}},
@@ -7228,7 +5905,6 @@ local DPUCard = {
             ['UEFILogLevel'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = false,
-                ['description'] = 'DPU卡BIOS UEFI日志等级',
                 ['enum'] = {1, 2},
                 ['usage'] = {'ResetPer'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'BasicSetting'}},
@@ -7237,14 +5913,12 @@ local DPUCard = {
             ['LogicVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'Cpld版本',
                 ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_intf_types.LogicVersion
             },
             ['MultiLogicVersion'] = {
                 ['baseType'] = 'Dictionary',
                 ['readOnly'] = true,
-                ['description'] = 'DPU卡的CPLD版本号，格式 {“CPLD1”: “2.03”, “CPLD2”: “2.04”}',
                 ['options'] = {['emitsChangedSignal'] = 'false'},
                 ['$ref'] = '#/defs/LogicVerObject',
                 ['validator'] = dpu_card_intf_types.MultiLogicVersion
@@ -7253,7 +5927,6 @@ local DPUCard = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = 'DPU卡的数量',
                 ['usage'] = {'CSR'},
                 ['default'] = 1,
                 ['validator'] = dpu_card_intf_types.CPLDCount
@@ -7262,7 +5935,6 @@ local DPUCard = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = 'DPU卡电源状态，On表示上电，Off表示下电',
                 ['enum'] = {'On', 'Off'},
                 ['default'] = 'Off',
                 ['usage'] = {'ResetPer'},
@@ -7271,14 +5943,12 @@ local DPUCard = {
             ['MPUBusyStatus'] = {
                 ['baseType'] = 'U8',
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = 'MPU繁忙状态 0: 空闲 1: 繁忙',
                 ['validator'] = dpu_card_intf_types.MPUBusyStatus
             },
             ['VrdVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = 'VRD版本号',
                 ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_intf_types.VrdVersion
             },
@@ -7286,7 +5956,6 @@ local DPUCard = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '用来识别是否开启与OS相关的功能，比如QT100n卡没有诊断中断功能',
                 ['default'] = true,
                 ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_intf_types.OSSupported
@@ -7294,38 +5963,32 @@ local DPUCard = {
             ['StorageIpAddr'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '存储管理网口IP地址',
                 ['validator'] = dpu_card_intf_types.StorageIpAddr
             },
             ['StorageIpVlan'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '存储管理网口VlanID',
                 ['validator'] = dpu_card_intf_types.StorageIpVlan
             },
             ['M2SlotPresence'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'M.2卡在位情况，每个bit表示一个槽位',
                 ['validator'] = dpu_card_intf_types.M2SlotPresence
             },
             ['NetworkAdapterPresence'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '网卡在位情况，每个bit表示一张',
                 ['validator'] = dpu_card_intf_types.NetworkAdapterPresence
             },
             ['MCUVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'MCU版本号',
                 ['validator'] = dpu_card_intf_types.MCUVersion
             },
             ['PfMacInfo'] = {
                 ['baseType'] = 'Array',
                 ['items'] = {['$ref'] = '#/defs/PfMacInfoItem'},
                 ['readOnly'] = true,
-                ['description'] = '扩展卡的Physical Function Port信息、Physical Function Id信息和永久物理地址信息',
                 ['validator'] = dpu_card_intf_types.PfMacInfo
             }
         },
@@ -7333,14 +5996,12 @@ local DPUCard = {
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品名称（SP580等）',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.Name
             },
             ['SlotID'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['primaryKey'] = true,
                 ['validator'] = pc_ie_card_intf_types.SlotID
@@ -7348,7 +6009,6 @@ local DPUCard = {
             ['Model'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCIe卡的型号',
                 ['usage'] = {'CSR'},
                 ['alias'] = 'PCIeModel',
                 ['validator'] = pc_ie_card_intf_types.Model
@@ -7356,183 +6016,148 @@ local DPUCard = {
             ['DeviceName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '设备资源名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.DeviceName
             },
             ['FunctionClass'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '功能分类（0:未知、1:RAID、2:网卡、3:GPU卡、4:存储卡（SSD卡/M.2卡）、5:SDI卡、6:加速卡、7:扩展卡（PCIe Riser）、8:FPGA卡、9:NPU卡）',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.FunctionClass
             },
             ['Description'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '描述',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.Description
             },
             ['PcbVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'PCB版本',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.PcbVersion
             },
             ['BoardID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '单板ID（仅自研卡涉及）',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.BoardID
             },
             ['BoardName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '单板名称（仅自研卡涉及）',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.BoardName
             },
             ['VendorID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '制造商ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.VendorID
             },
             ['DeviceID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '设备ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.DeviceID
             },
             ['SubVendorID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '子厂商ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.SubVendorID
             },
             ['SubDeviceID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '子设备ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.SubDeviceID
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '位置信息(容器信息)',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.Position
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.Manufacturer
             },
             ['LaneOwner'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '资源归属，起始值为1，表示当前卡挂在哪个CPU下',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.LaneOwner
             },
             ['FirmwareVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '固件版本',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.FirmwareVersion
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件编码',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.PartNumber
             },
             ['Health'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '健康状态',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.Health
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['usage'] = {'CSR'},
                 ['validator'] = pc_ie_card_intf_types.SerialNumber
             },
             ['LinkWidthAbility'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '最大链路带宽',
                 ['validator'] = pc_ie_card_intf_types.LinkWidthAbility
             },
             ['LinkWidth'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '链路带宽',
                 ['validator'] = pc_ie_card_intf_types.LinkWidth
             },
             ['LinkSpeedCapability'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '最大链路速率',
                 ['validator'] = pc_ie_card_intf_types.LinkSpeedCapability
             },
             ['LinkSpeed'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '链路速率',
                 ['validator'] = pc_ie_card_intf_types.LinkSpeed
             },
             ['RefComponent'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '关联部件对象',
                 ['validator'] = pc_ie_card_intf_types.RefComponent
             },
-            ['NodeID'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['description'] = '通过PCIe卡所在容器和槽位得到的唯一标识符',
-                ['validator'] = pc_ie_card_intf_types.NodeID
-            },
-            ['Presence'] = {
-                ['baseType'] = 'U8',
-                ['readOnly'] = true,
-                ['description'] = '在位状态',
-                ['validator'] = pc_ie_card_intf_types.Presence
-            },
+            ['NodeID'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = pc_ie_card_intf_types.NodeID},
+            ['Presence'] = {['baseType'] = 'U8', ['readOnly'] = true, ['validator'] = pc_ie_card_intf_types.Presence},
             ['CardModel'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'const'},
-                ['description'] = 'PCIe设备型号',
                 ['validator'] = pc_ie_card_intf_types.CardModel
             },
             ['CardManufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'const'},
-                ['description'] = 'PCIe设备制造商',
                 ['validator'] = pc_ie_card_intf_types.CardManufacturer
             },
             ['CardForServers'] = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = 'PCIe设备服务的系统Id列表',
                 ['validator'] = pc_ie_card_intf_types.CardForServers
             }
         },
@@ -7540,7 +6165,6 @@ local DPUCard = {
             ['HeartBeatLoss'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '是否发生心跳丢失',
                 ['usage'] = {'CSR', 'SHM'},
                 ['validator'] = fault_intf_types.HeartBeatLoss
             }
@@ -7550,7 +6174,6 @@ local DPUCard = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
-                ['description'] = 'SDI卡CPU温度(单位摄氏度，精度为1摄氏度，有小数点则四舍五入。)',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.CPUTemperatureCelsius
             },
@@ -7558,7 +6181,6 @@ local DPUCard = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
-                ['description'] = '光模块1温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.SFP1TemperatureCelsius
             },
@@ -7566,7 +6188,6 @@ local DPUCard = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
-                ['description'] = '光模块2温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.SFP2TemperatureCelsius
             },
@@ -7574,7 +6195,6 @@ local DPUCard = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
-                ['description'] = '计算卡进风口温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.Inlet1TemperatureCelsius
             },
@@ -7582,7 +6202,6 @@ local DPUCard = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
-                ['description'] = '计算卡出风口温度',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.Outlet1TemperatureCelsius
             },
@@ -7590,7 +6209,6 @@ local DPUCard = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.PowerWatts
             },
@@ -7598,7 +6216,6 @@ local DPUCard = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = 'DPU Nic温度',
                 ['validator'] = metrics_intf_types.NetworkAdapterChipTemperatureCelsius
             }
         },
@@ -7607,14 +6224,12 @@ local DPUCard = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = 'DPU 的CPU架构',
                 ['validator'] = dpu_card_processor_intf_types.Architecture
             },
             ['TotalCores'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = 'DPU 的CPU核数',
                 ['validator'] = dpu_card_processor_intf_types.TotalCores
             }
         },
@@ -7623,7 +6238,6 @@ local DPUCard = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '板卡的BIOS版本号',
                 ['validator'] = system_intf_types.BIOSVersion
             },
             ['BiosBootStage'] = {
@@ -7631,7 +6245,6 @@ local DPUCard = {
                 ['$ref'] = '#/defs/BiosBootStatus',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = 'DPU卡的BIOS启动状态',
                 ['usage'] = {'ResetPer'},
                 ['validator'] = system_intf_types.BiosBootStage
             },
@@ -7639,21 +6252,18 @@ local DPUCard = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = 'DPU内存大小',
                 ['validator'] = system_intf_types.MemorySizeGiB
             },
             ['DiskCapacityGiB'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = 'DPU存储大小',
                 ['validator'] = system_intf_types.DiskCapacityGiB
             },
             ['SecureBootOptionEnabled'] = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '是否开启安全启动项',
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'BasicSetting'}},
                 ['validator'] = system_intf_types.SecureBootOptionEnabled
             }
@@ -7662,81 +6272,65 @@ local DPUCard = {
             ['AssetType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产类型',
                 ['validator'] = hardware_intf_types.AssetType
             },
             ['AssetName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产名称',
                 ['validator'] = hardware_intf_types.AssetName
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产序列号',
                 ['alias'] = 'InventorySerialNumber',
                 ['validator'] = hardware_intf_types.SerialNumber
             },
             ['FirmwareVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产固件版本',
                 ['alias'] = 'InventoryFirmwareVersion',
                 ['validator'] = hardware_intf_types.FirmwareVersion
             },
             ['PCBVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产PCB版本',
                 ['alias'] = 'InventoryPCBVersion',
                 ['validator'] = hardware_intf_types.PCBVersion
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产制造商',
                 ['alias'] = 'InventoryManufacturer',
                 ['validator'] = hardware_intf_types.Manufacturer
             },
             ['AssetTag'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产标签',
                 ['usage'] = {'CSR'},
                 ['validator'] = hardware_intf_types.AssetTag
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产部件编号',
                 ['alias'] = 'InventoryPartNumber',
                 ['validator'] = hardware_intf_types.PartNumber
             },
             ['ManufactureDate'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产生产日期',
                 ['usage'] = {'CSR'},
                 ['validator'] = hardware_intf_types.ManufactureDate
             },
-            ['Slot'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['description'] = '硬件槽位号',
-                ['validator'] = hardware_intf_types.Slot
-            },
+            ['Slot'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = hardware_intf_types.Slot},
             ['UUID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件UUID号',
                 ['alias'] = 'InventoryUUID',
                 ['validator'] = hardware_intf_types.UUID
             },
             ['Model'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产型号',
                 ['alias'] = 'InventoryModel',
                 ['validator'] = hardware_intf_types.Model
             }
@@ -7745,20 +6339,17 @@ local DPUCard = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
@@ -7766,105 +6357,40 @@ local DPUCard = {
     ['mdb_method_configs'] = {
         ['bmc.kepler.Systems.DPUCard'] = {
             ['SetDpuNmi'] = {
-                ['req'] = {{['baseType'] = 'U8', ['description'] = '槽位号', ['param'] = 'SlotId'}},
+                ['req'] = {{['baseType'] = 'U8', ['param'] = 'SlotId'}},
                 ['rsp'] = {},
-                ['description'] = '设置SDI卡诊断中断',
                 ['privilege'] = {'PowerMgmt'}
             },
-            ['Reset'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '复位DPU卡', ['privilege'] = {'PowerMgmt'}},
+            ['Reset'] = {['req'] = {}, ['rsp'] = {}, ['privilege'] = {'PowerMgmt'}},
             ['SetPowerState'] = {
-                ['req'] = {{['baseType'] = 'U8', ['description'] = 'DPU电源状态', ['param'] = 'PowerState'}},
+                ['req'] = {{['baseType'] = 'U8', ['param'] = 'PowerState'}},
                 ['rsp'] = {},
-                ['description'] = '设置DPU电源状态',
                 ['privilege'] = {'PowerMgmt'}
             },
             ['SetBootOption'] = {
                 ['req'] = {
-                    {
-                        ['baseType'] = 'U8',
-                        ['enum'] = {0, 1, 2},
-                        ['description'] = 'DPU系统启动项,0:未设置、1:PXE启动、2:本地磁盘启动',
-                        ['param'] = 'Mode'
-                    }, {
-                        ['baseType'] = 'U8',
-                        ['enum'] = {0, 1},
-                        ['description'] = 'DPU系统启动固化选项,0:单次生效、1:永久生效',
-                        ['param'] = 'Enabled'
-                    }
+                    {['baseType'] = 'U8', ['enum'] = {0, 1, 2}, ['param'] = 'Mode'},
+                    {['baseType'] = 'U8', ['enum'] = {0, 1}, ['param'] = 'Enabled'}
                 },
                 ['rsp'] = {},
-                ['description'] = '设置系统启动项',
                 ['privilege'] = {'BasicSetting'}
             },
             ['ImportPublicKey'] = {
                 ['req'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'URI', 'text'},
-                        ['description'] = '传入证书方式，URI：文件格式上传，text：字符串格式上传',
-                        ['param'] = 'Type'
-                    }, {
-                        ['baseType'] = 'String',
-                        ['description'] = '传入内容，当Type是URI时，传入文件路径，Type是text时，传入证书内容',
-                        ['param'] = 'Content'
-                    }
+                    {['baseType'] = 'String', ['enum'] = {'URI', 'text'}, ['param'] = 'Type'},
+                    {['baseType'] = 'String', ['param'] = 'Content'}
                 },
                 ['rsp'] = {},
-                ['description'] = '导入证书',
                 ['privilege'] = {'SecurityMgmt'}
             },
             ['SetLLDPStatus'] = {
-                ['req'] = {
-                    {['baseType'] = 'U8', ['description'] = '待操作的网口ID', ['param'] = 'PortId'},
-                    {
-                        ['baseType'] = 'U8',
-                        ['description'] = 'LLDP使能状态，0-关闭，1-开始',
-                        ['param'] = 'Status'
-                    }
-                },
+                ['req'] = {{['baseType'] = 'U8', ['param'] = 'PortId'}, {['baseType'] = 'U8', ['param'] = 'Status'}},
                 ['rsp'] = {},
-                ['description'] = '设置LLDP使能状态',
                 ['privilege'] = {'BasicSetting'}
             },
             ['GetLLDPStatus'] = {
-                ['req'] = {{['baseType'] = 'U8', ['description'] = '待操作的网口ID', ['param'] = 'PortId'}},
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'U8',
-                        ['description'] = 'LLDP使能状态，0-关闭，1-开始',
-                        ['param'] = 'Status'
-                    }
-                },
-                ['description'] = '获取LLDP使能状态'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                ['req'] = {{['baseType'] = 'U8', ['param'] = 'PortId'}},
+                ['rsp'] = {{['baseType'] = 'U8', ['param'] = 'Status'}}
             }
         }
     },
@@ -8060,7 +6586,6 @@ local DftMemoryVolt = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -8068,7 +6593,6 @@ local DftMemoryVolt = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -8076,7 +6600,6 @@ local DftMemoryVolt = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -8084,7 +6607,6 @@ local DftMemoryVolt = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -8092,14 +6614,12 @@ local DftMemoryVolt = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -8107,7 +6627,6 @@ local DftMemoryVolt = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -8115,7 +6634,6 @@ local DftMemoryVolt = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -8123,7 +6641,6 @@ local DftMemoryVolt = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -8131,7 +6648,6 @@ local DftMemoryVolt = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -8141,7 +6657,6 @@ local DftMemoryVolt = {
             ['SystemId'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = 'Multihost环境下system编号',
                 ['default'] = 1,
                 ['usage'] = {'CSR'},
                 ['validator'] = extension_intf_types.SystemId
@@ -8151,68 +6666,31 @@ local DftMemoryVolt = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -8284,7 +6762,6 @@ local Dft12V0Vlot = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -8292,7 +6769,6 @@ local Dft12V0Vlot = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -8300,7 +6776,6 @@ local Dft12V0Vlot = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -8308,7 +6783,6 @@ local Dft12V0Vlot = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -8316,14 +6790,12 @@ local Dft12V0Vlot = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -8331,7 +6803,6 @@ local Dft12V0Vlot = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -8339,7 +6810,6 @@ local Dft12V0Vlot = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -8347,7 +6817,6 @@ local Dft12V0Vlot = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -8355,7 +6824,6 @@ local Dft12V0Vlot = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -8365,68 +6833,31 @@ local Dft12V0Vlot = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -8493,7 +6924,6 @@ local Dft5V0Vlot = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -8501,7 +6931,6 @@ local Dft5V0Vlot = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -8509,7 +6938,6 @@ local Dft5V0Vlot = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -8517,7 +6945,6 @@ local Dft5V0Vlot = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -8525,14 +6952,12 @@ local Dft5V0Vlot = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -8540,7 +6965,6 @@ local Dft5V0Vlot = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -8548,7 +6972,6 @@ local Dft5V0Vlot = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -8556,7 +6979,6 @@ local Dft5V0Vlot = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -8564,7 +6986,6 @@ local Dft5V0Vlot = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -8574,68 +6995,31 @@ local Dft5V0Vlot = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -8702,7 +7086,6 @@ local Dft3V3Vlot = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -8710,7 +7093,6 @@ local Dft3V3Vlot = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -8718,7 +7100,6 @@ local Dft3V3Vlot = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -8726,7 +7107,6 @@ local Dft3V3Vlot = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -8734,14 +7114,12 @@ local Dft3V3Vlot = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -8749,7 +7127,6 @@ local Dft3V3Vlot = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -8757,7 +7134,6 @@ local Dft3V3Vlot = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -8765,7 +7141,6 @@ local Dft3V3Vlot = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -8773,7 +7148,6 @@ local Dft3V3Vlot = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -8783,68 +7157,31 @@ local Dft3V3Vlot = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -8901,7 +7238,6 @@ local DftCardPresence = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -8909,7 +7245,6 @@ local DftCardPresence = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -8917,7 +7252,6 @@ local DftCardPresence = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -8925,7 +7259,6 @@ local DftCardPresence = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -8933,14 +7266,12 @@ local DftCardPresence = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -8948,7 +7279,6 @@ local DftCardPresence = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -8956,7 +7286,6 @@ local DftCardPresence = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -8964,7 +7293,6 @@ local DftCardPresence = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -8972,7 +7300,6 @@ local DftCardPresence = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -8982,68 +7309,31 @@ local DftCardPresence = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -9118,7 +7408,6 @@ local DftButtonCell = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -9126,7 +7415,6 @@ local DftButtonCell = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -9134,7 +7422,6 @@ local DftButtonCell = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -9142,7 +7429,6 @@ local DftButtonCell = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -9150,14 +7436,12 @@ local DftButtonCell = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -9165,7 +7449,6 @@ local DftButtonCell = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -9173,7 +7456,6 @@ local DftButtonCell = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -9181,7 +7463,6 @@ local DftButtonCell = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -9189,7 +7470,6 @@ local DftButtonCell = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -9199,68 +7479,31 @@ local DftButtonCell = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -9306,7 +7549,6 @@ local DftCpld = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -9314,7 +7556,6 @@ local DftCpld = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -9322,7 +7563,6 @@ local DftCpld = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -9330,7 +7570,6 @@ local DftCpld = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -9338,14 +7577,12 @@ local DftCpld = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -9353,7 +7590,6 @@ local DftCpld = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -9361,7 +7597,6 @@ local DftCpld = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -9369,7 +7604,6 @@ local DftCpld = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -9377,7 +7611,6 @@ local DftCpld = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -9387,7 +7620,6 @@ local DftCpld = {
             ['SystemId'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = 'Multihost环境下system编号',
                 ['default'] = 1,
                 ['usage'] = {'CSR'},
                 ['validator'] = extension_intf_types.SystemId
@@ -9397,68 +7629,31 @@ local DftCpld = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -9517,51 +7712,43 @@ local DftHwChannel = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8[]',
             ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
-            ['description'] = '输出Chip',
             ['validator'] = dft_hw_channel_class_types.InputChip
         },
         ['OutputChip'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8[]',
             ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
-            ['description'] = '输入Chip',
             ['validator'] = dft_hw_channel_class_types.OutputChip
         },
         ['InputSize'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8',
-            ['description'] = '输出字段长度',
             ['validator'] = dft_hw_channel_class_types.InputSize
         },
         ['OutputSize'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8',
-            ['description'] = '输入字段长度',
             ['validator'] = dft_hw_channel_class_types.OutputSize
         },
         ['InputOffset'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U32',
-            ['description'] = '输出偏移',
             ['validator'] = dft_hw_channel_class_types.InputOffset
         },
         ['OutputOffset'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U32',
-            ['description'] = '输入偏移',
             ['validator'] = dft_hw_channel_class_types.OutputOffset
         },
         ['InputMask'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8[]',
-            ['description'] = '读取值掩码',
             ['validator'] = dft_hw_channel_class_types.InputMask
         },
         ['SleepTime'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U16',
             ['default'] = 10,
-            ['description'] = '写入后读取的间隔时间(*10ms)',
             ['validator'] = dft_hw_channel_class_types.SleepTime
         },
         ['Operator'] = {['usage'] = {'CSR'}, ['baseType'] = 'U8', ['validator'] = dft_hw_channel_class_types.Operator}
@@ -9589,7 +7776,6 @@ local DftHwChannel = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -9597,7 +7783,6 @@ local DftHwChannel = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -9605,7 +7790,6 @@ local DftHwChannel = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -9613,7 +7797,6 @@ local DftHwChannel = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -9621,14 +7804,12 @@ local DftHwChannel = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -9636,7 +7817,6 @@ local DftHwChannel = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -9644,7 +7824,6 @@ local DftHwChannel = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -9652,7 +7831,6 @@ local DftHwChannel = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -9660,7 +7838,6 @@ local DftHwChannel = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -9670,68 +7847,31 @@ local DftHwChannel = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -9772,7 +7912,6 @@ local DftFlash = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -9780,7 +7919,6 @@ local DftFlash = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -9788,7 +7926,6 @@ local DftFlash = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -9796,7 +7933,6 @@ local DftFlash = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -9804,14 +7940,12 @@ local DftFlash = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -9819,7 +7953,6 @@ local DftFlash = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -9827,7 +7960,6 @@ local DftFlash = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -9835,7 +7967,6 @@ local DftFlash = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -9843,7 +7974,6 @@ local DftFlash = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -9853,68 +7983,31 @@ local DftFlash = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -9976,7 +8069,6 @@ local DftJTAG = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -9984,7 +8076,6 @@ local DftJTAG = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -9992,7 +8083,6 @@ local DftJTAG = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -10000,7 +8090,6 @@ local DftJTAG = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -10008,14 +8097,12 @@ local DftJTAG = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -10023,7 +8110,6 @@ local DftJTAG = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -10031,7 +8117,6 @@ local DftJTAG = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -10039,7 +8124,6 @@ local DftJTAG = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -10047,7 +8131,6 @@ local DftJTAG = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -10057,7 +8140,6 @@ local DftJTAG = {
             ['SystemId'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = 'Multihost环境下system编号',
                 ['default'] = 1,
                 ['usage'] = {'CSR'},
                 ['validator'] = extension_intf_types.SystemId
@@ -10067,68 +8149,31 @@ local DftJTAG = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -10188,7 +8233,6 @@ local DftIOTest = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项类型，1人工自检，2需要人工准备前置条件，3拷机测试，4人工检查结果，5人工操作测试，6与装备交互测试',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Type
             },
@@ -10196,7 +8240,6 @@ local DftIOTest = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '装备测试项id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Id
             },
@@ -10204,7 +8247,6 @@ local DftIOTest = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备id',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.DeviceNum
             },
@@ -10212,7 +8254,6 @@ local DftIOTest = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.Slot
             },
@@ -10220,14 +8261,12 @@ local DftIOTest = {
                 ['baseType'] = 'U8[]',
                 ['readOnly'] = false,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试项传入的参数',
                 ['validator'] = manufacture_intf_types.Param
             },
             ['ItemName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '设备名称',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ItemName
             },
@@ -10235,7 +8274,6 @@ local DftIOTest = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试前交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteReady
             },
@@ -10243,7 +8281,6 @@ local DftIOTest = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试完成交互提示',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.PrompteFinish
             },
@@ -10251,7 +8288,6 @@ local DftIOTest = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '测试所需时间',
                 ['usage'] = {'CSR'},
                 ['validator'] = manufacture_intf_types.ProcessPeriod
             },
@@ -10259,7 +8295,6 @@ local DftIOTest = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '当前测试状态',
                 ['enum'] = {'Complete', 'Testing', 'Unstart'},
                 ['default'] = 'Unstart',
                 ['validator'] = manufacture_intf_types.Status
@@ -10269,7 +8304,6 @@ local DftIOTest = {
             ['SystemId'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = 'Multihost环境下system编号',
                 ['default'] = 1,
                 ['usage'] = {'CSR'},
                 ['validator'] = extension_intf_types.SystemId
@@ -10279,68 +8313,31 @@ local DftIOTest = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
     },
     ['mdb_method_configs'] = {
         ['bmc.kepler.Manufacture'] = {
-            ['Start'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '开始装备测试项'},
-            ['Stop'] = {['req'] = {}, ['rsp'] = {}, ['description'] = '停止装备测试项'},
+            ['Start'] = {['req'] = {}, ['rsp'] = {}},
+            ['Stop'] = {['req'] = {}, ['rsp'] = {}},
             ['GetResult'] = {
                 ['req'] = {},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['enum'] = {'Succeed', 'Failed', 'Non'},
-                        ['description'] = '装备测试项状态',
-                        ['param'] = 'Status'
-                    }, {['baseType'] = 'String', ['description'] = '装备测试项描述', ['param'] = 'Description'}
-                },
-                ['description'] = '获取装备测试项结果'
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
+                    {['baseType'] = 'String', ['enum'] = {'Succeed', 'Failed', 'Non'}, ['param'] = 'Status'},
+                    {['baseType'] = 'String', ['param'] = 'Description'}
+                }
             }
         }
     },
@@ -10527,54 +8524,46 @@ local GPU = {
             ['ProcessorType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '处理器类型',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.ProcessorType
             },
             ['SystemId'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '系统Id',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.SystemId
             },
             ['Presence'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '在位信息',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.Presence
             },
             ['Id'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = 'Id',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.Id
             },
             ['Name'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '名字',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.Name
             },
             ['InstructionSet'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '指令集',
                 ['validator'] = systems_processor_intf_types.InstructionSet
             },
             ['Architecture'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '芯片架构',
                 ['validator'] = systems_processor_intf_types.Architecture
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '厂商',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.Manufacturer
             },
@@ -10582,53 +8571,45 @@ local GPU = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '处理器家族',
                 ['validator'] = systems_processor_intf_types.Family
             },
             ['Model'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '产品型号',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.Model
             },
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '部件号',
                 ['validator'] = systems_processor_intf_types.PartNumber
             },
             ['SN'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '序列号',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.SN
             },
             ['FirmwareVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '固件版本',
                 ['validator'] = systems_processor_intf_types.FirmwareVersion
             },
             ['SocketDesignation'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '槽位',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.SocketDesignation
             },
             ['Position'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '容器：buc、pcie卡等',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.Position
             },
             ['Health'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
-                ['description'] = '健康状态',
                 ['usage'] = {'CSR'},
                 ['validator'] = systems_processor_intf_types.Health
             },
@@ -10636,7 +8617,6 @@ local GPU = {
                 ['baseType'] = 'Boolean',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '此部件是否可以作为独立的部件进行替换',
                 ['usage'] = {'CSR'},
                 ['default'] = true,
                 ['validator'] = systems_processor_intf_types.Replaceable
@@ -10644,7 +8624,6 @@ local GPU = {
             ['ThermalTrip'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = false,
-                ['description'] = 'CPU的过热保护状态',
                 ['validator'] = systems_processor_intf_types.ThermalTrip
             }
         },
@@ -10652,95 +8631,81 @@ local GPU = {
             ['InfoRomVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = 'InfoRom版本',
                 ['validator'] = gpu_intf_types.InfoRomVersion
             },
             ['BoardPartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = '单板部件号',
                 ['validator'] = gpu_intf_types.BoardPartNumber
             },
             ['MemoryVendor'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = '内存厂商',
                 ['validator'] = gpu_intf_types.MemoryVendor
             },
             ['MemoryPartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = '内存部件号',
                 ['validator'] = gpu_intf_types.MemoryPartNumber
             },
             ['BuildDate'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = '构建时间',
                 ['validator'] = gpu_intf_types.BuildDate
             },
             ['UUID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = '通用唯一标识符',
                 ['validator'] = gpu_intf_types.UUID
             },
             ['Slot'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '槽位号',
                 ['usage'] = {'CSR'},
                 ['validator'] = gpu_intf_types.Slot
             },
             ['VendorID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '厂商Id',
                 ['usage'] = {'CSR'},
                 ['validator'] = gpu_intf_types.VendorID
             },
             ['DeviceID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '设备ID',
                 ['usage'] = {'CSR'},
                 ['validator'] = gpu_intf_types.DeviceID
             },
             ['SubVendorID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '子系统厂商Id',
                 ['usage'] = {'CSR'},
                 ['validator'] = gpu_intf_types.SubVendorID
             },
             ['SubDeviceID'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = '子系统设备Id',
                 ['usage'] = {'CSR'},
                 ['validator'] = gpu_intf_types.SubDeviceID
             },
             ['GPUUtilization'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = 'GPU 利用率（%）',
                 ['validator'] = gpu_intf_types.GPUUtilization
             },
             ['MemoryUtilization'] = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
-                ['description'] = 'GPU 内存利用率（%）',
                 ['validator'] = gpu_intf_types.MemoryUtilization
             },
             ['PrimaryGPUTemperatureCelsius'] = {
                 ['baseType'] = 'Double',
                 ['readOnly'] = true,
-                ['description'] = '主处理器温度',
                 ['usage'] = {'CSR'},
                 ['default'] = 32768,
                 ['validator'] = gpu_intf_types.PrimaryGPUTemperatureCelsius
@@ -10751,7 +8716,6 @@ local GPU = {
                 ['baseType'] = 'U16',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
-                ['description'] = '功率',
                 ['usage'] = {'CSR'},
                 ['validator'] = power_intf_types.PowerWatts
             },
@@ -10759,7 +8723,6 @@ local GPU = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = 'power brake状态',
                 ['default'] = 255,
                 ['validator'] = power_intf_types.PowerBrakeSet
             },
@@ -10767,7 +8730,6 @@ local GPU = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = '外部供电是否充足',
                 ['default'] = 255,
                 ['validator'] = power_intf_types.ExternalPowerSufficient
             }
@@ -10777,7 +8739,6 @@ local GPU = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = 'ECC模式当前使能状态',
                 ['default'] = 255,
                 ['validator'] = status_intf_types.ECCModeEnabled
             },
@@ -10785,7 +8746,6 @@ local GPU = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = 'ECC模式重启后使能状态',
                 ['default'] = 255,
                 ['validator'] = status_intf_types.ECCModePendingEnabled
             },
@@ -10793,7 +8753,6 @@ local GPU = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
-                ['description'] = '是否需要重启',
                 ['default'] = 255,
                 ['validator'] = status_intf_types.ResetRequired
             },
@@ -10801,14 +8760,12 @@ local GPU = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '双bit失效故障页个数',
                 ['validator'] = status_intf_types.DoubleBitErrorPageCount
             },
             ['SingleBitErrorPageCount'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '单bit失效故障页个数',
                 ['validator'] = status_intf_types.SingleBitErrorPageCount
             },
             ['NvLinkInfo'] = {
@@ -10816,7 +8773,6 @@ local GPU = {
                 ['items'] = {['$ref'] = '#/defs/NvLinkInfoItem'},
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['description'] = '连接状态、Replay错误计数、Recovery错误计数、流控CRC错误计数、数据CRC错误计数',
                 ['validator'] = status_intf_types.NvLinkInfo
             }
         },
@@ -10824,79 +8780,63 @@ local GPU = {
             ['AssetType'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产类型',
                 ['validator'] = hardware_intf_types.AssetType
             },
             ['AssetName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产名称',
                 ['validator'] = hardware_intf_types.AssetName
             },
             ['SerialNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产序列号',
                 ['alias'] = 'InventorySerialNumber',
                 ['validator'] = hardware_intf_types.SerialNumber
             },
             ['FirmwareVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产固件版本',
                 ['alias'] = 'InventoryFirmwareVersion',
                 ['validator'] = hardware_intf_types.FirmwareVersion
             },
             ['PCBVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产PCB版本',
                 ['validator'] = hardware_intf_types.PCBVersion
             },
             ['Manufacturer'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产制造商',
                 ['alias'] = 'InventoryManufacturer',
                 ['validator'] = hardware_intf_types.Manufacturer
             },
-            ['AssetTag'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['description'] = '硬件资产标签',
-                ['validator'] = hardware_intf_types.AssetTag
-            },
+            ['AssetTag'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = hardware_intf_types.AssetTag},
             ['PartNumber'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产部件编号',
                 ['alias'] = 'InventoryPartNumber',
                 ['validator'] = hardware_intf_types.PartNumber
             },
             ['ManufactureDate'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产生产日期',
                 ['validator'] = hardware_intf_types.ManufactureDate
             },
             ['Slot'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件槽位号',
                 ['alias'] = 'InventorySlot',
                 ['validator'] = hardware_intf_types.Slot
             },
             ['UUID'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件UUID号',
                 ['alias'] = 'InventoryUUID',
                 ['validator'] = hardware_intf_types.UUID
             },
             ['Model'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '硬件资产型号',
                 ['alias'] = 'InventoryModel',
                 ['validator'] = hardware_intf_types.Model
             }
@@ -10905,52 +8845,18 @@ local GPU = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
-            }
-        }
-    },
-    ['mdb_method_configs'] = {
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -11058,20 +8964,17 @@ local MaintenanceCsr = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象类名',
                 ['validator'] = properties_intf_types.ClassName
             },
             ['ObjectName'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
-                ['description'] = '对象名',
                 ['validator'] = properties_intf_types.ObjectName
             },
             ['ObjectIdentifier'] = {
                 ['baseType'] = 'Struct',
                 ['$ref'] = '#/defs/StructIdentifier',
                 ['readOnly'] = true,
-                ['description'] = '对象标志符',
                 ['validator'] = properties_intf_types.ObjectIdentifier
             }
         }
@@ -11079,45 +8982,12 @@ local MaintenanceCsr = {
     ['mdb_method_configs'] = {
         ['bmc.kepler.UpdateService.Maintenance'] = {
             ['Import'] = {
-                ['description'] = '导入固件',
                 ['req'] = {
-                    {
-                        ['baseType'] = 'String',
-                        ['description'] = '待导入固件的组件标识',
-                        ['param'] = 'ComponentIdentifier'
-                    }, {['baseType'] = 'String', ['description'] = '固件路径', ['param'] = 'FilePath'}
+                    {['baseType'] = 'String', ['param'] = 'ComponentIdentifier'},
+                    {['baseType'] = 'String', ['param'] = 'FilePath'}
                 },
-                ['rsp'] = {{['baseType'] = 'U32', ['description'] = '异步任务ID', ['param'] = 'TaskId'}},
+                ['rsp'] = {{['baseType'] = 'U32', ['param'] = 'TaskId'}},
                 ['privilege'] = {'BasicSetting'}
-            }
-        },
-        ['bmc.kepler.Object.Properties'] = {
-            ['GetOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'},
-                    {['baseType'] = 'String', ['description'] = '属性名', ['param'] = 'Property'}
-                },
-                ['rsp'] = {
-                    {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['description'] = '按接口名和属性名查询属性的能力选项'
-            },
-            ['GetPropertiesByOptions'] = {
-                ['req'] = {
-                    {['baseType'] = 'String', ['description'] = '接口名', ['param'] = 'Interface'}, {
-                        ['baseType'] = 'Struct',
-                        ['$ref'] = '#/defs/Options',
-                        ['description'] = '属性能力选项，例如是否弃用、是否是易变属性等',
-                        ['param'] = 'Options'
-                    }
-                },
-                ['rsp'] = {{['baseType'] = 'String[]', ['description'] = '属性名列表', ['param'] = 'Properties'}},
-                ['description'] = '按接口名和能力选项查询符合条件的所有属性'
             }
         }
     },
@@ -11251,60 +9121,6 @@ function M.ImplGPUsProcessorMetricsClearBandwidthHistory(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplGPUsPropertiesGetOptions(cb)
-    class('GPUs')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplGPUsPropertiesGetPropertiesByOptions(cb)
-    class('GPUs')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplExpBoardPropertiesGetOptions(cb)
-    class('ExpBoard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplExpBoardPropertiesGetPropertiesByOptions(cb)
-    class('ExpBoard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplCpuBoardPropertiesGetOptions(cb)
-    class('CpuBoard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplCpuBoardPropertiesGetPropertiesByOptions(cb)
-    class('CpuBoard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplNpuBoardNpuBoardReset(cb)
     class('NpuBoard')['bmc.kepler.Systems.Board.NpuBoard'].Reset = function(obj, ctx, ...)
         local req = npu_board_intf_types.ResetReq.new(...):validate(nil, nil, true)
@@ -11323,172 +9139,10 @@ function M.ImplNpuBoardNpuBoardResetDevice(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplNpuBoardPropertiesGetOptions(cb)
-    class('NpuBoard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplNpuBoardPropertiesGetPropertiesByOptions(cb)
-    class('NpuBoard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplNpuBoardsNpuBoardsSetNpuPowerCap(cb)
     class('NpuBoards')['bmc.kepler.Systems.Board.NpuBoards'].SetNpuPowerCap = function(obj, ctx, ...)
         local req = npu_boards_intf_types.SetNpuPowerCapReq.new(...):validate(nil, nil, true)
         local rsp = npu_boards_intf_types.SetNpuPowerCapRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplNpuBoardsPropertiesGetOptions(cb)
-    class('NpuBoards')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplNpuBoardsPropertiesGetPropertiesByOptions(cb)
-    class('NpuBoards')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplPsuBoardPropertiesGetOptions(cb)
-    class('PsuBoard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplPsuBoardPropertiesGetPropertiesByOptions(cb)
-    class('PsuBoard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplPeuBoardPropertiesGetOptions(cb)
-    class('PeuBoard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplPeuBoardPropertiesGetPropertiesByOptions(cb)
-    class('PeuBoard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplHddBackplanePropertiesGetOptions(cb)
-    class('HddBackplane')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplHddBackplanePropertiesGetPropertiesByOptions(cb)
-    class('HddBackplane')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplFanBoardPropertiesGetOptions(cb)
-    class('FanBoard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplFanBoardPropertiesGetPropertiesByOptions(cb)
-    class('FanBoard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplBoardsPropertiesGetOptions(cb)
-    class('Boards')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplBoardsPropertiesGetPropertiesByOptions(cb)
-    class('Boards')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplRiserCardPropertiesGetOptions(cb)
-    class('RiserCard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplRiserCardPropertiesGetPropertiesByOptions(cb)
-    class('RiserCard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplM2TransferCardPropertiesGetOptions(cb)
-    class('M2TransferCard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplM2TransferCardPropertiesGetPropertiesByOptions(cb)
-    class('M2TransferCard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
@@ -11512,24 +9166,6 @@ function M.ImplBoardNICCardNetworkAdapterDumpBlackBox(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplBoardNICCardPropertiesGetOptions(cb)
-    class('BoardNICCard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplBoardNICCardPropertiesGetPropertiesByOptions(cb)
-    class('BoardNICCard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplBoardPCIeCardNetworkAdapterStartRemovingDevice(cb)
     class('BoardPCIeCard')['bmc.kepler.Systems.NetworkAdapter'].StartRemovingDevice = function(obj, ctx, ...)
         local req = network_adapter_intf_types.StartRemovingDeviceReq.new(...):validate(nil, nil, true)
@@ -11548,127 +9184,28 @@ function M.ImplBoardPCIeCardNetworkAdapterDumpBlackBox(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplBoardPCIeCardPropertiesGetOptions(cb)
-    class('BoardPCIeCard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+function M.ImplVrdMgmtMetricGetData(cb)
+    class('VrdMgmt')['bmc.kepler.Metric'].GetData = function(obj, ctx, ...)
+        local req = metric_intf_types.GetDataReq.new(...):validate(nil, nil, true)
+        local rsp = metric_intf_types.GetDataRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplBoardPCIeCardPropertiesGetPropertiesByOptions(cb)
-    class('BoardPCIeCard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+function M.ImplVrdMgmtMetricGetItems(cb)
+    class('VrdMgmt')['bmc.kepler.Metric'].GetItems = function(obj, ctx, ...)
+        local req = metric_intf_types.GetItemsReq.new(...):validate(nil, nil, true)
+        local rsp = metric_intf_types.GetItemsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplChassisBMCPropertiesGetOptions(cb)
-    class('ChassisBMC')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplChassisBMCPropertiesGetPropertiesByOptions(cb)
-    class('ChassisBMC')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplVrdMgmtPropertiesGetOptions(cb)
-    class('VrdMgmt')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplVrdMgmtPropertiesGetPropertiesByOptions(cb)
-    class('VrdMgmt')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplVrdChipPropertiesGetOptions(cb)
-    class('VrdChip')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplVrdChipPropertiesGetPropertiesByOptions(cb)
-    class('VrdChip')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplVrdPowerPropertiesGetOptions(cb)
-    class('VrdPower')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplVrdPowerPropertiesGetPropertiesByOptions(cb)
-    class('VrdPower')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplRetimerPropertiesGetOptions(cb)
-    class('Retimer')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplRetimerPropertiesGetPropertiesByOptions(cb)
-    class('Retimer')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplSecurityModulePropertiesGetOptions(cb)
-    class('SecurityModule')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplSecurityModulePropertiesGetPropertiesByOptions(cb)
-    class('SecurityModule')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
+function M.ImplVrdMgmtMetricSynDataAcquisitionEnable(cb)
+    class('VrdMgmt')['bmc.kepler.Metric'].SynDataAcquisitionEnable = function(obj, ctx, ...)
+        local req = metric_intf_types.SynDataAcquisitionEnableReq.new(...):validate(nil, nil, true)
+        local rsp = metric_intf_types.SynDataAcquisitionEnableRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
@@ -11737,24 +9274,6 @@ function M.ImplDPUCardDPUCardGetLLDPStatus(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplDPUCardPropertiesGetOptions(cb)
-    class('DPUCard')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDPUCardPropertiesGetPropertiesByOptions(cb)
-    class('DPUCard')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplDftMemoryVoltManufactureStart(cb)
     class('DftMemoryVolt')['bmc.kepler.Manufacture'].Start = function(obj, ctx, ...)
         local req = manufacture_intf_types.StartReq.new(...):validate(nil, nil, true)
@@ -11777,24 +9296,6 @@ function M.ImplDftMemoryVoltManufactureGetResult(cb)
     class('DftMemoryVolt')['bmc.kepler.Manufacture'].GetResult = function(obj, ctx, ...)
         local req = manufacture_intf_types.GetResultReq.new(...):validate(nil, nil, true)
         local rsp = manufacture_intf_types.GetResultRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftMemoryVoltPropertiesGetOptions(cb)
-    class('DftMemoryVolt')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftMemoryVoltPropertiesGetPropertiesByOptions(cb)
-    class('DftMemoryVolt')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
@@ -11827,24 +9328,6 @@ function M.ImplDft12V0VlotManufactureGetResult(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplDft12V0VlotPropertiesGetOptions(cb)
-    class('Dft12V0Vlot')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDft12V0VlotPropertiesGetPropertiesByOptions(cb)
-    class('Dft12V0Vlot')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplDft5V0VlotManufactureStart(cb)
     class('Dft5V0Vlot')['bmc.kepler.Manufacture'].Start = function(obj, ctx, ...)
         local req = manufacture_intf_types.StartReq.new(...):validate(nil, nil, true)
@@ -11867,24 +9350,6 @@ function M.ImplDft5V0VlotManufactureGetResult(cb)
     class('Dft5V0Vlot')['bmc.kepler.Manufacture'].GetResult = function(obj, ctx, ...)
         local req = manufacture_intf_types.GetResultReq.new(...):validate(nil, nil, true)
         local rsp = manufacture_intf_types.GetResultRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDft5V0VlotPropertiesGetOptions(cb)
-    class('Dft5V0Vlot')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDft5V0VlotPropertiesGetPropertiesByOptions(cb)
-    class('Dft5V0Vlot')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
@@ -11917,24 +9382,6 @@ function M.ImplDft3V3VlotManufactureGetResult(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplDft3V3VlotPropertiesGetOptions(cb)
-    class('Dft3V3Vlot')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDft3V3VlotPropertiesGetPropertiesByOptions(cb)
-    class('Dft3V3Vlot')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplDftCardPresenceManufactureStart(cb)
     class('DftCardPresence')['bmc.kepler.Manufacture'].Start = function(obj, ctx, ...)
         local req = manufacture_intf_types.StartReq.new(...):validate(nil, nil, true)
@@ -11957,24 +9404,6 @@ function M.ImplDftCardPresenceManufactureGetResult(cb)
     class('DftCardPresence')['bmc.kepler.Manufacture'].GetResult = function(obj, ctx, ...)
         local req = manufacture_intf_types.GetResultReq.new(...):validate(nil, nil, true)
         local rsp = manufacture_intf_types.GetResultRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftCardPresencePropertiesGetOptions(cb)
-    class('DftCardPresence')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftCardPresencePropertiesGetPropertiesByOptions(cb)
-    class('DftCardPresence')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
@@ -12007,24 +9436,6 @@ function M.ImplDftButtonCellManufactureGetResult(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplDftButtonCellPropertiesGetOptions(cb)
-    class('DftButtonCell')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftButtonCellPropertiesGetPropertiesByOptions(cb)
-    class('DftButtonCell')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplDftCpldManufactureStart(cb)
     class('DftCpld')['bmc.kepler.Manufacture'].Start = function(obj, ctx, ...)
         local req = manufacture_intf_types.StartReq.new(...):validate(nil, nil, true)
@@ -12047,24 +9458,6 @@ function M.ImplDftCpldManufactureGetResult(cb)
     class('DftCpld')['bmc.kepler.Manufacture'].GetResult = function(obj, ctx, ...)
         local req = manufacture_intf_types.GetResultReq.new(...):validate(nil, nil, true)
         local rsp = manufacture_intf_types.GetResultRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftCpldPropertiesGetOptions(cb)
-    class('DftCpld')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftCpldPropertiesGetPropertiesByOptions(cb)
-    class('DftCpld')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
@@ -12097,24 +9490,6 @@ function M.ImplDftHwChannelManufactureGetResult(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplDftHwChannelPropertiesGetOptions(cb)
-    class('DftHwChannel')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftHwChannelPropertiesGetPropertiesByOptions(cb)
-    class('DftHwChannel')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplDftFlashManufactureStart(cb)
     class('DftFlash')['bmc.kepler.Manufacture'].Start = function(obj, ctx, ...)
         local req = manufacture_intf_types.StartReq.new(...):validate(nil, nil, true)
@@ -12137,24 +9512,6 @@ function M.ImplDftFlashManufactureGetResult(cb)
     class('DftFlash')['bmc.kepler.Manufacture'].GetResult = function(obj, ctx, ...)
         local req = manufacture_intf_types.GetResultReq.new(...):validate(nil, nil, true)
         local rsp = manufacture_intf_types.GetResultRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftFlashPropertiesGetOptions(cb)
-    class('DftFlash')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftFlashPropertiesGetPropertiesByOptions(cb)
-    class('DftFlash')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
@@ -12187,24 +9544,6 @@ function M.ImplDftJTAGManufactureGetResult(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplDftJTAGPropertiesGetOptions(cb)
-    class('DftJTAG')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftJTAGPropertiesGetPropertiesByOptions(cb)
-    class('DftJTAG')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplDftIOTestManufactureStart(cb)
     class('DftIOTest')['bmc.kepler.Manufacture'].Start = function(obj, ctx, ...)
         local req = manufacture_intf_types.StartReq.new(...):validate(nil, nil, true)
@@ -12232,64 +9571,10 @@ function M.ImplDftIOTestManufactureGetResult(cb)
 end
 
 -- The callback needs to be registered during app initialization
-function M.ImplDftIOTestPropertiesGetOptions(cb)
-    class('DftIOTest')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplDftIOTestPropertiesGetPropertiesByOptions(cb)
-    class('DftIOTest')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplGPUPropertiesGetOptions(cb)
-    class('GPU')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplGPUPropertiesGetPropertiesByOptions(cb)
-    class('GPU')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
 function M.ImplMaintenanceCsrMaintenanceImport(cb)
     class('MaintenanceCsr')['bmc.kepler.UpdateService.Maintenance'].Import = function(obj, ctx, ...)
         local req = maintenance_intf_types.ImportReq.new(...):validate(nil, nil, true)
         local rsp = maintenance_intf_types.ImportRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplMaintenanceCsrPropertiesGetOptions(cb)
-    class('MaintenanceCsr')['bmc.kepler.Object.Properties'].GetOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
-        return rsp:unpack(true)
-    end
-end
-
--- The callback needs to be registered during app initialization
-function M.ImplMaintenanceCsrPropertiesGetPropertiesByOptions(cb)
-    class('MaintenanceCsr')['bmc.kepler.Object.Properties'].GetPropertiesByOptions = function(obj, ctx, ...)
-        local req = properties_intf_types.GetPropertiesByOptionsReq.new(...):validate(nil, nil, true)
-        local rsp = properties_intf_types.GetPropertiesByOptionsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
