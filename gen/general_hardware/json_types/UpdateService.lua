@@ -13,6 +13,154 @@ local mdb = require 'mc.mdb'
 
 local UpdateService = {}
 
+---@class UpdateService.PendingFirmware
+---@field SystemId integer
+---@field Firmware string
+---@field FirmwareInstance string
+---@field ActiveStatus string
+---@field ActiveAction string
+local TPendingFirmware = {}
+TPendingFirmware.__index = TPendingFirmware
+TPendingFirmware.group = {}
+
+local function TPendingFirmware_from_obj(obj)
+    return setmetatable(obj, TPendingFirmware)
+end
+
+function TPendingFirmware.new(SystemId, Firmware, FirmwareInstance, ActiveStatus, ActiveAction)
+    return TPendingFirmware_from_obj({
+        SystemId = SystemId,
+        Firmware = Firmware,
+        FirmwareInstance = FirmwareInstance,
+        ActiveStatus = ActiveStatus,
+        ActiveAction = ActiveAction
+    })
+end
+---@param obj UpdateService.PendingFirmware
+function TPendingFirmware:init_from_obj(obj)
+    self.SystemId = obj.SystemId
+    self.Firmware = obj.Firmware
+    self.FirmwareInstance = obj.FirmwareInstance
+    self.ActiveStatus = obj.ActiveStatus
+    self.ActiveAction = obj.ActiveAction
+end
+
+function TPendingFirmware:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TPendingFirmware.group)
+end
+
+TPendingFirmware.from_obj = TPendingFirmware_from_obj
+
+TPendingFirmware.proto_property = {'SystemId', 'Firmware', 'FirmwareInstance', 'ActiveStatus', 'ActiveAction'}
+
+TPendingFirmware.default = {0, '', '', '', ''}
+
+TPendingFirmware.struct = {
+    {name = 'SystemId', is_array = false, struct = nil}, {name = 'Firmware', is_array = false, struct = nil},
+    {name = 'FirmwareInstance', is_array = false, struct = nil},
+    {name = 'ActiveStatus', is_array = false, struct = nil}, {name = 'ActiveAction', is_array = false, struct = nil}
+}
+
+function TPendingFirmware:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'SystemId', self.SystemId, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'Firmware', self.Firmware, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'FirmwareInstance', self.FirmwareInstance, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'ActiveStatus', self.ActiveStatus, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'ActiveAction', self.ActiveAction, 'string', false, errs, need_convert)
+
+    TPendingFirmware:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TPendingFirmware.proto_property, errs, need_convert)
+    return self
+end
+
+function TPendingFirmware:unpack(_)
+    return self.SystemId, self.Firmware, self.FirmwareInstance, self.ActiveStatus, self.ActiveAction
+end
+
+UpdateService.PendingFirmware = TPendingFirmware
+
+---@class UpdateService.UpdateProgress
+---@field TaskName string
+---@field Firmware string
+---@field FirmwareInstance string
+---@field FileName string
+---@field Percentage string
+---@field TaskState string
+---@field ErrorCode integer
+local TUpdateProgress = {}
+TUpdateProgress.__index = TUpdateProgress
+TUpdateProgress.group = {}
+
+local function TUpdateProgress_from_obj(obj)
+    return setmetatable(obj, TUpdateProgress)
+end
+
+function TUpdateProgress.new(TaskName, Firmware, FirmwareInstance, FileName, Percentage, TaskState, ErrorCode)
+    return TUpdateProgress_from_obj({
+        TaskName = TaskName,
+        Firmware = Firmware,
+        FirmwareInstance = FirmwareInstance,
+        FileName = FileName,
+        Percentage = Percentage,
+        TaskState = TaskState,
+        ErrorCode = ErrorCode
+    })
+end
+---@param obj UpdateService.UpdateProgress
+function TUpdateProgress:init_from_obj(obj)
+    self.TaskName = obj.TaskName
+    self.Firmware = obj.Firmware
+    self.FirmwareInstance = obj.FirmwareInstance
+    self.FileName = obj.FileName
+    self.Percentage = obj.Percentage
+    self.TaskState = obj.TaskState
+    self.ErrorCode = obj.ErrorCode
+end
+
+function TUpdateProgress:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TUpdateProgress.group)
+end
+
+TUpdateProgress.from_obj = TUpdateProgress_from_obj
+
+TUpdateProgress.proto_property = {
+    'TaskName', 'Firmware', 'FirmwareInstance', 'FileName', 'Percentage', 'TaskState', 'ErrorCode'
+}
+
+TUpdateProgress.default = {'', '', '', '', '', '', 0}
+
+TUpdateProgress.struct = {
+    {name = 'TaskName', is_array = false, struct = nil}, {name = 'Firmware', is_array = false, struct = nil},
+    {name = 'FirmwareInstance', is_array = false, struct = nil}, {name = 'FileName', is_array = false, struct = nil},
+    {name = 'Percentage', is_array = false, struct = nil}, {name = 'TaskState', is_array = false, struct = nil},
+    {name = 'ErrorCode', is_array = false, struct = nil}
+}
+
+function TUpdateProgress:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'TaskName', self.TaskName, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'Firmware', self.Firmware, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'FirmwareInstance', self.FirmwareInstance, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'FileName', self.FileName, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'Percentage', self.Percentage, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'TaskState', self.TaskState, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'ErrorCode', self.ErrorCode, 'int32', false, errs, need_convert)
+
+    TUpdateProgress:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TUpdateProgress.proto_property, errs, need_convert)
+    return self
+end
+
+function TUpdateProgress:unpack(_)
+    return self.TaskName, self.Firmware, self.FirmwareInstance, self.FileName, self.Percentage, self.TaskState,
+        self.ErrorCode
+end
+
+UpdateService.UpdateProgress = TUpdateProgress
+
 ---@class UpdateService.Object
 ---@field key string
 ---@field value string
@@ -118,6 +266,102 @@ function TParallelUpgradePackages:unpack(_)
 end
 
 UpdateService.ParallelUpgradePackages = TParallelUpgradePackages
+
+---@class UpdateService.TimeoutPolicy
+---@field TimeoutPolicy integer
+local TTimeoutPolicy = {}
+TTimeoutPolicy.__index = TTimeoutPolicy
+TTimeoutPolicy.group = {}
+
+local function TTimeoutPolicy_from_obj(obj)
+    return setmetatable(obj, TTimeoutPolicy)
+end
+
+function TTimeoutPolicy.new(TimeoutPolicy)
+    return TTimeoutPolicy_from_obj({TimeoutPolicy = TimeoutPolicy})
+end
+---@param obj UpdateService.TimeoutPolicy
+function TTimeoutPolicy:init_from_obj(obj)
+    self.TimeoutPolicy = obj.TimeoutPolicy
+end
+
+function TTimeoutPolicy:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TTimeoutPolicy.group)
+end
+
+TTimeoutPolicy.from_obj = TTimeoutPolicy_from_obj
+
+TTimeoutPolicy.proto_property = {'TimeoutPolicy'}
+
+TTimeoutPolicy.default = {0}
+
+TTimeoutPolicy.struct = {{name = 'TimeoutPolicy', is_array = false, struct = nil}}
+
+function TTimeoutPolicy:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'TimeoutPolicy', self.TimeoutPolicy, 'uint8', true, errs, need_convert)
+
+    TTimeoutPolicy:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TTimeoutPolicy.proto_property, errs, need_convert)
+    return self
+end
+
+function TTimeoutPolicy:unpack(_)
+    return self.TimeoutPolicy
+end
+
+UpdateService.TimeoutPolicy = TTimeoutPolicy
+
+---@class UpdateService.UpgradeMode
+---@field UpgradeMode string
+local TUpgradeMode = {}
+TUpgradeMode.__index = TUpgradeMode
+TUpgradeMode.group = {}
+
+local function TUpgradeMode_from_obj(obj)
+    return setmetatable(obj, TUpgradeMode)
+end
+
+function TUpgradeMode.new(UpgradeMode)
+    return TUpgradeMode_from_obj({UpgradeMode = UpgradeMode})
+end
+---@param obj UpdateService.UpgradeMode
+function TUpgradeMode:init_from_obj(obj)
+    self.UpgradeMode = obj.UpgradeMode
+end
+
+function TUpgradeMode:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TUpgradeMode.group)
+end
+
+TUpgradeMode.from_obj = TUpgradeMode_from_obj
+
+TUpgradeMode.proto_property = {'UpgradeMode'}
+
+TUpgradeMode.default = {''}
+
+TUpgradeMode.struct = {{name = 'UpgradeMode', is_array = false, struct = nil}}
+
+function TUpgradeMode:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'UpgradeMode', self.UpgradeMode, 'string', true, errs, need_convert)
+
+    if self.UpgradeMode ~= nil then
+        validate.Enum(prefix .. 'UpgradeMode', self.UpgradeMode, '', {'Serial', 'Parallel'}, errs, need_convert)
+    end
+
+    TUpgradeMode:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TUpgradeMode.proto_property, errs, need_convert)
+    return self
+end
+
+function TUpgradeMode:unpack(_)
+    return self.UpgradeMode
+end
+
+UpdateService.UpgradeMode = TUpgradeMode
 
 ---@class UpdateService.ParallelSupported
 ---@field ParallelSupported boolean
@@ -932,6 +1176,200 @@ end
 
 UpdateService.RollbackReq = TRollbackReq
 
+---@class UpdateService.GetPendingFirmwareListRsp
+---@field PendingFirmwareList UpdateService.PendingFirmware[]
+local TGetPendingFirmwareListRsp = {}
+TGetPendingFirmwareListRsp.__index = TGetPendingFirmwareListRsp
+TGetPendingFirmwareListRsp.group = {}
+
+local function TGetPendingFirmwareListRsp_from_obj(obj)
+    obj.PendingFirmwareList = utils.from_obj(UpdateService.PendingFirmware, obj.PendingFirmwareList, true)
+    return setmetatable(obj, TGetPendingFirmwareListRsp)
+end
+
+function TGetPendingFirmwareListRsp.new(PendingFirmwareList)
+    return TGetPendingFirmwareListRsp_from_obj({PendingFirmwareList = PendingFirmwareList})
+end
+---@param obj UpdateService.GetPendingFirmwareListRsp
+function TGetPendingFirmwareListRsp:init_from_obj(obj)
+    self.PendingFirmwareList = obj.PendingFirmwareList
+end
+
+function TGetPendingFirmwareListRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetPendingFirmwareListRsp.group)
+end
+
+TGetPendingFirmwareListRsp.from_obj = TGetPendingFirmwareListRsp_from_obj
+
+TGetPendingFirmwareListRsp.proto_property = {'PendingFirmwareList'}
+
+TGetPendingFirmwareListRsp.default = {{}}
+
+TGetPendingFirmwareListRsp.struct = {
+    {name = 'PendingFirmwareList', is_array = true, struct = UpdateService.PendingFirmware.struct}
+}
+
+function TGetPendingFirmwareListRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    for _, v in pairs(self.PendingFirmwareList) do
+        UpdateService.PendingFirmware.new(v.SystemId, v.Firmware,
+            v.FirmwareInstance, v.ActiveStatus, v.ActiveAction):validate(
+            prefix, errs, need_convert)
+    end
+
+    TGetPendingFirmwareListRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetPendingFirmwareListRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetPendingFirmwareListRsp:unpack(raw)
+    return utils.unpack(raw, self.PendingFirmwareList, true)
+end
+
+UpdateService.GetPendingFirmwareListRsp = TGetPendingFirmwareListRsp
+
+---@class UpdateService.GetPendingFirmwareListReq
+local TGetPendingFirmwareListReq = {}
+TGetPendingFirmwareListReq.__index = TGetPendingFirmwareListReq
+TGetPendingFirmwareListReq.group = {}
+
+local function TGetPendingFirmwareListReq_from_obj(obj)
+    return setmetatable(obj, TGetPendingFirmwareListReq)
+end
+
+function TGetPendingFirmwareListReq.new()
+    return TGetPendingFirmwareListReq_from_obj({})
+end
+---@param obj UpdateService.GetPendingFirmwareListReq
+function TGetPendingFirmwareListReq:init_from_obj(obj)
+
+end
+
+function TGetPendingFirmwareListReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetPendingFirmwareListReq.group)
+end
+
+TGetPendingFirmwareListReq.from_obj = TGetPendingFirmwareListReq_from_obj
+
+TGetPendingFirmwareListReq.proto_property = {}
+
+TGetPendingFirmwareListReq.default = {}
+
+TGetPendingFirmwareListReq.struct = {}
+
+function TGetPendingFirmwareListReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TGetPendingFirmwareListReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetPendingFirmwareListReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetPendingFirmwareListReq:unpack(_)
+end
+
+UpdateService.GetPendingFirmwareListReq = TGetPendingFirmwareListReq
+
+---@class UpdateService.GetUpdateProgressRsp
+---@field UpgradeMode string
+---@field UpgradeTasks UpdateService.UpdateProgress[]
+local TGetUpdateProgressRsp = {}
+TGetUpdateProgressRsp.__index = TGetUpdateProgressRsp
+TGetUpdateProgressRsp.group = {}
+
+local function TGetUpdateProgressRsp_from_obj(obj)
+    obj.UpgradeTasks = utils.from_obj(UpdateService.UpdateProgress, obj.UpgradeTasks, true)
+    return setmetatable(obj, TGetUpdateProgressRsp)
+end
+
+function TGetUpdateProgressRsp.new(UpgradeMode, UpgradeTasks)
+    return TGetUpdateProgressRsp_from_obj({UpgradeMode = UpgradeMode, UpgradeTasks = UpgradeTasks})
+end
+---@param obj UpdateService.GetUpdateProgressRsp
+function TGetUpdateProgressRsp:init_from_obj(obj)
+    self.UpgradeMode = obj.UpgradeMode
+    self.UpgradeTasks = obj.UpgradeTasks
+end
+
+function TGetUpdateProgressRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetUpdateProgressRsp.group)
+end
+
+TGetUpdateProgressRsp.from_obj = TGetUpdateProgressRsp_from_obj
+
+TGetUpdateProgressRsp.proto_property = {'UpgradeMode', 'UpgradeTasks'}
+
+TGetUpdateProgressRsp.default = {'', {}}
+
+TGetUpdateProgressRsp.struct = {
+    {name = 'UpgradeMode', is_array = false, struct = nil},
+    {name = 'UpgradeTasks', is_array = true, struct = UpdateService.UpdateProgress.struct}
+}
+
+function TGetUpdateProgressRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    for _, v in pairs(self.UpgradeTasks) do
+        UpdateService.UpdateProgress.new(v.TaskName, v.Firmware, v.FirmwareInstance, v.FileName, v.Percentage,
+            v.TaskState, v.ErrorCode):validate(prefix, errs, need_convert)
+    end
+
+    validate.Optional(prefix .. 'UpgradeMode', self.UpgradeMode, 'string', false, errs, need_convert)
+
+    TGetUpdateProgressRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetUpdateProgressRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetUpdateProgressRsp:unpack(raw)
+    return self.UpgradeMode, utils.unpack(raw, self.UpgradeTasks, true)
+end
+
+UpdateService.GetUpdateProgressRsp = TGetUpdateProgressRsp
+
+---@class UpdateService.GetUpdateProgressReq
+local TGetUpdateProgressReq = {}
+TGetUpdateProgressReq.__index = TGetUpdateProgressReq
+TGetUpdateProgressReq.group = {}
+
+local function TGetUpdateProgressReq_from_obj(obj)
+    return setmetatable(obj, TGetUpdateProgressReq)
+end
+
+function TGetUpdateProgressReq.new()
+    return TGetUpdateProgressReq_from_obj({})
+end
+---@param obj UpdateService.GetUpdateProgressReq
+function TGetUpdateProgressReq:init_from_obj(obj)
+
+end
+
+function TGetUpdateProgressReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetUpdateProgressReq.group)
+end
+
+TGetUpdateProgressReq.from_obj = TGetUpdateProgressReq_from_obj
+
+TGetUpdateProgressReq.proto_property = {}
+
+TGetUpdateProgressReq.default = {}
+
+TGetUpdateProgressReq.struct = {}
+
+function TGetUpdateProgressReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TGetUpdateProgressReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetUpdateProgressReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetUpdateProgressReq:unpack(_)
+end
+
+UpdateService.GetUpdateProgressReq = TGetUpdateProgressReq
+
 ---@class UpdateService.GetUpgradeStatusRsp
 ---@field FirmwareType string
 ---@field ResultCode integer
@@ -1706,7 +2144,9 @@ UpdateService.StartUpgradeReq = TStartUpgradeReq
 UpdateService.interface = mdb.register_interface('bmc.kepler.UpdateService', {
     UpgradeKeyDomainId = {'u', {}, true, nil, false},
     UpgradingFlag = {'b', nil, true, nil, false},
-    ParallelSupported = {'b', nil, true, nil, false}
+    ParallelSupported = {'b', nil, true, nil, false},
+    UpgradeMode = {'s', {}, true, nil, false},
+    TimeoutPolicy = {'y', {}, true, nil, false}
 }, {
     StartUpgrade = {'a{ss}sa{ss}', 'u', TStartUpgradeReq, TStartUpgradeRsp},
     ParallelUpdate = {'a{ss}a{ss}a(sa{ss})', 'uau', TParallelUpdateReq, TParallelUpdateRsp},
@@ -1715,6 +2155,8 @@ UpdateService.interface = mdb.register_interface('bmc.kepler.UpdateService', {
     FinishReply = {'a{ss}isia{ss}', '', TFinishReplyReq, TFinishReplyRsp},
     UpdateUpgradeStatus = {'a{ss}isiisa{ss}', '', TUpdateUpgradeStatusReq, TUpdateUpgradeStatusRsp},
     GetUpgradeStatus = {'a{ss}u', 'siis', TGetUpgradeStatusReq, TGetUpgradeStatusRsp},
+    GetUpdateProgress = {'a{ss}', 'sa(ssssssi)', TGetUpdateProgressReq, TGetUpdateProgressRsp},
+    GetPendingFirmwareList = {'a{ss}', 'a(yssss)', TGetPendingFirmwareListReq, TGetPendingFirmwareListRsp},
     Rollback = {'a{ss}is', '', TRollbackReq, TRollbackRsp},
     Export = {'a{ss}is', '', TExportReq, TExportRsp},
     CheckFirmwareType = {'a{ss}ss', 'b', TCheckFirmwareTypeReq, TCheckFirmwareTypeRsp},

@@ -13,6 +13,237 @@ local mdb = require 'mc.mdb'
 
 local SystemControl = {}
 
+---@class SystemControl.ResetLockStatus
+---@field ResetLockStatus string
+local TResetLockStatus = {}
+TResetLockStatus.__index = TResetLockStatus
+TResetLockStatus.group = {}
+
+local function TResetLockStatus_from_obj(obj)
+    return setmetatable(obj, TResetLockStatus)
+end
+
+function TResetLockStatus.new(ResetLockStatus)
+    return TResetLockStatus_from_obj({ResetLockStatus = ResetLockStatus})
+end
+---@param obj SystemControl.ResetLockStatus
+function TResetLockStatus:init_from_obj(obj)
+    self.ResetLockStatus = obj.ResetLockStatus
+end
+
+function TResetLockStatus:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TResetLockStatus.group)
+end
+
+TResetLockStatus.from_obj = TResetLockStatus_from_obj
+
+TResetLockStatus.proto_property = {'ResetLockStatus'}
+
+TResetLockStatus.default = {''}
+
+TResetLockStatus.struct = {{name = 'ResetLockStatus', is_array = false, struct = nil}}
+
+function TResetLockStatus:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ResetLockStatus', self.ResetLockStatus, 'string', true, errs, need_convert)
+
+    TResetLockStatus:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TResetLockStatus.proto_property, errs, need_convert)
+    return self
+end
+
+function TResetLockStatus:unpack(_)
+    return self.ResetLockStatus
+end
+
+SystemControl.ResetLockStatus = TResetLockStatus
+
+---@class SystemControl.SetResetLockStatusRsp
+local TSetResetLockStatusRsp = {}
+TSetResetLockStatusRsp.__index = TSetResetLockStatusRsp
+TSetResetLockStatusRsp.group = {}
+
+local function TSetResetLockStatusRsp_from_obj(obj)
+    return setmetatable(obj, TSetResetLockStatusRsp)
+end
+
+function TSetResetLockStatusRsp.new()
+    return TSetResetLockStatusRsp_from_obj({})
+end
+---@param obj SystemControl.SetResetLockStatusRsp
+function TSetResetLockStatusRsp:init_from_obj(obj)
+
+end
+
+function TSetResetLockStatusRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSetResetLockStatusRsp.group)
+end
+
+TSetResetLockStatusRsp.from_obj = TSetResetLockStatusRsp_from_obj
+
+TSetResetLockStatusRsp.proto_property = {}
+
+TSetResetLockStatusRsp.default = {}
+
+TSetResetLockStatusRsp.struct = {}
+
+function TSetResetLockStatusRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TSetResetLockStatusRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSetResetLockStatusRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TSetResetLockStatusRsp:unpack(_)
+end
+
+SystemControl.SetResetLockStatusRsp = TSetResetLockStatusRsp
+
+---@class SystemControl.SetResetLockStatusReq
+---@field ResetMode string
+---@field OperationType string
+---@field TimeoutSeconds integer
+local TSetResetLockStatusReq = {}
+TSetResetLockStatusReq.__index = TSetResetLockStatusReq
+TSetResetLockStatusReq.group = {}
+
+local function TSetResetLockStatusReq_from_obj(obj)
+    return setmetatable(obj, TSetResetLockStatusReq)
+end
+
+function TSetResetLockStatusReq.new(ResetMode, OperationType, TimeoutSeconds)
+    return TSetResetLockStatusReq_from_obj({
+        ResetMode = ResetMode,
+        OperationType = OperationType,
+        TimeoutSeconds = TimeoutSeconds
+    })
+end
+---@param obj SystemControl.SetResetLockStatusReq
+function TSetResetLockStatusReq:init_from_obj(obj)
+    self.ResetMode = obj.ResetMode
+    self.OperationType = obj.OperationType
+    self.TimeoutSeconds = obj.TimeoutSeconds
+end
+
+function TSetResetLockStatusReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSetResetLockStatusReq.group)
+end
+
+TSetResetLockStatusReq.from_obj = TSetResetLockStatusReq_from_obj
+
+TSetResetLockStatusReq.proto_property = {'ResetMode', 'OperationType', 'TimeoutSeconds'}
+
+TSetResetLockStatusReq.default = {'', '', 0}
+
+TSetResetLockStatusReq.struct = {
+    {name = 'ResetMode', is_array = false, struct = nil}, {name = 'OperationType', is_array = false, struct = nil},
+    {name = 'TimeoutSeconds', is_array = false, struct = nil}
+}
+
+function TSetResetLockStatusReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ResetMode', self.ResetMode, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'OperationType', self.OperationType, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'TimeoutSeconds', self.TimeoutSeconds, 'uint32', false, errs, need_convert)
+
+    TSetResetLockStatusReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSetResetLockStatusReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TSetResetLockStatusReq:unpack(_)
+    return self.ResetMode, self.OperationType, self.TimeoutSeconds
+end
+
+SystemControl.SetResetLockStatusReq = TSetResetLockStatusReq
+
+---@class SystemControl.WarmResetRsp
+local TWarmResetRsp = {}
+TWarmResetRsp.__index = TWarmResetRsp
+TWarmResetRsp.group = {}
+
+local function TWarmResetRsp_from_obj(obj)
+    return setmetatable(obj, TWarmResetRsp)
+end
+
+function TWarmResetRsp.new()
+    return TWarmResetRsp_from_obj({})
+end
+---@param obj SystemControl.WarmResetRsp
+function TWarmResetRsp:init_from_obj(obj)
+
+end
+
+function TWarmResetRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TWarmResetRsp.group)
+end
+
+TWarmResetRsp.from_obj = TWarmResetRsp_from_obj
+
+TWarmResetRsp.proto_property = {}
+
+TWarmResetRsp.default = {}
+
+TWarmResetRsp.struct = {}
+
+function TWarmResetRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TWarmResetRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TWarmResetRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TWarmResetRsp:unpack(_)
+end
+
+SystemControl.WarmResetRsp = TWarmResetRsp
+
+---@class SystemControl.WarmResetReq
+local TWarmResetReq = {}
+TWarmResetReq.__index = TWarmResetReq
+TWarmResetReq.group = {}
+
+local function TWarmResetReq_from_obj(obj)
+    return setmetatable(obj, TWarmResetReq)
+end
+
+function TWarmResetReq.new()
+    return TWarmResetReq_from_obj({})
+end
+---@param obj SystemControl.WarmResetReq
+function TWarmResetReq:init_from_obj(obj)
+
+end
+
+function TWarmResetReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TWarmResetReq.group)
+end
+
+TWarmResetReq.from_obj = TWarmResetReq_from_obj
+
+TWarmResetReq.proto_property = {}
+
+TWarmResetReq.default = {}
+
+TWarmResetReq.struct = {}
+
+function TWarmResetReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TWarmResetReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TWarmResetReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TWarmResetReq:unpack(_)
+end
+
+SystemControl.WarmResetReq = TWarmResetReq
+
 ---@class SystemControl.GracefulResetRsp
 ---@field OutData integer
 local TGracefulResetRsp = {}
@@ -193,9 +424,12 @@ end
 
 SystemControl.ForceResetReq = TForceResetReq
 
-SystemControl.interface = mdb.register_interface('bmc.kepler.SystemControl', {}, {
-    ForceReset = {'a{ss}y', '', TForceResetReq, TForceResetRsp},
-    GracefulReset = {'a{ss}y', 'i', TGracefulResetReq, TGracefulResetRsp}
-}, {})
+SystemControl.interface = mdb.register_interface('bmc.kepler.SystemControl',
+    {ResetLockStatus = {'s', nil, true, nil, false}}, {
+        ForceReset = {'a{ss}y', '', TForceResetReq, TForceResetRsp},
+        GracefulReset = {'a{ss}y', 'i', TGracefulResetReq, TGracefulResetRsp},
+        WarmReset = {'a{ss}', '', TWarmResetReq, TWarmResetRsp},
+        SetResetLockStatus = {'a{ss}ssu', '', TSetResetLockStatusReq, TSetResetLockStatusRsp}
+    }, {})
 
 return SystemControl

@@ -4088,6 +4088,7 @@
                     "Watts",
                     "Status"
                 ],
+                "bmc.kepler.Metric": [],
                 "bmc.kepler.Object.Properties": []
             },
             "path": "/bmc/kepler/Systems/${SystemId}/VrdMgmt/${Id}",
@@ -7249,39 +7250,6 @@
                 }
             }
         },
-        "Options": {
-            "type": "object",
-            "properties": {
-                "volatile": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/Boolean"
-                        }
-                    ]
-                },
-                "deprecated": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/Boolean"
-                        }
-                    ]
-                },
-                "explicit": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/Boolean"
-                        }
-                    ]
-                },
-                "emitsChangedSignal": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/String"
-                        }
-                    ]
-                }
-            }
-        },
         "LogicUnitObject": {
             "type": "object",
             "properties": {
@@ -7369,6 +7337,44 @@
                         },
                         {
                             "readOnly": true
+                        }
+                    ]
+                }
+            }
+        },
+        "DataCollectionItem": {
+            "type": "object",
+            "properties": {
+                "MetricName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "Data": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String[]"
+                        }
+                    ]
+                }
+            }
+        },
+        "TagProp": {
+            "type": "object",
+            "properties": {
+                "PropName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "PropVal": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
                         }
                     ]
                 }

@@ -762,6 +762,43 @@ function general_hardware_client:PMacaServiceSystemControlGracefulReset(ctx, Res
     end)
 end
 
+---@return SystemControl.WarmResetRsp
+function general_hardware_client:MacaServiceSystemControlWarmReset(ctx)
+    local obj = self:GetMacaServiceSystemControlObject()
+
+    return SystemControl.WarmResetRsp.new(obj:WarmReset(ctx))
+end
+
+function general_hardware_client:PMacaServiceSystemControlWarmReset(ctx)
+    return pcall(function()
+        local obj = self:GetMacaServiceSystemControlObject()
+
+        return SystemControl.WarmResetRsp.new(obj:WarmReset(ctx))
+    end)
+end
+
+---@param ResetMode string
+---@param OperationType string
+---@param TimeoutSeconds integer
+---@return SystemControl.SetResetLockStatusRsp
+function general_hardware_client:MacaServiceSystemControlSetResetLockStatus(ctx, ResetMode, OperationType,
+    TimeoutSeconds)
+    local req = SystemControl.SetResetLockStatusReq.new(ResetMode, OperationType, TimeoutSeconds):validate()
+    local obj = self:GetMacaServiceSystemControlObject()
+
+    return SystemControl.SetResetLockStatusRsp.new(obj:SetResetLockStatus(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PMacaServiceSystemControlSetResetLockStatus(ctx, ResetMode, OperationType,
+    TimeoutSeconds)
+    return pcall(function()
+        local req = SystemControl.SetResetLockStatusReq.new(ResetMode, OperationType, TimeoutSeconds):validate()
+        local obj = self:GetMacaServiceSystemControlObject()
+
+        return SystemControl.SetResetLockStatusRsp.new(obj:SetResetLockStatus(ctx, req:unpack(true)))
+    end)
+end
+
 ---@param FilePath string
 ---@param AdditionalOptions UpdateService.Object
 ---@return UpdateService.StartUpgradeRsp
@@ -918,6 +955,36 @@ function general_hardware_client:PUpdateServiceUpdateServiceGetUpgradeStatus(ctx
     end)
 end
 
+---@return UpdateService.GetUpdateProgressRsp
+function general_hardware_client:UpdateServiceUpdateServiceGetUpdateProgress(ctx)
+    local obj = self:GetUpdateServiceUpdateServiceObject()
+
+    return UpdateService.GetUpdateProgressRsp.new(obj:GetUpdateProgress(ctx))
+end
+
+function general_hardware_client:PUpdateServiceUpdateServiceGetUpdateProgress(ctx)
+    return pcall(function()
+        local obj = self:GetUpdateServiceUpdateServiceObject()
+
+        return UpdateService.GetUpdateProgressRsp.new(obj:GetUpdateProgress(ctx))
+    end)
+end
+
+---@return UpdateService.GetPendingFirmwareListRsp
+function general_hardware_client:UpdateServiceUpdateServiceGetPendingFirmwareList(ctx)
+    local obj = self:GetUpdateServiceUpdateServiceObject()
+
+    return UpdateService.GetPendingFirmwareListRsp.new(obj:GetPendingFirmwareList(ctx))
+end
+
+function general_hardware_client:PUpdateServiceUpdateServiceGetPendingFirmwareList(ctx)
+    return pcall(function()
+        local obj = self:GetUpdateServiceUpdateServiceObject()
+
+        return UpdateService.GetPendingFirmwareListRsp.new(obj:GetPendingFirmwareList(ctx))
+    end)
+end
+
 ---@param SystemId integer
 ---@param Id string
 ---@return UpdateService.RollbackRsp
@@ -1032,6 +1099,21 @@ function general_hardware_client:PFirmwareInventoryFirmwareInventoryDelete(ctx, 
         local obj = self:GetFirmwareInventoryFirmwareInventoryObject()
 
         return FirmwareInventory.DeleteRsp.new(obj:Delete(ctx, req:unpack(true)))
+    end)
+end
+
+---@return FirmwareInventory.GetAllFirmwareInfoRsp
+function general_hardware_client:FirmwareInventoryFirmwareInventoryGetAllFirmwareInfo(ctx)
+    local obj = self:GetFirmwareInventoryFirmwareInventoryObject()
+
+    return FirmwareInventory.GetAllFirmwareInfoRsp.new(obj:GetAllFirmwareInfo(ctx))
+end
+
+function general_hardware_client:PFirmwareInventoryFirmwareInventoryGetAllFirmwareInfo(ctx)
+    return pcall(function()
+        local obj = self:GetFirmwareInventoryFirmwareInventoryObject()
+
+        return FirmwareInventory.GetAllFirmwareInfoRsp.new(obj:GetAllFirmwareInfo(ctx))
     end)
 end
 

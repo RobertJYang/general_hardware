@@ -344,6 +344,94 @@ end
 
 Time.DateTime = TDateTime
 
+---@class Time.SetRtcTimeRsp
+local TSetRtcTimeRsp = {}
+TSetRtcTimeRsp.__index = TSetRtcTimeRsp
+TSetRtcTimeRsp.group = {}
+
+local function TSetRtcTimeRsp_from_obj(obj)
+    return setmetatable(obj, TSetRtcTimeRsp)
+end
+
+function TSetRtcTimeRsp.new()
+    return TSetRtcTimeRsp_from_obj({})
+end
+---@param obj Time.SetRtcTimeRsp
+function TSetRtcTimeRsp:init_from_obj(obj)
+
+end
+
+function TSetRtcTimeRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSetRtcTimeRsp.group)
+end
+
+TSetRtcTimeRsp.from_obj = TSetRtcTimeRsp_from_obj
+
+TSetRtcTimeRsp.proto_property = {}
+
+TSetRtcTimeRsp.default = {}
+
+TSetRtcTimeRsp.struct = {}
+
+function TSetRtcTimeRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TSetRtcTimeRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSetRtcTimeRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TSetRtcTimeRsp:unpack(_)
+end
+
+Time.SetRtcTimeRsp = TSetRtcTimeRsp
+
+---@class Time.SetRtcTimeReq
+---@field TimeStamp integer
+local TSetRtcTimeReq = {}
+TSetRtcTimeReq.__index = TSetRtcTimeReq
+TSetRtcTimeReq.group = {}
+
+local function TSetRtcTimeReq_from_obj(obj)
+    return setmetatable(obj, TSetRtcTimeReq)
+end
+
+function TSetRtcTimeReq.new(TimeStamp)
+    return TSetRtcTimeReq_from_obj({TimeStamp = TimeStamp})
+end
+---@param obj Time.SetRtcTimeReq
+function TSetRtcTimeReq:init_from_obj(obj)
+    self.TimeStamp = obj.TimeStamp
+end
+
+function TSetRtcTimeReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSetRtcTimeReq.group)
+end
+
+TSetRtcTimeReq.from_obj = TSetRtcTimeReq_from_obj
+
+TSetRtcTimeReq.proto_property = {'TimeStamp'}
+
+TSetRtcTimeReq.default = {0}
+
+TSetRtcTimeReq.struct = {{name = 'TimeStamp', is_array = false, struct = nil}}
+
+function TSetRtcTimeReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'TimeStamp', self.TimeStamp, 'uint64', false, errs, need_convert)
+
+    TSetRtcTimeReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSetRtcTimeReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TSetRtcTimeReq:unpack(_)
+    return self.TimeStamp
+end
+
+Time.SetRtcTimeReq = TSetRtcTimeReq
+
 ---@class Time.SetDateTimeRsp
 local TSetDateTimeRsp = {}
 TSetDateTimeRsp.__index = TSetDateTimeRsp
@@ -439,6 +527,9 @@ Time.interface = mdb.register_interface('bmc.kepler.Managers.Time', {
     TimeZoneName = {'s', nil, false, 'UTC', false},
     SyncStatus = {'b', {}, true, false, false},
     DSTEnabled = {'b', {}, true, true, false}
-}, {SetDateTime = {'a{ss}a{ss}', '', TSetDateTimeReq, TSetDateTimeRsp}}, {})
+}, {
+    SetDateTime = {'a{ss}a{ss}', '', TSetDateTimeReq, TSetDateTimeRsp},
+    SetRtcTime = {'a{ss}t', '', TSetRtcTimeReq, TSetRtcTimeRsp}
+}, {})
 
 return Time
