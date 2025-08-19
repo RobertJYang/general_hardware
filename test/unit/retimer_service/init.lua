@@ -11,3 +11,4 @@
 UNIT_TEST = true
 require 'retimer_service.test_retimer_agent'
 require 'retimer_service.test_retimer'
+require 'retimer_service.test_retimer_agent5902'

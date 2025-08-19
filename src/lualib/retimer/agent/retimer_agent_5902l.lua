@@ -20,26 +20,9 @@ local client = require 'general_hardware.client'
 local NOTIFY_DELAY_TIME<const> = 120 -- 1200毫秒
 local SMBIOS_WRITE_FINISH<const> = 3
 local IMU_RESET<const> = 1
+local INVALID_TEMP = 0x7fff
 
 local agent = class()
-
-local function get_retimer_prop(protocol, obj_name, prop_name, params)
-    local ok, msg = protocol:write(params)
-    if not ok then
-        log:error('fail to get retimer: %s, property: %s, error: %s', obj_name, prop_name, msg)
-        return false
-    end
-
-    ok, msg = protocol:read(params.length)
-    if not ok then
-        log:error('fail to get retimer: %s, property: %s, error: %s', obj_name, prop_name, msg)
-        return false
-    end
-
-    log:debug('get retimer: %s, property: %s, length: %s, hex: %s', obj_name, prop_name, string.len(msg),
-        utils.to_hex(msg))
-    return true, msg
-end
 
 local function parse_version(msg)
     
@@ -71,14 +54,43 @@ local parameters <const> = {
     ['DieID'] = {args = {opcode = 0x2B, offset = 0x28000B00, length = 64}, callback = parse_dieid}
 }
 
-local function update_retimer_info(obj)
+local function get_retimer_prop(protocol, obj_name, prop_name, params)
+    local ok, msg = protocol:write(params)
+    if not ok then
+        log:error('fail to get retimer: %s, property: %s, error: %s', obj_name, prop_name, msg)
+        return false
+    end
+
+    ok, msg = protocol:read(params.length)
+    if not ok then
+        log:error('fail to get retimer: %s, property: %s, error: %s', obj_name, prop_name, msg)
+        return false
+    end
+
+    log:debug('get retimer: %s, property: %s, length: %s, hex: %s', obj_name, prop_name, string.len(msg),
+        utils.to_hex(msg))
+    return true, msg
+end
+
+local fail_parameters <const> = {
+    --仅温度为动态获取，获取失败时仅将温度置为无效值
+    ['TemperatureCelsius'] = INVALID_TEMP
+}
+local function set_invalid_prop(obj,prop_name)
+    if fail_parameters[prop_name] then
+        obj.retimer.retimer_obj[prop_name] = fail_parameters[prop_name]
+        log:debug('set retimer %s to invalid, val: %s', prop_name, obj.retimer.retimer_obj[prop_name])
+    end
+end
+
+function agent:update_retimer_info(obj)
     for prop_name, params in pairs(parameters) do
         local ok, msg = get_retimer_prop(obj.protocol, obj.name, prop_name, params.args)
         if ok and params.callback then
             obj.retimer.retimer_obj[prop_name] = params.callback(msg)
             log:debug('get retimer: %s, %s: %s', obj.name, prop_name, obj.retimer.retimer_obj[prop_name])
         else
-            break
+            set_invalid_prop(obj,prop_name)
         end
     end
 end
@@ -114,7 +126,7 @@ local function try_notify(obj)
     log:error('[retimer] try notify idle fail')
 end
 
-local function retimer_monitor_task(obj)
+function agent:retimer_monitor_task(obj)
     -- 当前正在升级，暂不切换通道
     if obj.retimer.retimer_obj.ReqAccNotify ~= def.NOTIFY_STATUS.IDLE then
         log:info('retimer: %s is not idle, monitor will try later', obj.retimer.name)
@@ -133,6 +145,8 @@ local function retimer_monitor_task(obj)
             end
             try_notify(obj)
             log:info('Smbios write not finished, retimer monitor task will try later')
+            --当下电时，retimer温度置为无效值
+            set_invalid_prop(obj, 'TemperatureCelsius')
             return
         end
     end
@@ -157,7 +171,7 @@ local function retimer_monitor_task(obj)
     -- 异常场景需要确保切换通道和释放总线
     pcall(function(retimer)
         -- 更新Retimer属性信息
-        update_retimer_info(retimer)
+        self:update_retimer_info(retimer)
     end, obj)
 
     -- 切换Retimer访问通道
@@ -175,7 +189,7 @@ function agent:start()
     self.monitor_task = skynet.fork_loop({count = 0}, function(obj)
         while true do
             -- 执行监控任务
-            retimer_monitor_task(obj)
+            self:retimer_monitor_task(obj)
 
             -- 500, 5秒执行一次
             skynet.sleep(500)
