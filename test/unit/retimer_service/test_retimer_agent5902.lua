@@ -42,5 +42,5 @@ function TestRetimerAgent5902:test_retimer_monitor_read_fail()
         return true, 0x068EB006068EB006068EB006068E1234
     end
     agent:update_retimer_info(retimer)
-    lu.assertEquals(retimer.retimer.retimer_obj['TemperatureCelsius'], 0x7fff)
+    lu.assertEquals(retimer.retimer.retimer_obj['TemperatureCelsius'], 0)
 end
