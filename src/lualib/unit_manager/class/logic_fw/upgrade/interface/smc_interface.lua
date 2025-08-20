@@ -52,7 +52,9 @@ function smc_interface:get_cpld_manufature()
         log:error('[Cpld]get cpld manufature failed, error:%s', rsp)
         return
     end
-    return string.sub(rsp, 3, 3):byte()
+    local manufacture = string.sub(rsp, 3, 3):byte()
+    local sku_id = string.sub(rsp, 4, 4):byte()
+    return manufacture, sku_id
 end
 
 return smc_interface

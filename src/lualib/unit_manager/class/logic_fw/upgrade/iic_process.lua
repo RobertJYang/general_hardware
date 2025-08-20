@@ -25,6 +25,7 @@ local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
 local I2C_WRITE_LEN = 128
 local MAX_WRITE_LEN = 0X60000
+local SKU_EF2 = 1
 
 local MANUFACTURE <const> = {
     anlu = 1,
@@ -305,7 +306,7 @@ local function i2c_load_cpld(fw, release_path, system_id, firmware_type, paramet
         return defs.RET.ERR
     end
     local smc_itf = smc_interface.new(fw.smc_chip)
-    local ok, upgrade_info, manufacture
+    local ok, upgrade_info, manufacture, sku_id
     ok, upgrade_info = pcall(function ()
         return smc_itf:get_cpld_upgrade_info()
     end)
@@ -313,15 +314,18 @@ local function i2c_load_cpld(fw, release_path, system_id, firmware_type, paramet
         log:error('[CPLD]Cpld uprade info is not i2c, upgrade_info:%s', upgrade_info)
         return defs.RET.ERR
     end
-    ok, manufacture = pcall(function ()
+    ok, manufacture, sku_id = pcall(function ()
         return smc_itf:get_cpld_manufature()
     end)
     -- 启动升级
     log:notice('[CPLD]get cpld obj and start upagrade, cpld%02x.bin', manufacture)
     local upgrade_path = string.format('%scpld%02x.bin', release_path, manufacture)
     if manufacture == MANUFACTURE.anlu then
+        --厂商为安陆且sku类型为EF2时，最大写入量限制为0x40000
+        MAX_WRITE_LEN = (sku_id == SKU_EF2) and 0x40000 or 0x60000
         return upgrade_cpld_anlu(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type, parameters)
     elseif manufacture == MANUFACTURE.pango then
+        MAX_WRITE_LEN = 0x60000
         return upgrade_cpld_pango(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type, parameters)
     end
     return defs.RET.ERR

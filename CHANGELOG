@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.16] -2025-8-20
+anlu厂商EF2类型CPLD I2c升级时最大写入长度修改为0x40000
+
 ## [1.80.15] -2025-8-20
 Retimer定制化，下电状态显示No Reading,修改失效值
 
