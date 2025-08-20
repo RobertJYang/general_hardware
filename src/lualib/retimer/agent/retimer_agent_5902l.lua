@@ -20,7 +20,7 @@ local client = require 'general_hardware.client'
 local NOTIFY_DELAY_TIME<const> = 120 -- 1200毫秒
 local SMBIOS_WRITE_FINISH<const> = 3
 local IMU_RESET<const> = 1
-local INVALID_TEMP = 0x7fff
+local INVALID_TEMP = 0
 
 local agent = class()
 
