@@ -702,7 +702,8 @@
                         "rsp": {}
                     }
                 }
-            }
+            },
+            "bmc.kepler.Metric": {}
         },
         "properties": {
             "PcbID": {

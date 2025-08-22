@@ -412,6 +412,12 @@ function gen_hw_app:register_rpc()
     self:ImplDPUCardDPUCardSetLLDPStatus(function(obj, ctx, port_id, status)
         return self.dpu_service:set_LLDP_status(obj, ctx, port_id, status)
     end)
+    self:ImplNpuBoardMetricGetItems(function(obj, ctx, ...)
+        return self.unit_manager:get_npu_metric_collection_items(obj, ...)
+    end)
+    self:ImplNpuBoardMetricGetData(function(obj, ctx, ...)
+        return self.unit_manager:get_npu_metric_collection_data(obj, ...)
+    end)
 
     -- 导入导出注册
     config_manage.on_import(function(ctx, config_data, import_type)

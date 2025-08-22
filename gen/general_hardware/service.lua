@@ -88,6 +88,7 @@ local NpuBoard = mdb.register_object('/bmc/kepler/Systems/:SystemId/Boards/NpuBo
     {name = 'bmc.kepler.Systems.Board', interface = BoardTypes.interface},
     {name = 'bmc.kepler.Systems.Board.Unit', interface = UnitTypes.interface},
     {name = 'bmc.kepler.Systems.Board.NpuBoard', interface = NpuBoardTypes.interface},
+    {name = 'bmc.kepler.Metric', interface = MetricTypes.interface},
     {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
 })
 
@@ -591,6 +592,18 @@ function general_hardware_service:ImplNpuBoardNpuBoardResetDevice(cb)
     model.ImplNpuBoardNpuBoardResetDevice(cb)
 end
 
+function general_hardware_service:ImplNpuBoardMetricGetData(cb)
+    model.ImplNpuBoardMetricGetData(cb)
+end
+
+function general_hardware_service:ImplNpuBoardMetricGetItems(cb)
+    model.ImplNpuBoardMetricGetItems(cb)
+end
+
+function general_hardware_service:ImplNpuBoardMetricSynDataAcquisitionEnable(cb)
+    model.ImplNpuBoardMetricSynDataAcquisitionEnable(cb)
+end
+
 function general_hardware_service:ImplNpuBoardsNpuBoardsSetNpuPowerCap(cb)
     model.ImplNpuBoardsNpuBoardsSetNpuPowerCap(cb)
 end
@@ -785,6 +798,13 @@ end
 
 function general_hardware_service:ImplMaintenanceCsrMaintenanceImport(cb)
     model.ImplMaintenanceCsrMaintenanceImport(cb)
+end
+
+---@param MetricName string
+---@param TagPath string
+function general_hardware_service:NpuBoardMetricCollectSignal(MetricName, TagPath)
+    self.bus:signal('/bmc/kepler/Systems/${SystemId}/Boards/NpuBoard/${Id}', 'bmc.kepler.Metric', 'CollectSignal',
+        'a{ss}ss', context.get_context() or {}, MetricName, TagPath)
 end
 
 ---@param MetricName string

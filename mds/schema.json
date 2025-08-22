@@ -1143,6 +1143,7 @@
                     "ComputeCapability",
                     "VRDUpgradeState"
                 ],
+                "bmc.kepler.Metric": [],
                 "bmc.kepler.Object.Properties": []
             },
             "path": "/bmc/kepler/Systems/${SystemId}/Boards/NpuBoard/${Id}",

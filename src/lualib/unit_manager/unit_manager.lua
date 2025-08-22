@@ -41,6 +41,11 @@ local UNRESET<const> = 1
 local LOCK_INDEX<const> = 2
 local RESET_UNLOCK<const> = 0
 local REGION_NAME_IDNEX<const> = 3
+local NPUBOARD_POWERWATTS<const> = 'npuboard.powerwatts'
+
+local NPUBOARD_METRIC_NAME<const> = {
+    NPUBOARD_POWERWATTS
+}
 
 local unit_manager = {}
 unit_manager.__index = unit_manager
@@ -840,6 +845,71 @@ function unit_manager:unregister_cpld_firmware_info(position)
             c_logic_fw.unregister_cpld(v, v.id)
         end
     end
+end
+
+function unit_manager:get_npu_metric_collection_items(obj)
+    local npu_board = self.npu_board_map[obj.path]
+    if not npu_board then
+        log:error('[unit_manager] get_npu_metric_collection_items failed')
+        return '', {}, {}, {}
+    end
+
+    local Classification = {
+        {PropName = 'Manufacturer', PropVal = npu_board:get_prop('Manufacturer')},
+        {PropName = 'Model', PropVal = npu_board:get_prop('Model')},
+        {PropName = 'ComputeCapability', PropVal = npu_board:get_prop('ComputeCapability')}
+    }
+    local Identification = {
+        {PropName = 'SerialNumber', PropVal = tostring(npu_board:get_prop('SerialNumber'))},
+        {PropName = 'BoardID', PropVal = tostring(npu_board:get_prop('BoardID'))},
+        {PropName = 'Name', PropVal = npu_board:get_prop('Name')},
+        {PropName = 'BoardType', PropVal = npu_board:get_prop('BoardType')},
+        {PropName = 'NodeId', PropVal = tostring(npu_board:get_prop('NodeId'))}
+    }
+    
+    return 'NpuBoard', Classification, Identification, NPUBOARD_METRIC_NAME
+end
+
+local function get_npuboard_powerwatts(data, obj)
+    table.insert(data, tostring(obj:get_prop('PowerWatts', 'bmc.kepler.Systems.Board.NpuBoard')))
+end
+
+local npuboard_metric_func_table = {
+    [NPUBOARD_POWERWATTS] = { metric_func = get_npuboard_powerwatts }
+}
+
+local function get_npuboard_metric_data(obj, metric_name)
+    log:debug('metric_name = %s', metric_name)
+    local data = {}
+    if npuboard_metric_func_table[metric_name] ~= nil then
+        npuboard_metric_func_table[metric_name].metric_func(data, obj)
+    else
+        log:info('invalid metric, metric_name = %s', metric_name)
+        return {}
+    end
+    -- 异常值不进行数据采集
+    for index, value in pairs(data) do
+        if value == '32768' or value == '16384' or value == '65535' or value == '255' then
+            return {}
+        end
+    end
+    return data
+end
+
+function unit_manager:get_npu_metric_collection_data(obj, metric_name)
+    local val, data = {}, {}
+    local npu_board = self.npu_board_map[obj.path]
+    if not npu_board then
+        log:error('[unit_manager] get_npu_metric_collection_data failed')
+        return val
+    end
+    for _, value in pairs(metric_name) do
+        data = get_npuboard_metric_data(npu_board, value)
+        if next(data) ~= nil then
+            table.insert(val, { MetricName = value, Data = data })
+        end
+    end
+    return val
 end
 
 return singleton(unit_manager)
