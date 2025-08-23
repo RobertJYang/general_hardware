@@ -1175,6 +1175,7 @@ local NpuBoard = {
                 ['validator'] = npu_board_intf_types.VRDUpgradeState
             }
         },
+        ['bmc.kepler.Metric'] = {},
         ['bmc.kepler.Object.Properties'] = {
             ['ClassName'] = {
                 ['baseType'] = 'String',
@@ -1205,6 +1206,49 @@ local NpuBoard = {
                 ['req'] = {{['baseType'] = 'U8', ['param'] = 'RegionId'}},
                 ['rsp'] = {},
                 ['privilege'] = {'BasicSetting'}
+            }
+        },
+        ['bmc.kepler.Metric'] = {
+            ['GetData'] = {
+                ['description'] = '根据MetricName获取采集项数据',
+                ['req'] = {{['baseType'] = 'String[]', ['description'] = '采集项名称', ['param'] = 'MetricName'}},
+                ['rsp'] = {
+                    {
+                        ['baseType'] = 'Array',
+                        ['items'] = {['$ref'] = '#/defs/DataCollectionItem'},
+                        ['description'] = '采集项数据',
+                        ['param'] = 'Val'
+                    }
+                }
+            },
+            ['GetItems'] = {
+                ['description'] = '获取采集项描述信息',
+                ['req'] = {},
+                ['rsp'] = {
+                    {['baseType'] = 'String', ['description'] = '采集主体名称', ['param'] = 'Component'}, {
+                        ['baseType'] = 'Array',
+                        ['items'] = {['$ref'] = '#/defs/TagProp'},
+                        ['description'] = '分类信息',
+                        ['param'] = 'Classification'
+                    }, {
+                        ['baseType'] = 'Array',
+                        ['items'] = {['$ref'] = '#/defs/TagProp'},
+                        ['description'] = '标识信息',
+                        ['param'] = 'Identification'
+                    }, {['baseType'] = 'String[]', ['description'] = '采集项名称', ['param'] = 'MetricName'}
+                }
+            },
+            ['SynDataAcquisitionEnable'] = {
+                ['description'] = '将数据采集开关同步到业务组件',
+                ['req'] = {{['baseType'] = 'U8', ['description'] = '数据采集开关', ['param'] = 'Enabled'}},
+                ['rsp'] = {}
+            }
+        },
+    },
+    ['mdb_signal_configs'] = {
+        ['bmc.kepler.Metric'] = {
+            ['CollectSignal'] = {
+                {['baseType'] = 'String', ['param'] = 'MetricName'}, {['baseType'] = 'String', ['param'] = 'TagPath'}
             }
         }
     },
@@ -1269,6 +1313,11 @@ local NpuBoard = {
                 ['methods'] = {['Reset'] = privilege.BasicSetting, ['ResetDevice'] = privilege.BasicSetting}
             },
             ['interface_types'] = npu_board_intf_types
+        },
+        ['bmc.kepler.Metric'] = {
+            ['property_defaults'] = {},
+            ['privileges'] = {['path'] = privilege.ReadOnly},
+            ['interface_types'] = metric_intf_types
         },
         ['bmc.kepler.Object.Properties'] = {
             ['property_defaults'] = {
@@ -5162,21 +5211,39 @@ local VrdMgmt = {
     ['mdb_method_configs'] = {
         ['bmc.kepler.Metric'] = {
             ['GetData'] = {
-                ['req'] = {{['baseType'] = 'String[]', ['param'] = 'MetricName'}},
+                ['description'] = '根据MetricName获取采集项数据',
+                ['req'] = {{['baseType'] = 'String[]', ['description'] = '采集项名称', ['param'] = 'MetricName'}},
                 ['rsp'] = {
-                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/DataCollectionItem'}, ['param'] = 'Val'}
+                    {
+                        ['baseType'] = 'Array',
+                        ['items'] = {['$ref'] = '#/defs/DataCollectionItem'},
+                        ['description'] = '采集项数据',
+                        ['param'] = 'Val'
+                    }
                 }
             },
             ['GetItems'] = {
+                ['description'] = '获取采集项描述信息',
                 ['req'] = {},
                 ['rsp'] = {
-                    {['baseType'] = 'String', ['param'] = 'Component'},
-                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/TagProp'}, ['param'] = 'Classification'},
-                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/TagProp'}, ['param'] = 'Identification'},
-                    {['baseType'] = 'String[]', ['param'] = 'MetricName'}
+                    {['baseType'] = 'String', ['description'] = '采集主体名称', ['param'] = 'Component'}, {
+                        ['baseType'] = 'Array',
+                        ['items'] = {['$ref'] = '#/defs/TagProp'},
+                        ['description'] = '分类信息',
+                        ['param'] = 'Classification'
+                    }, {
+                        ['baseType'] = 'Array',
+                        ['items'] = {['$ref'] = '#/defs/TagProp'},
+                        ['description'] = '标识信息',
+                        ['param'] = 'Identification'
+                    }, {['baseType'] = 'String[]', ['description'] = '采集项名称', ['param'] = 'MetricName'}
                 }
             },
-            ['SynDataAcquisitionEnable'] = {['req'] = {{['baseType'] = 'U8', ['param'] = 'Enabled'}}, ['rsp'] = {}}
+            ['SynDataAcquisitionEnable'] = {
+                ['description'] = '将数据采集开关同步到业务组件',
+                ['req'] = {{['baseType'] = 'U8', ['description'] = '数据采集开关', ['param'] = 'Enabled'}},
+                ['rsp'] = {}
+            }
         }
     },
     ['mdb_signal_configs'] = {
@@ -9134,6 +9201,33 @@ function M.ImplNpuBoardNpuBoardResetDevice(cb)
     class('NpuBoard')['bmc.kepler.Systems.Board.NpuBoard'].ResetDevice = function(obj, ctx, ...)
         local req = npu_board_intf_types.ResetDeviceReq.new(...):validate(nil, nil, true)
         local rsp = npu_board_intf_types.ResetDeviceRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplNpuBoardMetricGetData(cb)
+    class('NpuBoard')['bmc.kepler.Metric'].GetData = function(obj, ctx, ...)
+        local req = metric_intf_types.GetDataReq.new(...):validate(nil, nil, true)
+        local rsp = metric_intf_types.GetDataRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplNpuBoardMetricGetItems(cb)
+    class('NpuBoard')['bmc.kepler.Metric'].GetItems = function(obj, ctx, ...)
+        local req = metric_intf_types.GetItemsReq.new(...):validate(nil, nil, true)
+        local rsp = metric_intf_types.GetItemsRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplNpuBoardMetricSynDataAcquisitionEnable(cb)
+    class('NpuBoard')['bmc.kepler.Metric'].SynDataAcquisitionEnable = function(obj, ctx, ...)
+        local req = metric_intf_types.SynDataAcquisitionEnableReq.new(...):validate(nil, nil, true)
+        local rsp = metric_intf_types.SynDataAcquisitionEnableRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end

@@ -224,4 +224,76 @@ function TestUnitManager:test_reset_npu_device()
         path = 'npu'
     }, construct_ctx(), 0x01)
     lu.assertEquals(ok, nil)
+    self:get_npu_metric_collection_data()
+    self:get_npu_metric_collection_items()
+end
+
+function TestUnitManager:get_npu_metric_collection_data()
+    local unit = unit_manager.get_instance()
+    unit.npu_board_map = {}
+    local res = unit:get_npu_metric_collection_data({})
+    lu.assertEquals(#res, 0)
+
+    unit.npu_board_map = {
+        ['npu'] = {}
+    }
+    res = unit:get_npu_metric_collection_data({
+        path = 'npu'
+    }, {})
+    lu.assertEquals(#res, 0)
+
+    res = unit:get_npu_metric_collection_data({
+        path = 'npu'
+    }, {
+        [1] = 'npuboard.power'
+    })
+    lu.assertEquals(#res, 0)
+
+    unit.npu_board_map = {
+        ['npu'] = {
+            get_prop = function()
+                return 32768
+            end
+        }
+    }
+    res = unit:get_npu_metric_collection_data({
+        path = 'npu'
+    }, {
+        [1] = 'npuboard.powerwatts'
+    })
+    lu.assertEquals(#res, 0)
+
+    unit.npu_board_map = {
+        ['npu'] = {
+            get_prop = function()
+                return 66
+            end
+        }
+    }
+    res = unit:get_npu_metric_collection_data({
+        path = 'npu'
+    }, {
+        [1] = 'npuboard.powerwatts'
+    })
+    lu.assertEquals(#res, 1)
+end
+
+function TestUnitManager:get_npu_metric_collection_items()
+    local unit = unit_manager.get_instance()
+    unit.npu_board_map = {}
+    local res = unit:get_npu_metric_collection_items({})
+    lu.assertEquals(res, '')
+
+    unit.npu_board_map = {
+        ['npu'] = {
+            get_prop = function()
+                return 66
+            end
+        }
+    }
+
+    local res = unit:get_npu_metric_collection_items({
+        path = 'npu'
+    })
+    lu.assertEquals(res, 'NpuBoard')
 end

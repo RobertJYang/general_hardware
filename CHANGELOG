@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.17] -2025-8-22
+支持NPU模组功耗的历史记录
+
 ## [1.80.16] -2025-8-20
 anlu厂商EF2类型CPLD I2c升级时最大写入长度修改为0x40000
 
