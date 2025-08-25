@@ -8,3 +8,4 @@
 -- See the Mulan PSL v2 for more details.
 
 require 'vrd_manager.test_vrd_manager'
+require 'vrd_manager.test_vrd_mgmt_obj'

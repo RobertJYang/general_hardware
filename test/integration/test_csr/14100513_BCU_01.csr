@@ -58,6 +58,25 @@
             "CpuDDRVddqTemp": 0.0,
             "Status": 0
         },
+        "VrdMgmt_3": {
+            "SystemId": 1,
+            "CpuId": 0,
+            "Cpu0v9TACore": 0.0,
+            "Cpu0v75DDRVDD": 0.0,
+            "Cpu0v9TBCore": 0.0,
+            "Cpu0v9Uncore": 0.0,
+            "Cpu0v8NADVDD": 0.0,
+            "Cpu0v8NBDVDD": 0.0,
+            "Cpu1v1DDRVddq": 0.0,
+            "CpuTACoreTemp": 0.0,
+            "CpuDDRVDDTemp": 0.0,
+            "CpuTBCoreTemp": 0.0,
+            "CpuUncoreTemp": 0.0,
+            "CpuNADVDDTemp": 0.0,
+            "CpuNBDVDDTemp": 0.0,
+            "CpuDDRVddqTemp": 0.0,
+            "Status": 0
+        },
         "SecurityModule_1": {
             "Presence": 1,
             "Health": 255,
