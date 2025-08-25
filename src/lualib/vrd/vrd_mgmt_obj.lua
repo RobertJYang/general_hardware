@@ -15,7 +15,7 @@ local enums = require 'ipmi.enums'
 local vrd_enums = require 'vrd.enum.vrd_enums'
 local vrd_power_service = require 'vrd.chip.power.vrd_power_service'
 local multihost_common = require 'multihost.common'
-
+local client = require 'general_hardware.client'
 local channel_type = enums.ChannelType
 local comp_code = ipmi.types.Cc
 local MAX_RETRY<const> = 5
@@ -109,12 +109,17 @@ local function parse_vrd_rsp_info(payload)
     return comp_code.Success, vrd_power_info_table
 end
 
-local function get_vrd_info_from_single_host_imu(bus, channel, cpu_id)
+function vrd_mgmt.get_vrd_info_from_single_host_imu(bus, channel, cpu_id)
     -- ipmb消息CpuId为0、1对应CPU1、CPU2
-    local data = reqGetVrdInfo:pack({CpuId = (cpu_id - 1)})
+    local data = reqGetVrdInfo:pack({CpuId = cpu_id})
 
-    local cc, payload = ipmi.request(bus, {channel_type.CT_ME:value(), channel},
+    local ok, cc, payload = pcall(ipmi.request, bus, {channel_type.CT_ME:value(), channel},
         {DestNetFn = 0x30, Cmd = 0x98, Payload = data})
+    if not ok then
+        log:debug('Send request by ipmi fail, err_message: %s', cc)
+        return
+    end
+
     if cc == comp_code.Success then
         local cc, vrd_power_info_table = parse_vrd_rsp_info(payload)
         return cc, vrd_power_info_table
@@ -122,19 +127,38 @@ local function get_vrd_info_from_single_host_imu(bus, channel, cpu_id)
     return cc
 end
 
-local function get_vrd_info_from_imu(bus, system_id, cpu_id)
-    local socket_id = (cpu_id - 1) % 2 + 1 -- cpu_id应该是1或2，但有可能配成了bcu slot，所以这里通过mod来兼容两套配置
-    local channel = multihost_common:get_channel_id(system_id, socket_id)
+function vrd_mgmt.get_cpu_obj_with_cpuid(id)
+    local ok, objs = pcall(client.GetCPUObjects, client)
+    if not ok then
+        log:error('Get obj failed')
+        return nil
+    end
+    for _, obj in pairs(objs) do
+        -- CpuId匹配对象
+        if id == obj.PhysicalId then
+            return obj
+        end
+    end
+    return nil
+end
+
+function vrd_mgmt.get_vrd_info_from_imu(bus, system_id, cpu_id)
+    local cpu_obj = vrd_mgmt.get_cpu_obj_with_cpuid(cpu_id)
+    if cpu_obj == nil then
+        log:error('get cpu obj failed')
+        return nil, nil
+    end
+    local channel = multihost_common:get_channel_id(system_id, cpu_obj.LogicalId)
     -- multihost场景下只获取ipmb消息中第一个cpu数据
     if channel ~= 0 then
-        cpu_id = socket_id
+        cpu_id = cpu_obj.LogicalId
     end
-    return get_vrd_info_from_single_host_imu(bus, channel, cpu_id)
+    return vrd_mgmt.get_vrd_info_from_single_host_imu(bus, channel, cpu_obj.LogicalId)
 end
 
 function vrd_mgmt:update_vrd_info(bus)
     self.retry = self.retry + 1
-    local cc, vrd_power_info_table = get_vrd_info_from_imu(bus, self.SystemId, self.CpuId)
+    local cc, vrd_power_info_table = vrd_mgmt.get_vrd_info_from_imu(bus, self.SystemId, self.CpuId)
     if cc and vrd_power_info_table then
         -- 重置retry count和状态
         self.retry = 0

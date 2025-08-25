@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.18] -2025-8-25
+修正cpu编号
+
 ## [1.80.17] -2025-8-22
 支持NPU模组功耗的历史记录
 

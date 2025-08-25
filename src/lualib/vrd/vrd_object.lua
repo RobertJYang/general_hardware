@@ -13,6 +13,7 @@ local log = require 'mc.logging'
 local enums = require 'ipmi.enums'
 local vrd_enums = require 'vrd.enum.vrd_enums'
 local client = require 'general_hardware.client'
+local vrd_mgmt = require 'vrd.vrd_mgmt_obj'
 
 local channel_type = enums.ChannelType
 local comp_code = ipmi.types.Cc
@@ -101,10 +102,19 @@ function vrd_object:parse_vrd_rsp_info(payload)
 end
 
 function vrd_object:get_vrd_info_from_imu(bus, cpu_id)
+    local cpu_obj = vrd_mgmt.get_cpu_obj_with_cpuid(cpu_id)
+    if cpu_obj == nil then
+        log:error('get cpu obj failed')
+        return nil
+    end
     -- ipmb消息CpuId为0、1对应CPU1、CPU2
-    local data = reqGetVrdInfo:pack({CpuId = (cpu_id - 1)})
-    local cc, payload = ipmi.request(bus, channel_type.CT_ME:value(),
+    local data = reqGetVrdInfo:pack({CpuId = cpu_obj.LogicalId})
+    local ok, cc, payload = pcall(ipmi.request, bus, channel_type.CT_ME:value(),
         {DestNetFn = 0x30, Cmd = 0x98, Payload = data})
+    if not ok then
+        log:debug('Send request by ipmi fail, err_message: %s', cc)
+        return nil
+    end
     if cc == comp_code.Success then
         local cc = self:parse_vrd_rsp_info(payload)
         return cc
