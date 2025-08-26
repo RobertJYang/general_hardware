@@ -9,7 +9,7 @@
 
 local skynet = {}
  
-skynet.sleep = function ()
+skynet.sleep = function (time)
     return
 end
  

@@ -51,6 +51,7 @@ local upgrade_service_handle = require 'mcu.upgrade.upgrade_service.upgrade_serv
 local maintenance_service = require 'maintenance_service.maintenance_service'
 local device_mgmt = require 'device_mgmt.device_mgmt'
 local independent_vrd_service = require 'independent_vrd.ind_vrd_service'
+local metric_collect = require 'metric_collect'
 
 local DFT_SWITCH<const> = {
     ['DftMemoryVolt'] = 1,
@@ -431,6 +432,12 @@ function gen_hw_app:register_rpc()
     end)
     self:ImplMaintenanceCsrMaintenanceImport(function(obj, ctx, ...)
         return self.maintenance_service.maintenance_csr:import_csr(ctx, ...)
+    end)
+    self:ImplVrdMgmtMetricGetItems(function(obj, ctx, ...)
+        return metric_collect:get_cpu_voltage_items(self.bus, obj)
+    end)
+    self:ImplVrdMgmtMetricGetData(function(obj, ctx, ...)
+        return metric_collect:get_cpu_voltage_data(self.bus, obj, ...)
     end)
 end
 

@@ -48,6 +48,7 @@ local File = require 'general_hardware.json_types.File'
 local SmsStatus = require 'general_hardware.json_types.SmsStatus'
 local Sms = require 'general_hardware.json_types.Sms'
 local Connector = require 'general_hardware.json_types.Connector'
+local SystemsProcessor = require 'general_hardware.json_types.SystemsProcessor'
 local CPU = require 'general_hardware.json_types.CPU'
 
 ---@class general_hardware_client: BasicClient
@@ -213,6 +214,14 @@ end
 
 function general_hardware_client:ForeachConnectorObjects(cb)
     return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Connector', cb, true)
+end
+
+function general_hardware_client:GetSystemsProcessorObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.Processor', true)
+end
+
+function general_hardware_client:ForeachSystemsProcessorObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.Processor', cb, true)
 end
 
 function general_hardware_client:GetCPUObjects()
@@ -733,6 +742,21 @@ end
 function general_hardware_client:OnConnectorInterfacesRemoved(cb)
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
         'bmc.kepler.Connector')
+end
+
+function general_hardware_client:OnSystemsProcessorPropertiesChanged(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.Processor')
+end
+
+function general_hardware_client:OnSystemsProcessorInterfacesAdded(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.Processor')
+end
+
+function general_hardware_client:OnSystemsProcessorInterfacesRemoved(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.Processor')
 end
 
 function general_hardware_client:OnCPUPropertiesChanged(cb)

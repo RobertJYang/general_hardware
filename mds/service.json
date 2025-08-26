@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.80.18",
+    "version": "1.80.19",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -225,6 +225,11 @@
         {
             "path": "*",
             "interface": "bmc.kepler.Connector"
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.Processor",
+            "description": "用于上报电压信息匹配对应cpu"
         },
         {
             "path": "*",
