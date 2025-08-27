@@ -12,6 +12,7 @@ local class = require 'mc.class'
 local c_acu = require 'unit_manager.class.unit.acu.acu'
 local log = require 'mc.logging'
 local smc = require 'protocol.smc'
+local i3c = require 'protocol.i3c'
 local bs = require 'mc.bitstring'
 local file_sec = require 'utils.file'
 local cmn = require 'common'
@@ -30,23 +31,55 @@ local GET_DUMP_LEN_CMD <const> = 0x00004100
 local SET_DUMP_ADDRESS_CMD <const> = 0x00004600
 local GET_DUMP_DATA_CMD <const> = 0x00004900
 
+local I3C_BUS_TYPE = 2
+local I3C_MCU_DUMP_FILE_LEN<const> = 0x7f4  -- I3C每次获取2k-12的数据
+local I3C_MCU_DUMP_DATA_LEN<const> = 0x7f8  -- 每帧由4字节的偏移和2k-12字节的数据组成
+
 local response_data_bs <const> = bs.new([[<<
     offset:32,
     data/string
 >>]])
 
-local log_type_list = {
+local i3c_log_type_list = {
+    ['npu_uart_log'] = 4,
+    ['npu_log'] = 5
+}
+
+local smc_log_type_list = {
     ['maintaince_log'] = 1,
     ['operate_log'] = 2,
     ['error_log'] = 3,
     ['npu_uart_log'] = 4
 }
 
-local log_max_len = {
+local log_type_lists = {
+    [0] = smc_log_type_list,
+    [1] = smc_log_type_list,
+    [2] = i3c_log_type_list
+}
+
+local i3c_log_max_len = {
+    ['npu_uart_log'] = 0x200000,   -- npu日志最大2mb
+    ['npu_log'] = 0x200000         -- 串口录音最大2mb
+}
+
+local smc_log_max_len = {
     ['maintaince_log'] = 0x19200, -- 0x18C00的flash+0x600的ram
     ['operate_log'] = 0x19000, -- 0x18C00的flash+0x400的ram
     ['error_log'] = 0x32000, -- 0x31800的flash+0x800的ram
     ['npu_uart_log'] = 0x60400 -- 0x60000的flash+0x400的ram
+}
+
+local log_max_lens = {
+    [0] = smc_log_max_len,
+    [1] = smc_log_max_len,
+    [2] = i3c_log_max_len
+}
+
+local CHANNEL_TYPE = {
+    [0] = smc,
+    [1] = smc,
+    [2] = i3c
 }
 
 function c_npu_board:task_update()
@@ -65,9 +98,11 @@ function c_npu_board:update_npuboard_time()
     end
 end
 
-local function get_mcu_dump_len(chip, index)
+local function get_mcu_dump_len(chip, index, bus_type)
     local cmd = GET_DUMP_LEN_CMD + index
-    local ok, rsp = pcall(smc.chip_blkread, chip, cmd, SMC_MCU_DUMP_ADDRESS_LEN)
+    local channel = CHANNEL_TYPE[bus_type]
+    local length = SMC_MCU_DUMP_ADDRESS_LEN
+    local ok, rsp = pcall(channel.chip_blkread, chip, cmd, length)
     if not ok or not rsp then
         log:error("SMC get (dump max len) failed, error:%s", rsp)
         return
@@ -76,10 +111,11 @@ local function get_mcu_dump_len(chip, index)
     return data.len
 end
 
-local function set_dump_start_offset(chip, index, offset)
+local function set_dump_start_offset(chip, index, offset, bus_type)
     log:info('set offset is %s', offset)
     local cmd = SET_DUMP_ADDRESS_CMD + index
-    local ok, rsp = pcall(smc.chip_blkwrite, chip, cmd, string.pack('L', offset))
+    local channel = CHANNEL_TYPE[bus_type]
+    local ok, rsp = pcall(channel.chip_blkwrite, chip, cmd, string.pack('L', offset))
     if not ok then
         log:debug("SMC set (dump start address) failed, error:%s", rsp)
         return
@@ -87,9 +123,24 @@ local function set_dump_start_offset(chip, index, offset)
     return ok
 end
 
-local function get_mcu_dump_data(chip, index)
+local function retry_set_dump_start_offset(chip, index, offset, bus_type)
+    local ok
+    for _ = 1, 10 do
+        ok = set_dump_start_offset(chip, index, offset, bus_type)
+        if ok then
+            return
+        else
+            cmn.skynet.sleep(50) --设置失败等待0.5s
+        end
+    end
+    error('set dump start offset failed')
+end
+
+local function get_mcu_dump_data(chip, index, bus_type)
     local cmd = GET_DUMP_DATA_CMD + index
-    local ok, rsp = pcall(smc.chip_blkread, chip, cmd, SMC_MCU_DUMP_DATA_LEN)
+    local channel = CHANNEL_TYPE[bus_type]
+    local length = bus_type == I3C_BUS_TYPE and I3C_MCU_DUMP_DATA_LEN or SMC_MCU_DUMP_DATA_LEN
+    local ok, rsp = pcall(channel.chip_blkread, chip, cmd, length)
     if not ok or not rsp then
         log:debug("SMC get (mcu dump data) failed, error:%s", rsp)
         return
@@ -97,7 +148,7 @@ local function get_mcu_dump_data(chip, index)
     return response_data_bs:unpack(rsp)
 end
 
-local function update_dump_data(print_data, file_path, log_type)
+function c_npu_board:update_dump_data(print_data, file_path, log_type)
     -- 如果存在日志则需要删除
     local old_log_name
     if  vos.get_file_accessible(file_path) then
@@ -123,20 +174,20 @@ local function update_dump_data(print_data, file_path, log_type)
     end
 end
 
-function c_npu_board:update_dump_info(log_type, file_path)
+function c_npu_board:update_dump_info(log_type, file_path, bus_type)
     local chip = self:get_prop('RefSMCChip')
-    local index = log_type_list[log_type]
+    local index = log_type_lists[bus_type][log_type]
     local len
 
     for _ = 1, 10 do
-        len = get_mcu_dump_len(chip, index)
+        len = get_mcu_dump_len(chip, index, bus_type)
         if len then
             break
         else
             cmn.skynet.sleep(50) --获取失败硬件建议等待0.5s
         end
     end
-    if not len or len > log_max_len[log_type] then
+    if not len or len > log_max_lens[bus_type][log_type] then
         log:error('len is invalid,len: %s,name:%s', len, self.mds_obj.DeviceName)
         return
     end
@@ -146,7 +197,7 @@ function c_npu_board:update_dump_info(log_type, file_path)
     local result = {}
     local retries = 30
     local recv_data
-    set_dump_start_offset(chip, index, 0)
+    retry_set_dump_start_offset(chip, index, 0, bus_type)
     while offset < len and retries > 0 do
         if self.mds_obj.CurrentUpgradeStatus ~= 0 then
             -- 正在升级MCU时停止收集日志,等待1分钟
@@ -154,15 +205,16 @@ function c_npu_board:update_dump_info(log_type, file_path)
             log:notice('mcu is upragde, pause collect, Name:%s', self.mds_obj.DeviceName)
             goto continue
         end
-        recv_data = get_mcu_dump_data(chip, index)
+        recv_data = get_mcu_dump_data(chip, index, bus_type)
         -- 出现问题需要重新设置起始地址
         if not recv_data or offset ~= recv_data.offset then
             retries = retries - 1
-            set_dump_start_offset(chip, index, offset)
+            retry_set_dump_start_offset(chip, index, offset, bus_type)
             cmn.skynet.sleep(10)
         else
+            local file_len = bus_type == I3C_BUS_TYPE and I3C_MCU_DUMP_FILE_LEN or SMC_MCU_DUMP_FILE_LEN
             table.insert(result, recv_data.data)
-            offset = offset + SMC_MCU_DUMP_FILE_LEN
+            offset = offset + file_len
             retries = 30
         end
         ::continue::
@@ -172,7 +224,7 @@ function c_npu_board:update_dump_info(log_type, file_path)
         return
     end
     local print_data = table.concat(result)
-    update_dump_data(print_data, file_path, log_type)
+    self:update_dump_data(print_data, file_path, log_type)
 end
 
 function c_npu_board:update_dump_log()
@@ -180,9 +232,10 @@ function c_npu_board:update_dump_log()
         self.mds_obj.DeviceName, self.mds_obj.Name)
         utils.mkdir_with_parents(file_path, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
     local ok, err
-    for k, _ in pairs(log_type_list) do
+    local bus_type = self:get_prop('BusType') or 0
+    for k, _ in pairs(log_type_lists[bus_type]) do
         ok, err = pcall(function ()
-            self:update_dump_info(k, file_path)
+            self:update_dump_info(k, file_path, bus_type)
         end)
         if not ok then
             log:error('get dump log(%s) failed, error :%s', self.mds_obj.DeviceName, err)
