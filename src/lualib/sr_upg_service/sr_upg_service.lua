@@ -96,6 +96,7 @@ function sr_upg_service:on_upgrade_prepare(context, system_id, firmware_type, cf
 
     self.active_mode = parameters["ActiveMode"] or "Immediately"
     log:notice('[SRUpgrade] ActiveMode: %s', self.active_mode)
+    parameters.MultipleSupported = 'Support'
     client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '', RET_OK, parameters)
 end
 

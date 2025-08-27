@@ -68,6 +68,22 @@ function parser_cfg.get_cfgs(path)
     return name, cfgs
 end
 
+function parser_cfg.is_support_multifirmware(path)
+    if not path then
+        log:error("Cfg path is nil")
+        return false
+    end
+
+    log:notice("get cfg path")
+    local data = ini_parser.load_file(path)
+    if not data.Firmware or not data.Firmware.FirmwareMode then
+        log:error('Get FirmwareMode failed')
+        return false
+    end
+
+    return data.Firmware.FirmwareMode == 'Multiple'
+end
+
 --- @param file_path string 升级文件目录/dev/shm/upgrade/FirmwareX
 --- @return string 目录
 --- @return string 文件名

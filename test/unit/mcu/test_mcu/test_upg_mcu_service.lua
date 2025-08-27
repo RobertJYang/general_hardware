@@ -243,11 +243,11 @@ end
 function TestMcuUpgService:test_upgrade_mcu()
     stub_mcu_upg_instances()
     stub_functions()
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Mcu', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Mcu', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Mcu', '/dev/shm/upgrad/valid/123456/Firmware1')
+    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Mcu', '/dev/shm/upgrad/valid/123456/Firmware1', {})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_finish(context.new(), 1, 'Mcu')
+    upgrade_service_handle:on_upgrade_finish(context.new(), 1, 'Mcu', {})
     lu.assertEquals(upgrade_ret, RET_OK)
     recover_functions()
 end
@@ -257,7 +257,7 @@ function TestMcuUpgService:test_is_upgrading_mcu()
     stub_mcu_upg_instances()
     stub_functions()
     upgrade_service_mcu.get_instance().is_mcu_upgrading = true
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Mcu', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Mcu', '', '', {})
     lu.assertEquals(upgrade_ret, IN_UPGRADING)
     upgrade_service_mcu.get_instance().is_mcu_upgrading = false
     recover_functions()
@@ -269,7 +269,7 @@ function TestMcuUpgService:test_serial_upgrade_mcu()
     stub_functions()
     old_function.SetLockStatus = upgrade_service_mcu.get_instance().mcu_collection[1].mcu.LockChip.SetLockStatus
     upgrade_service_mcu.get_instance().mcu_collection[1].mcu.LockChip.SetLockStatus = nil
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Mcu', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Mcu', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
     upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Mcu', '/dev/shm/upgrad/valid/123456/Firmware1')
     lu.assertEquals(upgrade_ret, RET_OK)

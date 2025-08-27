@@ -187,7 +187,7 @@ end
 
 function TestUpgServicehandler:test_unallowed_upgrade()
     local ok,err = pcall(upgrade_service_handle.on_upgrade_prepare, upgrade_service_handle,
-        context.new(), 1, 'aaa', '', '')
+        context.new(), 1, 'aaa', '', '', {})
     lu.assertEquals(ok, true)
     lu.assertEquals(err, nil)
     ok,err = pcall(upgrade_service_handle.on_upgrade_process, upgrade_service_handle,
