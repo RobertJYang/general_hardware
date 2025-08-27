@@ -1,376 +1,575 @@
-# general_hardware
+# general_hardware 组件
 
-# 功能简介
+## 📖 组件概述
 
-**general_hardware**组件用于管理天池板卡以及板卡中的固件，具体管理的功能有：
+**general_hardware** 是 openUBMC 系统中负责通用硬件管理的核心组件，主要用于管理天池板卡以及板卡中的各种固件。该组件为新手提供了完整的硬件抽象层，让开发者能够轻松理解和操作各种硬件设备。
 
-* 天池组件的管理：符合天池规范的板卡，包括ExpBoard、CpuBoard、NPUBoard等
-* 固件管理：板卡上的各种逻辑单元以及CSR升级，逻辑单元包括MCU、VRD、CPLD、FPGA、Retimer、安全模块
-* DPU卡管理：DPU卡作为智能网卡，单独一个种类进行管理
-* GPU、NPU管理：用于管理GPU、NPU对象
-* 装备接口：提供装备接口用于生产中关于板卡情况的测试
+### 🎯 核心功能
 
-# 关键特性
+* **天池板卡管理**：管理符合天池规范的各类板卡（ExpBoard、CpuBoard、NPUBoard等）
+* **固件升级管理**：支持 MCU、VRD、CPLD、FPGA、Retimer、安全模块等固件升级
+* **DPU卡管理**：专门管理 DPU 智能网卡的硬件属性
+* **GPU/NPU管理**：提供 GPU、NPU (神经网络处理单元) 设备的完整管理能力
+* **制造测试接口**：为生产环境提供硬件测试和验证功能
 
-## 天池板卡管理
-
-该特性主要是天池板卡各种属性的显示以及BMC与板卡逻辑之间的交互，src目录下天池组件管理主要代码位置及实现功能如下：
-
-```text
-├─lualib                                       
-│  └─unit_manager
-│     ├─class
-│     │   └─unit
-│     │      ├─bcu
-│     │      │  ├─bcu.lua               # 继承unit类
-│     │      │  └─cpu_board.lua         # CPU板，对bcu类的继承
-│     │      ...
-│     │ 
-│     │ 
-│     └─unit_manager.lua                # 对象的增加、删除
-│
-```
-
-1. 天池板卡对象都有者共同基类unit，初始化的时候从硬件处去更新PCB版本号、MCU版本、CPLD版本、Slot槽位，同时启动任务去更新MCU/CPLD的心跳检测状态，以及一键收集时获取板卡的DFX信息
-2. 继承unit类的各种子类具体板卡，对基类的方法进行覆写或新增方法（如BMC启动后需要给基础板上报，用于更新电源灯状态）
-
-## 固件管理
-
-### 固件升级管理
-
-当前升级流程由平台的firmware\_mgmt进行统一管理，包括web、cli、redfish、IPMI接口的升级包传输、解压和各个升级阶段的信号广播，具体见固件升级。general\_hardware负责具体的升级流程，固件当前包括mcu、vrd、cpld、sr、fpga、retimer。
-
-#### CSR升级
-
-src目录下SR升级主要代码位置及实现功能如下：
-
-```text
-├─lualib                                       
-│  └─sr_upg_service
-│     ├─class
-│     │   ├─sr_upgrade_with_protect_chip.lua  # 继承sr_upgrade，使用smbus进行eeprom的开关写保护
-│     │   └─sr_upgrade.lua                    # 基于升级对象提供基础能力
-│     └─sr_upg_service.lua                    # SR升级主任务
-│
-```
-
-- 对应了sr文件中的SRUpgrade对象，其中UID对应V2的BoardID，根据UID进行升级的匹配；StorageChip负责具体数据的写入；WriteProtect负责写保护的开关
+### 🏗️ 架构设计
 
 ```
+general_hardware
+├── 服务层 (Service Layer)
+│   ├── main.lua - 服务入口点
+│   └── general_hardware_app.lua - 主应用逻辑
+├── 管理层 (Management Layer)  
+│   ├── unit_manager/ - 天池板卡管理
+│   ├── dpu_service/ - DPU卡管理
+│   ├── gpu_service/ - GPU管理
+│   ├── mcu/ - MCU固件管理
+│   └── sr_upg_service/ - 硬件自描述信息升级服务
+└── 协议层 (Protocol Layer)
+    ├── protocol/ - 通信协议实现
+    └── hardware_config/ - 硬件配置
+```
+
+## 📁 核心目录结构
+
+```
+src/
+├── lualib/                              # 核心业务逻辑库
+│   ├── general_hardware_app.lua         # 主应用入口
+│   ├── unit_manager/                   # 天池板卡管理
+│   │   ├── unit_manager.lua            # 板卡对象管理器 (对象的增加、删除)
+│   │   └── class/                      # 板卡类定义
+│   │       ├── unit/                   # 基础板卡类
+│   │       │   ├── unit.lua            # 组件基类 (继承unit类)
+│   │       │   ├── bcu/               # BCU基础计算单元
+│   │       │   │   └── cpu_board.lua   # CPU基础板，对bcu类的继承
+│   │       │   ├── exu/               # EXU扩展单元  
+│   │       │   ├── acu/               # ACU加速计算单元
+│   │       │   ├── clu/               # CLU类型板卡
+│   │       │   ├── ieu/               # IEU IO扩展单元
+│   │       │   ├── peu/               # PEU类型板卡
+│   │       │   ├── psu/               # PSU类型板卡
+│   │       │   └── seu/               # SEU类型板卡
+│   │       └── logic_fw/              # CPLD和FPGA逻辑固件管理
+│   │           ├── fw_init.lua         # CPLD固件信息初始化
+│   │           ├── cpld_chip.lua       # CPLD芯片管理
+│   │           ├── signal.lua          # 逻辑固件升级信号处理
+│   │           ├── comm_defs.lua       # 公共定义
+│   │           ├── upgrade/            # CPLD升级相关
+│   │           │   ├── fw_upgrade.lua  # 对cpld升级各阶段流程的处理
+│   │           │   ├── process.lua     # 对cpld升级主流程的处理（jtag链路）
+│   │           │   ├── iic_process.lua # 对cpld升级主流程的处理（iic链路）
+│   │           │   ├── drivers_api.lua # 对cpld版本信息的处理
+│   │           │   ├── fw_cfgs.lua     # 对升级包cfgs文件的处理，升级初始化阶段使用
+│   │           │   └── valid.lua       # 升级生效流程
+│   │           └── fpga/               # FPGA管理
+│   │               ├── fpga_package.lua    # 对fpga升级包的处理
+│   │               ├── fpga_process.lua    # 对fpga升级主流程的处理
+│   │               ├── fpga_self_test.lua  # 对fpga自检的处理（用来检测fpga在位状态）
+│   │               ├── fpga_signal.lua     # 对fpga升级信号交互流程的处理
+│   │               └── fpga_upgrade.lua    # 对启动阶段fpga自加载的处理
+│   ├── dpu_service/                   # DPU卡管理
+│   │   ├── dpu_service.lua            # dpu卡对象的管理
+│   │   ├── dpu_object.lua             # 管理dpu卡的对象
+│   │   ├── dpu_upgrade_object.lua     # dpu卡相关mcu、cpld、vrd的升级
+│   │   ├── dpu_ipmi.lua              # dpu相关IPMI的接口
+│   │   ├── dpu_enums.lua             # 存放dpu相关的常量
+│   │   └── utils.lua                 # dpu卡相关的通用函数
+│   ├── gpu_service/                   # GPU管理
+│   │   ├── gpu_service.lua            # gpu整体的管理
+│   │   ├── gpu_object.lua             # 管理gpu的对象
+│   │   ├── gpu_ipmi.lua              # gpu相关IPMI的接口
+│   │   └── fructl_handler.lua        # 上下电相关接口
+│   ├── mcu/                          # MCU固件管理
+│   │   ├── upgrade/
+│   │   │   ├── mcu_upg_exe.lua       # 升级最上层接口，管理总体升级流程，包括并行升级、mutihost升级
+│   │   │   ├── mcu_upg_service.lua   # 主升级任务
+│   │   │   ├── smbus_interface.lua   # 基于SMBUS协议实现升级接口
+│   │   │   └── smc_interface.lua     # 基于SMC协议实现升级接口
+│   │   ├── mcu_object.lua            # 实现MCU固件对象的基本类型
+│   │   ├── smbus_mcu_object.lua      # 基于smbus协议通信的MCU固件对象
+│   │   ├── smc_mcu_object.lua        # 基于smc协议通信的MCU固件对象
+│   │   └── mcu_service.lua           # 管理MCU固件对象
+│   ├── sr_upg_service/               # 硬件自描述信息升级服务
+│   │   ├── class/
+│   │   │   ├── sr_upgrade.lua        # 基于升级对象提供基础能力
+│   │   │   └── sr_upgrade_with_protect_chip.lua # 继承sr_upgrade，使用smbus进行eeprom的开关写保护
+│   │   └── sr_upg_service.lua        # SR升级主任务
+│   ├── vrd/                          # VRD管理 (依赖MCU的VRD)
+│   │   ├── vrd_manager.lua           # vrd管理对象的增加、删除
+│   │   ├── vrd_mgmt_obj.lua          # 更新vrd_mgmt的信息
+│   │   └── vrd_object.lua            # 从imu获取vrd的信息
+│   ├── independent_vrd/              # 独立VRD管理 (不依赖MCU)
+│   │   ├── ind_vrd_service.lua       # 独立VRD管理服务
+│   │   └── chip/
+│   │       ├── vrd_upgrade.lua       # 独立VRD升级实现
+│   │       └── mp2882.lua           # MP2882芯片支持
+│   ├── retimer/                      # Retimer管理
+│   │   ├── agent/                    # 实现器件访问的代理能力，封装属性读取及解析，提供定时任务刷新Retimer对象属性
+│   │   │   ├── retimer_agent_5902l.lua     # Retimer对象管理，收到Retimer后关联器件访问代理，启动定时任务
+│   │   │   └── retimer_agent_M88RT51632.lua # retimer agent对象，关联chip器件访问，提供定时任务刷新Retimer对象属性
+│   │   └── upgrade/                  # Retimer升级功能实现
+│   │       ├── retimer_upg_5902l.lua # 5902L Retimer升级
+│   │       └── retimer_upg_service.lua # Retimer升级公共服务入口
+│   ├── security_module/              # 安全模块管理
+│   │   ├── security_object.lua       # 提供安全模块对象属性的获取和设置接口
+│   │   └── security_service.lua      # 对象的增加、删除，用于接收上报的信息，并向外提供IPMI接口
+│   ├── protocol/                     # 实现和封装器件访问相关的协议，对外提供读写接口
+│   │   ├── smbus_5902.lua           # 实现5902L器件访问的SMBUS协议，包括读写接口及芯片Idle状态等待
+│   │   └── smbus_M88RT51632.lua     # 实现M88RT51632器件访问的SMBUS协议，包括读取温度、版本信息等接口
+│   └── hardware_config/              # 硬件配置
+│       └── Tesla_T4.lua             # smbus_postbox协议
+└── service/
+    └── main.lua                     # 服务启动入口
+manufacture/                         # 装备测试接口
+├── general_hardware_manufacture_app.lua # 装备测试总服务
+├── hw_channel_test.lua              # 硬件链路测试
+├── jtag_test.lua                    # jtag链路测试
+├── vrd_upgrade_sim.lua              # 模拟vrd升级接口
+├── chipv1/                          # 芯片V1版本相关
+│   └── eye_diagram.lua              # 眼图测试
+└── chipv2/                          # 芯片V2版本相关
+    └── eye_diagram.lua              # 眼图测试
+```
+
+## 🏛️ 核心架构详解
+
+### 1. 天池板卡管理
+
+天池板卡管理是组件的核心功能，采用面向对象的设计模式：
+
+#### 🔹 类层次结构
+```
+Unit (基类)
+├── BCU (Basic Computing Unit)
+│   └── CpuBoard - CPU基础板
+├── EXU (Extension Unit)  
+│   └── ExpBoard - 扩展板卡
+├── ACU (Acceleration Unit)
+│   └── NpuBoard - NPU神经网络处理板
+├── IEU (IO Extension Unit)
+│   └── RiserCard - IO组件/转接卡
+└── ...其他板卡类型
+```
+
+#### 🔹 板卡基类 (unit.lua)
+
+板卡基类提供了所有天池板卡的统一管理功能：
+
+**核心功能：**
+- **版本管理**：PCB版本自动识别转换 (PcbID转PcbVersion)
+- **逻辑版本更新**：Logic版本ID格式化处理 (高4位.低4位)
+- **MCU版本监控**：定时获取和更新MCU固件版本
+- **CPLD自检**：通过写入0x55/0xaa回读确定CPLD通信状态
+- **固件监听**：监听firmware版本变化并同步更新属性
+- **对象引用管理**：管理MCU和SMC芯片对象引用
+
+**关键特性：**
+- **统一接口**：为所有板卡类型提供统一的属性和方法接口
+- **版本转换**：自动将硬件ID转换为人类可读的版本格式
+- **状态监控**：实时监控板卡硬件状态和通信健康度
+- **容错机制**：包含超时重试和错误处理逻辑
+
+### 2. 固件升级管理 (Firmware Management)
+
+固件升级管理是 general_hardware 的另一个核心功能，提供完整的固件升级生命周期管理：
+
+#### 🔹 升级架构
+```
+Platform firmware_mgmt (统一管理层)
+├── RPC接口
+├── 升级包传输与解压
+├── 升级阶段信号广播
+└── general_hardware (具体执行层)
+    ├── MCU 升级
+    ├── VRD 升级  
+    ├── CPLD 升级
+    ├── CSR 升级
+    ├── FPGA 升级
+    └── Retimer 升级
+```
+
+#### 🔹 支持的固件类型
+| 固件类型 | 描述 | 升级协议 |
+|---------|------|---------|
+| **MCU** | 微控制器固件 | SMC/SMBUS |
+| **VRD** | 电压调节器固件 | SMC |
+| **CPLD** | 复杂可编程逻辑器件 | JTAG/IIC |
+| **CSR** | 硬件自描述信息 | EEPROM |
+| **FPGA** | 现场可编程门阵列 | 专用协议 |
+| **Retimer** | 信号调理芯片 | SMBUS |
+
+#### 🔹 CSR 升级详解
+
+CSR (Self-Description Record) 升级是硬件自描述信息的升级过程：
+
+**代码结构：**
+```
+sr_upg_service/
+├── class/
+│   ├── sr_upgrade.lua                    # CSR升级基础类
+│   └── sr_upgrade_with_protect_chip.lua # 带写保护的CSR升级
+└── sr_upg_service.lua                   # CSR升级主服务
+```
+
+**配置示例：**
+```json
+{
 "SRUpgrade_1": {
-			"UID": "00000001020302031825",
-			"Type": "BCU",
-			"Version": "1.39",
-			"StorageChip": "#/Eeprom_BCU",
-			"SoftwareId": "HWSR-BC83AMDA",
-			"WriteProtect": "#/Accessor_BCUWP.Value"
-		},
-```
-
-- SR升级时会遍历环境上的SR升级对象，每个升级对象都会根据UID到升级文件目录下寻找是否有对应的升级文件（UID.sr文件），如果有则启动升级，将升级文件写到对应eeprom中，升级流程图如下：
-  ![image](../image/general_hardware/1_SR升级流程.png)
-
-* 具体升级流程：①为了防止eeprom里的数据被篡改，eeprom配置有写保护，升级前需要关闭写保护 ②获取头文件信息，写入头文件③根据头文件信息，在特定偏移写入sr具体数据④关闭写保护
-
-#### MCU升级
-
-src目录下MCU管理主要代码位置及实现功能如下：
-
-```text
-├─lualib                                       
-│  └─mcu
-│     ├─upgrade
-│     │   ├─mcu_upg_exe.lua             # 升级最上层接口，管理总体升级流程，包括并行升级、mutihost升级
-│     │   ├─mcu_upg_service.lua         # 主升级任务
-│     │   ├─vaild.lua                   # vrd生效流程
-│     │   ├─smbus_interface.lua         # 基于SMBUS协议实现升级接口
-│     │   └─smc_interface.lua           # 基于SMC协议实现升级接口
-│     ├─mcu_object.lua                  # 实现MCU固件对象的基本类型
-│     ├─smbus_mcu_object.lua            # 基于smbus协议通信的MCU固件对象
-│     ├─smc_mcu_object.lua              # 基于smc协议通信的MCU固件对象
-│     ├─mcu_service.lua                 # 管理MCU固件对象
-│
-```
-
-- MCU类图：
-
-![MCU类图](../image/general_hardware/2_MCU类图.jpg)
-
-升级主任务流程：
-1、确认升级状态，空闲或升级失败状态表示可升级
-2、初始化升级通道
-3、发送升级文件
-4、启动升级
-5、查询升级状态1，确认是否完成
-6、发送结束升级命令
-7、更新版本号
-
-- MCU升级流程图
-  ![image](../image/general_hardware/3_MCU升级流程图.png)
-
-#### VRD升级
-
-当前VRD的升级均为天池组件下的SMC协议升级，VRD的升级方式是通过传包给MCU，MCU再去进行具体的升级，特点如下：
-
-1. VRD升级流程与协议smc命令字与MCU升级保持一致，VRD的升级流程是复用的MCU升级代码，只是将传MCU升级数据改为传VRD升级数据
-2. 因为VRD作为二级电源，是用于控制电压的逻辑单元，在OS上电时正在工作无法进行升级，上电升级为缓存VRD升级文件，给firmware_mgmt组件注册生效信号，OS下电后firmware组件通知可以生效后才取出缓存的VRD升级文件，进行生效流程：
-
-```lua
--- VRD生效流程接口
-fw_mgmt:SubscribeFirmwareActiveFirmwareActiveActiveProcessSignal(function (...)
-    self:on_active_process(...)
-end)
-```
-
-#### CPLD和FPGA升级
-
-src目录下天池组件管理主要代码位置及实现功能如下：
-
-```text
-├─lualib                                       
-│  └─unit_manager
-│     ├─class
-│     │   └─logic_fw
-│     │      ├─fpga
-│     │      │  ├─fpga_package.lua         # 对fpga升级包的处理
-│     │      │  ├─fpga_process.lua         # 对fpga升级主流程的处理
-│     │      │  ├─fpga_self_test.lua       # 对fpga自检的处理（用来检测fpga在位状态）  
-│     │      │  ├─fpga_signal.lua          # 对fpga升级信号交互流程的处理（详见固件管理流程） 
-│     │      │  └─fpga_upgrade.lua         # 对启动阶段fpga自加载的处理
-│     │      ├─upgrade
-│     │      │  ├─drivers_api.lua         # 对cpld版本信息的处理
-│     │      │  ├─fw_cfgs.lua             # 对升级包cfgs文件的处理，升级初始化阶段使用
-│     │      │  ├─fw_upgrade.lua          # 对cpld升级各阶段流程的处理  
-│     │      │  ├─iic_process.lua         # 对cpld升级主流程的处理（iic链路） 
-│     │      │  ├─process.lua             # 对cpld升级主流程的处理（jtag链路）
-│     │      │  └─fpga_upgrade.lua        # 对cpld升级信号交互的处理
-│     │      ...
-│     │ 
-│     │ 
-│     └─unit_manager.lua                # 对象的增加、删除
-│
-```
-
-### 固件基本管理
-
-#### VRD管理
-
-主要用于VRD相关的电源、电压、温度的获取，用于告警和传感器的显示。通过IPMI从IMU获取这些信息，具体src如下：
-
-```text
-├─lualib                 
-│  └─vrd
-│     ├─vrd_manager.lua                  # vrd管理对象的增加、删除
-│     ├─vrd_mgmt_obj.lua                 # 更新vrd_mgmt的信息
-│     └─vrd_object.lua                   # 从imu获取vrd的信息
-│
-```
-
-#### Retimer管理
-##### M88RT51632信息管理主要代码
-```text
-├─lualib
-...
-│  ├─protocol                               # 实现和封装器件访问相关的协议，对外提供读写接口
-│  │  └─smbus_5902.lua                      # 实现5902L器件访问的SMBUS协议，包括读写接口及芯片Idle状态等待，
-...                                         # 根据《SD5902 Chip Solution V100R001C00 IIC_SMBUS软件接口文档说明书.docx》实现
-│  └─retimer
-│     ├─agent                               # 实现5902L器件访问的代理能力，封装属性读取及解析，提供定时任务刷新Retimer对象属性
-│     │   ├─init.lua
-│     │   └─retimer_agent_5902l.lua         # Retimer对象管理，收到Retimer后关联器件访问代理，启动定时任务
-│     └─upgrade                             # Retimer升级功能实现
-│         │─retimer_upg_5902l.lua           # 5902L Retimer升级
-│         └─retimer_upg_service.lua         # Retimer升级公共服务入口
-│
-...
-└─ser
-```
-
-- BMC启动后等待硬件自发现执行组件发现后，获取Retimer相关对象，启动Retimer属性刷新定时任务；
-- 等待SmBios对象的SmBiosStatus状态，当状态为3时（表示写完成），执行属性更新，包括DieId、FirmwareVersion、Temperature；当状态不为3（一般为4，表示未开始）；
-- 通过SMBUS协议访问Retimer器件，获取指定数据。获取数据，需要通过一次写和一次读操作完成，每次操作都需要读取并等待芯片Idle状态；
-- 读取数据后，通过解析和格式化，回写Retimer对象属性。
-
-##### M88RT51632信息管理主要代码
-src目录下M88RT51632读取信息管理主要代码位置及实现功能如下：
-```text
-├─lualib
-...
-│  ├─protocol                               
-│  │  └─smbus_M88RT51632.lua                    # 实现M88RT51632器件访问的SMBUS协议，包括读取温度、版本信息等接口
-...                                         
-│  └─retimer
-│     ├─agent                               
-│     │   ├─init.lua
-|     |   ├─retimer_agent_M88RT51632_utils.lua  # retimer agent对象的utils配置文件，封装了温度与版本信息基于smbus的读取与解析实现
-│     │   └─retimer_agent_M88RT51632.lua        # retimer agent对象，关联chip器件访问，提供定时任务刷新Retimer对象属性
-│     │
-│     └─retimer_M88RT51632.lua                  # retimer对象，用于管理retimer的所有功能定时任务
-...
-└─service
-```
-
-#### 安全模块管理
-
-src目录下dpu卡管理主要代码位置及实现功能如下：
-
-```text
-├─lualib
-...
-│  ├─security_module
-│  │  ├─security_object.lua                 # 提供安全模块对象属性的获取和设置接口
-│  │  └─security_service.lua                # 对象的增加、删除，用于接收上报的信息，并向外提供IPMI接口
-```
-
-流程图如下：
-![image](../image/general_hardware/4_安全模块管理流程图.png)
-
-- 启动阶段，硬件自发现将包含安全模块对象的数据以ObjectGroup分组上树；general_hardware向ipmi_core注册IPMI命令Report Trusted Module Info，等待BIOS上报安全模块信息
-- general_hardware从硬件自发现获取组件对象信息，对安全模块对象数据恢复持久化属性，无持久化数据时使用默认值，并上资源树
-- general_hardware收到ipmi_core传递的Trusted Module info信息，更新到安全模块对象属性，同步资源树
-- general_hardware上树安全模块对象后，对外提供安全模块对象查询能力
-
-## DPU卡管理
-
-src目录GPU信息管理主要代码位置及实现功能如下：
-
-```text
-├─lualib                 
-│  └─dpu_service
-│     ├─dpu_enums.lua                  # 存放dpu相关的常量
-│     ├─dpu_ipmi.lua                   # dpu相关IPMI的接口
-│     ├─dpu_object.lua                 # 管理dpu卡的对象
-│     ├─dpu_service.lua                # dpu卡对象的管理
-│     ├─dpu_upgrade_object.lua         # dpu卡相关mcu、cpld、vrd的升级
-│     └─utils.lua.lua                  # dpu卡相关的通用函数
-│
-```
-
-general_hardware管理的是DPU卡在板卡属性上的功能，网卡属性的功能由network_adapter负责。包括的功能主要有：dpu基本属性的更新，mcu、cpld、vrd等逻辑单元的管理，获取MRC日、MCU日志、UEFI日志，串口切换、串口录音，告警上报
-
-- CPLD升级流程图：
-  ![image](../image/general_hardware/5_CPLD升级流程图.png)
-
-## GPU管理
-
-src目录GPU信息管理主要代码位置及实现功能如下：
-
-```text
-├─lualib                 
-│  └─gpu_service
-│     ├─fructl_handler.lua                  # 上下电相关接口
-│     ├─gpu_ipmi.lua                        # gpu相关IPMI的接口
-│     ├─gpu_object.lua                      # 管理gpu的对象
-│     └─gpu_service.lua                     # gpu整体的管理
-│  └─hardware_config
-│     └─Tesla_T4.lua                        # smbus_postbox协议
-│
-```
-
-当前GPU管理仅支持smbus_postbox协议（主要是Tesla_T4卡），通过smbus_postbox协议从硬件获取信息，通过IPMI命令从IMU获取相关信息
-
-![image](../image/general_hardware/6_SMBPBI协议实现的基本流程.png)
-SMBPBI协议实现的基本流程如上图。某些命令字（opcode）可能需要先写入数据寄存器，再写入命令寄存器。执行结果可能既需要从数据寄存器取出，又要从另外一个数据寄存器取出。
-
-## 装备接口管理
-
-```text
-├─lualib                 
-│  └─manufacture
-│     ├─eye_diagram.lua                             # 眼图测试
-│     ├─general_hardware_manufacture_app.lua        # 装备测试总服务
-│     ├─hw_channel_test.lua                         # 硬件链路测试
-│     ├─vrd_upgrade_sim.lua                         # 模拟vrd升级接口
-│     └─jtag_test.lua                               # jtag链路测试
-│
-```
-
-在sr对象中会配置对应的dft测试对象，对象分发后存储在app中，当前支持以下几种：
-
-```
-local DFT_SWITCH<const> = {
-    ['DftMemoryVolt'] = 1,
-    ['Dft12V0Vlot'] = 1,
-    ['Dft5V0Vlot'] = 1,
-    ['Dft3V3Vlot'] = 1,
-    ['DftCardPresence'] = 1,
-    ['DftButtonCell'] = 1,
-    ['DftFlash'] = 1,
-    ['DftJTAG'] = 1,
-    ['DftCpld'] = 1,
-    ['DftIOTest'] = 1,
-    ['DftHwChannel'] = 1
+    "UID": "00000001020302031825",      // 板卡唯一标识
+    "Type": "BCU",                      // 板卡类型
+    "Version": "1.39",                  // 版本号
+    "StorageChip": "#/Eeprom_BCU",      // 存储芯片引用
+    "SoftwareId": "HWSR-BC83AMDA",      // 软件标识
+    "WriteProtect": "#/Accessor_BCUWP.Value"  // 写保护控制
+  }
 }
 ```
 
-由装备在带内发送IPMI命令触发具体的DFT测试，包括`Start`、`Stop`和`Result`命令（IPMI命令声明在manufacture组件，general_hardware为具体实现），接口在general_hardware_manufacture_app如下：
+**升级流程：**
+1. **匹配检查** - 根据 UID 查找对应的升级文件
+2. **写保护关闭** - 解除 EEPROM 写保护
+3. **头文件写入** - 写入升级文件头信息  
+4. **数据写入** - 按偏移写入具体升级数据
+5. **写保护开启** - 重新启用写保护
+
+#### 🔹 MCU 升级详解
+
+MCU (Micro Controller Unit) 升级是微控制器固件的升级过程：
+
+**代码结构：**
+```
+mcu/
+├── upgrade/
+│   ├── mcu_upg_exe.lua         # 升级执行器 (并行/多主机升级)
+│   ├── mcu_upg_service.lua     # 升级主服务
+│   ├── smbus_interface.lua     # SMBUS协议升级接口
+│   └── smc_interface.lua       # SMC协议升级接口
+├── mcu_object.lua              # MCU对象基类
+├── smbus_mcu_object.lua        # SMBUS协议MCU对象
+├── smc_mcu_object.lua          # SMC协议MCU对象
+└── mcu_service.lua             # MCU管理服务
+```
+
+**类继承关系：**
+```
+McuObject (基类)
+├── SmbusMcuObject  - SMBUS协议通信
+└── SmcMcuObject     - SMC协议通信
+```
+
+**升级流程：**
+1. **状态检查** - 确认MCU处于空闲或升级失败状态
+2. **通道初始化** - 建立升级通信通道
+3. **文件传输** - 发送升级固件文件
+4. **启动升级** - 触发MCU内部升级过程
+5. **状态轮询** - 定期查询升级进度
+6. **完成确认** - 发送升级结束命令
+7. **版本更新** - 更新固件版本信息
+
+#### 🔹 VRD 升级详解
+
+VRD (Voltage Regulator Device) 升级支持两种不同的升级方式：
+
+**1. 依赖MCU的VRD升级**
+
+**升级特点：**
+- **协议复用**：使用与MCU相同的SMC协议和命令字
+- **代理升级**：通过MCU代理执行VRD固件升级
+- **延迟生效**：支持缓存升级，系统下电后生效
+
+**升级时序：**
+```
+系统运行时:
+1. 接收升级请求
+2. 缓存升级文件到内存
+3. 注册生效信号到firmware_mgmt
+
+系统下电时:
+4. firmware_mgmt发送生效通知
+5. 从缓存读取升级文件
+6. 通过MCU执行VRD升级
+7. 完成升级并更新版本
+```
+
+**2. 独立VRD升级 (independent_vrd)**
+
+**代码结构：**
+```
+independent_vrd/
+├── ind_vrd_service.lua          # 独立VRD管理服务
+└── chip/
+    ├── vrd_upgrade.lua          # 独立VRD升级实现
+    └── mp2882.lua              # MP2882芯片支持
+```
+
+**升级特点：**
+- **通过CPLD升级**：使用CPLD进行VRD固件升级
+- **SMC协议**：保持相同的SMC协议
+- **延迟生效**：与VRD升级一样，支持缓存升级，系统下电后生效
+- **独立管理**：拥有独立的升级服务和对象管理，但升级逻辑保持一致
+
+**注意事项：**
+- 同样作为二级电源控制器，系统运行时不能直接升级
+- 主要区别在于管理方式的独立性，而非升级机制的改变
+- 升级过程中需要确保电源稳定性
+
+#### 🔹 CPLD和FPGA升级详解
+
+CPLD (Complex Programmable Logic Device) 和FPGA (Field Programmable Gate Array) 升级管理：
+
+**代码结构：**
+```
+logic_fw/
+├── fw_init.lua              # CPLD固件信息初始化
+├── cpld_chip.lua            # CPLD芯片管理
+├── signal.lua               # 逻辑固件升级信号处理
+├── upgrade/                 # CPLD升级实现
+│   ├── fw_upgrade.lua       # CPLD升级各阶段流程处理
+│   ├── process.lua          # CPLD升级主流程 (JTAG链路)
+│   ├── iic_process.lua      # CPLD升级主流程 (IIC链路)
+│   ├── drivers_api.lua      # CPLD版本信息处理
+│   ├── fw_cfgs.lua          # 升级包配置文件处理
+│   └── valid.lua            # 升级生效流程
+└── fpga/                    # FPGA管理
+    ├── fpga_package.lua     # FPGA升级包处理
+    ├── fpga_process.lua     # FPGA升级主流程处理
+    ├── fpga_self_test.lua   # FPGA自检处理 (检测在位状态)
+    ├── fpga_signal.lua      # FPGA升级信号交互流程
+    └── fpga_upgrade.lua     # FPGA启动阶段自加载处理
+```
+
+**CPLD升级特点：**
+- **双链路支持**：支持JTAG和IIC两种升级链路
+- **分阶段处理**：升级准备、文件传输、生效验证等阶段化管理
+- **版本管理**：自动获取和更新CPLD版本信息
+- **固件注册**：将CPLD固件信息注册到系统固件清单
+
+**FPGA升级特点：**
+- **包管理**：处理FPGA升级包的解析和验证
+- **自检机制**：检测FPGA在位状态和功能正常性
+- **自加载**：支持系统启动时FPGA固件自动加载
+- **信号交互**：处理FPGA升级过程中的信号通信
+
+### 3. DPU卡管理 (DPU Service)
+
+DPU (Data Processing Unit) 卡管理提供智能网卡的硬件管理功能：
+
+#### 🔹 功能特性
+- **基本属性管理**：DPU卡硬件信息获取和更新
+- **固件升级**：MCU、CPLD、VRD等逻辑单元升级
+- **日志管理**：MRC日志、MCU日志、UEFI日志收集
+- **串口管理**：串口切换和录音功能
+- **告警上报**：硬件状态异常告警
+
+**代码结构：**
+```
+dpu_service/
+├── dpu_service.lua         # DPU管理主服务
+├── dpu_object.lua          # DPU对象管理
+├── dpu_upgrade_object.lua  # DPU升级对象
+├── dpu_ipmi.lua           # DPU IPMI接口
+├── dpu_enums.lua          # DPU相关常量
+└── utils.lua              # DPU工具函数
+```
+
+#### 🔹 CPLD 升级流程
+DPU卡的CPLD升级遵循标准的固件升级流程：
 
 ```
--- jtag测试的IPMI接口函数注册
-function manufacture_app:register_cpld_test()
-    self.app:ImplDftCpldManufactureStart(function (obj, ...)
-        return self:DftCpldStart(obj)
-    end)
-    self.app:ImplDftCpldManufactureStop(function (obj, ...)
-        return self:DftCpldStop(obj)
-    end)
-    self.app:ImplDftCpldManufactureGetResult(function (obj, ...)
-        local private_obj = self:get_private_prop(obj)
-        return self:DftCpldGetResult(obj, private_obj)
-    end)
-end
+1. 升级准备 → 2. 文件验证 → 3. 写入固件 → 4. 验证完整性 → 5. 重启生效
 ```
 
-# 对外接口
+### 4. GPU管理 (GPU Service)
 
-### 资源树接口
-```
-DPUCardSetDpuNmi                    # 设置SDI卡的NMI中断 
-DPUCardReset                        # DPU卡重启
-DPUCardSetPowerState                # 设置DPU卡系统上下电状态
-NpuBoardsSetNpuPowerCap             # 设置模组功耗封顶
-NpuBoardReset                       # NPU卡重启
-DPUCardSetBootOption                # 设置DPU卡SD100启动项
-```
-### IPMI接口
-```
-    ├─/bmc/kepler/IpmiCmds
-    │ ├─/bmc/kepler/IpmiCmds/06
-    │ │ ├─/bmc/kepler/IpmiCmds/06/58
-    │ │ │ └─/bmc/kepler/IpmiCmds/06/58/SetSystemInfoParameters    # 设置系统信息
-    │ │ └─/bmc/kepler/IpmiCmds/06/59
-    │ │   └─/bmc/kepler/IpmiCmds/06/59/GetSystemInfoParameters    # 查询系统信息
-    │ └─/bmc/kepler/IpmiCmds/30
-    │   ├─/bmc/kepler/IpmiCmds/30/90
-    │   │ ├─/bmc/kepler/IpmiCmds/30/90/GetCpldDeviceidInfo        # 获取cpld厂家id
-    │   │ ├─/bmc/kepler/IpmiCmds/30/90/GetEyeDiagram              # 眼图测试
-    │   │ └─/bmc/kepler/IpmiCmds/30/90/SetCpldChannel             # 设置cpld通道
-    │   ├─/bmc/kepler/IpmiCmds/30/92
-    │   │ ├─/bmc/kepler/IpmiCmds/30/92/GetSecurityModuleInfo      # BIOS 上报可信模块信息
-    │   │ └─/bmc/kepler/IpmiCmds/30/92/ReportTrustedModuleInfo    # 获取可信模块信息
-    │   └─/bmc/kepler/IpmiCmds/30/93
-    │     ├─/bmc/kepler/IpmiCmds/30/93/GetAllDpuEPInitStatus      # 获取dpu ep状态
-    │     ├─/bmc/kepler/IpmiCmds/30/93/GetCpuModulePower          # multihost各节点功耗
-    │     ├─/bmc/kepler/IpmiCmds/30/93/GetDpuBiosLogLevel         # 获取dpu卡Bios日志等级
-    │     ├─/bmc/kepler/IpmiCmds/30/93/GetDpuBootOption           # 设置DPU卡SD100启动项
-    │     ├─/bmc/kepler/IpmiCmds/30/93/GetDpuPxeOption            # 获取dpu pxe选项
-    │     ├─/bmc/kepler/IpmiCmds/30/93/GetDpuResetLinkage         # 获取dpu复位联动策略
-    │     ├─/bmc/kepler/IpmiCmds/30/93/GetDpuSolSwitch            # 获取DPU卡内部串口
-    │     ├─/bmc/kepler/IpmiCmds/30/93/GetDpuStorageIP            # 查询SD100 FusionStorage Agent的IP地址和VLAN
-    │     ├─/bmc/kepler/IpmiCmds/30/93/GetDpuSystemStatus         # 查询SD100系统启动状态
-    │     ├─/bmc/kepler/IpmiCmds/30/93/GetGpuChipInfo             # 使用rootBDF获取GPU芯片类型信息
-    │     ├─/bmc/kepler/IpmiCmds/30/93/RestSDI                    # 重启SDI卡
-    │     ├─/bmc/kepler/IpmiCmds/30/93/SetDeviceAction            # Set Device Action
-    │     ├─/bmc/kepler/IpmiCmds/30/93/SetDpuBiosLogLevel         # 设置dpu卡Bios日志等级
-    │     ├─/bmc/kepler/IpmiCmds/30/93/SetDpuBootOption           # 设置DPU卡SD100启动项
-    │     ├─/bmc/kepler/IpmiCmds/30/93/SetDpuIp                   # 查询SD100 设置VLAN 上IP 地址的状态
-    │     ├─/bmc/kepler/IpmiCmds/30/93/SetDpuNMI                  # 设置SDI卡的NMI中断
-    │     ├─/bmc/kepler/IpmiCmds/30/93/SetDpuPowerState           # 设置DPU卡系统上下电状态
-    │     ├─/bmc/kepler/IpmiCmds/30/93/SetDpuPxeOption            # 设置dpupxe选项
-    │     ├─/bmc/kepler/IpmiCmds/30/93/SetDpuResetLinkage         # 设置dpu复位联动策略
-    │     └─/bmc/kepler/IpmiCmds/30/93/SetDpuSolSwitch            # DPU卡内部串口切换
-```
-# 配置介绍
+GPU管理提供图形处理器的硬件管理功能：
 
-general_hardware不涉及配置项
+#### 🔹 支持的GPU类型
+- **Tesla T4**：主要支持的GPU型号
+- **SMBUS PostBox协议**：通信协议标准
+
+**代码结构：**
+```
+gpu_service/
+├── gpu_service.lua         # GPU管理主服务
+├── gpu_object.lua          # GPU对象管理
+├── gpu_ipmi.lua           # GPU IPMI接口
+└── fructl_handler.lua     # 电源控制接口
+
+hardware_config/
+└── Tesla_T4.lua           # Tesla T4硬件配置
+```
+
+### 5. 固件管理
+
+#### 🔹 VRD基础管理
+
+VRD基础管理主要负责电源相关信息的监控：
+
+**功能特性：**
+- **电源监控**：实时电源状态获取
+- **电压监控**：电压值实时监测  
+- **温度监控**：温度传感器数据获取
+- **告警支持**：异常状态告警上报
+
+**代码结构：**
+```
+vrd/
+├── vrd_manager.lua      # VRD管理器 (对象增删)
+├── vrd_mgmt_obj.lua     # VRD管理对象 (信息更新)
+└── vrd_object.lua       # VRD对象 (IMU数据获取)
+```
+
+**数据获取方式：**
+- 通过IPMI协议从IMU (Intelligent Management Unit) 获取VRD相关信息
+- 支持传感器数据的实时更新和告警处理
+
+#### 🔹 Retimer管理
+
+Retimer (信号调理芯片) 管理提供高速信号链路的管理功能：
+
+**支持的Retimer类型：**
+- **SD5902L**
+- **M88RT51632**
+
+**代码结构：**
+```
+retimer/
+├── agent/                          # Retimer代理管理
+│   ├── retimer_agent_5902l.lua     # SD5902L代理
+│   ├── retimer_agent_M88RT51632.lua # M88RT51632代理
+│   └── retimer_agent_M88RT51632_utils.lua # M88RT51632工具函数
+├── upgrade/                        # Retimer升级功能
+│   ├── retimer_upg_5902l.lua       # SD5902L升级
+│   └── retimer_upg_service.lua     # 升级服务入口
+└── retimer_M88RT51632.lua          # M88RT51632对象管理
+
+protocol/
+├── smbus_5902.lua                  # SD5902L SMBUS协议
+└── smbus_M88RT51632.lua            # M88RT51632 SMBUS协议
+```
+
+**工作流程：**
+1. **硬件发现** - BMC启动后等待硬件自发现
+2. **对象创建** - 创建Retimer对象并启动属性刷新任务
+3. **状态监控** - 监控SmBiosStatus状态变化
+4. **属性更新** - 更新DieId、版本、温度等信息
+5. **数据访问** - 通过SMBUS协议读写Retimer器件数据
+
+#### 🔹 安全模块管理
+
+安全模块管理提供可信计算模块的管理功能：
+
+**代码结构：**
+```
+security_module/
+├── security_object.lua    # 安全模块对象 (属性获取和设置)
+└── security_service.lua   # 安全模块服务 (对象管理和IPMI接口)
+```
+
+**工作流程：**
+1. **初始化阶段**
+   - 向ipmi_core注册IPMI命令"Report Trusted Module Info"
+   - 等待BIOS上报安全模块信息
+
+2. **对象管理阶段**
+   - 从硬件自发现获取安全模块对象信息
+   - 恢复持久化属性，无数据时使用默认值
+   - 将对象信息同步到资源协作接口
+
+3. **信息更新阶段**
+   - 接收ipmi_core传递的Trusted Module信息
+   - 更新安全模块对象属性
+   - 同步更新资源协作接口信息
+
+4. **服务提供阶段**
+   - 对外提供安全模块对象查询能力
+   - 支持IPMI接口访问
+
+## 🏭 制造测试接口
+
+制造测试接口为生产环境提供硬件验证功能：
+
+**代码结构：**
+```
+manufacture/
+├── general_hardware_manufacture_app.lua  # 装备测试总服务
+├── hw_channel_test.lua                   # 硬件链路测试
+├── jtag_test.lua                         # jtag链路测试
+├── vrd_upgrade_sim.lua                   # 模拟vrd升级接口
+├── chipv1/                              # 芯片V1版本相关
+│   └── eye_diagram.lua                  # 眼图测试
+└── chipv2/                              # 芯片V2版本相关
+    └── eye_diagram.lua                  # 眼图测试
+```
+
+**支持的测试类型：**
+```lua
+local DFT_SWITCH = {
+    ['DftMemoryVolt'] = 1,    -- 内存电压测试
+    ['Dft12V0Vlot'] = 1,      -- 12V电压测试
+    ['Dft5V0Vlot'] = 1,       -- 5V电压测试
+    ['Dft3V3Vlot'] = 1,       -- 3.3V电压测试
+    ['DftCardPresence'] = 1,  -- 板卡在位测试
+    ['DftButtonCell'] = 1,    -- 纽扣电池测试
+    ['DftFlash'] = 1,         -- Flash存储测试
+    ['DftJTAG'] = 1,          -- JTAG链路测试
+    ['DftCpld'] = 1,          -- CPLD测试
+    ['DftIOTest'] = 1,        -- IO功能测试
+    ['DftHwChannel'] = 1      -- 硬件通道测试
+}
+```
+
+**测试流程：**
+1. **Start** - 启动指定类型的DFT测试
+2. **Stop** - 停止正在进行的测试
+3. **Result** - 获取测试结果
+
+## 📡 对外接口
+
+### 🔌 IPMI接口
+
+IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
+
+#### 系统信息管理 (NetFn: 06h)
+- `SetSystemInfoParameters` (0x58) - 设置系统信息参数
+- `GetSystemInfoParameters` (0x59) - 获取系统信息参数
+
+#### 硬件管理接口 (NetFn: 30h)
+
+**制造测试接口 (Cmd: 90h)**
+- `SetCpldChannel` - 设置CPLD通信通道（制造测试）
+- `GetCpldDeviceidInfo` - 获取CPLD设备ID和厂家信息（制造测试）
+- `GetEyeDiagram` - 眼图测试接口（制造测试）
+- `GetPCIeEyeDiagram` - PCIe眼图测试接口（制造测试）
+
+**安全模块管理 (Cmd: 92h)**
+- `ReportTrustedModuleInfo` - BIOS上报可信模块信息
+- `GetSecurityModuleInfo` - 获取安全模块信息
+
+**设备管理接口 (Cmd: 93h)**
+
+*DPU管理功能：*
+- `SetDpuBootOption` / `GetDpuBootOption` - DPU启动选项管理
+- `SetDpuPowerState` - 设置DPU卡电源状态
+- `SetDpuNMI` - 设置DPU卡NMI中断
+- `RestSDI` - 重启SDI卡
+- `SetDpuResetLinkage` / `GetDpuResetLinkage` - DPU复位联动策略管理
+- `SetDpuPxeOption` / `GetDpuPxeOption` - DPU PXE选项管理
+- `SetDpuSecureBoot` / `GetDpuSecureBoot` - DPU安全启动管理
+- `SetDpuIp` / `GetDpuStorageIP` - DPU存储网络IP配置
+- `GetDpuSystemStatus` - 查询DPU系统启动状态
+- `GetAllDpuEPInitStatus` - 获取所有DPU EP初始化状态
+- `SetDpuSolSwitch` / `GetDpuSolSwitch` - DPU串口切换管理
+- `SetDpuBiosLogLevel` / `GetDpuBiosLogLevel` - DPU BIOS日志等级管理
+- `SetHttpsEnable` / `GetHttpsEnable` - DPU HTTPS功能开关管理
+
+*GPU管理功能：*
+- `GetGpuChipInfo` - 获取GPU芯片类型信息
+
+*CPU管理功能：*
+- `GetCpuModulePower` - 获取CPU模块功耗信息
+
+*通用设备功能：*
+- `SetDeviceAction` - 设备操作控制
  
