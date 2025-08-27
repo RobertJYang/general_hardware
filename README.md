@@ -572,4 +572,250 @@ IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
 
 *通用设备功能：*
 - `SetDeviceAction` - 设备操作控制
- 
+
+### 🔌 资源协作接口
+#### 1.ExpBoard
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/ExpBoard/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+ 属性：
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--| 
+|Slot|槽位号|const|--|--|--|U8|--| 
+|Number|逻辑编号|--|--|--|--|U8|--|
+|Position|容器信息(如:chassis)|--|--|--|--|String|--|
+|Name|单板名|--|--|--|--|String|--|
+|ProductName|产品名|--|--|--|--|String|--|
+|SilkText|槽位丝印|--|--|--|--|String|--|
+|Manufacturer|厂商|--|--|--|--|String|--|
+|Description|单板描述|--|--|--|--|String|--|
+|BoardID|单板ID|--|--|--|--|U16|--|
+|PartNumber|部件编码|--|--|--|--|String|--|
+|PcbVersion|PCB版本号|--|--|--|--|String|--|
+|LogicVersion|逻辑版本号(cpld)|--|--|--|--|String|--|
+|SRVersion|SR版本号|--|--|--|--|String|--|
+|MCUVersion|MCU版本号|--|--|--|--|String|--|
+|LogicUnit|逻辑位号(U位号)|--|--|--|--|U32|--| 
+|PowerWatts|功率|--|--|--|--|U32|--|
+|RunningStatus|监控cpld和mcu的运行状态|--|--|--|--|U8|--|
+|FruID|监控cpl已经添加的Fru的标识d和mcu的运行状态|--|--|--|--|U8|--|
+|DeviceName|板卡丝印信息(如:PCIe Riser1)|--|--|--|--|String|--|
+|BoardType|单板类型|--|--|--|--|String|--|
+|NodeId|资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1|--|--|--|--|String|--|
+|RefComponent|引用到Component对象|--|--|--|--|String|--|
+|RefFru|引用到Fru对象|--|--|--|--|String|--|
+|CpldStatus|Cpld状态|--|--|--|--|U8|--|
+|MultiLogicVersion|单板所有逻辑版本号,key:cpld名,value:逻辑版本号|--|--|--|"#/defs/LogicVerObject"|Dictionary|--|
+|MultiLogicUnit|单板所有逻辑位号,key:cpld名,value:逻辑位号|--|--|--|"#/defs/LogicVerObject"|Dictionary|--|
+##### 接口 "bmc.kepler.Systems.Board.Unit"
+属性： 	
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--| 
+|UID|组件唯一标识|--|--|--|--|String|--| 
+|Type|组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)|--|--|--|--|String|--|
+
+#### 2.CpuBoard
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/CpuBoard/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.Unit" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.CpuBoard"
+属性：
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|Platform|所属平台类型UID|--|--|--|--|--|--| 
+|BIOSVersion|BIOS版本号，一host对应多个bcu的场景下只有主bcu显示|--|--|--|--|--|--|
+
+#### 3.PsuBoard
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/NpuBoard/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.Unit" 
+属性同ExpBoard对象
+
+#### 4.PeuBoard
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/PeuBoard/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.Unit" 
+属性同ExpBoard对象
+
+#### 5.HddBackplane
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/HddBackplane/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.Unit"
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.HddBackplane" 
+属性：
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|StartSlot|所属硬盘起始槽位号UID|--|--|--|--|U8|--|
+|Type|类型|--|--|--|--|--|--|
+
+#### 6.FanBoard
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/FanBoard/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.Unit" 
+属性同ExpBoard对象
+
+#### 7.Boards
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards"
+##### 接口："bmc.kepler.Manufacture.Simulate"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+
+#### 8.RiserCard
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/RiserCard/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.Unit" 
+属性同ExpBoard对象
+
+#### 9.M2TransferCard
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/M2TransferCard/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.Unit" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.HddBackplane" 
+属性同HddBackplane对象
+##### 接口："bmc.kepler.Systems.Board.M2"
+属性： 	
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|M2SlotPresence|M.2卡在位情况，每个bit表示一个槽位|--|--|--|--|U8|--|
+
+#### 10.BoardNICCard
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/NICCard/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.Unit" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.NetworkAdapter"
+属性：
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|Name|网卡型号名称|--|--|--|--|String|--|
+|Manufacturer|固件发布厂商名|--|--|--|--|String|--|
+|Position|网卡容器信息|--|--|--|--|String|--|
+|Type|网卡类型|--|--|--|--|String|--|
+|Description|网卡描述|--|--|--|--|String|--|
+|BoardID|单板ID|--|--|--|--|U16|--|
+|SerialNumber|序列号|--|--|--|--|String|--|
+|AssociatedResource|网卡资源归属|--|--|--|--|String|--|
+
+#### 11.BoardPCIeCard
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/PCIeCard/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.Unit" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.NetworkAdapter"
+属性： 	
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|Name|网卡型号名称|--|--|--|--|String|--|
+|Manufacturer|固件发布厂商名|--|--|--|--|String|--|
+|Position|网卡容器信息|--|--|--|--|String|--|
+|Type|网卡类型|--|--|--|--|String|--|
+|Description|网卡描述|--|--|--|--|String|--|
+|BoardID|单板ID|--|--|--|--|U16|--|
+|SerialNumber|序列号|--|--|--|--|String|--|
+|AssociatedResource|网卡资源归属|--|--|--|--|String|--|
+##### 接口："bmc.kepler.Systems.NetworkAdapter.NetworkAdapterMetrics"
+属性： 	
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|LinkWidthCapability|网卡支持的最大带宽能力|--|--|--|--|String|--|
+|ManLinkSpeedCapabilityufacturer|最大链路速率|--|--|--|--|String|--|
+|LinkWidth|链路带宽|--|--|--|--|--|String|--|
+|TLinkSpeedype|链路速率|--|--|--|--|--|--|
+
+#### 12.ChassisBMC
+    路径名："/bmc/kepler/Systems/${SystemId}/Boards/ChassisBMC/${Id}"
+##### 接口："bmc.kepler.Systems.Board" 
+属性同ExpBoard对象
+##### 接口："bmc.kepler.Systems.Board.Unit" 
+属性同ExpBoard对象
+
+#### 13.VrdMgmt
+    路径名："/bmc/kepler/Systems/${SystemId}/VrdMgmt/${Id}"
+##### 接口："bmc.kepler.Systems.VrdMgmt" 
+属性： 
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|SystemId|系统ID号|--|--|--|--|U8|--|
+|CpuId|所关联的CPU id|--|--|--|--|U8|--|
+|Cpu0v9TACore|Vrd供电信息，供电区域类型为CORE，DieId为1|--|--|--|--|Double|--|
+|Cpu0v9TACore|Vrd供电信息，供电区域类型为CORE，DieId为1|--|--|--|--|Double|--|
+|Cpu0v75DDRVDD|Vrd供电信息，供电区域类型为DDR，无DieId|--|--|--|--|Double|--|
+|Cpu0v9TBCore|Vrd供电信息，供电区域类型为CORE，DieId为3|--|--|--|--|Double|--|
+|Cpu0v9Uncore|Vrd供电信息，供电区域类型为UNCORE，无DieId|--|--|--|--|Double|--|
+|Cpu0v8NADVDD|Vrd供电信息，供电区域类型为Nimbus，DieId为0|--|--|--|--|Double|--|
+|Cpu0v8NBDVDD|Vrd供电信息，供电区域类型为Nimbus，DieId为2|--|--|--|--|Double|--|
+|Cpu1v1DDRVddq|Vrd供电信息，供电区域类型为VDDQ，无DieId|--|--|--|--|Double|--|
+|CpuTACoreTemp|临时Vrd供电信息，供电区域类型为CORE，DieId为1|--|--|--|--|Double|--|
+|CpuDDRVDDTemp|临时Vrd供电信息，供电区域类型为DDR，无DieId|--|--|--|--|Double|--|
+|CpuTBCoreTemp|临时Vrd供电信息，供电区域类型为CORE，DieId为3|--|--|--|--|Double|--|
+|CpuUncoreTemp|临时Vrd供电信息，供电区域类型为UNCORE，无DieId|--|--|--|--|Double|--|
+|CpuNADVDDTemp|临时Vrd供电信息，供电区域类型为Nimbus，DieId为0|--|--|--|--|Double|--|
+|CpuNBDVDDTemp|临时Vrd供电信息，供电区域类型为Nimbus，DieId为2|--|--|--|--|Double|--|
+|CpuDDRVddqTemp|临时Vrd供电信息，供电区域类型为VDDQ，无DieId|--|--|--|--|Double|--|
+|VrdTemperatureCelsius|Vrd温度，用作调速|--|--|--|--|Double|--|
+|Health|健康状态|--|--|--|--|U8|--|
+|Watts|功率|--|--|--|--|Double|--|
+|Status|Vrd值为无效值时，Status置为0，有效值时，置位为1|--|--|--|--|U8|--|
+##### 接口："bmc.kepler.Metric"
+
+#### 14.VrdChip
+    parent:"VrdMgmt"
+    路径名：":parent/VrdChips/${Id}"
+##### 接口："bmc.kepler.Systems.VrdChip" 
+属性： 
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|Name|芯片名称 Type+No|--|--|--|--|String|--|
+
+#### 15.VrdPower
+    parent:"VrdChip"
+    路径名：":parent/VrdPowers/${Id}"
+##### 接口："bmc.kepler.Systems.VrdChip" 
+属性： 
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|SystemId|设备的S系统系列号LOT号|--|--|--|--|String|--|
+|CpuId|CPUID|--|--|--|--|--|--|
+|Type|电源类型|--|--|--|--|--|--|
+|DieId|芯片DieId|--|--|--|--|--|--|
+|Voltage|电压|--|--|--|--|--|--|
+|CurrentAmps|电流|--|--|--|--|--|--|
+|TemperatureCelsius|摄氏度|--|--|--|--|--|--|
+
+#### 16.Retimer
+    路径名："/bmc/kepler/Systems/:SystemId/Retimers/:Id"
+##### 接口："bmc.kepler.Systems.Retimer" 
+属性： 
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|ChipName|芯片名称|--|--|--|--|String|--| 
+|ChipType|芯片类型|--|--|--|--|U8|--|
+|FirmwareVersion|retimer版本号|--|--|--|--|String|--| 
+|TemperatureCelsius|retimer的温度|--|--|--|--|S16|--|
+|ChipLocation|芯片位置号(丝印)|--|--|--|--|String|--|
+|DieID|芯片DIEID|--|--|--|--|String|--|
+|HealthStatus|芯片健康状态：0为正常，1为异常|--|--|--|--|U8|--|
+
+#### 17.SecurityModule
+    路径名："/bmc/kepler/Systems/${SystemId}/SecurityModule/${Id}"
+##### 接口："bmc.kepler.Systems.SecurityModule"
+属性： 
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
+|--|--|--|--|--|--|--|--|
+|Presence|在位状态|--|--|--|--|U8|--|
+|Health|故障状态|--|--|--|--|U8|--|
+|Protocol|控制协议|--|--|--|--|String|--|
+|Manufacturer|厂商|--|--|--|--|String|--|
+|ProtocolVersion|协议版本|--|--|--|--|String|--|
+|FirmwareVersion|固件版本|--|--|--|--|String|--|

@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.80.20",
+    "version": "1.80.21",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
