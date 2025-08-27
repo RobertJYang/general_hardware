@@ -286,6 +286,7 @@ function upgrade_service_mcu:on_upgrade_prepare(system_id, firmware_type, cfg_pa
             log:error('[Mcu] upgrade prepare failed, firmware_type:%s, ok:%s, ret_code: %s', firmware_type,
                 tostring(ok), ret_code)
         end
+        parameters.MultipleSupported = 'Support'
         fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version_str, ret_code,
             parameters)
     end)
@@ -294,9 +295,7 @@ end
 function upgrade_service_mcu:on_upgrade_process(system_id, firmware_type, file_path, parameters)
     log:notice("[Mcu] on upgrade process, firmware_type:%s", firmware_type)
     if not next(self.cfgs) then
-        if self:is_all_cfgs_processed() then
-            clear_mcu_upgrade_resource(self)
-        end
+        clear_mcu_upgrade_resource(self)
         log:error('[Mcu] upgrade process failed, there is no cfgs, firmware_type:%s', firmware_type)
         fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, defs.RET.ERR,
             parameters)
@@ -315,7 +314,7 @@ function upgrade_service_mcu:on_upgrade_process(system_id, firmware_type, file_p
 
         -- 至少有一个固件升级失败，需要最终给用户返回失败
         if ret_code ~= defs.RET.OK then
-            if self:is_all_cfgs_processed() then
+            if self:is_all_cfgs_processed() or parser_cfg.is_support_multifirmware(file_path) then
                 clear_mcu_upgrade_resource(self)
             end
             log:error('[Mcu] upgrade process failed, firmware_type:%s, ok:%s, ret_code: %s', firmware_type,

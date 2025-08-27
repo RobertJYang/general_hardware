@@ -200,7 +200,7 @@ function TestLogicalFwUpgrade:test_mutli_cold_valid_hpm()
     mock_mutli_cold_valid()
 
     -- 执行测试
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
 
@@ -224,7 +224,7 @@ function TestLogicalFwUpgrade:test_mutli_cold_invalid_hpm()
     mock_mutli_cold_valid()
 
     -- 执行测试
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
 
@@ -256,7 +256,7 @@ function TestLogicalFwUpgrade:test_mutli_hot_valid_hpm()
     mock_mutli_hot_valid()
 
     -- 执行测试
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_hot_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_hot_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
 
@@ -280,7 +280,7 @@ function TestLogicalFwUpgrade:test_mutli_hot_invalid_hpm()
     mock_mutli_hot_valid()
 
     -- 执行测试
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_hot_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_hot_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
 
@@ -300,7 +300,7 @@ function TestLogicalFwUpgrade:test_single_cold_valid_hpm()
     build_hpm_package(cpld_vme, 1, valid_vme, 1)
 
     -- 执行测试
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_single_cold_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_single_cold_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
 
@@ -320,7 +320,7 @@ function TestLogicalFwUpgrade:test_single_cold_invalid_hpm()
     build_hpm_package(cpld_01, 1, valid_01, 1)
 
     -- 执行测试
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_single_cold_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_single_cold_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
 
@@ -348,7 +348,7 @@ function TestLogicalFwUpgrade:test_i2c_mode()
     mock_i2c_mode()
 
     -- 执行测试
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_i2c_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_i2c_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
 
@@ -375,7 +375,7 @@ function TestLogicalFwUpgrade:test_cold_valid_hpm_and_ac()
     mock_mutli_cold_valid()
     -- 执行测试
     defs.UPGRADING_CPLD = 0
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
 
@@ -398,7 +398,7 @@ function TestLogicalFwUpgrade:test_cold_and_hot_valid_hpm()
     -- 用例场景打桩
     mock_mutli_cold_valid()
     -- 执行测试
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
     defs.UPGRADING_CPLD = 0
@@ -409,7 +409,7 @@ function TestLogicalFwUpgrade:test_cold_and_hot_valid_hpm()
     mock_mutli_hot_valid()
 
     -- 执行测试
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_hot_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_hot_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path)
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
 
@@ -431,7 +431,7 @@ function TestLogicalFwUpgrade:test_active_cpld_and_upgrade()
     mock_mutli_cold_valid()
     -- 模拟生效过程中
     fw_upgrade.cpld_valid = true
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path, {})
     fw_upgrade.cpld_valid = false
 
     -- 校验结果
@@ -445,7 +445,7 @@ end
 function TestLogicalFwUpgrade:test_singlehost_prepare_version()
     -- 执行测试
     defs.UPGRADING_CPLD = 0
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path, {})
 
     -- 校验结果
     lu.assertEquals(fw_version_ret, FW_VERSION)
@@ -456,7 +456,7 @@ end
 function TestLogicalFwUpgrade:test_mutlihost_prepare_version()
     -- 执行测试
     defs.UPGRADING_CPLD = 0
-    fw_upgrade.prepare_upgrade(signal, 255, _, cfg_mutil_cold_path)
+    fw_upgrade.prepare_upgrade(signal, 255, _, cfg_mutil_cold_path, {})
 
     -- 校验结果
     lu.assertEquals(fw_version_ret, "")
@@ -500,7 +500,7 @@ end
 function TestLogicalFwUpgrade:test_parallel_in_upgrade()
     -- 执行测试
     defs.UPGRADING_CPLD = 1
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path)
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path, {})
     -- 校验结果
     lu.assertEquals(prepare_ret, defs.RET.IN_UPGRADING)
     defs.UPGRADING_CPLD = 0

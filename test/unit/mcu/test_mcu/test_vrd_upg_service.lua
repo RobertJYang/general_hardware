@@ -277,7 +277,7 @@ end
 function TestVrdUpgService:test_upgrade_vrd()
     stub_vrd_upg_instances()
     stub_functions()
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
     upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1')
     lu.assertEquals(upgrade_ret, RET_OK)
@@ -293,7 +293,7 @@ function TestVrdUpgService:test_upgrade_vrd_invalid()
     fw_mgmt.PFileFileChown = function()
         return false
     end
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_ERR)
     recover_functions()
 end
@@ -303,7 +303,7 @@ function TestVrdUpgService:test_is_upgrading_vrd()
     stub_vrd_upg_instances()
     stub_functions()
     vrd_instance.is_vrd_upgrading = true
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, OTHERS_UPGRADING)
     vrd_instance.is_vrd_upgrading = false
     recover_functions()
@@ -316,7 +316,7 @@ function TestVrdUpgService:test_poweroff_upgrade_vrd()
     fructl.get_power_status = function ()
         return 'OFF'
     end
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
     upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1')
     lu.assertEquals(upgrade_ret, RET_OK)
@@ -329,7 +329,7 @@ function TestVrdUpgService:test_serial_upgrade_vrd()
     stub_functions()
     old_function.SetLockStatus = upgrade_service_mcu.get_instance().mcu_collection[1].mcu.LockChip.SetLockStatus
     upgrade_service_vrd.mcu_collection[1].mcu.LockChip.SetLockStatus = nil
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
     upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1')
     lu.assertEquals(upgrade_ret, RET_OK)
@@ -341,7 +341,7 @@ end
 function TestVrdUpgService:test_upgrade_all_vrd()
     stub_vrd_upg_instances()
     stub_functions()
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 255, 'Vrd', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 255, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
     recover_functions()
 end
@@ -371,7 +371,7 @@ function TestVrdUpgService:test_upgrade_vrd_low_version_fail()
     local LOW_VERSION = 33
     stub_low_version_vrd_upg_instances(5)
     stub_functions()
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, LOW_VERSION)
     recover_functions()
 end
@@ -380,7 +380,7 @@ end
 function TestVrdUpgService:test_upgrade_vrd_low_version_succ()
     stub_low_version_vrd_upg_instances(7)
     stub_functions()
-    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '')
+    upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
     upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1')
     lu.assertEquals(upgrade_ret, RET_OK)

@@ -8,6 +8,7 @@
 -- See the Mulan PSL v2 for more details.
 
 local lu = require 'luaunit'
+local utils = require 'mc.utils'
 local parser_cfg = require 'mcu.upgrade.parser_cfg'
 TestSaveCfg = {}
 
@@ -43,4 +44,31 @@ function TestSaveCfg:test_save_cfg()
     local ok = pcall(parser_cfg.save_cfg, mcu_upgrade_service, cfgs)
     lu.assertEquals(ok, true)
     lu.assertEquals(vrd.Uid, "00000001020302056876,0000000102030205704")
+end
+
+local DATA_PATH <const> = './test_data/mcu/'
+-- Test cases for is_support_multifirmware function
+function TestParserCfg:test_is_support_multifirmware_multiple_mode()
+    local cfg_path = DATA_PATH .. 'update_multifirmware.cfg'
+    local result = parser_cfg.is_support_multifirmware(utils.realpath(cfg_path))
+    lu.assertEquals(result, true)
+end
+
+function TestParserCfg:test_is_support_multifirmware_single_mode()
+    local cfg_path = DATA_PATH .. 'update_single.cfg'
+    local result = parser_cfg.is_support_multifirmware(utils.realpath(cfg_path))
+    lu.assertEquals(result, false)
+end
+
+function TestParserCfg:test_is_support_multifirmware_no_firmware_mode()
+    local cfg_path = DATA_PATH .. 'update_no_firmware_mode.cfg'
+    local result = parser_cfg.is_support_multifirmware(utils.realpath(cfg_path))
+    lu.assertEquals(result, false)
+end
+
+function TestParserCfg:test_is_support_multifirmware_original_config()
+    -- Test case: Original config file without FirmwareMode - should return false
+    local cfg_path = DATA_PATH .. 'update.cfg'
+    local result = parser_cfg.is_support_multifirmware(utils.realpath(cfg_path))
+    lu.assertEquals(result, false)
 end

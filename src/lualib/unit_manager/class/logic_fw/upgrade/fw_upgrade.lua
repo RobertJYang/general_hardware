@@ -144,6 +144,7 @@ function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, 
     if ret == defs.RET.ERR then
         defs.UPGRADING_CPLD = 0
     end
+    parameters.MultipleSupported = 'Support'
     fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version, ret,
         parameters)
 end
