@@ -8,9 +8,12 @@
 -- See the Mulan PSL v2 for more details.
 
 local npu_board = require 'unit_manager.class.unit.acu.npu_board'
+local c_unit = require 'unit_manager.class.unit.unit'
 local utils = require 'mc.utils'
 local file_sec = require 'utils.file'
+local i3c = require 'protocol.i3c'
 local lu = require 'luaunit'
+local _, skynet = pcall(require, 'skynet')
 
 TestNpu = {}
 
@@ -52,4 +55,91 @@ function TestNpu:test_npu_log2()
 
     file_sec.check_realpath_before_open_s = check_realpath
     utils.mkdir_with_parents = mkdir
+end
+
+function TestNpu:test_i3c_channel()
+    local data = string.pack('L', 0)
+    local chip = {
+    }
+    local ok, result = pcall(function ()
+        return i3c.chip_blkwrite(nil, 0x00004100, data)
+    end)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(result, nil)
+
+    ok = pcall(function ()
+        i3c.chip_blkwrite(chip, 0x00004100, data)
+    end)
+    lu.assertEquals(ok, false)
+
+    local date
+    ok, date = pcall(function ()
+        return i3c.chip_blkread(nil, 0x00004100, 1)
+    end)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(date, nil)
+
+    ok = pcall(function ()
+        i3c.chip_blkread(chip, 0x00004100, 1)
+    end)
+    lu.assertEquals(ok, false)
+
+    chip = {
+        PluginRequest = function ()
+        end
+    }
+
+    local packstring = skynet.packstring
+    skynet.packstring = function ()
+    end
+
+    ok = pcall(function ()
+        i3c.chip_blkwrite(chip, 0x00004100, data)
+    end)
+    lu.assertEquals(ok, true)
+
+    local unpack = skynet.unpack
+    skynet.unpack = function ()
+        return '\x61\x62\x63'
+    end
+
+    ok, date = pcall(function ()
+        return i3c.chip_blkread(chip, 0x00004100, 3)
+    end)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(date, 'abc')
+    skynet.packstring = packstring
+    skynet.unpack = unpack
+end
+
+function TestNpu:test_update_dump_info()
+    local bus_type = 2
+    local obj = {
+        ['RefSMCChip'] = {},
+        ['CurrentUpgradeStatus'] = 0
+    }
+    local init = c_unit.init
+    c_unit.init = function ()
+    end
+    local npu_board_obj = npu_board.new({}, obj, 1, {})
+    i3c.chip_blkwrite = function ()
+    end
+    i3c.chip_blkread = function (chip, cmd, length)
+        if length == 4 then
+            return '\x01\x01\x00\x00'
+        else
+            return '\x00\x00\x00\x00\x61'
+        end
+    end
+    npu_board_obj.update_dump_data = function (_, print_data)
+        if print_data ~= 'a' then
+            error()
+        end
+    end
+
+    local ok = pcall(function ()
+        npu_board_obj:update_dump_info('npu_log', '', bus_type)
+    end)
+    lu.assertEquals(ok, true)
+    c_unit.init = init
 end
