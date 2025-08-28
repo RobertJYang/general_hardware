@@ -18,6 +18,12 @@ local drivers = require 'unit_manager.class.logic_fw.upgrade.drivers_api'
 local valid = require 'unit_manager.class.logic_fw.upgrade.valid'
 local utils = require 'mc.utils'
 local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
+local mtd_prop = require 'macros.property_def'
+local utils_core = require 'utils.core'
+local client = require 'client'
+local _, file_sec = pcall(require, 'utils.file')
+local _, mtd_api = pcall(require, 'mtd.drv')
+local _, spi_flash = pcall(require, 'libmgmt_protocol.bios.infrastructure.spi_flash')
 
 local MAX_CPLD_UPDATE_FILE_NUM = 32 -- 8家厂商，4片为例
 local process = {}
@@ -250,7 +256,7 @@ local function record_logic_upgrade_running_log(name, upgrade_list, one_fw_ret)
     log:running(log.RLOG_INFO, 'Upgrade %s Firmware successfully', name)
 end
 
-local function validate_upgarde_process(fw_list, cfg_list, file_path)
+function process:validate_upgarde_process(fw_list, cfg_list, file_path)
     if (not fw_list) or (not cfg_list) then
         log:error('firmware or cfg not exist')
         return false
@@ -262,14 +268,187 @@ local function validate_upgarde_process(fw_list, cfg_list, file_path)
     return true
 end
 
-function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade)
-    if not validate_upgarde_process(fw_list, cfg_list, file_path) then
-        return defs.RET.ERR, false
+function process:remove_and_reset_mux(fpga_fw)
+    pcall(function() 
+        spi_flash.rmmod_driver(mtd_prop.SPIKODRV, mtd_prop.DEVNAME_MTD, client, client.PProxyDriverRmmod)
+        self:set_fpga_flash(fpga_fw, defs.FPGA_MUX)
+    end)
+end
+
+function process:install_spi_driver(fpga_fw)
+    if vos.get_file_accessible(mtd_prop.DEVNAME_MTD) then -- 首先检查当前是否存在已加载的设备（避免bios加载时误升级）
+        error('[spi]device ' .. mtd_prop.DEVNAME_MTD .. 'already exists, spi driver can not be installed again')
     end
+    self:set_fpga_flash(fpga_fw, defs.UPGRADE_MUX) -- cpld选通至bmc分路
+    local mhz = string.format('g_clk_mhz=%s', mtd_prop.PERIOD3_MHZ)
+    spi_flash.insmod_driver(mtd_prop.SPIKODRV, mhz, mtd_prop.DEVNAME_MTD, client, client.PProxyDriverInsmod) --加载spi驱动
+    skynet.sleep(100)
+    spi_flash.check_device_ready(mtd_prop.DEVNAME_MTD) -- 检查驱动加载情况
+end
+
+function process:set_fpga_flash(fpga_fw, route_type)
+    if fpga_fw == nil then
+        error('fw is nil')
+    end
+    local cnt = 0
+    while cnt < mtd_prop.SET_MUX_RETRY do
+        log:notice('set mux cnt %s times', cnt)
+        local ok = pcall(function()
+            fpga_fw.csr.Routes = route_type
+        end)
+        if ok then
+            log:notice('set cpld mux to %s successfully', fpga_fw.csr.Routes)
+            return
+        end
+        cnt = cnt + 1
+        skynet.sleep(100)
+    end
+    error('set mux failed %s times', cnt)
+end
+
+function process:write_file_to_flash(fw, file_path, device_fd)
+    local erase_length = fw.csr.FlashSizeKiB
+    local write_length = utils_core.stat(file_path).st_size
+    if write_length > erase_length then
+        error('illegal write_length:%s, larger than erase_length:%s', write_length, erase_length)
+    end
+    local file_fd, err = file_sec.open_s(file_path, 'r')
+    if not file_fd then
+        error('[fpga]open fpga upgrade package failed: %s', err)
+    end
+    local ok, err = pcall(function()
+        log:notice('[fpga] start erasing and writing flash')
+        mtd_api.erase(device_fd, mtd_prop.FLASH_START_ADDRESS, erase_length)
+        file_fd:seek('set', mtd_prop.FLASH_START_ADDRESS)
+        data = file_fd:read(write_length)
+        mtd_api.write(device_fd, mtd_prop.FLASH_START_ADDRESS, data, write_length)
+        log:notice('[fpga] writing finished and start to read')
+        if data ~= mtd_api.read(device_fd, mtd_prop.FLASH_START_ADDRESS, write_length) then -- 升级后回读校验
+            error('data read from flash differ from write')
+        end
+    end)
+    if not ok then
+        utils.safe_close_file(file_fd, function()
+            log:notice('[fpga] safe close file finished')
+        end)
+        error('erase and write flash failed, failed info:%s', err)
+    end
+    utils.safe_close_file(file_fd, function()
+        log:notice('[fpga] safe close file finished')
+    end)
+end
+
+function process:extract_upgrade_file(file_path)
+    local ok, release_path, fw_name = pcall(function()
+        local s, e = string.find(file_path, '/.+/')
+        local release_path = string.sub(file_path, s, e) -- 提取路径/dev/shm/upgrade/xxx
+        local fw_name = string.sub(file_path, e + 1, string.len(file_path)) -- 提取文件名Firmware1
+        return release_path, fw_name
+    end)
+    if ok then
+        return release_path, fw_name
+    end
+    log:error('extract file path failed cause:%s', err)
+end
+
+function process:find_fpga_fw_with_uid(fpga_signal, fw_name)
+    local fpga_fw_list = {}
+    for _, cfg in ipairs(fpga_signal.upg_cfg_list) do
+        if cfg.name ~= fw_name then -- 找到与文件名匹配的cfg节点
+            goto continue
+        end
+        local component_fw_list = get_applicable_component_fw(1, cfg, fpga_signal.fw_list) -- 通过uid找到组件
+        if #component_fw_list == 0 then
+            error('no match component: firmware uid = %s', cfg.uid)
+        end
+        for _, fw in ipairs(component_fw_list) do
+            if fw.csr.Name == 'FPGA' then
+                log:notice('[fpga] find fpga_fw successfully')
+                table.insert(fpga_fw_list, fw)
+            end
+        end
+        break
+        ::continue::
+    end
+    if #fpga_fw_list == 0 then
+        error('can not find fpga firmware')
+    end
+
+    return fpga_fw_list
+end
+
+function process:close_remove_driver_and_reset_mux(device_fd, fpga_fw)
+    if device_fd then
+        mtd_api.close(device_fd)
+    end
+    spi_flash.rmmod_driver(mtd_prop.SPIKODRV, mtd_prop.DEVNAME_MTD, client, client.PProxyDriverRmmod)
+    self:set_fpga_flash(fpga_fw, defs.FPGA_MUX)
+end
+
+function process:initial_set_mux(fpga_signal)
+    for _, fw in fpga_signal.fw_list do
+        if fw.csr.Name == 'FPGA' and fpga_signal.fpga_upgrade_type == defs.UPGRADE_FPGA_BY_SFC then
+            set_fpga_flash(fw, defs.FPGA_MUX)
+        end
+    end
+end
+
+function process:upgrade_fpga_by_flash(fpga_signal, file_path)
+    local release_path, fw_name = self:extract_upgrade_file(file_path) --加载升级文件
+    log:debug('release_path is %s, fw_name is %s', release_path, fw_name)
+
+    local ok, fpga_fw_list = pcall(function() 
+        return process:find_fpga_fw_with_uid(fpga_signal, fw_name)
+    end)
+    if not ok then
+        return defs.RET.ERR 
+    end
+    
+    utils.secure_tar_unzip(file_path, release_path, 0x6400000, 1024) -- 解压文件
+    for _, fpga_fw in ipairs(fpga_fw_list) do
+        local ok = pcall(function() 
+            self:install_spi_driver(fpga_fw) -- cpld mux + spi驱动安装
+        end)
+        if not ok then
+            log:error('[fpga]spi_driver install failed')
+            pcall(function()
+                process:close_remove_driver_and_reset_mux(nil, fpga_fw) -- 失败后卸载
+            end)
+            return defs.RET.ERR 
+        end
+
+        local device_fd = mtd_api.open(mtd_prop.DEVNAME_MTD, mtd_prop.O_SYNC_RDWR)
+        local dst_path = release_path .. 'fpga.bin'
+
+        local write_ok = pcall(function() 
+            self:write_file_to_flash(fpga_fw, dst_path, device_fd) -- 将fpga.bin写入flash
+        end)
+
+        local close_ok = pcall(function()
+            process:close_remove_driver_and_reset_mux(device_fd, fpga_fw) -- 升级后,无论成功、失败都需卸载设备及驱动
+        end)
+
+        if not write_ok or not close_ok then
+            log:error('[fpga]write flash or close failed')
+            return defs.RET.ERR
+        end
+
+        local active_ok = pcall(function()
+            fpga_fw.csr.ValidAction = defs.ACTIVE_MUX -- 生效fpga
+            log:notice('[fpga]set logicFirmware ValidAction: %s', defs.ACTIVE_MUX)
+        end)
+        if not active_ok then
+            log:error('[fpga]active fpga failed')
+            return defs.RET.ERR
+        end
+    end
+    
+    return defs.RET.OK     
+end
+
+function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade)
     -- 输入路径/dev/shm/upgrade/Firmware
-    local s, e = string.find(file_path, '/.+/')
-    local release_path = string.sub(file_path, s, e) -- 提取路径/dev/shm/upgrade/
-    local fw_name = string.sub(file_path, e + 1, string.len(file_path)) -- 提取文件名Firmware
+    local release_path, fw_name = self:extract_upgrade_file(file_path) --加载升级文件
     local one_fw_ret = defs.RET.OK
     local final_ret = defs.RET.OK
     local is_need_valid = false

@@ -31,26 +31,40 @@ function fpga_process.new(db)
     }, fpga_process)
 end
 
-local function upgrade_component_fpga(fpga_signal, file_path)
+function fpga_process:upgrade_component_fpga(fpga_signal, file_path)
     -- 开始升级fpga
     local cnt = 0
     while cnt < MAX_WAIT_FPGA_UPGRADE do
-        local ret = process_handle:upgrade_component_cpld(fpga_signal.db, 1, fpga_signal.fw_list,
+        if not process_handle:validate_upgarde_process(fpga_signal.fw_list, fpga_signal.upg_cfg_list, file_path) then
+            log:error('[fpga] validate upgarde process failed')
+            goto continue_global 
+        end
+        log:notice('[fpga]UpgradeType is %s', fpga_signal.fpga_upgrade_type)
+        if fpga_signal.fpga_upgrade_type == defs.UPGRADE_FPGA_BY_SFC then
+            local ret = process_handle:upgrade_fpga_by_flash(fpga_signal, file_path)
+            if ret ~= defs.RET.OK then
+                log:notice('fpga upgrade fail, retry upgrade cnt:[%s]', cnt + 1)
+            else
+                return ret
+            end
+        else
+            local ret = process_handle:upgrade_component_cpld(fpga_signal.db, 1, fpga_signal.fw_list,
             fpga_signal.upg_cfg_list, file_path, {}, false)
-        if ret ~= defs.RET.OK then
-            log:notice('fpga upgrade fail, retry upgrade cnt:[%s]', cnt + 1)
-            goto continue
-        end
+            if ret ~= defs.RET.OK then
+                log:notice('fpga upgrade fail, retry upgrade cnt:[%s]', cnt + 1)
+                goto continue
+            end
+            cmn.skynet.sleep(300)
+            log:notice('fpga upgrade success, start fpga self test')
+            -- fpga自检测试
+            if fpga_self_test.get_instance():get_fpga_self_test_result() then
+                log:notice('fpga self test success')
+                return defs.RET.OK
+            end
 
-        cmn.skynet.sleep(300)
-        log:notice('fpga upgrade success, start fpga self test')
-        -- fpga自检测试
-        if fpga_self_test.get_instance():get_fpga_self_test_result() then
-            log:notice('fpga self test success')
-            return defs.RET.OK
+            ::continue::
         end
-
-        ::continue::
+        ::continue_global::
         cnt = cnt + 1
         cmn.skynet.sleep(500)
     end
@@ -95,7 +109,7 @@ function fpga_process:upgrade_fpga_by_hpm(fpga_signal, hpm_path)
 
     -- 4.开始升级fpga
     local file_path = dir_path .. fpga_signal.upg_cfg_list[1].name
-    local ret = upgrade_component_fpga(fpga_signal, file_path)
+    local ret = fpga_process:upgrade_component_fpga(fpga_signal, file_path)
 
     -- 5.删除临时文件
     remove_upgrade_fpga_hpm(dir_path)
@@ -106,7 +120,7 @@ function fpga_process:process_upgrade_fpga(fpga_signal, file_path)
     local fpga_pkage = fpga_package.get_instance()
 
     -- 开始升级fpga
-    local ret = upgrade_component_fpga(fpga_signal, file_path)
+    local ret = fpga_process:upgrade_component_fpga(fpga_signal, file_path)
     if ret == defs.RET.OK then
         -- 升级成功，保存fpga升级包到gold区
         fpga_pkage:cache_fpga_hpm(defs.UPGRADE_FPGA_TMP_PATH, fpga_pkage.UpgradeFpgaGoldDir)

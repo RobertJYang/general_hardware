@@ -2671,6 +2671,20 @@
                 ],
                 "baseType": "U8",
                 "default": 0
+            },
+            "UpgradeType": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String",
+                "default": "JTAG"
+            },
+            "FlashSizeKiB": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32",
+                "default": 0
             }
         }
     },
