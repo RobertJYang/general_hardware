@@ -27,6 +27,13 @@ defs.ALL_SYSTEM_ID = 0xff
 defs.START_RYTRY_TIME = 10 -- 启动时版本获取重试时长间隔10s
 defs.RYTRY_TIME = 1 -- 非启动时版本获取重试时长间隔1s
 
+defs.UPGRADE_FPGA_BY_SFC = 'SFC' -- FPGA采用flash升级的方式
+defs.UPGRADE_FPGA_BY_JTAG = 'JTAG' -- FPGA采用jtag升级的方式
+defs.FPGA_MUX = 0 -- cpld选通至FPGA侧
+defs.UPGRADE_MUX = 1 -- cpld选通至BMC侧
+defs.ACTIVE_MUX = 2 -- 触发FPGA生效
+
+
 defs.RET = {
     OK = 0,
     ERR = (-1),

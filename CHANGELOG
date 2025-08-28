@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.24] -2025-8-27
+支持flash方式升级fpga
+
 ## [1.80.23] -2025-8-27
 支持通过i3c收集业务区日志
 

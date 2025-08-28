@@ -22,6 +22,7 @@ local fpga_process = require 'unit_manager.class.logic_fw.fpga.fpga_process'
 local fpga_self_test = require 'unit_manager.class.logic_fw.fpga.fpga_self_test'
 local factory = require 'factory'
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
+local process = require 'unit_manager.class.logic_fw.upgrade.process'
 
 local fpga_active_register_list<const> ={
     {Key = 'FirmwareId', Value = 'FPGA'},
@@ -41,6 +42,7 @@ function fpga_signal.init(bus, db, fw)
     fpga_signal.fw_list = fw
     fpga_signal.upg_cfg_list = {}
     fpga_signal.is_need_register_active = false
+    fpga_signal.fpga_upgrade_type = 'JTAG'
     fpga_package.new(db)
     fpga_process.new(db)
     fpga_self_test.new(db, fw)
@@ -49,6 +51,14 @@ function fpga_signal.init(bus, db, fw)
     upgrade_subject.get_instance():register_upgrade_observer(fpga_signal, 'FPGA')
     -- 注册固件生效监测
     upgrade_subject.get_instance():register_active_observer(fpga_signal, 'FPGA')
+    -- 切换fpga选通到默认方式
+    local ok = pcall(function()
+        process:initial_set_mux(fpga_signal)
+    end)
+    if not ok then
+        log:error('set fpga initial mux failed')
+    end
+
     return fpga_signal
 end
 
@@ -90,7 +100,7 @@ local function update_fpga_version()
 end
 
 function fpga_signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg_path, hpm_path, parameters)
-    log:notice("[fpga] prepare upgrade, system[%s] firmware_type:%s", system_id, firmware_type)
+    log:notice('[fpga] prepare upgrade, system[%s] firmware_type:%s', system_id, firmware_type)
     local ok, rsp = fw_mgmt_client:PFileFileChown(context.new(), nil, cfg_path, 104, 104)  --设置配置文件属主为secbox
     if not ok then
         log:error('[bios] chown cfg file failed, error %s', rsp)
@@ -116,6 +126,16 @@ function fpga_signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg
     end)
 end
 
+function fpga_signal:get_fpga_type(file_path)
+    local release_path, fw_name = process:extract_upgrade_file(file_path)
+    local fpga_fw_list = process:find_fpga_fw_with_uid(fpga_signal, fw_name)
+    if #fpga_fw_list == 0 then
+        log:error('get fpga type failed')
+        return
+    end
+    fpga_signal.fpga_upgrade_type = fpga_fw_list[1].csr.UpgradeType
+end
+
 function fpga_signal.upgrade_process_callback(ctx, system_id, firmware_type, file_path, parameters)
     log:notice("[FPGA]Start the system[%s] %s upgrade process phase", system_id, firmware_type)
     local ok, rsp = fw_mgmt_client:PFileFileChown(context.new(), nil, file_path, 104, 104)
@@ -125,8 +145,9 @@ function fpga_signal.upgrade_process_callback(ctx, system_id, firmware_type, fil
         return
     end
 
-    -- fpga升级在os上电状态直接返回升级成功
-    if check_chassis_status_power_on() then
+    fpga_signal:get_fpga_type(file_path)
+    -- fpga升级在os上电状态、且在jtag升级方式下，直接返回升级成功
+    if check_chassis_status_power_on() and fpga_signal.fpga_upgrade_type == defs.UPGRADE_FPGA_BY_JTAG then
         log:notice('[FPGA]The power status is not off, not start upgrade process')
         fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_ok, parameters)
         fpga_signal.is_need_register_active = true

@@ -104,14 +104,20 @@ end
 
 function fpga_upgrade.process_upgrade(fpga_signal, system_id, firmware_type, file_path, parameters)
     defs.UPGRADING_FPGA = 1
-    -- 上电锁
-    fpga_upgrade.lock_until_success(fpga_signal.bus, 1, 'fpga')
-    -- 开始升级, 成功则保存升级配置信息
-    local ret = fpga_process.get_instance():process_upgrade_fpga(fpga_signal, file_path)
-    -- 解上电锁
-    fpga_upgrade.unlock_until_success(fpga_signal.bus, 1, 'fpga')
-    -- 升级响应
-    fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret, parameters)
+    if fpga_signal.fpga_upgrade_type == defs.UPGRADE_FPGA_BY_JTAG then
+        -- 上电锁
+        fpga_upgrade.lock_until_success(fpga_signal.bus, 1, 'fpga')
+        -- 开始升级, 成功则保存升级配置信息
+        local ret = fpga_process.get_instance():process_upgrade_fpga(fpga_signal, file_path)
+        -- 解上电锁
+        fpga_upgrade.unlock_until_success(fpga_signal.bus, 1, 'fpga')
+        -- 升级响应
+        fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret, parameters)
+    elseif fpga_signal.fpga_upgrade_type == defs.UPGRADE_FPGA_BY_SFC then
+        local ret = fpga_process.get_instance():process_upgrade_fpga(fpga_signal, file_path)
+        -- 升级响应
+        fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret, parameters)
+    end
     defs.UPGRADING_FPGA = 0
 end
 

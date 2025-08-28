@@ -18,6 +18,10 @@ local fpga_signal = require 'unit_manager.class.logic_fw.fpga.fpga_signal'
 local factory = require 'factory'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
+local fpga_process = require 'unit_manager.class.logic_fw.fpga.fpga_process'
+local fpga_self_test = require 'unit_manager.class.logic_fw.fpga.fpga_self_test'
+local process_handle = require 'unit_manager.class.logic_fw.upgrade.process'
+local vos = require 'utils.vos'
 
 local active_success = false
 
@@ -65,6 +69,51 @@ function TestLogicalFwSignal:setupClass()
         return true
     end
 
+    self.old_upgrade_fpga_by_flash = process_handle.upgrade_fpga_by_flash
+    process_handle.upgrade_fpga_by_flash = function(self, fpga_signal, file_path)
+        if file_path == '1' then
+            return 0
+        end
+        return -1
+    end
+
+    self.old_upgrade_component_cpld = process_handle.upgrade_component_cpld
+    process_handle.upgrade_component_cpld = function(self, db, system_id, 
+    fw_list, cfg_list, file_path, upgrade_list, hot_upgrade)
+        if db == 1 then
+            return 0
+        end
+        return -1
+    end
+
+    self.old_get_instance = fpga_self_test.get_instance
+    fpga_self_test.get_instance = function()
+        return {
+            get_fpga_self_test_result = function()
+                return 0
+            end
+        }
+    end
+
+    self.old_finish_upgrade = fpga_upgrade.finish_upgrade
+    fpga_upgrade.finish_upgrade = function()
+    end
+
+    self.old_get_file_accessible = vos.get_file_accessible
+    vos.get_file_accessible = function(file_path)
+        if file_path ~= '/dev/mtd0' then
+            return 0
+        end
+    end
+
+    self.old_validate_upgarde_process = process_handle.validate_upgarde_process
+    process_handle.validate_upgarde_process = function(self, fw_list, cfg_list, file_path)
+        if #fw_list == 0 then
+            return false
+        end
+        return true
+    end
+
     self.old_cpld_valid = fw_upgrade.cpld_valid
     fw_upgrade.cpld_valid = true
 
@@ -88,6 +137,12 @@ function TestLogicalFwSignal:teardownClass()
     fw_upgrade.prepare_upgrade = self.old_prepare_upgrade
     fw_upgrade.process_upgrade = self.old_process_upgrade
     fw_upgrade.finish_upgrade = self.old_finish_upgrade
+    process_handle.upgrade_fpga_by_flash = self.old_upgrade_fpga_by_flash
+    process_handle.upgrade_component_cpld = self.old_upgrade_component_cpld
+    fpga_self_test.get_instance = self.old_get_instance
+    fpga_upgrade.finish_upgrade = self.old_finish_upgrade
+    vos.get_file_accessible = self.old_get_file_accessible
+    process_handle.validate_upgarde_process = self.old_validate_upgarde_process
 end
 
 -- 测试CPLD升级生效流程
@@ -131,4 +186,123 @@ function TestLogicalFwSignal:test_fpga_active_callback()
     active_success = false
     fpga_signal.active_callback(_, SYSTEM_ID, 'FPGA')
     lu.assertEquals(active_success, true)
+end
+
+-- 测试获取固件信息
+function TestLogicalFwSignal:test_get_fpga_type()
+    local file_path = "/dev/shm/upgrade/Firmware1"
+    local ok = pcall(function()
+        fpga_signal.get_fpga_type(self, file_path)
+    end)
+    lu.assertEquals(ok, false)
+end
+
+-- 测试fpga flash升级finish流程
+function TestLogicalFwSignal:test_upgrade_component_fpga()
+    local fpga_signal = {
+        fpga_upgrade_type = 'SFC',
+        fw_list = {
+            {
+                system_id = 1,
+                csr = {
+                    Name = 'FPGA'
+                }
+            }
+        },
+        upg_cfg_list = {
+            {
+                name = "Firmware1",
+                uid = 111,
+                check_fw_uid_exist = function(fw)
+                    return 0
+                end
+            }
+        }
+    }
+    local file_path = "1"
+    local ok = fpga_process:upgrade_component_fpga(fpga_signal, file_path)
+    lu.assertEquals(ok, 0)
+end
+
+-- 测试fpga flash升级finish flash fail流程
+function TestLogicalFwSignal:test_upgrade_component_fpga_flash_err()
+    local file_path = "2"
+    local fpga_signal = {
+        fpga_upgrade_type = 'SFC',
+        fw_list = {
+            {
+                system_id = 1,
+                csr = {
+                    Name = 'FPGA'
+                }
+            }
+        },
+        upg_cfg_list = {
+            {
+                name = "Firmware1",
+                uid = 111,
+                check_fw_uid_exist = function(fw)
+                    return 0
+                end
+            }
+        }
+    }
+    local ok = fpga_process:upgrade_component_fpga(fpga_signal, file_path)
+    lu.assertEquals(ok, -1)
+end
+
+-- 测试fpga flash升级finish jtag fail流程
+function TestLogicalFwSignal:test_upgrade_component_fpga_jtag_fail()
+    local fpga_signal = {
+        fpga_upgrade_type = 'JTAG',
+        db = 0,
+        fw_list = {
+            {
+                system_id = 1,
+                csr = {
+                    Name = 'FPGA'
+                }
+            }
+        },
+        upg_cfg_list = {
+            {
+                name = "Firmware1",
+                uid = 111,
+                check_fw_uid_exist = function(fw)
+                    return 0
+                end
+            }
+        }
+    }
+    local file_path = "2"
+    local ok = fpga_process:upgrade_component_fpga(fpga_signal, file_path)
+    lu.assertEquals(ok, -1)
+end
+
+-- 测试fpga flash升级finish jtag fail流程
+function TestLogicalFwSignal:test_upgrade_component_fpga_jtag()
+    local file_path = "1"
+    local fpga_signal = {
+        fpga_upgrade_type = 'JTAG',
+        db = 1,
+        fw_list = {
+            {
+                system_id = 1,
+                csr = {
+                    Name = 'FPGA'
+                }
+            }
+        },
+        upg_cfg_list = {
+            {
+                name = "Firmware1",
+                uid = 111,
+                check_fw_uid_exist = function(fw)
+                    return 0
+                end
+            }
+        }
+    }
+    local ok = fpga_process:upgrade_component_fpga(fpga_signal, file_path)
+    lu.assertEquals(ok, 0)
 end
