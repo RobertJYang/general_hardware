@@ -24,7 +24,7 @@ local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
 local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
 local I2C_WRITE_LEN = 128
-local MAX_WRITE_LEN = 0X60000
+local max_write_len = 0X60000
 local SKU_EF2 = 1
 
 local MANUFACTURE <const> = {
@@ -84,7 +84,11 @@ end
 
 local function erase_flash(chip)
     -- 擦除扇区,当前6个扇区
-    for i = 0, 5 do
+    local count = 5
+    --厂商为安陆且sku类型为EF2时，擦除4个扇区
+    count = (max_write_len == 0x40000) and 3 or 5
+    log:notice('The number of sectors to be erased is %s', count + 1)
+    for i = 0, count do
         set_by_pass(chip)
         local ok, error = erase_sector(chip, i)
         cmn.skynet.sleep(400)
@@ -110,14 +114,14 @@ local function transfer_upgrade_file(chip, data, length, system_id, firmware_typ
     local written_len = I2C_WRITE_LEN
 
     -- 文件写入为0~0x5ffff,小于则文件有问题
-    if length < MAX_WRITE_LEN then
+    if length < max_write_len then
         log:error('[CPLD]data is too small to write flash, length:%s', length)
         return false
     end
     local str, pack_data, ok, err, progress, new_progress
     -- 升级传输文件从40%进度开始
     progress = 40
-    while offset < MAX_WRITE_LEN do
+    while offset < max_write_len do
         str = string.sub(data, offset + 1, offset + written_len)
         pack_data = smc_transfer_file_data:pack({
             flag = 2,
@@ -126,7 +130,7 @@ local function transfer_upgrade_file(chip, data, length, system_id, firmware_typ
         }) .. '\x00'
         set_by_pass(chip)
         ok, err = retry_chip_write(10, 10, chip, I2C_UPGRADE_CMD, pack_data)
-        new_progress = 40 + 55 * offset // MAX_WRITE_LEN
+        new_progress = 40 + 55 * offset // max_write_len
         -- 进度每增加5%更新一次
         if new_progress > progress + 5 then
             progress = new_progress
@@ -322,10 +326,10 @@ local function i2c_load_cpld(fw, release_path, system_id, firmware_type, paramet
     local upgrade_path = string.format('%scpld%02x.bin', release_path, manufacture)
     if manufacture == MANUFACTURE.anlu then
         --厂商为安陆且sku类型为EF2时，最大写入量限制为0x40000
-        MAX_WRITE_LEN = (sku_id == SKU_EF2) and 0x40000 or 0x60000
+        max_write_len = (sku_id == SKU_EF2) and 0x40000 or 0x60000
         return upgrade_cpld_anlu(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type, parameters)
     elseif manufacture == MANUFACTURE.pango then
-        MAX_WRITE_LEN = 0x60000
+        max_write_len = 0x60000
         return upgrade_cpld_pango(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type, parameters)
     end
     return defs.RET.ERR
