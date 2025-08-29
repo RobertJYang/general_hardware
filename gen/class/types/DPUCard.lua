@@ -233,8 +233,8 @@ function TSerialRecordConnect:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
     for _, v in pairs(self.SerialRecordConnect) do
-        def_types.Connection.new(
-            v.Source, v.Destination, v.SrcSerial, v.DestSerial):validate(prefix, errs, need_convert)
+        def_types.Connection.new(v.Source, v.Destination,
+            v.SrcSerial, v.DestSerial):validate(prefix, errs, need_convert)
     end
 
     TSerialRecordConnect:remove_error_props(errs, self)

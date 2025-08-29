@@ -12,6 +12,98 @@ local utils = require 'mc.utils'
 
 local MLogicFirmware = {}
 
+---@class MLogicFirmware.FlashSizeKiB
+---@field FlashSizeKiB integer
+local TFlashSizeKiB = {}
+TFlashSizeKiB.__index = TFlashSizeKiB
+TFlashSizeKiB.group = {}
+
+local function TFlashSizeKiB_from_obj(obj)
+    return setmetatable(obj, TFlashSizeKiB)
+end
+
+function TFlashSizeKiB.new(FlashSizeKiB)
+    return TFlashSizeKiB_from_obj({FlashSizeKiB = FlashSizeKiB or 0})
+end
+---@param obj MLogicFirmware.FlashSizeKiB
+function TFlashSizeKiB:init_from_obj(obj)
+    self.FlashSizeKiB = obj.FlashSizeKiB or 0
+end
+
+function TFlashSizeKiB:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TFlashSizeKiB.group)
+end
+
+TFlashSizeKiB.from_obj = TFlashSizeKiB_from_obj
+
+TFlashSizeKiB.proto_property = {'FlashSizeKiB'}
+
+TFlashSizeKiB.default = {0}
+
+TFlashSizeKiB.struct = {{name = 'FlashSizeKiB', is_array = false, struct = nil}}
+
+function TFlashSizeKiB:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'FlashSizeKiB', self.FlashSizeKiB, 'uint32', false, errs, need_convert)
+
+    TFlashSizeKiB:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TFlashSizeKiB.proto_property, errs, need_convert)
+    return self
+end
+
+function TFlashSizeKiB:unpack(_)
+    return self.FlashSizeKiB
+end
+
+MLogicFirmware.FlashSizeKiB = TFlashSizeKiB
+
+---@class MLogicFirmware.UpgradeType
+---@field UpgradeType string
+local TUpgradeType = {}
+TUpgradeType.__index = TUpgradeType
+TUpgradeType.group = {}
+
+local function TUpgradeType_from_obj(obj)
+    return setmetatable(obj, TUpgradeType)
+end
+
+function TUpgradeType.new(UpgradeType)
+    return TUpgradeType_from_obj({UpgradeType = UpgradeType or [=[JTAG]=]})
+end
+---@param obj MLogicFirmware.UpgradeType
+function TUpgradeType:init_from_obj(obj)
+    self.UpgradeType = obj.UpgradeType or [=[JTAG]=]
+end
+
+function TUpgradeType:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TUpgradeType.group)
+end
+
+TUpgradeType.from_obj = TUpgradeType_from_obj
+
+TUpgradeType.proto_property = {'UpgradeType'}
+
+TUpgradeType.default = {''}
+
+TUpgradeType.struct = {{name = 'UpgradeType', is_array = false, struct = nil}}
+
+function TUpgradeType:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'UpgradeType', self.UpgradeType, 'string', false, errs, need_convert)
+
+    TUpgradeType:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TUpgradeType.proto_property, errs, need_convert)
+    return self
+end
+
+function TUpgradeType:unpack(_)
+    return self.UpgradeType
+end
+
+MLogicFirmware.UpgradeType = TUpgradeType
+
 ---@class MLogicFirmware.FpgaCount
 ---@field FpgaCount integer
 local TFpgaCount = {}

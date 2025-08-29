@@ -50,6 +50,7 @@ local Sms = require 'general_hardware.json_types.Sms'
 local Connector = require 'general_hardware.json_types.Connector'
 local SystemsProcessor = require 'general_hardware.json_types.SystemsProcessor'
 local CPU = require 'general_hardware.json_types.CPU'
+local Driver = require 'general_hardware.json_types.Driver'
 
 ---@class general_hardware_client: BasicClient
 local general_hardware_client = class(app_base.Client)
@@ -774,6 +775,36 @@ function general_hardware_client:OnCPUInterfacesRemoved(cb)
         'bmc.kepler.Systems.Processor.CPU')
 end
 
+function general_hardware_client:GetProxyDriverObject(path_params)
+    return mdb.try_get_object(self:get_bus(),
+        path_params and ('/bmc/kepler/Managers/' .. path_params['Id'] .. '/Security/Proxy') or
+            '/bmc/kepler/Managers/:Id/Security/Proxy', 'bmc.kepler.Managers.Security.Proxy.Driver')
+end
+
+function general_hardware_client:GetDriverObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.Security.Proxy.Driver', true,
+        {'/bmc/kepler/Managers/:Id/Security/Proxy'})
+end
+
+function general_hardware_client:ForeachDriverObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.Security.Proxy.Driver', cb, true,
+        {'/bmc/kepler/Managers/:Id/Security/Proxy'})
+end
+
+function general_hardware_client:OnDriverInterfacesAdded(cb, path_params)
+    local path_namespace = path_params and ('/bmc/kepler/Managers/' .. path_params['Id'] .. '/Security/Proxy') or
+                               '/bmc/kepler/Managers/:Id/Security/Proxy'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
+        'bmc.kepler.Managers.Security.Proxy.Driver')
+end
+
+function general_hardware_client:OnDriverInterfacesRemoved(cb, path_params)
+    local path_namespace = path_params and ('/bmc/kepler/Managers/' .. path_params['Id'] .. '/Security/Proxy') or
+                               '/bmc/kepler/Managers/:Id/Security/Proxy'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
+        cb, 'bmc.kepler.Managers.Security.Proxy.Driver')
+end
+
 ---@param ResetType integer
 ---@return SystemControl.ForceResetRsp
 function general_hardware_client:MacaServiceSystemControlForceReset(ctx, ResetType)
@@ -822,6 +853,44 @@ function general_hardware_client:PMacaServiceSystemControlWarmReset(ctx)
         local obj = self:GetMacaServiceSystemControlObject()
 
         return SystemControl.WarmResetRsp.new(obj:WarmReset(ctx))
+    end)
+end
+
+---@param ResetType integer
+---@param ResetCause integer
+---@return SystemControl.ForceResetWithCauseRsp
+function general_hardware_client:MacaServiceSystemControlForceResetWithCause(ctx, ResetType, ResetCause)
+    local req = SystemControl.ForceResetWithCauseReq.new(ResetType, ResetCause):validate()
+    local obj = self:GetMacaServiceSystemControlObject()
+
+    return SystemControl.ForceResetWithCauseRsp.new(obj:ForceResetWithCause(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PMacaServiceSystemControlForceResetWithCause(ctx, ResetType, ResetCause)
+    return pcall(function()
+        local req = SystemControl.ForceResetWithCauseReq.new(ResetType, ResetCause):validate()
+        local obj = self:GetMacaServiceSystemControlObject()
+
+        return SystemControl.ForceResetWithCauseRsp.new(obj:ForceResetWithCause(ctx, req:unpack(true)))
+    end)
+end
+
+---@param ResetType integer
+---@param ResetCause integer
+---@return SystemControl.GracefulResetWithCauseRsp
+function general_hardware_client:MacaServiceSystemControlGracefulResetWithCause(ctx, ResetType, ResetCause)
+    local req = SystemControl.GracefulResetWithCauseReq.new(ResetType, ResetCause):validate()
+    local obj = self:GetMacaServiceSystemControlObject()
+
+    return SystemControl.GracefulResetWithCauseRsp.new(obj:GracefulResetWithCause(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PMacaServiceSystemControlGracefulResetWithCause(ctx, ResetType, ResetCause)
+    return pcall(function()
+        local req = SystemControl.GracefulResetWithCauseReq.new(ResetType, ResetCause):validate()
+        local obj = self:GetMacaServiceSystemControlObject()
+
+        return SystemControl.GracefulResetWithCauseRsp.new(obj:GracefulResetWithCause(ctx, req:unpack(true)))
     end)
 end
 
@@ -894,7 +963,8 @@ end
 function general_hardware_client:UpdateServiceUpdateServicePrepareReply(ctx, SystemId, FirmwareType, VersionStr,
     PrepareResult, AdditionalOptions)
     local req =
-    UpdateService.PrepareReplyReq.new(SystemId, FirmwareType, VersionStr, PrepareResult, AdditionalOptions):validate()
+        UpdateService.PrepareReplyReq.new(SystemId, FirmwareType,
+            VersionStr, PrepareResult, AdditionalOptions):validate()
     local obj = self:GetUpdateServiceUpdateServiceObject()
 
     return UpdateService.PrepareReplyRsp.new(obj:PrepareReply(ctx, req:unpack(true)))
@@ -1832,6 +1902,44 @@ function general_hardware_client:PSmsSmsSetCdevChannelEnabled(ctx, path_params, 
         local obj = self:GetSmsSmsObject(path_params)
 
         return Sms.SetCdevChannelEnabledRsp.new(obj:SetCdevChannelEnabled(ctx, req:unpack(true)))
+    end)
+end
+
+---@param ModulePath string
+---@param ExtendParams Driver.ExtendParams
+---@return Driver.InsmodRsp
+function general_hardware_client:ProxyDriverInsmod(ctx, path_params, ModulePath, ExtendParams)
+    local req = Driver.InsmodReq.new(ModulePath, ExtendParams):validate()
+    local obj = self:GetProxyDriverObject(path_params)
+
+    return Driver.InsmodRsp.new(obj:Insmod(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PProxyDriverInsmod(ctx, path_params, ModulePath, ExtendParams)
+    return pcall(function()
+        local req = Driver.InsmodReq.new(ModulePath, ExtendParams):validate()
+        local obj = self:GetProxyDriverObject(path_params)
+
+        return Driver.InsmodRsp.new(obj:Insmod(ctx, req:unpack(true)))
+    end)
+end
+
+---@param ModulePath string
+---@param ExtendParams Driver.ExtendParams
+---@return Driver.RmmodRsp
+function general_hardware_client:ProxyDriverRmmod(ctx, path_params, ModulePath, ExtendParams)
+    local req = Driver.RmmodReq.new(ModulePath, ExtendParams):validate()
+    local obj = self:GetProxyDriverObject(path_params)
+
+    return Driver.RmmodRsp.new(obj:Rmmod(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PProxyDriverRmmod(ctx, path_params, ModulePath, ExtendParams)
+    return pcall(function()
+        local req = Driver.RmmodReq.new(ModulePath, ExtendParams):validate()
+        local obj = self:GetProxyDriverObject(path_params)
+
+        return Driver.RmmodRsp.new(obj:Rmmod(ctx, req:unpack(true)))
     end)
 end
 

@@ -51,6 +51,7 @@ local board_intf_types = require 'general_hardware.json_types.Board'
 local unit_intf_types = require 'general_hardware.json_types.Unit'
 local cpu_board_intf_types = require 'general_hardware.json_types.CpuBoard'
 local npu_board_intf_types = require 'general_hardware.json_types.NpuBoard'
+local metric_intf_types = require 'general_hardware.json_types.Metric'
 local npu_boards_intf_types = require 'general_hardware.json_types.NpuBoards'
 local hdd_backplane_intf_types = require 'general_hardware.json_types.HddBackplane'
 local simulate_intf_types = require 'general_hardware.json_types.Simulate'
@@ -58,7 +59,6 @@ local m2_intf_types = require 'general_hardware.json_types.M2'
 local network_adapter_intf_types = require 'general_hardware.json_types.NetworkAdapter'
 local network_adapter_metrics_intf_types = require 'general_hardware.json_types.NetworkAdapterMetrics'
 local vrd_mgmt_intf_types = require 'general_hardware.json_types.VrdMgmt'
-local metric_intf_types = require 'general_hardware.json_types.Metric'
 local vrd_chip_intf_types = require 'general_hardware.json_types.VrdChip'
 local vrd_power_intf_types = require 'general_hardware.json_types.VrdPower'
 local retimer_intf_types = require 'general_hardware.json_types.Retimer'
@@ -3675,11 +3675,8 @@ local BoardNICCard = {
                 ['readOnly'] = true,
                 ['validator'] = network_adapter_intf_types.NetworkPortCount
             },
-            ['Model'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = network_adapter_intf_types.Model
-            },
+            ['Model'] = {['baseType'] = 'String', ['readOnly'] = true,
+                ['validator'] = network_adapter_intf_types.Model},
             ['ChipVendor'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
@@ -4278,11 +4275,8 @@ local BoardPCIeCard = {
                 ['readOnly'] = true,
                 ['validator'] = network_adapter_intf_types.NetworkPortCount
             },
-            ['Model'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = network_adapter_intf_types.Model
-            },
+            ['Model'] = {['baseType'] = 'String', ['readOnly'] = true,
+                ['validator'] = network_adapter_intf_types.Model},
             ['ChipVendor'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
@@ -4608,7 +4602,7 @@ local BoardPCIeCard = {
                 ['TemperatureCelsius'] = network_adapter_intf_types.TemperatureCelsius.default[1],
                 ['TemperatureStatus'] = network_adapter_intf_types.TemperatureStatus.default[1],
                 ['MaxOperatingTemperatureCelsius'] =
-                network_adapter_intf_types.MaxOperatingTemperatureCelsius.default[1],
+                    network_adapter_intf_types.MaxOperatingTemperatureCelsius.default[1],
                 ['LLDPSupported'] = network_adapter_intf_types.LLDPSupported.default[1],
                 ['FruId'] = network_adapter_intf_types.FruId.default[1],
                 ['PredictiveFault'] = network_adapter_intf_types.PredictiveFault.default[1],
@@ -4782,6 +4776,18 @@ local LogicFirmware = {
             ['baseType'] = 'U8',
             ['default'] = 0,
             ['validator'] = logic_firmware_class_types.FpgaCount
+        },
+        ['UpgradeType'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'String',
+            ['default'] = 'JTAG',
+            ['validator'] = logic_firmware_class_types.UpgradeType
+        },
+        ['FlashSizeKiB'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U32',
+            ['default'] = 0,
+            ['validator'] = logic_firmware_class_types.FlashSizeKiB
         }
     },
     ['default_props'] = {
@@ -4810,7 +4816,9 @@ local LogicFirmware = {
         ['ComponentIDEx'] = 4294967295,
         ['FpgaTestRegR'] = logic_firmware_class_types.FpgaTestRegR.default[1],
         ['FpgaTestRegW'] = logic_firmware_class_types.FpgaTestRegW.default[1],
-        ['FpgaCount'] = 0
+        ['FpgaCount'] = 0,
+        ['UpgradeType'] = 'JTAG',
+        ['FlashSizeKiB'] = 0
     }
 }
 
@@ -4927,16 +4935,9 @@ local ChassisBMC = {
                 ['readOnly'] = true,
                 ['validator'] = board_intf_types.LogicVersion
             },
-            ['SRVersion'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = board_intf_types.SRVersion
-            },
-            ['MCUVersion'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = board_intf_types.MCUVersion
-            },
+            ['SRVersion'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = board_intf_types.SRVersion},
+            ['MCUVersion'] = {['baseType'] = 'String', ['readOnly'] = true,
+                ['validator'] = board_intf_types.MCUVersion},
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
@@ -5211,39 +5212,21 @@ local VrdMgmt = {
     ['mdb_method_configs'] = {
         ['bmc.kepler.Metric'] = {
             ['GetData'] = {
-                ['description'] = '根据MetricName获取采集项数据',
-                ['req'] = {{['baseType'] = 'String[]', ['description'] = '采集项名称', ['param'] = 'MetricName'}},
+                ['req'] = {{['baseType'] = 'String[]', ['param'] = 'MetricName'}},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'Array',
-                        ['items'] = {['$ref'] = '#/defs/DataCollectionItem'},
-                        ['description'] = '采集项数据',
-                        ['param'] = 'Val'
-                    }
+                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/DataCollectionItem'}, ['param'] = 'Val'}
                 }
             },
             ['GetItems'] = {
-                ['description'] = '获取采集项描述信息',
                 ['req'] = {},
                 ['rsp'] = {
-                    {['baseType'] = 'String', ['description'] = '采集主体名称', ['param'] = 'Component'}, {
-                        ['baseType'] = 'Array',
-                        ['items'] = {['$ref'] = '#/defs/TagProp'},
-                        ['description'] = '分类信息',
-                        ['param'] = 'Classification'
-                    }, {
-                        ['baseType'] = 'Array',
-                        ['items'] = {['$ref'] = '#/defs/TagProp'},
-                        ['description'] = '标识信息',
-                        ['param'] = 'Identification'
-                    }, {['baseType'] = 'String[]', ['description'] = '采集项名称', ['param'] = 'MetricName'}
+                    {['baseType'] = 'String', ['param'] = 'Component'},
+                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/TagProp'}, ['param'] = 'Classification'},
+                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/TagProp'}, ['param'] = 'Identification'},
+                    {['baseType'] = 'String[]', ['param'] = 'MetricName'}
                 }
             },
-            ['SynDataAcquisitionEnable'] = {
-                ['description'] = '将数据采集开关同步到业务组件',
-                ['req'] = {{['baseType'] = 'U8', ['description'] = '数据采集开关', ['param'] = 'Enabled'}},
-                ['rsp'] = {}
-            }
+            ['SynDataAcquisitionEnable'] = {['req'] = {{['baseType'] = 'U8', ['param'] = 'Enabled'}}, ['rsp'] = {}}
         }
     },
     ['mdb_signal_configs'] = {
@@ -7787,11 +7770,8 @@ local DftHwChannel = {
             ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
             ['validator'] = dft_hw_channel_class_types.OutputChip
         },
-        ['InputSize'] = {
-            ['usage'] = {'CSR'},
-            ['baseType'] = 'U8',
-            ['validator'] = dft_hw_channel_class_types.InputSize
-        },
+        ['InputSize'] = {['usage'] = {'CSR'}, ['baseType'] = 'U8',
+            ['validator'] = dft_hw_channel_class_types.InputSize},
         ['OutputSize'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8',
@@ -9084,11 +9064,8 @@ local VRDFirmware = {
             ['baseType'] = 'String',
             ['validator'] = vrd_firmware_class_types.BoardType
         },
-        ['ChipType'] = {
-            ['usage'] = {'CSR'},
-            ['baseType'] = 'String',
-            ['validator'] = vrd_firmware_class_types.ChipType
-        },
+        ['ChipType'] = {['usage'] = {'CSR'}, ['baseType'] = 'String',
+            ['validator'] = vrd_firmware_class_types.ChipType},
         ['SoftwareId'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'String',
