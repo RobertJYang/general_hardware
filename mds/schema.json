@@ -1143,7 +1143,7 @@
                     "ComputeCapability",
                     "VRDUpgradeState"
                 ],
-                "bmc.kepler.Metric": [],
+                "bmc.kepler.Metric": {},
                 "bmc.kepler.Object.Properties": []
             },
             "path": "/bmc/kepler/Systems/${SystemId}/Boards/NpuBoard/${Id}",
@@ -3784,6 +3784,20 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "UpgradeType": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "FlashSizeKiB": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
                         }
                     ]
                 }

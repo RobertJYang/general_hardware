@@ -46,7 +46,7 @@ function TFirmwareStorageChip:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
     validate.OptionalArray(prefix .. 'FirmwareStorageChip',
-            self.FirmwareStorageChip, 'uint8', false, errs, need_convert)
+        self.FirmwareStorageChip, 'uint8', false, errs, need_convert)
 
     TFirmwareStorageChip:remove_error_props(errs, self)
     validate.CheckUnknowProperty(self, TFirmwareStorageChip.proto_property, errs, need_convert)
