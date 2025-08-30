@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.80.25] -2025-8-28
+修改fpga生效值
+
+## [1.80.25] -2025-8-28
 anlu厂商EF2类型CPLD I2c升级时擦除的扇区数量为4
 
 ## [1.80.24] -2025-8-27
