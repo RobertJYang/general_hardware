@@ -7303,6 +7303,44 @@
                 }
             }
         },
+        "DataCollectionItem": {
+            "type": "object",
+            "properties": {
+                "MetricName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "Data": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String[]"
+                        }
+                    ]
+                }
+            }
+        },
+        "TagProp": {
+            "type": "object",
+            "properties": {
+                "PropName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "PropVal": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                }
+            }
+        },
         "PowerCapConfigsItem": {
             "type": "object",
             "properties": {
@@ -7352,44 +7390,6 @@
                         },
                         {
                             "readOnly": true
-                        }
-                    ]
-                }
-            }
-        },
-        "DataCollectionItem": {
-            "type": "object",
-            "properties": {
-                "MetricName": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/String"
-                        }
-                    ]
-                },
-                "Data": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/String[]"
-                        }
-                    ]
-                }
-            }
-        },
-        "TagProp": {
-            "type": "object",
-            "properties": {
-                "PropName": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/String"
-                        }
-                    ]
-                },
-                "PropVal": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/String"
                         }
                     ]
                 }
@@ -7465,6 +7465,69 @@
                         },
                         {
                             "readOnly": true
+                        }
+                    ]
+                }
+            }
+        },
+        "FirmwareObjectDetails": {
+            "type": "object",
+            "properties": {
+                "key": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "enumList": [
+                                {
+                                    "name": "ObjectId",
+                                    "description": "\u5347\u7ea7\u5bf9\u8c61\u552f\u4e00\u6807\u8bc6"
+                                },
+                                {
+                                    "name": "ChipType",
+                                    "description": "\u5347\u7ea7\u5bf9\u8c61\u7684\u7c7b\u578b\uff0c\u5982VRD"
+                                },
+                                {
+                                    "name": "ChipIndex",
+                                    "description": "\u5347\u7ea7\u5bf9\u8c61\u5728\u677f\u5185\u7684\u5e8f\u53f7"
+                                },
+                                {
+                                    "name": "ChipVendor",
+                                    "description": "\u5347\u7ea7\u5bf9\u8c61\u5382\u5546"
+                                },
+                                {
+                                    "name": "ChipModel",
+                                    "description": "\u5347\u7ea7\u5bf9\u8c61\u578b\u53f7"
+                                },
+                                {
+                                    "name": "MajorVersion",
+                                    "description": "\u4e3b\u8981\u7248\u672c\u53f7"
+                                },
+                                {
+                                    "name": "MinorVersion",
+                                    "description": "\u6b21\u8981\u7248\u672c\u53f7"
+                                },
+                                {
+                                    "name": "Revision",
+                                    "description": "\u4fee\u8ba2\u7248\u672c\u53f7"
+                                },
+                                {
+                                    "name": "TansmissionIntervalMilliseconds",
+                                    "description": "\u591a\u5e27\u4f20\u8f93\u5e27\u95f4\u9694\u65f6\u95f4,\u5355\u4f4d\u6beb\u79d2"
+                                },
+                                {
+                                    "name": "UpgradeStatus",
+                                    "description": "\u5347\u7ea7\u72b6\u6001\uff0c\u53d6\u503c\u4e3a\uff1aIDLE,INPROCESS,INSYNS,FAIL,LOW_VERSION,INVALID_UPGRADE_STATUS"
+                                }
+                            ]
+                        }
+                    ]
+                },
+                "value": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
                         }
                     ]
                 }

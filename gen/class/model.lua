@@ -77,6 +77,7 @@ local gpu_intf_types = require 'general_hardware.json_types.GPU'
 local power_intf_types = require 'general_hardware.json_types.Power'
 local status_intf_types = require 'general_hardware.json_types.Status'
 local maintenance_intf_types = require 'general_hardware.json_types.Maintenance'
+local smc_firmware_status_intf_types = require 'general_hardware.json_types.SmcFirmwareStatus'
 
 local GPUs = {
     ['mdb_prop_configs'] = {
@@ -1210,40 +1211,22 @@ local NpuBoard = {
         },
         ['bmc.kepler.Metric'] = {
             ['GetData'] = {
-                ['description'] = '根据MetricName获取采集项数据',
-                ['req'] = {{['baseType'] = 'String[]', ['description'] = '采集项名称', ['param'] = 'MetricName'}},
+                ['req'] = {{['baseType'] = 'String[]', ['param'] = 'MetricName'}},
                 ['rsp'] = {
-                    {
-                        ['baseType'] = 'Array',
-                        ['items'] = {['$ref'] = '#/defs/DataCollectionItem'},
-                        ['description'] = '采集项数据',
-                        ['param'] = 'Val'
-                    }
+                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/DataCollectionItem'}, ['param'] = 'Val'}
                 }
             },
             ['GetItems'] = {
-                ['description'] = '获取采集项描述信息',
                 ['req'] = {},
                 ['rsp'] = {
-                    {['baseType'] = 'String', ['description'] = '采集主体名称', ['param'] = 'Component'}, {
-                        ['baseType'] = 'Array',
-                        ['items'] = {['$ref'] = '#/defs/TagProp'},
-                        ['description'] = '分类信息',
-                        ['param'] = 'Classification'
-                    }, {
-                        ['baseType'] = 'Array',
-                        ['items'] = {['$ref'] = '#/defs/TagProp'},
-                        ['description'] = '标识信息',
-                        ['param'] = 'Identification'
-                    }, {['baseType'] = 'String[]', ['description'] = '采集项名称', ['param'] = 'MetricName'}
+                    {['baseType'] = 'String', ['param'] = 'Component'},
+                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/TagProp'}, ['param'] = 'Classification'},
+                    {['baseType'] = 'Array', ['items'] = {['$ref'] = '#/defs/TagProp'}, ['param'] = 'Identification'},
+                    {['baseType'] = 'String[]', ['param'] = 'MetricName'}
                 }
             },
-            ['SynDataAcquisitionEnable'] = {
-                ['description'] = '将数据采集开关同步到业务组件',
-                ['req'] = {{['baseType'] = 'U8', ['description'] = '数据采集开关', ['param'] = 'Enabled'}},
-                ['rsp'] = {}
-            }
-        },
+            ['SynDataAcquisitionEnable'] = {['req'] = {{['baseType'] = 'U8', ['param'] = 'Enabled'}}, ['rsp'] = {}}
+        }
     },
     ['mdb_signal_configs'] = {
         ['bmc.kepler.Metric'] = {
@@ -9087,6 +9070,64 @@ local VRDFirmware = {
     }
 }
 
+local SmcFirmwareStatus = {
+    ['mdb_prop_configs'] = {
+        ['bmc.kepler.Release.Systems.SmcFirmwareStatus'] = {},
+        ['bmc.kepler.Object.Properties'] = {
+            ['ClassName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['validator'] = properties_intf_types.ClassName
+            },
+            ['ObjectName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['validator'] = properties_intf_types.ObjectName
+            },
+            ['ObjectIdentifier'] = {
+                ['baseType'] = 'Struct',
+                ['$ref'] = '#/defs/StructIdentifier',
+                ['readOnly'] = true,
+                ['validator'] = properties_intf_types.ObjectIdentifier
+            }
+        }
+    },
+    ['mdb_method_configs'] = {
+        ['bmc.kepler.Release.Systems.SmcFirmwareStatus'] = {
+            ['GetFirmwareObjectDetails'] = {
+                ['req'] = {{['baseType'] = 'String', ['enum'] = {'MCU', 'VRD'}, ['param'] = 'FirmwareType'}},
+                ['rsp'] = {
+                    {
+                        ['baseType'] = 'Array',
+                        ['items'] = {['baseType'] = 'Dictionary', ['$ref'] = '#/defs/FirmwareObjectDetails'},
+                        ['param'] = 'FirmwareObjectDetails'
+                    }
+                },
+                ['constraint'] = '仅支持MCU和VRD',
+                ['displayDescription'] = 'Get firmware details by firmware type.',
+                ['cmdName'] = 'getfwdetails'
+            }
+        }
+    },
+    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Release/Systems/:SystemId/Smc'),
+    ['new_mdb_objects'] = mdb.new_objects_builder({
+        ['bmc.kepler.Release.Systems.SmcFirmwareStatus'] = {
+            ['property_defaults'] = {},
+            ['privileges'] = {['path'] = privilege.ReadOnly},
+            ['interface_types'] = smc_firmware_status_intf_types
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['property_defaults'] = {
+                ['ClassName'] = properties_intf_types.ClassName.default[1],
+                ['ObjectName'] = properties_intf_types.ObjectName.default[1],
+                ['ObjectIdentifier'] = properties_intf_types.ObjectIdentifier.default[1]
+            },
+            ['privileges'] = {['path'] = privilege.ReadOnly},
+            ['interface_types'] = properties_intf_types
+        }
+    })
+}
+
 local M = {}
 
 function M.init(bus)
@@ -9135,6 +9176,7 @@ function M.init(bus)
     class('GPU', GPU):set_bus(bus)
     class('MaintenanceCsr', MaintenanceCsr):set_bus(bus)
     class('VRDFirmware', VRDFirmware):set_bus(bus)
+    class('SmcFirmwareStatus', SmcFirmwareStatus):set_bus(bus)
 end
 
 -- The callback needs to be registered during app initialization
@@ -9646,6 +9688,17 @@ function M.ImplMaintenanceCsrMaintenanceImport(cb)
     class('MaintenanceCsr')['bmc.kepler.UpdateService.Maintenance'].Import = function(obj, ctx, ...)
         local req = maintenance_intf_types.ImportReq.new(...):validate(nil, nil, true)
         local rsp = maintenance_intf_types.ImportRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplSmcFirmwareStatusSmcFirmwareStatusGetFirmwareObjectDetails(cb)
+    class('SmcFirmwareStatus')['bmc.kepler.Release.Systems.SmcFirmwareStatus'].GetFirmwareObjectDetails = function(obj,
+        ctx, ...)
+        local req = smc_firmware_status_intf_types.GetFirmwareObjectDetailsReq.new(...):validate(nil, nil, true)
+        local rsp =
+            smc_firmware_status_intf_types.GetFirmwareObjectDetailsRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end

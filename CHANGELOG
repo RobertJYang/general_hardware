@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.29] -2025-8-31
+支持lscmd命令获取升级信息
+
 ## [1.80.28] -2025-8-31
 新增适配A6000 GPU卡
 

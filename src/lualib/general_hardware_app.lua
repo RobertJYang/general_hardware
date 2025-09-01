@@ -52,6 +52,7 @@ local maintenance_service = require 'maintenance_service.maintenance_service'
 local device_mgmt = require 'device_mgmt.device_mgmt'
 local independent_vrd_service = require 'independent_vrd.ind_vrd_service'
 local metric_collect = require 'metric_collect'
+local smc_firmware_status = require 'release_command.smc_firmware_status'
 
 local DFT_SWITCH<const> = {
     ['DftMemoryVolt'] = 1,
@@ -211,6 +212,10 @@ end
 local function register_object(self)
     log_collector.init()
     self.npu_boards = self:CreateNpuBoards(cmn.DEFAULT_SYSTEM_ID)
+    self:CreateMaintenanceCsr()
+    self:CreateSmcFirmwareStatus(cmn.DEFAULT_SYSTEM_ID, function(obj)
+        obj.ObjectName = 'SmcFirmwareStatus_0'
+    end)
     self.unit_manager:init(self.bus, self.db)
     self.card_manager:init(self.bus)
     self.upg_subject_service:init()
@@ -438,6 +443,9 @@ function gen_hw_app:register_rpc()
     end)
     self:ImplVrdMgmtMetricGetData(function(obj, ctx, ...)
         return metric_collect:get_cpu_voltage_data(self.bus, obj, ...)
+    end)
+    self:ImplSmcFirmwareStatusSmcFirmwareStatusGetFirmwareObjectDetails(function(obj, ctx, ...)
+        return smc_firmware_status:get_update_details(self.mcu_service, self.independent_vrd_service, ...)
     end)
 end
 

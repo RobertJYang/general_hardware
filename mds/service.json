@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.80.28",
+    "version": "1.80.29",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -20,7 +20,7 @@
         ],
         "test": [
             {
-                "conan": "mdb_interface/[>=1.90.45]"
+                "conan": "mdb_interface/[>=1.90.75]"
             },
             {
                 "conan": "key_mgmt/[>1.0.0]"

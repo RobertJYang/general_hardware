@@ -4923,5 +4923,25 @@
                 "refInterface": "bmc.kepler.Chip.BlockIO"
             }
         }
+    },
+    "SmcFirmwareStatus": {
+        "path": "/bmc/kepler/Release/Systems/:SystemId/Smc",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Release.Systems.SmcFirmwareStatus": {
+                "methods": {
+                    "GetFirmwareObjectDetails": {
+                        "cmdName": "getfwdetails",
+                        "req": {
+                            "FirmwareType": {}
+                        },
+                        "rsp": {
+                            "FirmwareObjectDetails": {}
+                        },
+                        "displayDescription": "Get firmware details by firmware type."
+                    }
+                }
+            }
+        }
     }
 }
