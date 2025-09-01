@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
-## [1.80.25] -2025-8-28
+## [1.80.27] -2025-9-1
+修改schema.json bmc.kepler.Metric 格式问题
+
+## [1.80.26] -2025-8-28
 修改fpga生效值
 
 ## [1.80.25] -2025-8-28
