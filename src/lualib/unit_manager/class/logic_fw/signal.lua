@@ -29,17 +29,26 @@ local g_upgrade_ret = ret_ok
 local function register_fw_active_info(firmware_id, db, active_status)
     local customize_sign = db.CustomizeSign({Id = 'customsize_sign'})
     local active_condition = customize_sign and customize_sign.ActiveCondition or 'PowerOff'
+    local active_mode = 'ResetAC'
     if fructl.is_multihost_type(signal.bus) then
         active_condition = 'ChassisPowerOff'
     end
-    log:notice('[CPLD]Register Active Action start firmware_id = %s active_condition = %s',
-        firmware_id, active_condition)
+    -- 支持升级完CPLD后直接重启BMC生效
+    for _, fw in ipairs(signal.fw_list) do
+        -- 比较所有组件的UId是否跟该升级包支持的UId匹配并且支持升级CPLD重启BMC
+        if fw.valid_mode == defs.VALID_ACTION.SUPPORT_BMC_RESET_ACTIVE and
+          signal.upg_cfg_list[1]:check_fw_uid_exist(fw) then
+            active_mode = 'ResetBMC'
+        end
+    end
+    log:notice('[CPLD]Register Active Action start firmware_id = %s active_condition = %s active_mode = %s',
+        firmware_id, active_condition, active_mode)
 
     local param = {}
     param[#param+1] = {Key = 'FirmwareId', Value = firmware_id}
     param[#param+1] = {Key = 'FirmwareType', Value = 'CPLD'}
     param[#param+1] = {Key = 'ActiveCondition', Value = active_condition}
-    param[#param+1] = {Key = 'ActiveMode', Value = 'ResetAC'}
+    param[#param+1] = {Key = 'ActiveMode', Value = active_mode}
     param[#param+1] = {Key = 'ActiveStatus', Value = active_status}
     local ok, err = pcall(function()
         fw_mgmt_client:FirmwareActiveFirmwareActiveRegisterActiveAction(context.new(), param)

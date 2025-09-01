@@ -32,7 +32,11 @@ defs.UPGRADE_FPGA_BY_JTAG = 'JTAG' -- FPGA采用jtag升级的方式
 defs.FPGA_MUX = 0 -- cpld选通至FPGA侧
 defs.UPGRADE_MUX = 1 -- cpld选通至BMC侧
 defs.ACTIVE_MUX = 1 -- 触发FPGA生效
-
+defs.VALID_ACTION = {
+    VALID_ACTION_DEFAULT = 0, -- 默认值为0，AC重启
+    SUPPORT_AC_RESET_ACTIVE = 1, -- 生效完CPLD后进行AC重启
+    SUPPORT_BMC_RESET_ACTIVE = 2 -- 生效完CPLD后进行BMC重启
+}
 
 defs.RET = {
     OK = 0,

@@ -174,6 +174,38 @@ function TestLogicalFwSignal:test_upgrade_finish_callback()
     end
     local ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
     lu.assertEquals(ok, true)
+
+    fructl.get_chassis_power_status = function()
+        return "OFF"
+    end
+    valid_handle.get_validating_flag = function()
+        return true
+    end
+    fw_upgrade.finish_upgrade = function()
+        return true
+    end
+    fw_mgmt_client.UpdateServiceUpdateServiceUpdateUpgradeStatus = function()
+    end
+    fw_mgmt_client.UpdateServiceUpdateServiceFinishReply = function()
+    end
+    signal.db = {
+        CustomizeSign = function()
+        end
+    }
+    signal.fw_list = {
+        [1] = {
+            valid_mode = 2
+        }
+    }
+    signal.upg_cfg_list = {
+        [1] = {
+            check_fw_uid_exist = function()
+                return true
+            end
+        }
+    }
+    local ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
+    lu.assertEquals(ok, true)
 end
 
 -- 测试FPGA升级生效流程
