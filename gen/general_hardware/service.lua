@@ -53,6 +53,7 @@ local GPUTypes = require 'general_hardware.json_types.GPU'
 local PowerTypes = require 'general_hardware.json_types.Power'
 local StatusTypes = require 'general_hardware.json_types.Status'
 local MaintenanceTypes = require 'general_hardware.json_types.Maintenance'
+local SmcFirmwareStatusTypes = require 'general_hardware.json_types.SmcFirmwareStatus'
 
 local GPUs = mdb.register_object('/bmc/kepler/Systems/:SystemId/Processors/GPU', {
     {name = 'bmc.kepler.Systems.Processor.ProcessorMetrics', interface = ProcessorMetricsTypes.interface},
@@ -396,6 +397,15 @@ function MaintenanceCsr:ctor()
     self.path = '/bmc/kepler/UpdateService/Maintenance/Csr'
 end
 
+local SmcFirmwareStatus = mdb.register_object('/bmc/kepler/Release/Systems/:SystemId/Smc', {
+    {name = 'bmc.kepler.Release.Systems.SmcFirmwareStatus', interface = SmcFirmwareStatusTypes.interface},
+    {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
+})
+
+function SmcFirmwareStatus:ctor(SystemId)
+    self.path = '/bmc/kepler/Release/Systems/' .. SystemId .. '/Smc'
+end
+
 local model = require 'class.model'
 
 local general_hardware_service = class(app_base.Service)
@@ -570,6 +580,11 @@ end
 function general_hardware_service:CreateMaintenanceCsr(prop_setting_cb)
     return object_manage.create_object('MaintenanceCsr', 'MaintenanceCsr_0',
         '/bmc/kepler/UpdateService/Maintenance/Csr', prop_setting_cb)
+end
+
+function general_hardware_service:CreateSmcFirmwareStatus(SystemId, prop_setting_cb)
+    local path = '/bmc/kepler/Release/Systems/' .. SystemId .. '/Smc'
+    return object_manage.create_object('SmcFirmwareStatus', path, path, prop_setting_cb)
 end
 
 function general_hardware_service:ImplGPUsProcessorMetricsSetBandwidthThreshold(cb)
@@ -800,6 +815,10 @@ function general_hardware_service:ImplMaintenanceCsrMaintenanceImport(cb)
     model.ImplMaintenanceCsrMaintenanceImport(cb)
 end
 
+function general_hardware_service:ImplSmcFirmwareStatusSmcFirmwareStatusGetFirmwareObjectDetails(cb)
+    model.ImplSmcFirmwareStatusSmcFirmwareStatusGetFirmwareObjectDetails(cb)
+end
+
 ---@param MetricName string
 ---@param TagPath string
 function general_hardware_service:NpuBoardMetricCollectSignal(MetricName, TagPath)
@@ -854,10 +873,6 @@ end
 
 function general_hardware_service:init()
     general_hardware_service.super.init(self)
-    object_manage.create_object('MaintenanceCsr', '/bmc/kepler/UpdateService/Maintenance/Csr',
-        '/bmc/kepler/UpdateService/Maintenance/Csr', function(obj)
-            obj.ObjectName = 'MaintenanceCsr_0'
-        end)
 end
 
 return general_hardware_service

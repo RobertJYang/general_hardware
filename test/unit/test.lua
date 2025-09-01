@@ -45,5 +45,6 @@ require 'retimer.test_retimer_base'
 require "device_mgmt"
 require 'vrd'
 require 'metric_collect'
+require 'general_hardware_release.test_release_command'
 
 os.exit(lu.LuaUnit.run())
