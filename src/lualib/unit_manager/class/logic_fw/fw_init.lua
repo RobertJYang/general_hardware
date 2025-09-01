@@ -279,7 +279,8 @@ function fw_info.new(csr, pos, bus, device_name)
         position = pos,
         device_name = device_name,
         component_id = csr.ComponentID,
-        component_id_ex = csr.ComponentIDEx
+        component_id_ex = csr.ComponentIDEx,
+        valid_mode = csr.ValidMode
     }, fw_info)
 end
 

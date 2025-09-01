@@ -31,7 +31,8 @@ local csr = {
     ComponentID = 1,
     ComponentIDEx = 0xffffffff,
     get_system_id = get_system_id,
-    Version = 0
+    Version = 0,
+    ValidMode = 2, 
 }
 
 local obj = {Id = 'SEU_CPLD_010101'}
