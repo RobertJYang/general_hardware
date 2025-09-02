@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.32] -2025-9-2
+readme资源协作接口的列表中，新增兼容性要求的属性
+
 ## [1.80.31] -2025-9-2
 getfwdetails命令获取VRD时ObjectId显示为VRD
 
