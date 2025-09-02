@@ -32,7 +32,7 @@ local function get_smc_detail(all, obj, type)
             goto continue
         end
         id = obj.mcu.Id
-        if type == 'VRD' and detail.type ~= MCU_ENUMS.SUB_COMPONENT_TYPE.T_VRD then
+        if type == 'VRD' and detail.type == MCU_ENUMS.SUB_COMPONENT_TYPE.T_VRD then
             id = 'VRD' .. string.sub(obj.mcu.Id, 4)
         end
         tab.ObjectId = tostring(id)
