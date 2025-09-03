@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.80.32",
+    "version": "1.80.33",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -29,7 +29,7 @@
                 "conan": "persistence/[>1.0.0]"
             },
             {
-                "conan": "hwdiscovery/[>1.0.0]"
+                "conan": "hwdiscovery/[>1.0.0, <1.90.0]"
             },
             {
                 "conan": "firmware_mgmt/[>=1.0.2]"
