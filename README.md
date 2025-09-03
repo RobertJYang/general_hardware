@@ -578,40 +578,44 @@ IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
     路径名："/bmc/kepler/Systems/${SystemId}/Boards/ExpBoard/${Id}"
 ##### 接口："bmc.kepler.Systems.Board" 
  属性：
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--| 
-|Slot|槽位号|const|--|--|--|U8|--| 
-|Number|逻辑编号|--|--|--|--|U8|--|
-|Position|容器信息(如:chassis)|--|--|--|--|String|--|
-|Name|单板名|--|--|--|--|String|--|
-|ProductName|产品名|--|--|--|--|String|--|
-|SilkText|槽位丝印|--|--|--|--|String|--|
-|Manufacturer|厂商|--|--|--|--|String|--|
-|Description|单板描述|--|--|--|--|String|--|
-|BoardID|单板ID|--|--|--|--|U16|--|
-|PartNumber|部件编码|--|--|--|--|String|--|
-|PcbVersion|PCB版本号|--|--|--|--|String|--|
-|LogicVersion|逻辑版本号(cpld)|--|--|--|--|String|--|
-|SRVersion|SR版本号|--|--|--|--|String|--|
-|MCUVersion|MCU版本号|--|--|--|--|String|--|
-|LogicUnit|逻辑位号(U位号)|--|--|--|--|U32|--| 
-|PowerWatts|功率|--|--|--|--|U32|--|
-|RunningStatus|监控cpld和mcu的运行状态|--|--|--|--|U8|--|
-|FruID|监控cpl已经添加的Fru的标识d和mcu的运行状态|--|--|--|--|U8|--|
-|DeviceName|板卡丝印信息(如:PCIe Riser1)|--|--|--|--|String|--|
-|BoardType|单板类型|--|--|--|--|String|--|
-|NodeId|资源id,优先遵循v2中redfish的计算规则,这里由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1|--|--|--|--|String|--|
-|RefComponent|引用到Component对象|--|--|--|--|String|--|
-|RefFru|引用到Fru对象|--|--|--|--|String|--|
-|CpldStatus|Cpld状态|--|--|--|--|U8|--|
-|MultiLogicVersion|单板所有逻辑版本号,key:cpld名,value:逻辑版本号|--|--|--|"#/defs/LogicVerObject"|Dictionary|--|
-|MultiLogicUnit|单板所有逻辑位号,key:cpld名,value:逻辑位号|--|--|--|"#/defs/LogicVerObject"|Dictionary|--|
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|Slot|槽位号|--|--|--|--|U8|--|--| 
+|Number|逻辑编号|--|--|--|--|U8|--|--|
+|Position|容器信息(如:chassis)|--|--|--|--|String|--|--|
+|Name|单板名|--|--|--|--|String|--|--|
+|ProductName|产品名|--|--|--|--|String|--|--|
+|SilkText|槽位丝印|--|--|--|--|String|--|--|
+|Manufacturer|厂商|--|--|--|--|String|--|--|
+|Description|单板描述|--|--|--|--|String|--|--|
+|BoardID|单板ID|--|--|--|--|U16|--|--|
+|PartNumber|部件编码|--|--|--|--|String|--|--|
+|PcbVersion|PCB版本号|--|--|--|--|String|--|--|
+|LogicVersion|逻辑版本号(cpld)|--|--|--|--|String|--|--|
+|SRVersion|SR版本号|--|--|--|--|String|--|--|
+|MCUVersion|MCU版本号|--|--|--|--|String|--|--|
+|PSIPVersion|封装电源版本号|--|--|--|--|String|--|--|
+|LogicUnit|逻辑位号(U位号)|--|--|--|--|U32|--|--| 
+|PowerWatts|功率|--|--|--|--|U32|--|--|
+|RunningStatus|监控cpld和mcu的运行状态|--|--|--|--|U8|--|--|
+|FruID|关联Fru对象的FruID属性|--|--|--|--|U8|--|--|
+|DeviceName|板卡丝印信息(如:PCIe Riser1)|--|--|--|--|String|--|--|
+|BoardType|单板类型|--|--|--|--|String|--|--|
+|NodeId|资源id,由容器信息Position和设备丝印名称DeviceName拼接而成,如:chassisPCIeRiser1|--|--|--|--|String|--|--|
+|RefComponent|引用到Component对象|--|--|--|--|String|--|--|
+|RefFru|引用到Fru对象|--|--|--|--|String|--|--|
+|SerialNumber|序列号|--|--|--|--|String|--|--|
+|CpldStatus|Cpld状态|--|--|--|--|U8|--|--|
+|MultiLogicVersion|单板所有逻辑版本号,key:cpld名,value:逻辑版本号|--|--|--|--|Dictionary|--|--|
+|MultiLogicUnit|单板所有逻辑位号,key:cpld名,value:逻辑位号|--|--|--|--|Dictionary|--|--|
 ##### 接口 "bmc.kepler.Systems.Board.Unit"
 属性： 	
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--| 
-|UID|组件唯一标识|--|--|--|--|String|--| 
-|Type|组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)|--|--|--|--|String|--|
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|UID|组件唯一标识|--|--|--|--|String|--|--| 
+|Type|组件类型(枚举值:EXU,BCU,SEU,CLU,SEU)|--|--|--|--|String|--|--|
+|HWSRVersion|天池组件Eeprom中的sr版本号|--|--|--|--|String|--|--| 
+|CurrentUpgradeStatus|当前升级状态，0表示未在升级，1:mcu正在升级，2cpld正在升级|--|--|--|--|String|--|--|
 
 #### 2.CpuBoard
     路径名："/bmc/kepler/Systems/${SystemId}/Boards/CpuBoard/${Id}"
@@ -621,10 +625,10 @@ IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
 属性同ExpBoard对象
 ##### 接口："bmc.kepler.Systems.Board.CpuBoard"
 属性：
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|Platform|所属平台类型UID|--|--|--|--|--|--| 
-|BIOSVersion|BIOS版本号，一host对应多个bcu的场景下只有主bcu显示|--|--|--|--|--|--|
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|Platform|所属平台类型UID|--|--|--|--|U8|--|--|
+|BIOSVersion|BIOS版本号，一host对应多个bcu的场景下只有主bcu显示|--|--|--|--|String|--|--|
 
 #### 3.PsuBoard
     路径名："/bmc/kepler/Systems/${SystemId}/Boards/NpuBoard/${Id}"
@@ -646,12 +650,11 @@ IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
 属性同ExpBoard对象
 ##### 接口："bmc.kepler.Systems.Board.Unit"
 属性同ExpBoard对象
-##### 接口："bmc.kepler.Systems.HddBackplane" 
-属性：
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|StartSlot|所属硬盘起始槽位号UID|--|--|--|--|U8|--|
-|Type|类型|--|--|--|--|--|--|
+##### 接口："bmc.kepler.Systems.HddBackplane"
+ 属性：
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|StartSlot|指定硬盘起始槽位号|--|--|--|--|U8|--|--| 
 
 #### 6.FanBoard
     路径名："/bmc/kepler/Systems/${SystemId}/Boards/FanBoard/${Id}"
@@ -663,6 +666,9 @@ IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
 #### 7.Boards
     路径名："/bmc/kepler/Systems/${SystemId}/Boards"
 ##### 接口："bmc.kepler.Manufacture.Simulate"
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|VrdUpgradeSimulated|模拟VRD升级功能(0:正常升级，1：模拟升级)|--|--|--|--|U8|--|--|
 ##### 接口："bmc.kepler.Systems.Board" 
 属性同ExpBoard对象
 
@@ -683,9 +689,10 @@ IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
 属性同HddBackplane对象
 ##### 接口："bmc.kepler.Systems.Board.M2"
 属性： 	
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|M2SlotPresence|M.2卡在位情况，每个bit表示一个槽位|--|--|--|--|U8|--|
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|M2SlotPresence|M.2盘在位情况,每个bit表示一个槽位,bit0表示SSD1在位,bit1表示SSD2在位|--|--|--|--|U8|--|--|
+|M2SlotMaxCount|M.2盘的上限|--|--|--|--|U8|--|--|
 
 #### 10.BoardNICCard
     路径名："/bmc/kepler/Systems/${SystemId}/Boards/NICCard/${Id}"
@@ -695,16 +702,57 @@ IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
 属性同ExpBoard对象
 ##### 接口："bmc.kepler.Systems.NetworkAdapter"
 属性：
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|Name|网卡型号名称|--|--|--|--|String|--|
-|Manufacturer|固件发布厂商名|--|--|--|--|String|--|
-|Position|网卡容器信息|--|--|--|--|String|--|
-|Type|网卡类型|--|--|--|--|String|--|
-|Description|网卡描述|--|--|--|--|String|--|
-|BoardID|单板ID|--|--|--|--|U16|--|
-|SerialNumber|序列号|--|--|--|--|String|--|
-|AssociatedResource|网卡资源归属|--|--|--|--|String|--|
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|ID|网卡ID|--|--|--|--|String|--|--|
+|SystemID|系统ID|--|--|--|--|String|--|--|
+|Name|网卡型号名称|--|--|--|--|String|--|--|
+|DisplayName|网卡显示名称|--|--|--|--|String|--|--|
+|Manufacturer|厂商名称|--|--|--|--|String|--|--|
+|Description|网卡描述|--|--|--|--|String|--|--|
+|Position|网卡容器信息|--|--|--|--|String|--|--|
+|DeviceLocator|网卡丝印信息|--|--|--|--|String|--|--|
+|Type|网卡类型|--|--|--|--|U8|--|--|
+|NetworkPortCount|网口个数|--|--|--|--|U8|--|--|
+|Model|芯片型号|--|--|--|--|String|--|--|
+|ChipVendor|芯片供应商|--|--|--|--|String|--|--|
+|ModelDescription|芯片型号描述|--|--|--|--|String|--|--|
+|ChipManufacturer|芯片制造商|--|--|--|--|String|--|--|
+|DriverName|驱动名称|--|--|--|--|String|--|--|
+|DriverVersion|驱动版本|--|--|--|--|String|--|--|
+|SlotNumber|槽位号|--|--|--|--|U8|--|--|
+|NetDevFuncCapabilities|网卡支持的协议，0:Disabled 1:Ethernet 2:FC 4:iSCSI 8:FCoE 16:OPA 32:IB|--|--|--|--|U8|--|--|
+|RootBDF|网卡BDF信息|--|--|--|--|String|--|--|
+|FirmwareVersion|固件版本|--|--|--|--|U16|--|--|
+|VendorID|厂商ID|--|--|--|--|String|--|--|
+|DeviceID|设备ID|--|--|--|--|String|--|--|
+|SubsystemVendorID|子系统厂商ID|--|--|--|--|String|--|--|
+|SubsystemDeviceID|子系统设备ID|--|--|--|--|String|--|--|
+|BoardID|单板ID|--|--|--|--|U16|--|--|
+|BoardName|单板名称|--|--|--|--|String|--|--|
+|BoardIDHex|十六进制单板ID|--|--|--|--|String|--|--|
+|ComponentUniqueID|组件唯一标识|--|--|--|--|String|--|--|
+|PCBVersion|PCB版本|--|--|--|--|String|--|--|
+|AssociatedResource|网卡资源归属|--|--|--|--|String|--|--|
+|SupportedMctp|网卡BDF信息|--|--|--|--|Boolean|--|--|
+|HotPluggable|网卡是否支持热插拔|--|--|--|--|Boolean|--|--|
+|ReadyToRemove|热拔出是否已准备好|--|--|--|--|Boolean|--|--|
+|AttentionHotPlugState|热插拔状态：0 - 不可操作；1 - 可拔出；2 - 可插入；其他 - 未知|--|--|--|--|Boolean|--|--|
+|SerialNumber|序列号|--|--|--|--|String|--|--|
+|PreviousSerialNumber|更换前的序列号|--|--|--|--|String|--|--|
+|TemperatureCelsius|芯片温度|--|--|--|--|S16|--|--|
+|TemperatureStatus|芯片温度状态：0 - 正常；1 - 失效|--|--|--|--|U8|--|--|
+|MaxOperatingTemperatureCelsius|序列号|--|--|--|--|U16|--|--|
+|LLDPSupported|网卡是否支持LLDP|--|--|--|--|Boolean|--|--|
+|FruId|网卡电子标签|--|--|--|--|U8|--|--|
+|PredictiveFault|预测故障标志位|--|--|--|--|U16|--|--|
+|DiagnosticFault|故障诊断定位标志位|--|--|--|--|U8|--|--|
+|ReplacedFlag|网卡更换标志位|--|--|--|--|U8|--|--|
+|SupportedLLDP|网卡是否支持LLDP|--|--|--|--|Boolean|--|--|
+|ParentCardSlotId|关联上一级卡的槽位号|--|--|--|--|U8|--|--|
+|PfMacInfo|Physical Function Mac信息|--|--|--|--|Array|--|--|
+|BandwidthThresholdPercent|网络带宽占用率门限|--|--|--|--|U16|--|--|
+|NodeId|网卡NodeId|--|--|--|--|String|--|--|
 
 #### 11.BoardPCIeCard
     路径名："/bmc/kepler/Systems/${SystemId}/Boards/PCIeCard/${Id}"
@@ -713,25 +761,16 @@ IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
 ##### 接口："bmc.kepler.Systems.Board.Unit" 
 属性同ExpBoard对象
 ##### 接口："bmc.kepler.Systems.NetworkAdapter"
-属性： 	
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|Name|网卡型号名称|--|--|--|--|String|--|
-|Manufacturer|固件发布厂商名|--|--|--|--|String|--|
-|Position|网卡容器信息|--|--|--|--|String|--|
-|Type|网卡类型|--|--|--|--|String|--|
-|Description|网卡描述|--|--|--|--|String|--|
-|BoardID|单板ID|--|--|--|--|U16|--|
-|SerialNumber|序列号|--|--|--|--|String|--|
-|AssociatedResource|网卡资源归属|--|--|--|--|String|--|
+属性同BoardNICCard对象
 ##### 接口："bmc.kepler.Systems.NetworkAdapter.NetworkAdapterMetrics"
 属性： 	
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|LinkWidthCapability|网卡支持的最大带宽能力|--|--|--|--|String|--|
-|ManLinkSpeedCapabilityufacturer|最大链路速率|--|--|--|--|String|--|
-|LinkWidth|链路带宽|--|--|--|--|--|String|--|
-|TLinkSpeedype|链路速率|--|--|--|--|--|--|
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|LinkWidthCapability|网卡支持的最大带宽能力|--|--|--|--|String|--|--|
+|LinkSpeedCapability|网卡支持的最大速率能力|--|--|--|--|String|--|--|
+|LinkWidth|网卡实际带宽|--|--|--|--|String|--|--|
+|LinkSpeed|网卡实际速率|--|--|--|--|String|--|--|
+|SFPMaxTemperatureCelsius|光模块最大温度,用于调速,单位:摄氏度|--|--|--|--|S16|--|--|
 
 #### 12.ChassisBMC
     路径名："/bmc/kepler/Systems/${SystemId}/Boards/ChassisBMC/${Id}"
@@ -744,29 +783,29 @@ IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
     路径名："/bmc/kepler/Systems/${SystemId}/VrdMgmt/${Id}"
 ##### 接口："bmc.kepler.Systems.VrdMgmt" 
 属性： 
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|SystemId|系统ID号|--|--|--|--|U8|--|
-|CpuId|所关联的CPU id|--|--|--|--|U8|--|
-|Cpu0v9TACore|Vrd供电信息，供电区域类型为CORE，DieId为1|--|--|--|--|Double|--|
-|Cpu0v9TACore|Vrd供电信息，供电区域类型为CORE，DieId为1|--|--|--|--|Double|--|
-|Cpu0v75DDRVDD|Vrd供电信息，供电区域类型为DDR，无DieId|--|--|--|--|Double|--|
-|Cpu0v9TBCore|Vrd供电信息，供电区域类型为CORE，DieId为3|--|--|--|--|Double|--|
-|Cpu0v9Uncore|Vrd供电信息，供电区域类型为UNCORE，无DieId|--|--|--|--|Double|--|
-|Cpu0v8NADVDD|Vrd供电信息，供电区域类型为Nimbus，DieId为0|--|--|--|--|Double|--|
-|Cpu0v8NBDVDD|Vrd供电信息，供电区域类型为Nimbus，DieId为2|--|--|--|--|Double|--|
-|Cpu1v1DDRVddq|Vrd供电信息，供电区域类型为VDDQ，无DieId|--|--|--|--|Double|--|
-|CpuTACoreTemp|临时Vrd供电信息，供电区域类型为CORE，DieId为1|--|--|--|--|Double|--|
-|CpuDDRVDDTemp|临时Vrd供电信息，供电区域类型为DDR，无DieId|--|--|--|--|Double|--|
-|CpuTBCoreTemp|临时Vrd供电信息，供电区域类型为CORE，DieId为3|--|--|--|--|Double|--|
-|CpuUncoreTemp|临时Vrd供电信息，供电区域类型为UNCORE，无DieId|--|--|--|--|Double|--|
-|CpuNADVDDTemp|临时Vrd供电信息，供电区域类型为Nimbus，DieId为0|--|--|--|--|Double|--|
-|CpuNBDVDDTemp|临时Vrd供电信息，供电区域类型为Nimbus，DieId为2|--|--|--|--|Double|--|
-|CpuDDRVddqTemp|临时Vrd供电信息，供电区域类型为VDDQ，无DieId|--|--|--|--|Double|--|
-|VrdTemperatureCelsius|Vrd温度，用作调速|--|--|--|--|Double|--|
-|Health|健康状态|--|--|--|--|U8|--|
-|Watts|功率|--|--|--|--|Double|--|
-|Status|Vrd值为无效值时，Status置为0，有效值时，置位为1|--|--|--|--|U8|--|
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|SystemId|系统ID号|--|--|--|--|U8|--|--|
+|CpuId|所关联的CPU id|--|--|--|--|U8|--|--|
+|Cpu0v9TACore|Vrd供电信息，供电区域类型为CORE，DieId为1|--|--|--|--|Double|--|--|
+|Cpu0v9TACore|Vrd供电信息，供电区域类型为CORE，DieId为1|--|--|--|--|Double|--|--|
+|Cpu0v75DDRVDD|Vrd供电信息，供电区域类型为DDR，无DieId|--|--|--|--|Double|--|--|
+|Cpu0v9TBCore|Vrd供电信息，供电区域类型为CORE，DieId为3|--|--|--|--|Double|--|--|
+|Cpu0v9Uncore|Vrd供电信息，供电区域类型为UNCORE，无DieId|--|--|--|--|Double|--|--|
+|Cpu0v8NADVDD|Vrd供电信息，供电区域类型为Nimbus，DieId为0|--|--|--|--|Double|--|--|
+|Cpu0v8NBDVDD|Vrd供电信息，供电区域类型为Nimbus，DieId为2|--|--|--|--|Double|--|--|
+|Cpu1v1DDRVddq|Vrd供电信息，供电区域类型为VDDQ，无DieId|--|--|--|--|Double|--|--|
+|CpuTACoreTemp|临时Vrd供电信息，供电区域类型为CORE，DieId为1|--|--|--|--|Double|--|--|
+|CpuDDRVDDTemp|临时Vrd供电信息，供电区域类型为DDR，无DieId|--|--|--|--|Double|--|--|
+|CpuTBCoreTemp|临时Vrd供电信息，供电区域类型为CORE，DieId为3|--|--|--|--|Double|--|--|
+|CpuUncoreTemp|临时Vrd供电信息，供电区域类型为UNCORE，无DieId|--|--|--|--|Double|--|--|
+|CpuNADVDDTemp|临时Vrd供电信息，供电区域类型为Nimbus，DieId为0|--|--|--|--|Double|--|--|
+|CpuNBDVDDTemp|临时Vrd供电信息，供电区域类型为Nimbus，DieId为2|--|--|--|--|Double|--|--|
+|CpuDDRVddqTemp|临时Vrd供电信息，供电区域类型为VDDQ，无DieId|--|--|--|--|Double|--|--|
+|VrdTemperatureCelsius|Vrd温度，用作调速|--|--|--|--|Double|--|--|
+|Health|健康状态|--|--|--|--|U8|--|--|
+|Watts|功率|--|--|--|--|Double|--|--|
+|Status|VrdMgmt状态值，Vrd值为无效值时，Status置为0，有效值时，置位为1|--|--|--|--|U8|--|--|
 ##### 接口："bmc.kepler.Metric"
 
 #### 14.VrdChip
@@ -774,48 +813,36 @@ IPMI接口按功能分类组织，提供标准的硬件管理协议支持：
     路径名：":parent/VrdChips/${Id}"
 ##### 接口："bmc.kepler.Systems.VrdChip" 
 属性： 
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|Name|芯片名称 Type+No|--|--|--|--|String|--|
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|Name|芯片名称 Type+No|--|--|--|--|String|--|--|
+|Vendor|芯片厂商|--|--|--|--|String|--|--|
+|Type|芯片类型|--|--|--|--|String|--|--|
+|FirmwareVersion|固件版本|--|--|--|--|String|--|--|
 
 #### 15.VrdPower
-    parent:"VrdChip"
     路径名：":parent/VrdPowers/${Id}"
-##### 接口："bmc.kepler.Systems.VrdChip" 
+##### 接口："bmc.kepler.Systems.VrdPower" 
 属性： 
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|SystemId|设备的S系统系列号LOT号|--|--|--|--|String|--|
-|CpuId|CPUID|--|--|--|--|--|--|
-|Type|电源类型|--|--|--|--|--|--|
-|DieId|芯片DieId|--|--|--|--|--|--|
-|Voltage|电压|--|--|--|--|--|--|
-|CurrentAmps|电流|--|--|--|--|--|--|
-|TemperatureCelsius|摄氏度|--|--|--|--|--|--|
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|SystemId|系统id|--|--|--|--|U8|--|--|
+|CpuId|cpuid,cpu index取值范围为0 ~ n|--|--|--|--|U8|--|--|
+|Type|电源供电区域类型, 0: Core, 1: Uncore, 2: DDr, 3: Nimbus, 4: VDDQ|--|--|--|--|U8|--|--|
+|DieId|电源供电die区域, 0: NA, 1: TA, 2: NB, 3: TB, 255: 不涉及|--|--|--|--|U8|--|--|
+|Voltage|电源电压，单位 V|--|--|--|--|Double|--|--|
+|CurrentAmps|电源电流，单位 A|--|--|--|--|Double|--|--|
+|TemperatureCelsius|电源温度，单位℃|--|--|--|--|Double|--|--|
 
-#### 16.Retimer
-    路径名："/bmc/kepler/Systems/:SystemId/Retimers/:Id"
-##### 接口："bmc.kepler.Systems.Retimer" 
-属性： 
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|ChipName|芯片名称|--|--|--|--|String|--| 
-|ChipType|芯片类型|--|--|--|--|U8|--|
-|FirmwareVersion|retimer版本号|--|--|--|--|String|--| 
-|TemperatureCelsius|retimer的温度|--|--|--|--|S16|--|
-|ChipLocation|芯片位置号(丝印)|--|--|--|--|String|--|
-|DieID|芯片DIEID|--|--|--|--|String|--|
-|HealthStatus|芯片健康状态：0为正常，1为异常|--|--|--|--|U8|--|
-
-#### 17.SecurityModule
+#### 16.SecurityModule
     路径名："/bmc/kepler/Systems/${SystemId}/SecurityModule/${Id}"
 ##### 接口："bmc.kepler.Systems.SecurityModule"
 属性： 
-|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|
-|--|--|--|--|--|--|--|--|
-|Presence|在位状态|--|--|--|--|U8|--|
-|Health|故障状态|--|--|--|--|U8|--|
-|Protocol|控制协议|--|--|--|--|String|--|
-|Manufacturer|厂商|--|--|--|--|String|--|
-|ProtocolVersion|协议版本|--|--|--|--|String|--|
-|FirmwareVersion|固件版本|--|--|--|--|String|--|
+|字段|说明|约束|单位|互斥关系|依赖关系|格式样例|唯一性要求|兼容性要求|
+|--|--|--|--|--|--|--|--|--|
+|Presence|在位状态|--|--|--|--|U8|--|--|
+|Health|故障状态|--|--|--|--|U8|--|--|
+|Protocol|控制协议|--|--|--|--|String|--|--|
+|Manufacturer|厂商名称|--|--|--|--|String|--|--|
+|ProtocolVersion|协议版本|--|--|--|--|String|--|--|
+|FirmwareVersion|固件版本|--|--|--|--|String|--|--|
