@@ -336,20 +336,32 @@ end
 
 function dpu_service:update_sdi_property(bus, dpu_obj)
     dpu_obj:check_heartbeat_loss()
+    skynet.sleep(50)
     dpu_obj:fetch_mac_address()
+    skynet.sleep(50)
     dpu_obj:fetch_sdi_ip()
+    skynet.sleep(50)
     dpu_obj:fetch_power()
+    skynet.sleep(50)
     dpu_obj:fetch_boot_option()
+    skynet.sleep(50)
     dpu_obj:fetch_pxe_option()
+    skynet.sleep(50)
     dpu_obj:fetch_dpu_uuid()
+    skynet.sleep(50)
     dpu_obj:fetch_m2_presence()
+    skynet.sleep(50)
     dpu_obj:fetch_os_status()
+    skynet.sleep(50)
     dpu_obj:fetch_bios_status()
+    skynet.sleep(50)
     dpu_obj:fetch_mpu_busy_status()
+    skynet.sleep(50)
     dpu_obj:fetch_secure_boot()
+    skynet.sleep(50)
     dpu_obj:fetch_LLDP_status()
+    skynet.sleep(50)
     dpu_obj:establish_serial_record_connection(self.bus) -- 启动建立串口录音连接任务
-    skynet.sleep(500) -- 周期5s
 end
 
 function dpu_service:get_dpu_power_status(dpu_obj)
@@ -386,6 +398,7 @@ function dpu_service:update_info_task(dpu_obj)
     skynet.fork_loop({count = 0}, function()
         while true do
             self:update_sdi_property(self.bus, dpu_obj)
+            skynet.sleep(30 * 100) -- 周期30s
         end
     end)
             

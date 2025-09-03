@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.33] -2025-9-3
+优化CPU占用率
+
 ## [1.80.32] -2025-9-2
 readme资源协作接口的列表中，新增兼容性要求的属性
 
