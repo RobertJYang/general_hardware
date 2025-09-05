@@ -273,3 +273,44 @@ function TestMetricCollect:test_get_cpu_voltage_items_with_empty_sn()
         return mock_processor_objects
     end
 end
+
+function TestMetricCollect:test_get_cpu_voltage_data_with_missing_properties()
+    -- 测试VRD管理对象属性缺失的情况
+    local test_obj = { path = "/test/path_1" }
+    local metric_names = {
+        "cpu.tacore_voltage",
+        "cpu.ddrvdd_voltage"
+    }
+
+    -- Cpu0v75DDRVDD属性缺失
+    local mock_vrdmgmt_obj_incomplete = {
+        CpuId = 0,
+        Cpu0v9TACore = 900,  -- 这个属性存在
+    }
+
+    mdb.get_object = function(bus, path, interface)
+        if interface == 'bmc.kepler.Systems.VrdMgmt' then
+            return mock_vrdmgmt_obj_incomplete
+        end
+        return nil
+    end
+
+    local data = metric_collect:get_cpu_voltage_data("test_bus", test_obj, metric_names)
+    lu.assertEquals(#data, 2)
+
+    -- 验证第一个metric有正常值
+    lu.assertEquals(data[1].MetricName, "cpu.tacore_voltage")
+    lu.assertEquals(data[1].Data[1], "900")
+
+    -- 验证第二个metric返回无效值255
+    lu.assertEquals(data[2].MetricName, "cpu.ddrvdd_voltage")
+    lu.assertEquals(data[2].Data[1], "255")
+
+    -- 恢复模拟函数
+    mdb.get_object = function(bus, path, interface)
+        if interface == 'bmc.kepler.Systems.VrdMgmt' then
+            return mock_vrdmgmt_obj
+        end
+        return nil
+    end
+end

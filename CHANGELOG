@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.34] -2025-9-4
+电压采集项无效时也需要返回数据
+
 ## [1.80.33] -2025-9-3
 优化CPU占用率
 

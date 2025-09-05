@@ -65,8 +65,8 @@ local function get_valid_voltage(bus, path, prop)
         return {}
     end
     local val = obj[prop]
-    if not val or val == 0 or val == 255 then
-        return {}
+    if not val then
+        val = 255 -- 获取不到数值返回无效值
     end
     return { tostring(val) }
 end
