@@ -10,6 +10,7 @@
 local log = require 'mc.logging'
 local org_freedesktop_dbus = require 'sd_bus.org_freedesktop_dbus'
 local interface_add = org_freedesktop_dbus.ObjMgrInterfacesAdded
+local interface_del = org_freedesktop_dbus.ObjMgrInterfacesRemoved
 local match_rule = org_freedesktop_dbus.MatchRule
 local comm_defs = require 'device_mgmt.comm_defs'
 local ctx = require 'mc.context'
@@ -54,6 +55,15 @@ function comm_fun.set_interface_add_signal(bus, sig_slot, path_pattern, interfac
             log:notice('device obj added, path is %s', path)
             cb(path)
         end
+    end)
+end
+
+function comm_fun.set_interface_del_signal(bus, sig_slot, path_pattern, interface_name, cb)
+    local interface_del_sig = match_rule.signal(interface_del.name, interface_del.interface):with_path_namespace(
+        path_pattern)
+    sig_slot[#sig_slot + 1] = bus:match(interface_del_sig, function(msg)
+        local path, _ = msg:read('oas')
+        cb(path)
     end)
 end
 

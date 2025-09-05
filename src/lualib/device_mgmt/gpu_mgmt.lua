@@ -18,6 +18,7 @@ local comm_fun = require 'device_mgmt.comm_fun'
 local ctx = require 'mc.context'
 local mdb = require 'mc.mdb'
 local gpu_service = require 'gpu_service.gpu_service'
+local clsmgmt = require 'mc.class_mgnt'
 
 local gpu_mgmt = class()
 
@@ -242,6 +243,34 @@ function gpu_mgmt:init_obj(device_path)
     end)
 end
 
+function gpu_mgmt:on_del_device_obj()
+    log:notice('[device_mgmt]on_del_device_obj start')
+    comm_fun.set_interface_del_signal(self.bus, self.sig_slot, comm_defs.PCIE_GPU_CARD_DEVICE_PATH_PATTERN,
+        comm_defs.PCIE_DEVICE_INTERFACE, function(path)
+            self:del_obj(path)
+        end)
+end
+
+function gpu_mgmt:del_obj(device_path)
+    pcall(function()
+        if not self.objects[device_path] then 
+            log:notice('[device_mgmt]del_obj not exist, device_path is %s', device_path)
+            return 
+        end
+
+        local resource_obj = self.objects[device_path]
+        local position = resource_obj.ObjectIdentifier[comm_defs.POSITION_INDEX]
+        local object_name = resource_obj.ObjectName
+        log:notice('[device_mgmt]del_obj class_name is %s, object_name is %s', comm_defs.GPU_CLASS_NAME,
+            object_name)
+        -- 删除资源树对象
+        clsmgmt(comm_defs.GPU_CLASS_NAME):remove(resource_obj)
+        -- 调用组件回调
+        gpu_service.get_instance():on_delete_object(comm_defs.GPU_CLASS_NAME, resource_obj, position)
+        self.objects[device_path] = nil
+    end)
+end
+
 function gpu_mgmt:ctor(app)
     self.app = app
     self.bus = app.bus
@@ -254,6 +283,7 @@ function gpu_mgmt:init()
     local ok, ret = pcall(function()
         -- 先监听设备树对象新增信号
         self:on_add_device_obj()
+        self:on_del_device_obj()
         -- 获取所有的GPU卡设备树对象，创建对应的资源树对象
         local device_paths = comm_fun.get_all_device_paths(self.bus, comm_defs.PCIE_GPU_CARD_DEVICE_PATH_PATTERN, 1,
             comm_defs.PCIE_DEVICE_INTERFACE)
