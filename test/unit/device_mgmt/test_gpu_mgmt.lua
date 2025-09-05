@@ -14,6 +14,7 @@ local log = require 'mc.logging'
 local org_freedesktop_dbus = require 'sd_bus.org_freedesktop_dbus'
 local match_rule = org_freedesktop_dbus.MatchRule
 local mdb = require 'mc.mdb'
+local comm_fun = require 'device_mgmt.comm_fun'
 
 TestGpuMgmtObj = {}
 
@@ -161,4 +162,22 @@ function TestGpuMgmtObj:test_create_resource_obj()
     lu.assertEquals(ok, true)
     lu.assertEquals(obj.ObjectName, 'GPU_1')
     lu.assertEquals(object_position, '1')
+end
+
+function TestGpuMgmtObj:test_on_del_device_obj()
+    local del_signal_bak = comm_fun.set_interface_del_signal
+    gpu_mgmt.objects = {}
+    comm_fun.set_interface_del_signal = function(_, _, _, _, cb)
+        cb('device_path')
+    end
+    gpu_mgmt:on_del_device_obj()
+    gpu_mgmt.objects = {
+        device_path = {
+            ObjectIdentifier = {1,2,3,4},
+            ObjectName = 'ObjectName'
+        }
+    }
+    gpu_mgmt:on_del_device_obj()
+    lu.assertEquals(#gpu_mgmt.objects['device_path'], 0)
+    comm_fun.set_interface_del_signal = del_signal_bak
 end

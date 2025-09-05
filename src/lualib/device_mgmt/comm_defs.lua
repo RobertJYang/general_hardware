@@ -33,4 +33,6 @@ comm_defs.MEMORY_INTERFACE = 'bmc.dev.Memory'
 
 comm_defs.GPU_CLASS_NAME = 'GPU'
 
+comm_defs.POSITION_INDEX = 4
+
 return comm_defs

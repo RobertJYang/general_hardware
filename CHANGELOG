@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.35] -2025-9-5
+添加监听devmon对象卸载方法
+
 ## [1.80.34] -2025-9-4
 电压采集项无效时也需要返回数据
 
