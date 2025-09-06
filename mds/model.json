@@ -2610,7 +2610,7 @@
                     "CSR"
                 ],
                 "baseType": "U8",
-                "description": "cpld 生效完之后的重启动作。0,1：表示AC重启；2：表示BMC重启"
+                "description": "cpld 生效完之后的重启动作。0,1：表示AC重启；2：表示BMC重启;3：不执行任何动作"
             },
             "ValidAction": {
                 "usage": [

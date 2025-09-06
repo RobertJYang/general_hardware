@@ -204,7 +204,15 @@ function TestLogicalFwSignal:test_upgrade_finish_callback()
             end
         }
     }
-    local ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
+    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
+    lu.assertEquals(ok, true)
+
+    signal.fw_list = {
+        [1] = {
+            valid_mode = 3
+        }
+    }
+    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
     lu.assertEquals(ok, true)
 end
 

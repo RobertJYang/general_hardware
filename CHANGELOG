@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.36] -2025-9-6
+支持生效完CPLD后无重启动作
+
 ## [1.80.35] -2025-9-5
 添加监听devmon对象卸载方法
 
