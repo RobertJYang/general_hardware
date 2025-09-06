@@ -36,9 +36,13 @@ local function register_fw_active_info(firmware_id, db, active_status)
     -- 支持升级完CPLD后直接重启BMC生效
     for _, fw in ipairs(signal.fw_list) do
         -- 比较所有组件的UId是否跟该升级包支持的UId匹配并且支持升级CPLD重启BMC
-        if fw.valid_mode == defs.VALID_ACTION.SUPPORT_BMC_RESET_ACTIVE and
-          signal.upg_cfg_list[1]:check_fw_uid_exist(fw) then
-            active_mode = 'ResetBMC'
+        if signal.upg_cfg_list[1]:check_fw_uid_exist(fw) then
+            if fw.valid_mode == defs.VALID_ACTION.SUPPORT_BMC_RESET_ACTIVE then
+                active_mode = 'ResetBMC'
+            end
+            if fw.valid_mode == defs.VALID_ACTION.SUPPORT_NO_RESET_ACTIVE then
+                active_mode = 'None'
+            end
         end
     end
     log:notice('[CPLD]Register Active Action start firmware_id = %s active_condition = %s active_mode = %s',
