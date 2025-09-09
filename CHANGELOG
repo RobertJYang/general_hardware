@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.37] -2025-9-9
+修复hpc 升级fpga失败
+
 ## [1.80.37] -2025-9-6
 支持生效完CPLD后无重启动作
 

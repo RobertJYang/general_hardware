@@ -362,7 +362,7 @@ function process:find_fpga_fw_with_uid(fpga_signal, fw_name)
             error('no match component: firmware uid = %s', cfg.uid)
         end
         for _, fw in ipairs(component_fw_list) do
-            if fw.csr.Name == 'FPGA' then
+            if string.find(fw.csr.Name, 'FPGA') then
                 log:notice('[fpga] find fpga_fw successfully')
                 table.insert(fpga_fw_list, fw)
             end
