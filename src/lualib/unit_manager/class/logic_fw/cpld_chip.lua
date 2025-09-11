@@ -28,6 +28,7 @@ local support_list = {
     anlu_ef2l15 =           {id = 0x04004c37, get_file_id_func = get_anlu_file_id},
     anlu_ef2 =              {id = 0x03004c37, get_file_id_func = get_anlu_file_id},
     anlu_ef3 =              {id = 0x00008c3b, get_file_id_func = get_anlu_file_id},
+    anlu_3f0f9 =            {id = 0x0003f0f9, get_file_id_func = get_anlu_file_id},
     -- lattice
     lattice_ef2 =           {id = 0x012bd043, get_file_id_func = get_lattice_file_id},
     lattice_ef3 =           {id = 0x612bd043, get_file_id_func = get_lattice_file_id},
