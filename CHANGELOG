@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.40] -2025-9-11
+构建带有qemu的option的general_hardware组件，适配conan2
+
 ## [1.80.38] -2025-9-11
 cpld升级适配
 
