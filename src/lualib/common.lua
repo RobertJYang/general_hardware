@@ -11,6 +11,7 @@
 local fw_mgmt = require 'general_hardware.client'
 local log = require 'mc.logging'
 local context = require 'mc.context'
+local ini_parser = require 'mc.v2_persistence'
 
 local common = {}
 
@@ -108,6 +109,21 @@ function common.remove_ele_by_value(list, value)
             break
         end
     end
+end
+
+function common.is_support_multifirmware(path)
+    if not path then
+        log:error("Cfg path is nil")
+        return false
+    end
+
+    local data = ini_parser.load_file(path)
+    if not data.Firmware or not data.Firmware.FirmwareMode then
+        log:info('Get FirmwareMode failed')
+        return false
+    end
+
+    return data.Firmware.FirmwareMode == 'Multiple'
 end
 
 common.DEFAULT_SYSTEM_ID = 1

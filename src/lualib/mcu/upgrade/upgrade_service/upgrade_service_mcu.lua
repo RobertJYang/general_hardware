@@ -162,16 +162,22 @@ local function serial_upgrade_fw(self, upgrade_details, parameters)
     end
 end
 
-local function mcu_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm_path)
+local function mcu_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm_path, parameters)
     self.is_mcu_upgrading = true
 
     -- 保存升级信息
     local _ , cfgs = parser_cfg.get_cfgs(cfg_path)
     self.cfgs = cfgs
     self.hpm_path = hpm_path
+    local support_multifirmware = cmn.is_support_multifirmware(cfg_path)
 
-    local version
-    for _, cfg in pairs(self.cfgs) do
+    local version = ''
+    for index, cfg in pairs(self.cfgs) do
+        if support_multifirmware and parameters.FirmwareIndex and index ~= parameters.FirmwareIndex then
+            -- 多firmware只升级匹配的FirmwareIndex
+            log:notice('[Mcu] support multifirmware, find upgrade %s, expect match %s', index, parameters.FirmwareIndex)
+            goto next
+        end
         -- 获取升级列表
         self.upgrade_list = upgrade_service_comm.get_upgrade_list(self.bus, self.mcu_collection, cfg,
             firmware_type, system_id)
@@ -180,6 +186,7 @@ local function mcu_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm
         if version ~= '' then
             break
         end
+        ::next::
     end
     -- 设置升级标志
     upgrade_service_comm.upgrade_prepare(firmware_type, self.upgrade_list)
@@ -273,7 +280,7 @@ function upgrade_service_mcu:on_upgrade_prepare(system_id, firmware_type, cfg_pa
 
     skynet.fork_once(function ()
         local ok, ret_code, version_str = pcall(function ()
-            return mcu_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm_path)
+            return mcu_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm_path, parameters)
         end)
         if not ok then
             log:error('[Mcu] call mcu_upgrade_prepare failed, err: %s', ret_code)
@@ -286,7 +293,7 @@ function upgrade_service_mcu:on_upgrade_prepare(system_id, firmware_type, cfg_pa
             log:error('[Mcu] upgrade prepare failed, firmware_type:%s, ok:%s, ret_code: %s', firmware_type,
                 tostring(ok), ret_code)
         end
-        parameters.MultipleSupported = 'Support'
+        parameters.MultipleSupported = 'Support' -- 支持多firmware标志
         fw_mgmt:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version_str, ret_code,
             parameters)
     end)
@@ -314,7 +321,7 @@ function upgrade_service_mcu:on_upgrade_process(system_id, firmware_type, file_p
 
         -- 至少有一个固件升级失败，需要最终给用户返回失败
         if ret_code ~= defs.RET.OK then
-            if self:is_all_cfgs_processed() or parser_cfg.is_support_multifirmware(file_path) then
+            if self:is_all_cfgs_processed() or cmn.is_support_multifirmware(file_path) then
                 clear_mcu_upgrade_resource(self)
             end
             log:error('[Mcu] upgrade process failed, firmware_type:%s, ok:%s, ret_code: %s', firmware_type,

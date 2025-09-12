@@ -30,32 +30,32 @@ local function generate_upgrade_list(cpld_nums)
     return result
 end
 
-local function check_hot_upgrade(cfg_list)
+local function check_hot_upgrade(cfg_list, index)
     if not cfg_list or #cfg_list == 0 then
         return defs.RET.ERR
     end
     -- 检测是否存在ColdValidList且不为空
-    if #cfg_list[1].cold_valid_list ~= 0 then
+    if #cfg_list[index].cold_valid_list ~= 0 then
         fw_upgrade.hot_upgrade = false
-        g_cpld_upgrade_list = cfg_list[1].cold_valid_list
+        g_cpld_upgrade_list = cfg_list[index].cold_valid_list
         log:notice("cpld cold upgrade, upgrade list = %s", cmn.join(g_cpld_upgrade_list, ", "))
         return defs.RET.OK
     end
-    if #cfg_list[1].hot_valid_list ~= 0 then
+    if #cfg_list[index].hot_valid_list ~= 0 then
         fw_upgrade.hot_upgrade = true
-        g_cpld_upgrade_list = cfg_list[1].hot_valid_list
+        g_cpld_upgrade_list = cfg_list[index].hot_valid_list
         log:notice("cpld hot upgrade, upgrade list = %s", cmn.join(g_cpld_upgrade_list, ", "))
         return defs.RET.OK
     end
     fw_upgrade.hot_upgrade = false
-    g_cpld_upgrade_list = generate_upgrade_list(cfg_list[1].chip_num)
+    g_cpld_upgrade_list = generate_upgrade_list(cfg_list[index].chip_num)
     log:notice("cpld cold upgrade, upgrade list = %s", cmn.join(g_cpld_upgrade_list, ", "))
     return defs.RET.OK
 end
 
-local function get_hot_ver(fw, signal)
+local function get_hot_ver(fw, upg_config)
     local idx = tonumber(string.match(fw.csr.Name,'BCU_CPLD(%d)'))
-    if idx == signal.upg_cfg_list[1].hot_valid_list[1] then
+    if idx == upg_config.hot_valid_list[1] then
         local ok, resp = pcall(fw.get_fw_version, fw, defs.RYTRY_TIME)
         if not ok then
             log:error("get firmware version fail:%s", resp)
@@ -65,7 +65,7 @@ local function get_hot_ver(fw, signal)
     end
 end
 
-local function get_prepare_upgrade_version(signal, system_id)
+local function get_prepare_upgrade_version(signal, system_id, index)
     local version = ""
     for _, fw in ipairs(signal.fw_list) do
         if fw.system_id ~= system_id then
@@ -73,14 +73,14 @@ local function get_prepare_upgrade_version(signal, system_id)
         end
         -- 同一个固件包中的所有Firmware可以认为是归一版本，找到匹配的一个fw即可
         if fw_upgrade.hot_upgrade then
-            local hot_ver = get_hot_ver(fw, signal)
+            local hot_ver = get_hot_ver(fw, signal.upg_cfg_list[index])
             if hot_ver and hot_ver ~= "0.00" then
                 version = hot_ver
                 break
             end
             goto continue
         end
-        if signal.upg_cfg_list[1]:check_fw_uid_exist(fw) then
+        if signal.upg_cfg_list[index]:check_fw_uid_exist(fw) then
             local ok, resp = pcall(fw.get_fw_version, fw, defs.RYTRY_TIME)
             if not ok then
                 log:error("get firmware version fail:%s", resp)
@@ -95,9 +95,18 @@ local function get_prepare_upgrade_version(signal, system_id)
     return version
 end
 
+-- 根据多固件支持情况和参数确定固件索引
+local function get_firmware_index(signal, parameters)
+    if signal.support_multifirmware and parameters.FirmwareIndex then
+        return tonumber(string.match(parameters.FirmwareIndex, 'Firmware(%d)')) or 1
+    end
+    return 1
+end
+
 function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, parameters)
     local version = ""
     local ret = defs.RET.OK
+    local index = 1
 
     -- 检测是否FPAG正在升级
     if defs.UPGRADING_FPGA == 1 then
@@ -133,25 +142,28 @@ function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, 
     -- 单厂家跳过热升级检查
     fw_upgrade.hot_upgrade = false
     g_cpld_upgrade_list = nil
-    if signal.upg_cfg_list[1].supplier_mode > defs.CPLD_SUPPLIER_MODE.SINGLE then
-        ret = check_hot_upgrade(signal.upg_cfg_list)
+    signal.support_multifirmware = cmn.is_support_multifirmware(cfg_path)
+    index = get_firmware_index(signal, parameters)
+    if signal.upg_cfg_list[index].supplier_mode > defs.CPLD_SUPPLIER_MODE.SINGLE then
+        ret = check_hot_upgrade(signal.upg_cfg_list, index)
     end
 
     -- 框架新增需求：在prepare阶段返回版本号
-    version = get_prepare_upgrade_version(signal, system_id)
+    version = get_prepare_upgrade_version(signal, system_id, index)
     ::exit::
 
     if ret == defs.RET.ERR then
         defs.UPGRADING_CPLD = 0
     end
-    parameters.MultipleSupported = 'Support'
+    parameters.MultipleSupported = 'Support' -- 支持多firmware标志
     fw_mgmt_client:UpdateServiceUpdateServicePrepareReply(context.new(), system_id, firmware_type, version, ret,
         parameters)
 end
 
 function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path, parameters)
     local ret, is_need_valid
-    if signal.upg_cfg_list[1].update_link and signal.upg_cfg_list[1].update_link == '1' then
+    local index = get_firmware_index(signal, parameters)
+    if signal.upg_cfg_list[index].update_link and signal.upg_cfg_list[index].update_link == '1' then
         log:notice('[CPLD] start i2c cpld upgrade')
         local ok
         ok, ret, is_need_valid = pcall(function ()

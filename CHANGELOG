@@ -1,13 +1,16 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.41] -2025-9-12
+修复多firmware升级返回版本号与预期不符
+
 ## [1.80.40] -2025-9-11
 构建带有qemu的option的general_hardware组件，适配conan2
 
-## [1.80.38] -2025-9-11
+## [1.80.39] -2025-9-11
 cpld升级适配
 
-## [1.80.37] -2025-9-9
-修复hpc 升级fpga失败
+## [1.80.38] -2025-9-9
+修复升级fpga失败
 
 ## [1.80.37] -2025-9-6
 支持生效完CPLD后无重启动作
