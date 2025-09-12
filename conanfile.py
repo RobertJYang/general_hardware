@@ -9,17 +9,26 @@
 # See the Mulan PSL v2 for more details.
 import os
 from conanbase import ConanBase
+from conan.tools.files import chdir
 
 
 class AppConan(ConanBase):
     def check_path_is_existed(self, path):
-        if os.path.exists(path):
-            return True
-        return False
+        """检查路径是否存在, 如果不存在则抛出异常"""
+        if not os.path.exists(path):
+            raise FileNotFoundError(f"文件不存在: {path}")
+        return True
 
     def build(self):
         if self.options.qemu:
-            self.__sed_unit_lua()
+            self.output.info("build option qemu start")
+            with chdir(self, self.source_folder):
+                try:
+                    self.__sed_unit_lua()
+                except FileNotFoundError as e:
+                    self.output.error(f"错误: {e}")
+                    raise
+
         super().build()
 
     def package(self):
@@ -31,7 +40,7 @@ class AppConan(ConanBase):
 
     def __sed_unit_lua(self):
         des = "src/lualib/unit_manager/class/unit/unit.lua"
-        if not self.check_path_is_existed(des):
-            return
-        self.run("sed -i 's/skynet.sleep(100)/skynet.sleep(1000)/g' {}".format(des))
-        self.run("sed -i 's/skynet.sleep(200)/skynet.sleep(2000)/g' {}".format(des))
+        # 检查文件是否存在, 如果不存在会抛出异常
+        if self.check_path_is_existed(des):
+            self.run("sed -i 's/skynet.sleep(100)/skynet.sleep(1000)/g' {}".format(des))
+            self.run("sed -i 's/skynet.sleep(200)/skynet.sleep(2000)/g' {}".format(des))
