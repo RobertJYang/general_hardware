@@ -98,6 +98,7 @@ function signal.init(bus, db, fw)
     signal.fw_list = fw
     signal.upg_cfg_list = nil
     signal.upgrade_flag = false -- 目前升级为串行模式，通过upgrade_flag判断任务是否进行中
+    signal.support_multifirmware = false
     signal.fpga_upgrade_signal = fpga_signal.init(bus, db, fw)
 
     -- 存在缓存文件，处理生效注册
