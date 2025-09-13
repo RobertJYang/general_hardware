@@ -35,6 +35,7 @@ local DPUCARD_SYSTEM_INTF<const> = 'bmc.kepler.Systems.DPUCard.System'
 local TLV_OS_STATUS<const> = 6
 local TLV_POWER_STATUS<const> = 1 -- 获取DPU卡电源状态
 local FUNCTION_CLASS_FOR_DPU<const> = 11
+local PCIE_SENSOR_INVALID_READING<const> = 0x7fff
 
 local CONFIG_BMC<const> = 0
 
@@ -756,6 +757,17 @@ function TestDpuObj:test_fetch_device_temperature()
     lu.assertEquals(self.dpu_object.dpucard_metrics.SFP2TemperatureCelsius, 48)
     lu.assertEquals(self.dpu_object.dpucard_metrics.Inlet1TemperatureCelsius, 50)
     lu.assertEquals(self.dpu_object.dpucard_metrics.Outlet1TemperatureCelsius, 43)
+
+    self.dpu_object.std_smbus.GetDeviceTemperature = function()
+        error()
+    end
+
+    self.dpu_object:fetch_device_temperature()
+    lu.assertEquals(self.dpu_object.dpucard_metrics.CPUTemperatureCelsius, PCIE_SENSOR_INVALID_READING)
+    lu.assertEquals(self.dpu_object.dpucard_metrics.SFP1TemperatureCelsius, PCIE_SENSOR_INVALID_READING)
+    lu.assertEquals(self.dpu_object.dpucard_metrics.SFP2TemperatureCelsius, PCIE_SENSOR_INVALID_READING)
+    lu.assertEquals(self.dpu_object.dpucard_metrics.Inlet1TemperatureCelsius, PCIE_SENSOR_INVALID_READING)
+    lu.assertEquals(self.dpu_object.dpucard_metrics.Outlet1TemperatureCelsius, PCIE_SENSOR_INVALID_READING)
 end
 
 function TestDpuObj:test_generate_mcu_event()

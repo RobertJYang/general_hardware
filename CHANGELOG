@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.42] -2025-9-12
+SDI卡获取不到温度设置温度为异常值
+
 ## [1.80.41] -2025-9-12
 修复多firmware升级返回版本号与预期不符
 
