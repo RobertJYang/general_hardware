@@ -1604,6 +1604,9 @@ function dpu_object:fetch_device_temperature()
     end)
     if not ok then
         log:debug('[DPU] get device temperature failed, error: %s', resp)
+        for prop, _ in pairs(prop_map) do
+            self.dpucard_metrics[prop] = PCIE_SENSOR_INVALID_READING
+        end
         return
     end
     for prop, device_prop in pairs(prop_map) do
