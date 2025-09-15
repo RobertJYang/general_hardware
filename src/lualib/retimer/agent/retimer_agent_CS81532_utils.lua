@@ -95,7 +95,7 @@ local function get_retimer_temp(protocol, argument)
         return false, nil
     end
     
-    local args = { addr = argument.sts_reg, use_pec = argument.use_pec}
+    local args = { addr = argument.sts_reg, use_pec = argument.use_pec }
     -- 根据SDK，直到第16位为1，刷新valid bit才成功
     ok, msg = protocol:retimer_loop_read(args, function(msg)
         return ((msg >> 16) & 0x1) == 1
