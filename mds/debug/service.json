@@ -1,0 +1,20 @@
+{
+    "name": "general_hardware",
+    "version": "1.80.44",
+    "type": "application",
+    "deployConfig": "hardware.service",
+    "author": "Huawei",
+    "license": "Mulan PSL v2",
+    "description": "general hardware",
+    "required": [
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Debug.Performance",
+            "properties": {
+                "PerformanceSamplingIntervalMinutes": [
+                    "subscribe"
+                ]
+            }
+        }
+    ]
+}

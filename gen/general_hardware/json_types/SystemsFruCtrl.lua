@@ -13,6 +13,52 @@ local mdb = require 'mc.mdb'
 
 local SystemsFruCtrl = {}
 
+---@class SystemsFruCtrl.ACCycleEnabled
+---@field ACCycleEnabled boolean
+local TACCycleEnabled = {}
+TACCycleEnabled.__index = TACCycleEnabled
+TACCycleEnabled.group = {}
+
+local function TACCycleEnabled_from_obj(obj)
+    return setmetatable(obj, TACCycleEnabled)
+end
+
+function TACCycleEnabled.new(ACCycleEnabled)
+    return TACCycleEnabled_from_obj({ACCycleEnabled = ACCycleEnabled})
+end
+---@param obj SystemsFruCtrl.ACCycleEnabled
+function TACCycleEnabled:init_from_obj(obj)
+    self.ACCycleEnabled = obj.ACCycleEnabled
+end
+
+function TACCycleEnabled:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TACCycleEnabled.group)
+end
+
+TACCycleEnabled.from_obj = TACCycleEnabled_from_obj
+
+TACCycleEnabled.proto_property = {'ACCycleEnabled'}
+
+TACCycleEnabled.default = {false}
+
+TACCycleEnabled.struct = {{name = 'ACCycleEnabled', is_array = false, struct = nil}}
+
+function TACCycleEnabled:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ACCycleEnabled', self.ACCycleEnabled, 'bool', false, errs, need_convert)
+
+    TACCycleEnabled:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TACCycleEnabled.proto_property, errs, need_convert)
+    return self
+end
+
+function TACCycleEnabled:unpack(_)
+    return self.ACCycleEnabled
+end
+
+SystemsFruCtrl.ACCycleEnabled = TACCycleEnabled
+
 ---@class SystemsFruCtrl.PreviousPowerState
 ---@field PreviousPowerState string
 local TPreviousPowerState = {}
@@ -1468,7 +1514,8 @@ SystemsFruCtrl.interface = mdb.register_interface('bmc.kepler.Systems.FruCtrl', 
     LastPowerEvent = {'y', {}, true, nil, false},
     PowerCtrlFault = {'y', {}, true, nil, false},
     PowerCycleType = {'y', {}, true, nil, false},
-    PreviousPowerState = {'s', {}, true, nil, false}
+    PreviousPowerState = {'s', {}, true, nil, false},
+    ACCycleEnabled = {'b', {}, false, nil, false}
 }, {
     PowerCtrl = {'a{ss}ss', 'i', TPowerCtrlReq, TPowerCtrlRsp},
     SetPowerOnStrategyExceptions = {

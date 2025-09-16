@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.44] -2025-9-16
+支持收集进程内存详细统计信息
+
 ## [1.80.43] -2025-9-15
 cleancode问题扫描清理
 
