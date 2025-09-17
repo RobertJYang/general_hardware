@@ -9,6 +9,7 @@
 
 require 'general_hardware.json_types.SystemsFruCtrl'
 require 'general_hardware.json_types.Retimer'
+local client_debug_ok, client_debug = pcall(require, 'debug.client')
 local client = require 'general_hardware.client'
 local skynet = require 'skynet'
 local class = require 'mc.class'
@@ -278,9 +279,10 @@ function gen_hw_app:init()
         register_object_mgmt(self)
         register_listen_task(self)
         register_api(self)
-        if starter_ok then
+        if starter_ok and client_debug_ok then
             -- 拉起malloc_info采集工具，每个进程只能一个组件拉起一次
-            local starter_obj = starter.new(client, client.GetPerformanceObjects, client.OnPerformancePropertiesChanged)
+            local starter_obj = starter.new(client_debug, client_debug.GetPerformanceObjects,
+                client_debug.OnPerformancePropertiesChanged)
             pcall(starter_obj.start, starter_obj, 'hardware')
         end
         log:notice('[general_hardware] fork init end')
