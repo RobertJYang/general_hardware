@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.46] -2025-9-17
+修复GPU同步设备树属性
+
 ## [1.80.45] -2025-9-17
 支持收集进程内存详细统计信息
 

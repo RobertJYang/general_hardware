@@ -19,6 +19,7 @@ local ctx = require 'mc.context'
 local mdb = require 'mc.mdb'
 local gpu_service = require 'gpu_service.gpu_service'
 local clsmgmt = require 'mc.class_mgnt'
+local cmn = require 'common'
 
 local gpu_mgmt = class()
 
@@ -69,7 +70,7 @@ local PROP_TABLE = {
     },
     ["bmc.dev.Gpu.Power"] = {
         ['PowerWatts'] = 'PowerWatts',
-        ['PowerBrakeSet'] = 'PowerBrakeSet',
+        ['PowerBrakeState'] = 'PowerBrakeSet',
         ['ExternalPowerSufficient'] = 'ExternalPowerSufficient'
     },
     ["bmc.dev.Gpu.Status"] = {
@@ -232,13 +233,13 @@ function gpu_mgmt:init_obj(device_path)
                 resource_obj)
             self:listen_device_obj_property_change(self.bus, self.sig_slot, device_path .. comm_defs.MEMORY_SUFFIX,
                 resource_obj)
-            -- 再将设备树对象属性赋值给对应资源树对象
+            -- 调用组件回调
+            gpu_service.get_instance():on_add_object("GPU", resource_obj, position)
+            cmn.skynet.sleep(100)
+            -- 再将设备树对象属性赋值给对应资源树对象。需要先调用组件回调，否则会属性同步不成功。
             self:synchronize_property(self.bus, device_path, resource_obj)
             self:synchronize_property(self.bus, device_path .. comm_defs.GPU_SUFFIX, resource_obj)
             self:synchronize_property(self.bus, device_path .. comm_defs.MEMORY_SUFFIX, resource_obj)
-
-            -- 调用组件回调
-            gpu_service.get_instance():on_add_object("GPU", resource_obj, position)
         end
     end)
 end

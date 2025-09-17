@@ -51,7 +51,7 @@ function TestGpuMgmtObj:test_listen_device_obj_property_change()
                         return 100
                     end
                 },
-                PowerBrakeSet = {
+                PowerBrakeState = {
                     value = function()
                         return 1
                     end
