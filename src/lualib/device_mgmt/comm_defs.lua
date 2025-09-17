@@ -9,16 +9,6 @@
 
 local comm_defs = {}
 
-comm_defs.MACA_SERVICE = 'bmc.kepler.maca'
-comm_defs.MDB_PATH = '/bmc/kepler/MdbService'
-comm_defs.MDB_INTERFACE = 'bmc.kepler.Mdb'
-comm_defs.OBJECT_PROPERTIES_INTERFACE = 'bmc.kepler.Object.Properties'
-comm_defs.ORG_PROPERTIES_INTERFACE = 'org.freedesktop.DBus.Properties'
-
-comm_defs.PCIE_GPU_CARD_DEVICE_PATH_PATTERN = '/bmc/dev/Systems/1/PCIeGpuCard'
-comm_defs.GPU_SUFFIX = '/Gpu/1'
-comm_defs.MEMORY_SUFFIX = '/Memory/1'
-
 -- GPU卡相关设备树接口
 -- PCIeGpuCard
 comm_defs.PCIE_DEVICE_INTERFACE = 'bmc.dev.PCIeDevice'
@@ -32,7 +22,16 @@ comm_defs.GPU_STATUS_INTERFACE = 'bmc.dev.Gpu.Status'
 comm_defs.MEMORY_INTERFACE = 'bmc.dev.Memory'
 
 comm_defs.GPU_CLASS_NAME = 'GPU'
-
 comm_defs.POSITION_INDEX = 4
+
+comm_defs.MACA_SERVICE = 'bmc.kepler.maca'
+comm_defs.MDB_PATH = '/bmc/kepler/MdbService'
+comm_defs.MDB_INTERFACE = 'bmc.kepler.Mdb'
+comm_defs.OBJECT_PROPERTIES_INTERFACE = 'bmc.kepler.Object.Properties'
+comm_defs.ORG_PROPERTIES_INTERFACE = 'org.freedesktop.DBus.Properties'
+
+comm_defs.PCIE_GPU_CARD_DEVICE_PATH_PATTERN = '/bmc/dev/Systems/1/PCIeGpuCard'
+comm_defs.GPU_SUFFIX = '/Gpu/1'
+comm_defs.MEMORY_SUFFIX = '/Memory/1'
 
 return comm_defs
