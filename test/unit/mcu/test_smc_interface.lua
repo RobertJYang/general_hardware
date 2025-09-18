@@ -120,8 +120,10 @@ function TestSmcInterface:test_send_upgrade_file_not_busy_after_first_frame()
         end
     end
 
-    local ok = smc_interace:send_upgrade_file(sub_comp, test_data, params_list, nil, true)
+    local ok = smc_interace:send_acu_upgrade_file(sub_comp, test_data, params_list)
     lu.assertEquals(ok, false)
+    ok = smc_interace:send_upgrade_file(sub_comp, test_data, params_list)
+    lu.assertEquals(ok, true)
     -- 还原被mock的函数
     smc_interace.transfer_subcomp_upgrade_data = orig_transfer
     smc_interace.get_next_frame_offset = orig_next_frame

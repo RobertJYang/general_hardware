@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.48] -2025-9-18
+修复MCU加载超时的问题
+
 ## [1.80.47] -2025-9-17
 获取SDI5.0卡的bios版本刷屏问题修复
 

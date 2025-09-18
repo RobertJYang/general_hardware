@@ -57,6 +57,15 @@ function smc_interface:blkread(cmd, len)
     return pcall(smc.chip_blkread, self.chip, cmd, len)
 end
 
+function smc_interface:batch_write(data)
+    local ok, err = pcall(smc.chip_batch_write, self.chip, data)
+    if not ok then
+        log:error("SMC batch_write to chip fail, err: %s", err)
+        return false
+    end
+    return true
+end
+
 --- @function SMC查询可升级器件的信息
 --- @param index any 子件索引号
 --- @return any 子件升级信息
@@ -294,11 +303,54 @@ function smc_interface:pack_upgrade_frame(data, offset, length, smc_data_len)
     return pack_data, written_len
 end
 
+function smc_interface:send_acu_upgrade_file(sub_comp, data, params_list, process_callback)
+    if not sub_comp then
+        return nil
+    end
+    local length = #tostring(data)
+    local offset = 0
+    local written_len = 0
+    local pack_data
+    local write_data_batch = {}
+    local cmd = 0x00018C00 + 1 -- 命令字和transfer_subcomp_upgrade_data使用场景一致
+    local first_frame_sent = false
+
+    log:notice("transfer MCU file each %s byte, len:%s", params_list.subsection_size, params_list.smc_data_len)
+    while offset < length do
+        pack_data, written_len = self:pack_upgrade_frame(data, offset, length, params_list.smc_data_len)
+        write_data_batch[#write_data_batch + 1] = {cmd, pack_data}
+        offset = offset + written_len
+
+        -- 每发送subsection_size字节，延时200ms
+        if (offset // params_list.subsection_size) > (offset - written_len) // params_list.subsection_size or
+            offset >= length then
+            cmn.skynet.fork(function(write_data)
+                self:batch_write(write_data)
+            end, write_data_batch)
+            cmn.skynet.sleep(20)
+            write_data_batch = {}
+            -- 第一次发送检查升级状态
+            if not first_frame_sent then
+                first_frame_sent = true
+                local status = self:query_upgrade_status()
+                if status ~= MCU_ENUMS.SMC_CALL_STATUS_CODE.BUSY then
+                    log:error("First frame sent but MCU not in BUSY status, status: %s", status)
+                    return false
+                end
+            end
+        end
+        if process_callback then
+            process_callback(offset / length)
+        end
+    end
+    return true
+end
+
 --- @function SMC传输子件调用文件
 --- @param file_type any 文件类型
 --- @param data any 文件数据
 --- @return any 新的文件数据偏移
-function smc_interface:send_upgrade_file(sub_comp, data, params_list, process_callback, is_acu)
+function smc_interface:send_upgrade_file(sub_comp, data, params_list, process_callback)
     if not sub_comp then
         return nil
     end
@@ -307,15 +359,11 @@ function smc_interface:send_upgrade_file(sub_comp, data, params_list, process_ca
     local fail_cnt = 0
     local written_len = 0
     local pack_data
-    local first_frame_sent = false
 
     log:notice("wait %s ms to transfer MCU file each %s byte, len:%s", params_list.delay * 10,
         params_list.subsection_size, params_list.smc_data_len)
 
-    local support_query = false
-    if not is_acu then
-        support_query = self:query_next_frame_offset()
-    end
+    local support_query = self:query_next_frame_offset()
     local retrans = {retry_times = 0, last_2k_pos = 0, total_times = 0}
     while offset < length do
         pack_data, written_len = self:pack_upgrade_frame(data, offset, length, params_list.smc_data_len)
@@ -325,15 +373,6 @@ function smc_interface:send_upgrade_file(sub_comp, data, params_list, process_ca
             offset = offset + written_len
         else
             fail_cnt = fail_cnt + 1
-        end
-
-        if not first_frame_sent and ok and is_acu then
-            first_frame_sent = true
-            local status = self:query_upgrade_status()
-            if status ~= MCU_ENUMS.SMC_CALL_STATUS_CODE.BUSY then
-                log:error("First frame sent but MCU not in BUSY status, status: %s", status)
-                return false
-            end
         end
 
         if fail_cnt > 10 then

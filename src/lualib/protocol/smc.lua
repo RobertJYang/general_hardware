@@ -31,4 +31,14 @@ function smc.chip_blkread(chip, cmd, len)
     return chip:Read(context.get_context_or_default(), cmd, len)
 end
 
+-- chip_batch_write 批量写入数据
+function smc.chip_batch_write(chip, data)
+    if not chip then
+        log:error('smbus.chip_batch_write: unkonwn chip')
+        return nil
+    end
+
+    return chip:BatchWrite(context.new(), data)
+end
+
 return smc
