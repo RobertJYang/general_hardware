@@ -264,15 +264,28 @@ local function change_secure_boot(obj, name, value)
     return true
 end
 
+-- SystemLoadedStatus属性变化回调函数
+local function change_system_loaded_status(obj, name, value)
+    local version
+    -- OS启动完成
+    if value == 3 then
+        version = obj:fetch_bios_version()
+        log:notice("SDI OS boot success, refesh BIOS version, slot:%s", obj:get_slot_id(), version)
+    end
+    return true
+end
+dpu_object.mock_change_system_loaded_status = change_system_loaded_status
+
 local change_property_map = {
     MRCLogLevel = change_bios_log_level,
     UEFILogLevel = change_bios_log_level,
-    SecureBootOptionEnabled = change_secure_boot
+    SecureBootOptionEnabled = change_secure_boot,
+    SystemLoadedStatus = change_system_loaded_status
 }
 
 function dpu_object:add_prop_before_change_callback()
     self.dpucard.property_before_change:on(function(name, value, sender)
-        if not sender then
+        if not sender and name ~= 'SystemLoadedStatus' then
             return true
         end
         if name == 'PxeOption' then

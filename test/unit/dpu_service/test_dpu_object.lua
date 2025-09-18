@@ -107,6 +107,18 @@ end
 function TestDpuObj:teardownClass()
 end
 
+function TestDpuObj:test_change_system_loaded_status()
+    local obj = {
+        fetch_bios_version = function ()
+            return 'version'
+        end,
+        get_slot_id = function ()
+            return 'slot_id'
+        end
+    }
+    lu.assertEquals(true, self.dpu_object.mock_change_system_loaded_status(obj, 'name', 3))
+end
+
 function TestDpuObj:test_basic_info()
     lu.assertEquals(self.dpu_object.pciecard.BoardName, board_name)
     lu.assertEquals(self.dpu_object:get_description(), description)
