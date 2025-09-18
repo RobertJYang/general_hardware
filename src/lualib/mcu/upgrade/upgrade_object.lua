@@ -210,8 +210,13 @@ function upgrade_object:send_upgrade_file(file_name, upg_prog_cb)
     if delay and delay > 0 and delay ~= 255 and board_type == 'BCU' then
         send_params_list.delay = delay * 10
     end
-    local ok = obj.interface:send_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb,
-        board_type == 'ACU')
+
+    local ok
+    if board_type == 'ACU' then
+        ok = obj.interface:send_acu_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb)
+    else
+        ok = obj.interface:send_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb)
+    end
     if not ok then
         log:error("send_upgrade_file failed")
         return RET_ERR

@@ -40,6 +40,10 @@ end
 function interface:send_upgrade_file(sub_comp, data, send_params_list, process)
 end
 
+--- @function acu文件传输
+function interface:send_acu_upgrade_file(sub_comp, data, send_params_list, process)
+end
+
 --- @function 初始化升级通道
 --- @return any true/false
 function interface:init_upgrade(sub_comp, lib_size, bin_size)
