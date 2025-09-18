@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.47] -2025-9-17
+获取SDI5.0卡的bios版本刷屏问题修复
+
 ## [1.80.46] -2025-9-17
 修复GPU同步设备树属性
 

@@ -322,7 +322,6 @@ end
 local function update_info_every_thirty_second(dpu_obj)
     skynet.fork_loop({count = 0}, function()
         while true do
-            dpu_obj:fetch_bios_version()
             dpu_obj:fetch_cpu_arch()
             dpu_obj:fetch_cpu_cores()
             dpu_obj:fetch_disk_size()
@@ -362,6 +361,16 @@ function dpu_service:update_sdi_property(bus, dpu_obj)
     dpu_obj:fetch_LLDP_status()
     skynet.sleep(50)
     dpu_obj:establish_serial_record_connection(self.bus) -- 启动建立串口录音连接任务
+end
+
+function dpu_service:fetch_bios_version(dpu_obj)
+    for _ = 1, 10 do
+        local version = dpu_obj:fetch_bios_version()
+        if version then
+            break
+        end
+        skynet.sleep(3000)
+    end
 end
 
 function dpu_service:get_dpu_power_status(dpu_obj)
@@ -421,6 +430,9 @@ function dpu_service:update_info_task(dpu_obj)
         dpu_obj:get_sdi_elabel(function(...)
             dpu_obj:set_frudata(dpu_obj.ref_dpu_frudata, ...)
         end)
+    end)
+    skynet.fork(function()
+        self:fetch_bios_version(dpu_obj)
     end)
     update_info_every_thirty_second(dpu_obj)
 end

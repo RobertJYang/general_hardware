@@ -13,6 +13,7 @@ local dpu_object = require 'dpu_service.dpu_object'
 local file_sec = require 'utils.file'
 local utils = require 'dpu_service.utils'
 local utils_core = require 'utils.core'
+local skynet = require 'skynet'
 
 local COMPUTING_BOARD_PORT0<const> = 3
 local COMPUTING_BOARD_PORT1<const> = 4
@@ -31,6 +32,20 @@ function TestDpuService:setupClass()
 end
 
 function TestDpuService:teardownClass()
+end
+
+
+function TestDpuService:test_fetch_bios_version()
+    local mock = skynet.sleep
+    skynet.sleep = function () end
+    local obj = {
+        fetch_bios_version = function ()
+            return 'version'
+        end
+    }
+    local ok, _ = pcall(dpu_service.fetch_bios_version, dpu_service, obj)
+    lu.assertEquals(ok, true)
+    skynet.sleep = mock
 end
 
 function TestDpuService:test_is_dpu_mcu()
