@@ -7,8 +7,7 @@
 # EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 # MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 # See the Mulan PSL v2 for more details.
-import os
-from conanbase import ConanBase
+from conanbase import ConanBase, copy, os
 from conan.tools.files import chdir
 
 
@@ -33,7 +32,8 @@ class AppConan(ConanBase):
 
     def package(self):
         super().package()
-        self.copy("permissions.ini", src="dist/")
+        copy(self, "permission.ini", src=os.path.join(self.source_folder, "dist"), dst=self.package_folder)
+
 
     def package_info(self):
         pass
