@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.49] -2025-9-18
+iic cpld升级速率优化
+
 ## [1.80.48] -2025-9-18
 修复MCU加载超时的问题
 
