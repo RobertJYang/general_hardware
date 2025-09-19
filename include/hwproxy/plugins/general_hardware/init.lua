@@ -22,6 +22,9 @@ local HEADER_LEN<const> = 12
 local BUFFER_LEN<const> = 32
 local STD_SMBUS_REQ_COMMAND_CODE <const> = 0x20 -- smbus读/写请求命令码
 local STD_SMBUS_RSP_COMMAND_CODE <const> = 0x21 -- smbus读/写响应命令码
+local I2C_SET_SPI = 0x01
+local I2C_UPGRADE_CMD = 0x02
+local I2C_WRITE_LEN = 128
 
 local request_header_bs <const> = bs.new([[<<
     lun,
@@ -286,6 +289,77 @@ function cmds.retimer_smbus_read_block(chip, use_pec, send_data, write_cmd, read
         msg = msg:sub(1, #msg - 1)
     end
     return true,msg
+end
+
+local function retry_chip_write(wait, retries, chip, cmd, data)
+    local ok = false
+    local rsp
+    for _ = 1, retries do
+        ok, rsp = pcall(function ()
+            return chip_write(chip, cmd, data)
+        end)
+        if ok then
+            return ok, rsp
+        end
+        skynet.sleep(wait)
+    end
+    return ok, rsp
+end
+
+local function set_spi_mode(chip)
+    local data = '\xf0'
+    return retry_chip_write(10, 10, chip, I2C_SET_SPI, data)
+end
+
+local function set_by_pass(chip)
+    local data = '\x06\x00'
+    return retry_chip_write(10, 10, chip, I2C_UPGRADE_CMD, data)
+end
+
+-- I2C文件传输数据域格式
+local smc_transfer_file_data = bs.new([[<<
+    flag:8,
+    offset:24/big,
+    data/string
+>>]])
+
+function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len)
+    local file, error = file_sec.open_s(upg_file_path, 'rb')
+    if not file then
+        log:error('upg_file not exist, error:%s', error)
+        return false
+    end
+    local data = utils.close(file, pcall(file.read, file, '*a'))
+    local file_len = #data
+    -- 写入之前重新设置SPI模式
+    set_spi_mode(chip)
+    local offset = 0
+    local written_len = I2C_WRITE_LEN
+
+    -- 文件写入为0~0x5ffff,小于则文件有问题
+    if file_len < max_write_len then
+        log:error('[CPLD]data is too small to write flash, length:%s', file_len)
+        return false
+    end
+    local str, pack_data, ok, err
+    
+    while offset < max_write_len do
+        str = string.sub(data, offset + 1, offset + written_len)
+        pack_data = smc_transfer_file_data:pack({
+            flag = 2,
+            offset = offset,
+            data = str
+        }) .. '\x00'
+        set_by_pass(chip)
+        ok, err = retry_chip_write(3, 3, chip, I2C_UPGRADE_CMD, pack_data)
+        skynet.sleep(2)
+        if not ok then
+            log:error('[CPLD]write flash(%s) failed, error: %s', offset, err)
+            return false
+        end
+        offset = offset + written_len
+    end
+    return true
 end
 
 local general_hardware_plugins = class()

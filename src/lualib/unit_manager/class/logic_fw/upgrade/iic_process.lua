@@ -100,55 +100,7 @@ local function erase_flash(chip)
     return true
 end
 
--- I2C文件传输数据域格式
-local smc_transfer_file_data = bs.new([[<<
-    flag:8,
-    offset:24/big,
-    data/string
->>]])
-
-local function transfer_upgrade_file(chip, data, length, system_id, firmware_type, parameters)
-    -- 写入之前重新设置SPI模式
-    set_spi_mode(chip)
-    local offset = 0
-    local written_len = I2C_WRITE_LEN
-
-    -- 文件写入为0~0x5ffff,小于则文件有问题
-    if length < max_write_len then
-        log:error('[CPLD]data is too small to write flash, length:%s', length)
-        return false
-    end
-    local str, pack_data, ok, err, progress, new_progress
-    -- 升级传输文件从40%进度开始
-    progress = 40
-    while offset < max_write_len do
-        str = string.sub(data, offset + 1, offset + written_len)
-        pack_data = smc_transfer_file_data:pack({
-            flag = 2,
-            offset = offset,
-            data = str
-        }) .. '\x00'
-        set_by_pass(chip)
-        ok, err = retry_chip_write(10, 10, chip, I2C_UPGRADE_CMD, pack_data)
-        new_progress = 40 + 55 * offset // max_write_len
-        -- 进度每增加5%更新一次
-        if new_progress > progress + 5 then
-            progress = new_progress
-            cmn.skynet.fork(function ()
-                client:UpdateServiceUpdateServiceUpdateUpgradeStatus(
-                    context.new(), system_id, firmware_type, 0, progress, 'Running', parameters)
-            end)
-        end
-        if not ok then
-            log:error('[CPLD]write flash(%s) failed, error: %s', offset, err)
-            return false
-        end
-        offset = offset + written_len
-    end
-    return true
-end
-
-local function upgrade_cpld_anlu(chip, upg_file_path, system_id, firmware_type, parameters)
+local function upgrade_cpld_anlu(chip, upg_file_path)
     if not chip then
         log:error('[CPLD]i2c upgrade chip is invailed')
         return defs.RET.ERR
@@ -160,8 +112,7 @@ local function upgrade_cpld_anlu(chip, upg_file_path, system_id, firmware_type, 
         return defs.RET.ERR
     end
     local data = utils.close(file, pcall(file.read, file, '*a'))
-    local file_len = #data
-    log:notice('[CPLD]step 1:get file data successfully, file len :%s', file_len)
+    log:notice('[CPLD]step 1:get file data successfully, file len :%s', #data)
     -- 配置SPI模式
     local ok, error = set_spi_mode(chip)
     if not ok then
@@ -174,7 +125,8 @@ local function upgrade_cpld_anlu(chip, upg_file_path, system_id, firmware_type, 
         return defs.RET.ERR
     end
     log:notice('[CPLD]step 3:erase sector successfully')
-    ok = transfer_upgrade_file(chip, data, file_len, system_id, firmware_type, parameters)
+    ok = skynet.unpack(chip:PluginRequest(context.new(), 'general_hardware', 'iic_upgrade_anlu',
+        skynet.packstring(upg_file_path, max_write_len)))
     if not ok then
         return defs.RET.ERR
     end
@@ -327,7 +279,7 @@ local function i2c_load_cpld(fw, release_path, system_id, firmware_type, paramet
     if manufacture == MANUFACTURE.anlu then
         --厂商为安陆且sku类型为EF2时，最大写入量限制为0x40000
         max_write_len = (sku_id == SKU_EF2) and 0x40000 or 0x60000
-        return upgrade_cpld_anlu(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type, parameters)
+        return upgrade_cpld_anlu(fw.i2c_upgrade_chip, upgrade_path)
     elseif manufacture == MANUFACTURE.pango then
         max_write_len = 0x60000
         return upgrade_cpld_pango(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type, parameters)
