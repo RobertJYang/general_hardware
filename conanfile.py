@@ -10,6 +10,8 @@
 from conanbase import ConanBase, copy, os
 from conan.tools.files import chdir
 
+required_conan_version = ">=1.60.0"
+
 
 class AppConan(ConanBase):
     def check_path_is_existed(self, path):
@@ -32,7 +34,7 @@ class AppConan(ConanBase):
 
     def package(self):
         super().package()
-        copy(self, "permission.ini", src=os.path.join(self.source_folder, "dist"), dst=self.package_folder)
+        copy(self, "permissions.ini", src=os.path.join(self.source_folder, "dist"), dst=self.package_folder)
 
 
     def package_info(self):
