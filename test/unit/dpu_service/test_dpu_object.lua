@@ -114,6 +114,18 @@ function TestDpuObj:test_change_system_loaded_status()
         end,
         get_slot_id = function ()
             return 'slot_id'
+        end,
+        fetch_cpu_arch = function ()
+            return 'cpu_arch'
+        end,
+        fetch_cpu_cores = function ()
+            return 'cpu_cores'
+        end,
+        fetch_disk_size = function ()
+            return 'disk_size'
+        end,
+        fetch_mem_size = function ()
+            return 'mem_size'
         end
     }
     lu.assertEquals(true, self.dpu_object.mock_change_system_loaded_status(obj, 'name', 3))

@@ -1,5 +1,11 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.51] -2025-9-20
+获取SDI5.0卡的信息失败，刷屏问题修复
+
+## [1.80.50] -2025-9-19
+适配conan2
+
 ## [1.80.49] -2025-9-18
 iic cpld升级速率优化
 
