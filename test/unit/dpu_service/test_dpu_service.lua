@@ -35,15 +35,27 @@ function TestDpuService:teardownClass()
 end
 
 
-function TestDpuService:test_fetch_bios_version()
+function TestDpuService:test_fetch_dpu_hardware_info()
     local mock = skynet.sleep
     skynet.sleep = function () end
     local obj = {
         fetch_bios_version = function ()
             return 'version'
+        end,
+        fetch_cpu_arch = function ()
+            return 'cpu_arch'
+        end,
+        fetch_cpu_cores = function ()
+            return 'cpu_cores'
+        end,
+        fetch_disk_size = function ()
+            return 'disk_size'
+        end,
+        fetch_mem_size = function ()
+            return 'mem_size'
         end
     }
-    local ok, _ = pcall(dpu_service.fetch_bios_version, dpu_service, obj)
+    local ok, _ = pcall(dpu_service.fetch_dpu_hardware_info, dpu_service, obj)
     lu.assertEquals(ok, true)
     skynet.sleep = mock
 end

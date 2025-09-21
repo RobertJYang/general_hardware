@@ -322,10 +322,6 @@ end
 local function update_info_every_thirty_second(dpu_obj)
     skynet.fork_loop({count = 0}, function()
         while true do
-            dpu_obj:fetch_cpu_arch()
-            dpu_obj:fetch_cpu_cores()
-            dpu_obj:fetch_disk_size()
-            dpu_obj:fetch_mem_size()
             dpu_obj:update_fw_ver() -- 查询sdi固件版本
             dpu_obj:update_mcu_log() -- 与硬件对齐每30s查询是否需要更新日志
             skynet.sleep(3000) -- 周期30s
@@ -363,13 +359,33 @@ function dpu_service:update_sdi_property(bus, dpu_obj)
     dpu_obj:establish_serial_record_connection(self.bus) -- 启动建立串口录音连接任务
 end
 
-function dpu_service:fetch_bios_version(dpu_obj)
-    for _ = 1, 10 do
-        local version = dpu_obj:fetch_bios_version()
-        if version then
+function dpu_service:fetch_dpu_hardware_info(dpu_obj)
+    local fetch_version_suc
+    local fetch_cpu_arch_suc
+    local fetch_cpu_cores_suc
+    local fetch_disk_size_suc
+    local fetch_mem_size_suc
+    for _ = 1, 5 do
+        skynet.sleep(4500)
+        if not fetch_version_suc then
+            fetch_version_suc = dpu_obj:fetch_bios_version() and true or false
+        end
+        if not fetch_cpu_arch_suc then
+            fetch_cpu_arch_suc = dpu_obj:fetch_cpu_arch() and true or false
+        end
+        if not fetch_cpu_cores_suc then
+            fetch_cpu_cores_suc = dpu_obj:fetch_cpu_cores() and true or false
+        end
+        if not fetch_disk_size_suc then
+            fetch_disk_size_suc = dpu_obj:fetch_disk_size() and true or false
+        end
+        if not fetch_mem_size_suc then
+            fetch_mem_size_suc = dpu_obj:fetch_mem_size() and true or false
+        end
+        if fetch_mem_size_suc and fetch_disk_size_suc and
+            fetch_cpu_cores_suc and fetch_cpu_arch_suc and fetch_version_suc then
             break
         end
-        skynet.sleep(3000)
     end
 end
 
@@ -432,7 +448,7 @@ function dpu_service:update_info_task(dpu_obj)
         end)
     end)
     skynet.fork(function()
-        self:fetch_bios_version(dpu_obj)
+        self:fetch_dpu_hardware_info(dpu_obj)
     end)
     update_info_every_thirty_second(dpu_obj)
 end

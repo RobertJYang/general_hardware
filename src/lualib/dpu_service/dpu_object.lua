@@ -266,11 +266,16 @@ end
 
 -- SystemLoadedStatus属性变化回调函数
 local function change_system_loaded_status(obj, name, value)
-    local version
     -- OS启动完成
     if value == 3 then
-        version = obj:fetch_bios_version()
-        log:notice("SDI OS boot success, refesh BIOS version, slot:%s", obj:get_slot_id(), version)
+        local slot = obj:get_slot_id()
+        local version = obj:fetch_bios_version()
+        local mem_size = obj:fetch_mem_size()
+        local cpu_arch = obj:fetch_cpu_arch()
+        local cpu_cores = obj:fetch_cpu_cores()
+        local disk_size = obj:fetch_disk_size()
+        log:notice('SDI OS boot (slot:%s) suc, refesh version(%s), mem_size(%s),\
+            cpu_arch(%s), cpu_cores(%s), disk_size(%s)', slot, version, mem_size, cpu_arch, cpu_cores, disk_size)
     end
     return true
 end
