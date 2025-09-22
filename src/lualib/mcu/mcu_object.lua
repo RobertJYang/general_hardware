@@ -148,16 +148,6 @@ function mcu_object:update_version_by_mcu(bus)
     end
 end
 
--- 每60s更新一次mcu的版本号，解决带内升级版本号不更新问题
-function mcu_object:update_version(bus)
-    cmn.skynet.fork(function ()
-        while true do
-            cmn.skynet.sleep(6000)
-            self:update_version_by_mcu(bus)
-        end
-    end)
-end
-
 function mcu_object:repeat_get_version()
     local version = ''
     local timeout = 30

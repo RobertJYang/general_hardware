@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.52] -2025-9-21
+CPU占用优化
+
 ## [1.80.51] -2025-9-20
 获取SDI5.0卡的信息失败，刷屏问题修复
 

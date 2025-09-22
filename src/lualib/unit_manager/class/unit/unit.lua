@@ -23,7 +23,6 @@ local c_unit = class()
 
 local UNAVAILABLE<const> = 'N/A'
 local DEFAULT_INTERFACE<const> = 'bmc.kepler.Systems.Board'
-local SELF_TEST_PERIOD <const> = 18000
 
 local function pcbid_to_pcbver(pcbid)
     if pcbid < 1 or pcbid > 26 then -- PcbID的合法取值为1-26
@@ -262,22 +261,12 @@ function c_unit:cpld_self_test()
     self:cpld_self_test_process(cpld_test_num, val_read)
 end
 
--- CPLD告警状态更新任务, 根据Cpld测试寄存器的情况进行设置, 默认配置成0, 表示没有告警
-function c_unit:task_update_cpld_status()
-    cmn.skynet.fork(function()
-        log:info('[Unit] start task (CpldStatus update) for %s', self.mds_obj.name)
-        cmn.skynet.sleep(SELF_TEST_PERIOD)
-        while true do
-            cmn.skynet.sleep(6000)
-            self:cpld_self_test()
-        end
-    end)
-end
 
 -- CPLD/MCU运行状态更新任务, 1 - 正常， 0 - 异常
 function c_unit:task_update_running_status()
     cmn.skynet.fork(function()
         log:info('[Unit] start task (RunningStatus update) for %s', self.mds_obj.name)
+        cmn.skynet.sleep(12000)
         local timeout = 60
         local status, version
         local ok, loigic_ver_number
@@ -414,7 +403,6 @@ function c_unit:init()
     self:task_update_logic_version()
     self:task_update_pcb_version()
     self:task_update_running_status()
-    self:task_update_cpld_status()
     self:listen_firmware_version_changed()
     self:update_slot()
 end
