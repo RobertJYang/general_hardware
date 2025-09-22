@@ -24,6 +24,30 @@ local upgrade_service_handle = require 'mcu.upgrade.upgrade_service.upgrade_serv
 local mcu_service = {}
 mcu_service.__index = mcu_service
 
+function mcu_service:start_update_mcu_version()
+    if fructrl.is_multihost_type(self.bus) then
+        return
+    end
+
+    cmn.skynet.sleep(12000) -- 延迟2分钟启动
+    log:notice('start serial task for update mcu version')
+
+    while true do
+        -- 串行更新MCU版本，避免并发访问冲突
+        for position, obj in pairs(self.mcu_collection) do
+            local ok, err = pcall(function()
+                obj:update_version_by_mcu(self.bus)
+            end)
+            if not ok then
+                log:info('[McuService] Update MCU version failed for position %s: %s', position, err)
+            end
+            -- 串行执行，每个MCU之间间隔200ms
+            cmn.skynet.sleep(20)
+        end
+        cmn.skynet.sleep(6000) -- 1分钟例测一次
+    end
+end
+
 function mcu_service:on_add_object(class_name, object, position)
     local switch = {
         ['MCUFirmware'] = function ()
@@ -34,9 +58,7 @@ function mcu_service:on_add_object(class_name, object, position)
                 obj = smbus_mcu_object.new(object, position, self.vrd_info_changed)
             end
             obj:register_firmware_info(self.bus)
-            if not fructrl.is_multihost_type(self.bus) then
-                obj:update_version(self.bus)
-            end
+
             table.insert(self.mcu_collection, obj)
             -- BCU的MCU与Vrd有功能耦合，需要创建单独的table
             if object.BoardType == 'BCU' then
@@ -200,6 +222,10 @@ function mcu_service:init(bus, db)
     self.upgrade_service_handle = upgrade_service_handle.new()
     self.upgrade_service_handle:init(bus, db, self.mcu_collection)
     self.vrd_info_changed = signal.new()
+    -- 启动串行MCU版本更新任务
+    cmn.skynet.fork(function()
+        self:start_update_mcu_version()
+    end)
 end
 
 function mcu_service:set_dft_mode()

@@ -16,10 +16,9 @@ local cmn = require 'common'
 ---@class RiserCard: IEU @Riser卡
 local c_riser_card = class(c_ieu)
 
-local UNAVAILABLE <const> = 'N/A'
 local UPGRADING <const> = 1
 
-local function update_mcu_status(obj)
+function c_riser_card.update_mcu_status(obj)
     if not obj.mcu_obj then
         return
     end
@@ -47,22 +46,9 @@ local function update_mcu_status(obj)
     obj:set_prop('CpldStatus', 1)
 end
 
-function c_riser_card:task_update_mcu_status()
-    if self:get_prop('MCUVersion') == UNAVAILABLE then
-        return
-    end
-    cmn.skynet.fork(function()
-        cmn.skynet.sleep(12000) -- 启动阶段等待2分钟后更新MCU状态
-        while true do
-            cmn.skynet.sleep(500)
-            update_mcu_status(self)
-        end
-    end)
-end
 
 function c_riser_card:task_update()
     self:task_update_mcu_version()
-    self:task_update_mcu_status()
 end
 
 return c_riser_card

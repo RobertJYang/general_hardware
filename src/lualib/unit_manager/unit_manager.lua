@@ -614,7 +614,15 @@ function unit_manager:init(bus, db)
     self.npu_need_collect_count_table = {}
     self.npu_board_map = {}
     self:listen_mcu_dump()
-    log:info('[unit_manager] init finished.')
+    -- 启动串行CPLD状态检测任务
+    cmn.skynet.fork(function()
+        self:start_serial_cpld_status_task()
+    end)
+    -- 启动串行Riser卡MCU状态检测任务
+    cmn.skynet.fork(function()
+        self:start_serial_riser_mcu_status_task()
+    end)
+    log:notice('[unit_manager] init finished.')
 end
 
 local header_names = {
@@ -911,5 +919,55 @@ function unit_manager:get_npu_metric_collection_data(obj, metric_name)
     end
     return val
 end
+
+-- 串行CPLD状态检测任务
+function unit_manager:start_serial_cpld_status_task()
+    log:notice('[UnitManager] start serial CPLD status update task')
+    cmn.skynet.sleep(18000)
+
+    while true do
+        -- 遍历所有unit对象，串行执行CPLD状态检测
+        for position, unit_obj in pairs(self.unit_collection) do
+            if unit_obj and type(unit_obj.cpld_self_test) == 'function' then
+                local ok, err = pcall(function()
+                    unit_obj:cpld_self_test()
+                end)
+                if not ok then
+                    log:info('[UnitManager] CPLD self test failed for position %s: %s', position, err)
+                end
+                -- 串行执行，每个unit之间间隔100ms
+                cmn.skynet.sleep(10)
+            end
+        end
+        -- 每轮检测间隔60秒
+        cmn.skynet.sleep(6000)
+    end
+end
+
+-- 串行Riser卡MCU状态检测任务
+function unit_manager:start_serial_riser_mcu_status_task()
+    log:notice('[UnitManager] start serial Riser MCU status update task')
+    cmn.skynet.sleep(12000)     -- 启动阶段等待2分钟后更新MCU状态
+
+    while true do
+        -- 遍历所有Riser卡对象，串行执行MCU状态检测
+        for _, riser_obj in pairs(self.riser_cards) do
+            if riser_obj and riser_obj:get_prop('MCUVersion') ~= 'N/A' then
+                local ok, err = pcall(function()
+                    c_riser_card.update_mcu_status(riser_obj)
+                end)
+                if not ok then
+                    log:info('[UnitManager] Riser MCU status update failed for %s: %s',
+                        riser_obj:get_prop('DeviceName') or 'Unknown', err)
+                end
+                -- 串行执行，每个Riser卡之间间隔50ms
+                cmn.skynet.sleep(5)
+            end
+        end
+        -- 每轮检测间隔5秒
+        cmn.skynet.sleep(500)
+    end
+end
+
 
 return singleton(unit_manager)
