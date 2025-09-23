@@ -28,18 +28,23 @@ local PROP_TABLE = {
     ["bmc.dev.PCIeDevice"] = {
         ['Slot'] = function(resource_obj, v)
             resource_obj["Slot"] = tostring(v)
+            return resource_obj["Slot"] == tostring(v)
         end,
         ['VendorId'] = function(resource_obj, v)
             resource_obj["VendorID"] = tonumber(v)
+            return resource_obj["VendorID"] == tonumber(v)
         end,
         ['DeviceId'] = function(resource_obj, v)
             resource_obj["DeviceID"] = tonumber(v)
+            return resource_obj["DeviceID"] == tonumber(v)
         end,
         ['SubSystemVendorId'] = function(resource_obj, v)
             resource_obj["SubVendorID"] = tonumber(v)
+            return resource_obj["SubVendorID"] == tonumber(v)
         end,
         ['SubSystemDeviceId'] = function(resource_obj, v)
             resource_obj["SubDeviceID"] = tonumber(v)
+            return resource_obj["SubDeviceID"] == tonumber(v)
         end,
     },
     ["bmc.dev.PCIeCard"] = {
@@ -91,12 +96,16 @@ local PROP_TABLE = {
 -- 同步设备树属性到资源树对象
 function gpu_mgmt:sync_dev_prop_to_resource_obj(resource_obj, interface, prop, value)
     if PROP_TABLE[interface] and PROP_TABLE[interface][prop] then
-        log:info('[device_mgmt] sync_dev_prop_to_resource_obj intf=%s prop=%s value=%s', interface, prop, value)
-        if type(PROP_TABLE[interface][prop]) == 'string' then
-            resource_obj[PROP_TABLE[interface][prop]] = value
-        else
-            PROP_TABLE[interface][prop](resource_obj, value)
-        end
+        local ok
+        repeat
+            log:info('[device_mgmt] sync_dev_prop_to_resource_obj intf=%s prop=%s value=%s', interface, prop, value)
+            if type(PROP_TABLE[interface][prop]) == 'string' then
+                resource_obj[PROP_TABLE[interface][prop]] = value
+                ok = resource_obj[PROP_TABLE[interface][prop]] == value
+            else
+                ok = PROP_TABLE[interface][prop](resource_obj, value)
+            end
+        until ok
     end
 end
 

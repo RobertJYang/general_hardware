@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.53] -2025-9-24
+添加同步重试
+
 ## [1.80.52] -2025-9-21
 CPU占用优化
 

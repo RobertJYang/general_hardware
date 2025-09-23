@@ -124,6 +124,31 @@ function TestGpuMgmtObj:test_synchronize_property()
     lu.assertEquals(resource_obj.PowerWatts, 100)
 end
 
+function TestGpuMgmtObj:test_sync_dev_prop_to_resource_obj()
+    local resource_obj = {}
+    local interface = 'bmc.dev.PCIeDevice'
+    local prop = 'VendorId'
+    local value = '1'
+    pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
+    prop = 'DeviceId'
+    value = '2'
+    pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
+    prop = 'SubSystemVendorId'
+    value = '3'
+    pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
+    prop = 'SubSystemDeviceId'
+    value = '4'
+    pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
+    prop = 'Slot'
+    value = 5
+    pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
+    lu.assertEquals(resource_obj.VendorID, 1)
+    lu.assertEquals(resource_obj.DeviceID, 2)
+    lu.assertEquals(resource_obj.SubVendorID, 3)
+    lu.assertEquals(resource_obj.SubDeviceID, 4)
+    lu.assertEquals(resource_obj.Slot, '5')
+end
+
 function TestGpuMgmtObj:test_create_resource_obj()
     local bus = {
         call = function()
