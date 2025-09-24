@@ -35,11 +35,11 @@ function vrd_mgmt:set_vrd_to_invalid()
 end
 
 function vrd_mgmt:reset_vrd_info()
-    self.mds_obj.Status = 0
     local powers = vrd_power_service.get_instance():get_vrd_powers_by_cpu(self.SystemId, self.CpuId)
     for _, power in pairs(powers) do
         power:reset_power()
     end
+    self.mds_obj.Status = 0
 end
 
 local function check_vrd_type(type)
@@ -162,7 +162,6 @@ function vrd_mgmt:update_vrd_info(bus)
     if cc and vrd_power_info_table then
         -- 重置retry count和状态
         self.retry = 0
-        self.mds_obj.Status = 0
         local max_temp = 0
         local power
         for _, v in ipairs(vrd_power_info_table) do
@@ -175,6 +174,7 @@ function vrd_mgmt:update_vrd_info(bus)
             max_temp = v.TemperatureCelsius > max_temp and v.TemperatureCelsius or max_temp
         end
         self.mds_obj.VrdTemperatureCelsius = max_temp
+        self.mds_obj.Status = 0
     elseif cc == comp_code.CommandNotAvailable then
         self:reset_vrd_info()
     elseif self.mds_obj.Status == 0 and self.retry >= MAX_RETRY then

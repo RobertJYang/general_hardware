@@ -12,6 +12,7 @@ local utils = require 'mc.utils'
 local lu = require 'luaunit'
 local log = require 'mc.logging'
 local vrd_object = require 'vrd.vrd_object'
+local vrd_manager = require 'vrd.vrd_manager'
 local ipmi = require 'ipmi'
 local enums = require 'ipmi.enums'
 local vrd_enums = require 'vrd.enum.vrd_enums'
@@ -84,4 +85,21 @@ function TestVrdManager:test_set_vrd_to_invalid()
     end
     obj:set_vrd_to_invalid()
     assert(obj.vrd.VrdTemperatureCelsius == 0x7EFF)
+end
+
+function TestVrdManager:test_reset_vrd_info()
+    local manager_obj = vrd_manager.new()
+    local vrd_obj = vrd_object.new()
+    vrd_obj.vrd = { SystemId = 1, Cpu0v9TACore = 10, Cpu0v75DDRVDD = 10, Cpu0v9TBCore = 10, Cpu0v9Uncore = 10, Cpu0v8NADVDD = 10, Cpu0v8NBDVDD = 10, Cpu1v1DDRVddq = 10,
+        CpuTACoreTemp = 0, CpuDDRVDDTemp = 0, CpuTBCoreTemp = 0, CpuUncoreTemp = 0, CpuNADVDDTemp = 0, CpuNBDVDDTemp = 0, CpuDDRVddqTemp = 0, VrdTemperatureCelsius = 0,
+        Status = 1, retry = 0}
+    manager_obj.vrd_collection[1] = vrd_obj
+    manager_obj.vrd_mgmt_table[1] = { mds_obj = { SystemId = 1, Status = 1, CpuId = 0},
+    reset_vrd_info = function ()
+        return
+    end}
+    local ok = pcall(function ()
+        manager_obj:reset_vrd_info(1)
+    end)
+    lu.assertEquals(ok, true)
 end

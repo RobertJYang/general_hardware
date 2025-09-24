@@ -242,7 +242,6 @@ function vrd_object:update_vrd_info(bus)
     if cc == comp_code.Success then
         -- 重置retry count和状态
         self.retry = 0
-        self.vrd.Status = 0
         self.wait_for_init = false
         local max_temp = self:update_max_temp()
         self.vrd.VrdTemperatureCelsius = max_temp
@@ -250,7 +249,7 @@ function vrd_object:update_vrd_info(bus)
         self:update_vrd_voltage()
 
         self:update_vrd_temp()
-
+        self.vrd.Status = 0
     elseif cc == comp_code.CommandNotAvailable then
         self:reset_vrd_info()
     elseif self.vrd.Status == 0 and self.retry >= max_retry then
