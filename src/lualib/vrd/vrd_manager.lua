@@ -127,6 +127,14 @@ function vrd_manager:start_monitor_vrd(bus)
 end
 
 function vrd_manager:reset_vrd_info(sys_id)
+    if not self.vrd_mgmt_table or #self.vrd_mgmt_table == 0 then
+        return
+    end
+    for _, v in ipairs(self.vrd_mgmt_table) do
+        if v.mds_obj.SystemId == sys_id then
+            v:reset_vrd_info()
+        end
+    end
     -- 兼容旧的更新模式
     if not self.vrd_collection then
         return
@@ -138,15 +146,6 @@ function vrd_manager:reset_vrd_info(sys_id)
             end
         end
     end)
-
-    if not self.vrd_mgmt_table or #self.vrd_mgmt_table == 0 then
-        return
-    end
-    for _, v in ipairs(self.vrd_mgmt_table) do
-        if v.mds_obj.SystemId == sys_id then
-            v:reset_vrd_info()
-        end
-    end
 end
 
 -- 根据CPU物理ID查询vrd电压和温度
