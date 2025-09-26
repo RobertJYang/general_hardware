@@ -353,17 +353,6 @@ function TestProcess:test_upgrade_fpga_by_flash_fail()
     lu.assertEquals(ok, true)
 end
 
--- 测试删除卸载驱动
-function TestProcess:test_remove_and_reset_mux()
-    local fw = {
-        csr = {
-            Routes = 1
-        }
-    }
-    process:remove_and_reset_mux(fw)
-    lu.assertEquals(fw.csr.Routes, 0)
-end
-
 --测试UID匹配固件失败
 function TestProcess:test_find_fpga_fw_with_uid_no_cfg()
     local fpga_signal = {

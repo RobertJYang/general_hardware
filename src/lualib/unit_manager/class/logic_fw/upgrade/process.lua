@@ -268,13 +268,6 @@ function process:validate_upgarde_process(fw_list, cfg_list, file_path)
     return true
 end
 
-function process:remove_and_reset_mux(fpga_fw)
-    pcall(function() 
-        spi_flash.rmmod_driver(mtd_prop.SPIKODRV, mtd_prop.DEVNAME_MTD, client, client.PProxyDriverRmmod)
-        self:set_fpga_flash(fpga_fw, defs.FPGA_MUX)
-    end)
-end
-
 function process:install_spi_driver(fpga_fw)
     if vos.get_file_accessible(mtd_prop.DEVNAME_MTD) then -- 首先检查当前是否存在已加载的设备（避免bios加载时误升级）
         error('[spi]device ' .. mtd_prop.DEVNAME_MTD .. 'already exists, spi driver can not be installed again')
@@ -303,39 +296,36 @@ function process:set_fpga_flash(fpga_fw, route_type)
         cnt = cnt + 1
         skynet.sleep(100)
     end
-    error('set mux failed %s times', cnt)
+    error(string.format('set mux failed %s times', cnt))
 end
 
 function process:write_file_to_flash(fw, file_path, device_fd)
     local erase_length = fw.csr.FlashSizeKiB
     local write_length = utils_core.stat(file_path).st_size
     if write_length > erase_length then
-        error('illegal write_length:%s, larger than erase_length:%s', write_length, erase_length)
+        error(string.format('illegal write_length:%s, larger than erase_length:%s', write_length, erase_length))
     end
     local file_fd, err = file_sec.open_s(file_path, 'r')
     if not file_fd then
-        error('[fpga]open fpga upgrade package failed: %s', err)
+        error(string.format('[fpga]open fpga upgrade package failed: %s', err))
     end
     local ok, err = pcall(function()
         log:notice('[fpga] start erasing and writing flash')
         mtd_api.erase(device_fd, mtd_prop.FLASH_START_ADDRESS, erase_length)
         file_fd:seek('set', mtd_prop.FLASH_START_ADDRESS)
-        data = file_fd:read(write_length)
+        local data = file_fd:read(write_length)
         mtd_api.write(device_fd, mtd_prop.FLASH_START_ADDRESS, data, write_length)
         log:notice('[fpga] writing finished and start to read')
         if data ~= mtd_api.read(device_fd, mtd_prop.FLASH_START_ADDRESS, write_length) then -- 升级后回读校验
             error('data read from flash differ from write')
         end
     end)
-    if not ok then
-        utils.safe_close_file(file_fd, function()
-            log:notice('[fpga] safe close file finished')
-        end)
-        error('erase and write flash failed, failed info:%s', err)
-    end
     utils.safe_close_file(file_fd, function()
         log:notice('[fpga] safe close file finished')
     end)
+    if not ok then
+        error(string.format('erase and write flash failed, failed info:%s', err))
+    end
 end
 
 function process:extract_upgrade_file(file_path)
@@ -348,7 +338,7 @@ function process:extract_upgrade_file(file_path)
     if ok then
         return release_path, fw_name
     end
-    log:error('extract file path failed cause:%s', err)
+    log:error('extract file path failed')
 end
 
 function process:find_fpga_fw_with_uid(fpga_signal, fw_name)
@@ -359,7 +349,7 @@ function process:find_fpga_fw_with_uid(fpga_signal, fw_name)
         end
         local component_fw_list = get_applicable_component_fw(1, cfg, fpga_signal.fw_list) -- 通过uid找到组件
         if #component_fw_list == 0 then
-            error('no match component: firmware uid = %s', cfg.uid)
+            error(string.format('no match component: firmware uid = %s', cfg.uid))
         end
         for _, fw in ipairs(component_fw_list) do
             if string.find(fw.csr.Name, 'FPGA') then
@@ -388,7 +378,7 @@ end
 function process:initial_set_mux(fpga_signal)
     for _, fw in fpga_signal.fw_list do
         if fw.csr.Name == 'FPGA' and fpga_signal.fpga_upgrade_type == defs.UPGRADE_FPGA_BY_SFC then
-            set_fpga_flash(fw, defs.FPGA_MUX)
+            self:set_fpga_flash(fw, defs.FPGA_MUX)
         end
     end
 end

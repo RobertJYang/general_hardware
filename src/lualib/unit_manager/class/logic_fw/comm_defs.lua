@@ -17,21 +17,21 @@ defs.HOT_UPGRADE_CPLD_VALID_FILE_DIR = "/data/opt/bmc/hot_up_cfg"
 defs.UPGRADE_FPGA_TMP_PATH = '/data/backup/fpga/tmp/fpga.hpm'
 defs.UPGRADE_FPGA_GOLD_PATH = '/data/backup/fpga/gold/fpga.hpm'
 
-defs.UPGRADING_FPGA = 0 -- 0: 无FPGA升级  1: 存在FPGA升级
-defs.UPGRADING_CPLD = 0 -- 0: 无CPLD升级  1: 存在CPLD升级
-defs.ACTIVING_CPLD = 0 -- 0: 无CPLD生效  1: 存在CPLD生效
+defs.UPGRADING_FPGA = 0  -- 0: 无FPGA升级  1: 存在FPGA升级
+defs.UPGRADING_CPLD = 0  -- 0: 无CPLD升级  1: 存在CPLD升级
+defs.ACTIVING_CPLD = 0   -- 0: 无CPLD生效  1: 存在CPLD生效
 
 defs.SINGEL_SYSTEM_ID = 1
 defs.ALL_SYSTEM_ID = 0xff
 
-defs.START_RYTRY_TIME = 10 -- 启动时版本获取重试时长间隔10s
-defs.RYTRY_TIME = 1 -- 非启动时版本获取重试时长间隔1s
+defs.START_RYTRY_TIME = 10  -- 启动时版本获取重试时长间隔10s
+defs.RYTRY_TIME = 1         -- 非启动时版本获取重试时长间隔1s
 
-defs.UPGRADE_FPGA_BY_SFC = 'SFC' -- FPGA采用flash升级的方式
-defs.UPGRADE_FPGA_BY_JTAG = 'JTAG' -- FPGA采用jtag升级的方式
-defs.FPGA_MUX = 0 -- cpld选通至FPGA侧
-defs.UPGRADE_MUX = 1 -- cpld选通至BMC侧
-defs.ACTIVE_MUX = 1 -- 触发FPGA生效
+defs.UPGRADE_FPGA_BY_SFC = 'SFC'    -- FPGA采用flash升级的方式
+defs.UPGRADE_FPGA_BY_JTAG = 'JTAG'  -- FPGA采用jtag升级的方式
+defs.FPGA_MUX = 0     -- cpld选通至FPGA侧
+defs.UPGRADE_MUX = 1  -- cpld选通至BMC侧
+defs.ACTIVE_MUX = 1   -- 触发FPGA生效
 defs.VALID_ACTION = {
     VALID_ACTION_DEFAULT = 0,     -- 默认值为0，AC重启
     SUPPORT_AC_RESET_ACTIVE = 1,  -- 生效完CPLD后进行AC重启
