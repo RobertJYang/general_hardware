@@ -5059,6 +5059,7 @@
                     "Inlet1TemperatureCelsius",
                     "Outlet1TemperatureCelsius",
                     "PowerWatts",
+                    "ActualPowerWatts",
                     "NetworkAdapterChipTemperatureCelsius"
                 ],
                 "bmc.kepler.Systems.DPUCard.Processor": [

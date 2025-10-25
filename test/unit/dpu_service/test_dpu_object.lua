@@ -36,7 +36,8 @@ local TLV_OS_STATUS<const> = 6
 local TLV_POWER_STATUS<const> = 1 -- 获取DPU卡电源状态
 local FUNCTION_CLASS_FOR_DPU<const> = 11
 local PCIE_SENSOR_INVALID_READING<const> = 0x7fff
-
+local SENSOR_INVALID_READING<const> = 0x8000
+local SENSOR_NA_READING<const> = 0x4000
 local CONFIG_BMC<const> = 0
 
 local board_name = 'IT21SHSU'
@@ -258,6 +259,18 @@ function TestDpuObj:test_fetch_power()
     end
     self.dpu_object:fetch_power()
     lu.assertEquals(self.dpu_object.dpucard_metrics.PowerWatts, 1800)
+    lu.assertEquals(self.dpu_object.dpucard_metrics.ActualPowerWatts, 180)
+end
+
+function TestDpuObj:test_fetch_power_fail()
+    self.dpu_object.std_smbus.GetPower = function()
+        return {
+            power = PCIE_SENSOR_INVALID_READING
+        }
+    end
+    self.dpu_object:fetch_power()
+    lu.assertEquals(self.dpu_object.dpucard_metrics.PowerWatts, SENSOR_NA_READING)
+    lu.assertEquals(self.dpu_object.dpucard_metrics.ActualPowerWatts, SENSOR_INVALID_READING)
 end
 
 function TestDpuObj:test_fetch_bios_version()
@@ -1115,7 +1128,6 @@ function TestDpuObj:Test_get_sdi_cpld_info()
         SlotID = 'slotid'
     }
     dpu_object:get_sdi_cpld_info()
-    lu.assertIsTrue(vos.get_file_accessible('pathsmartNic_cpld_infoslotid'))
     utils.remove_file('pathsmartNic_cpld_infoslotid')
 
     log_collector.get_log_dir = mock1

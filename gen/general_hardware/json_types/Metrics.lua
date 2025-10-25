@@ -64,6 +64,52 @@ end
 
 Metrics.NetworkAdapterChipTemperatureCelsius = TNetworkAdapterChipTemperatureCelsius
 
+---@class Metrics.ActualPowerWatts
+---@field ActualPowerWatts integer
+local TActualPowerWatts = {}
+TActualPowerWatts.__index = TActualPowerWatts
+TActualPowerWatts.group = {}
+
+local function TActualPowerWatts_from_obj(obj)
+    return setmetatable(obj, TActualPowerWatts)
+end
+
+function TActualPowerWatts.new(ActualPowerWatts)
+    return TActualPowerWatts_from_obj({ActualPowerWatts = ActualPowerWatts or 32768})
+end
+---@param obj Metrics.ActualPowerWatts
+function TActualPowerWatts:init_from_obj(obj)
+    self.ActualPowerWatts = obj.ActualPowerWatts or 32768
+end
+
+function TActualPowerWatts:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TActualPowerWatts.group)
+end
+
+TActualPowerWatts.from_obj = TActualPowerWatts_from_obj
+
+TActualPowerWatts.proto_property = {'ActualPowerWatts'}
+
+TActualPowerWatts.default = {0}
+
+TActualPowerWatts.struct = {{name = 'ActualPowerWatts', is_array = false, struct = nil}}
+
+function TActualPowerWatts:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ActualPowerWatts', self.ActualPowerWatts, 'uint16', true, errs, need_convert)
+
+    TActualPowerWatts:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TActualPowerWatts.proto_property, errs, need_convert)
+    return self
+end
+
+function TActualPowerWatts:unpack(_)
+    return self.ActualPowerWatts
+end
+
+Metrics.ActualPowerWatts = TActualPowerWatts
+
 ---@class Metrics.PowerWatts
 ---@field PowerWatts integer
 local TPowerWatts = {}
@@ -349,6 +395,7 @@ Metrics.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.Metrics',
     Inlet1TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil, false},
     Outlet1TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil, false},
     PowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, nil, false},
+    ActualPowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, 32768, false},
     NetworkAdapterChipTemperatureCelsius = {'n', {}, true, nil, false}
 }, {}, {})
 
