@@ -684,6 +684,11 @@ function dpu_object:fetch_power()
         log:notice('[DPU] power change exceeds 5W, from %s to %s', current_power, new_value)
     end
     self.dpucard_metrics['PowerWatts'] = new_value
+    if new_value ~= SENSOR_INVALID_READING and new_value ~= SENSOR_NA_READING then
+        self.dpucard_metrics['ActualPowerWatts'] = new_value // 10
+    else
+        self.dpucard_metrics['ActualPowerWatts'] = SENSOR_INVALID_READING
+    end
 end
 
 function dpu_object:fetch_mcu_fw_ver()

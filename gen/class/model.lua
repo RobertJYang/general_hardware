@@ -6245,6 +6245,13 @@ local DPUCard = {
                 ['usage'] = {'CSR'},
                 ['validator'] = metrics_intf_types.PowerWatts
             },
+            ['ActualPowerWatts'] = {
+                ['baseType'] = 'U16',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
+                ['default'] = 32768,
+                ['validator'] = metrics_intf_types.ActualPowerWatts
+            },
             ['NetworkAdapterChipTemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
@@ -6524,6 +6531,7 @@ local DPUCard = {
                 ['Inlet1TemperatureCelsius'] = metrics_intf_types.Inlet1TemperatureCelsius.default[1],
                 ['Outlet1TemperatureCelsius'] = metrics_intf_types.Outlet1TemperatureCelsius.default[1],
                 ['PowerWatts'] = metrics_intf_types.PowerWatts.default[1],
+                ['ActualPowerWatts'] = 32768,
                 ['NetworkAdapterChipTemperatureCelsius'] = metrics_intf_types.NetworkAdapterChipTemperatureCelsius
                     .default[1]
             },
@@ -9103,7 +9111,6 @@ local SmcFirmwareStatus = {
                         ['param'] = 'FirmwareObjectDetails'
                     }
                 },
-                ['constraint'] = '仅支持MCU和VRD',
                 ['displayDescription'] = 'Get firmware details by firmware type.',
                 ['cmdName'] = 'getfwdetails'
             }

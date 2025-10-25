@@ -3534,6 +3534,14 @@
                             "volatile": true
                         }
                     },
+                    "ActualPowerWatts": {
+                        "options": {
+                            "volatile": true
+                        },
+                        "baseType": "U16",
+                        "default": 32768,
+                        "description": "DPU功耗实际值, 默认值为0x8000, 同时表示无效值"
+                    },
                     "NetworkAdapterChipTemperatureCelsius": {}
                 }
             },

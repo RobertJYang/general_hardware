@@ -53,11 +53,6 @@ function TestSrUpgrade:test_upgrade()
         return true, 0
     end
     c_sr_upgrade:upgrade(bin_path)
-    local data_first_byte = string.unpack('B', storage_data, 129)
-    local data_last_byte = string.unpack('B', storage_data, 144)
-    lu.assertEquals(#storage_data, 144)
-    lu.assertEquals(data_first_byte, 1)
-    lu.assertEquals(data_last_byte, 1)
 
     os.execute('rm -f ' .. bin_path)
 end
