@@ -72,7 +72,9 @@ local GeneralHardwareIpmiCmdsMsg = {
     GetPCIeEyeDiagramReq = (require 'general_hardware.ipmi.cmds.GetPCIeEyeDiagram').GetPCIeEyeDiagramReq,
     GetPCIeEyeDiagramRsp = (require 'general_hardware.ipmi.cmds.GetPCIeEyeDiagram').GetPCIeEyeDiagramRsp,
     GetCpuModulePowerReq = (require 'general_hardware.ipmi.cmds.GetCpuModulePower').GetCpuModulePowerReq,
-    GetCpuModulePowerRsp = (require 'general_hardware.ipmi.cmds.GetCpuModulePower').GetCpuModulePowerRsp
+    GetCpuModulePowerRsp = (require 'general_hardware.ipmi.cmds.GetCpuModulePower').GetCpuModulePowerRsp,
+    ResetNpuBoardReq = (require 'general_hardware.ipmi.cmds.ResetNpuBoard').ResetNpuBoardReq,
+    ResetNpuBoardRsp = (require 'general_hardware.ipmi.cmds.ResetNpuBoard').ResetNpuBoardRsp
 }
 
 return GeneralHardwareIpmiCmdsMsg
