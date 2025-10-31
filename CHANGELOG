@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.57] -2025-10-31
+支持升级精细化展示cpld类型
+
 ## [1.80.56] -2025-10-25
 DPUCard功耗属性整改
 

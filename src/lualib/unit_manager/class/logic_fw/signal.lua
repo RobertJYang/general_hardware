@@ -83,7 +83,7 @@ end
 
 local function cpld_register_observer(cpld_signal)
     -- Cpld:主板CPLD, BP_Cpld:背板CPLD包含内置和后置，天池除EXU外其他组件都认为是背板
-    local cpld_firmware_type = {"Cpld", "BP_Cpld"}
+    local cpld_firmware_type = {"Cpld", "BP_Cpld", "EXUCpld", "BCUCpld", "CLUCpld", "SEUCpld", "IEUCpld", "DPUCpld"}
     for i = 1, #cpld_firmware_type do
         upgrade_subject.get_instance():register_upgrade_observer(cpld_signal, cpld_firmware_type[i])
     end
