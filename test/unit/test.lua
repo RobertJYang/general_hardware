@@ -46,5 +46,7 @@ require "device_mgmt"
 require 'vrd'
 require 'metric_collect'
 require 'general_hardware_release.test_release_command'
+require 'protocol.test_i3c'
+require 'unit_manager.class.unit.acu.test_npu_board'
 
 os.exit(lu.LuaUnit.run())
