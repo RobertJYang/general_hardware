@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.58] -2025-11-01
+支持获取模组告警码和模组时间同步适配
+
 ## [1.80.57] -2025-10-31
 支持升级精细化展示cpld类型
 

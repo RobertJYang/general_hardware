@@ -105,6 +105,9 @@ function unit_manager:add_npuboard_obj_cb(object, position)
             cmn.skynet.sleep(6000)  -- 6000 扫描周期60s
         end
     end)
+    cmn.skynet.fork(function()
+        obj:update_npuboard_health()
+    end)
 end
 
 function unit_manager:delete_npuboard_obj_cb(object, position)

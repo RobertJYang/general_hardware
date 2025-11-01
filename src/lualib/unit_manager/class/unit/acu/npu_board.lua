@@ -19,6 +19,13 @@ local cmn = require 'common'
 local utils = require 'mc.utils'
 local utils_core = require 'utils.core'
 local vos = require 'utils.vos'
+local cjson = require 'cjson'
+local event = require 'infrastructure.event'
+local skynet = require 'skynet'
+local c_tasks = require 'mc.orm.tasks'
+local mdb = require 'mc.mdb'
+local context = require 'mc.context'
+local npu_enums = require 'unit_manager.class.unit.acu.npu_enums'
 
 ---@class NpuBoard: ACU @NPU板
 local c_npu_board = class(c_acu)
@@ -91,9 +98,17 @@ function c_npu_board:update_npuboard_time()
     -- func=0x10, command=0x08, ms=1, rw=0, param=1, data_len=4
     local SET_TIME_CMD <const> = 0x40002201
     local data = string.pack('L', os.time()):sub(1,4)
-    local ok = pcall(smc.chip_blkwrite, chip, SET_TIME_CMD, data)
+    local bus_type = self:get_prop('BusType') or 0
+    local ok, res 
+    if bus_type == I3C_BUS_TYPE then
+        ok, res = pcall(function ()
+            chip:Write(context.new(), npu_enums.I3C_SET_TIME_CMD, data)
+        end)
+    else
+        ok, res = pcall(smc.chip_blkwrite, chip, SET_TIME_CMD, data)
+    end
     if not ok then
-        log:error('SMC write (update npuboard time) failed')
+        log:error('Write (update npuboard time) failed. res: %s', res)
         return
     end
 end
@@ -260,6 +275,165 @@ function c_npu_board:on_dump_mcu_log_cb()
         return
     end
     vos.system_s("/bin/cp", "-r", log_path, socboard_path)
+end
+
+
+function c_npu_board:init_npu_board_health()
+    local ok
+    local alarm_list
+    local access_success = false
+    for i = 1, 10, 1 do
+        ok, alarm_list = event.get_latest_alarm_list(self.bus)
+        -- 第一次访问成功后在sleep 60s确保所有的告警上树
+        if ok and access_success then
+            log:notice('Get latest alarm list successfully, name: %s', self.mds_obj.DeviceName)
+            break
+        end
+        if ok then
+            skynet.sleep(5000)
+            access_success = true
+        end
+        skynet.sleep(1000)
+    end
+
+    if not ok then
+        log:error('Init npu board health failed, name: %s err: %s', self.mds_obj.DeviceName, alarm_list)
+        return ok
+    end
+    self.health = 0
+    self.assert = 0
+    self.fault_code = ''
+    -- 通过 ComponentName 和 MessageArgs 里的 err_code 确定当前的告警码
+    for _, alarm in pairs(alarm_list) do
+        if not npu_enums.event_map_health_table[alarm.EventName] then
+            log:debug('alarm.EventName not match') -- 不是范围内的告警
+            goto continue
+        end
+        if not alarm.ComponentName or alarm.ComponentName ~= self.mds_obj.DeviceName then
+            log:debug('alarm.ComponentName not match')
+            goto continue
+        end
+        if not alarm.MessageArgs or alarm.MessageArgs == "" then
+            log:debug('alarm.MessageArgs empty')
+            goto continue
+        end
+
+        local is_ok, alarm_msg_args = pcall(cjson.decode, alarm.MessageArgs)
+        if not is_ok then
+            log:debug('alarm.MessageArgs decode failed, err: %s', alarm_msg_args)
+            goto continue
+        end
+        -- 告警码为空
+        if alarm_msg_args[#alarm_msg_args] == '' then
+            log:debug('alarm.MessageArgs decode failed, err: %s', alarm_msg_args)
+            goto continue
+        end
+        -- alarm_msg_args 最后一个元素是 err_code_str
+        self.health = npu_enums.event_map_health_table[alarm.EventName]
+        self.assert = 1
+        self.fault_code = alarm_msg_args[#alarm_msg_args]
+        break
+        ::continue::
+    end
+    log:notice('Init %s health: %s, assert: %s, fault code: %s',
+        self.mds_obj.DeviceName, self.health, self.assert, self.fault_code)
+    return true
+end
+
+function c_npu_board:generate_npuboard_event(params)
+    if params.assert == self.assert then
+        log:info('%s assert not change, assert: %s', self.mds_obj.DeviceName, params.assert)
+        return true
+    end
+    
+    local param = {
+        {'ComponentName', self.mds_obj.DeviceName},
+        {'State', params.assert == 1 and 'true' or 'false'},
+        {'EventKeyId', npu_enums.event_table[params.health]},
+        {'MessageArgs', cjson.encode({self.mds_obj.DeviceName, '', self.mds_obj.Name, 'Error Code: ', params.fault_code})},
+        {'SystemId', '1'},
+        {'ManagerId', '1'},
+        {'ChassisId', '1'},
+        {'NodeId', ''},
+        {'SubjectType', '92'}
+    }
+
+    local ok, ret = pcall(event.generate_event, param)
+    if not ok then
+        log:info('%s add event %s failed, res: %s', self.mds_obj.DeviceName, npu_enums.event_table[params.health], ret)
+        return false
+    end
+
+    self.assert = params.assert
+    self.health = params.assert == 0 and 0 or params.health
+    self.fault_code = params.assert == 0 and '' or params.fault_code
+    return true
+end
+
+function c_npu_board:monitor_npu_board_health(channel)
+    -- 升级时不做轮询
+    local ok, obj = pcall(mdb.get_object, self.bus, self:get_prop('RefSMCChip').path, 'bmc.kepler.Chip')
+    if not ok then
+        log:info('%s get chip object failed, error: %s', self.mds_obj.DeviceName, obj)
+        return
+    end
+    if obj.LockStatus ~= 0 then
+        log:info('%s chip lock status is %s', self.mds_obj.DeviceName, obj.LockStatus)
+        return
+    end
+    local health_info = channel.get_npu_board_health(self:get_prop('RefSMCChip'))
+    local params = {}
+    if not health_info then
+        -- 访问失败，直接退出，监控Chip的HealthStatus上报告警
+        log:info('%s get npu board health failed.', self.mds_obj.DeviceName)
+        return
+    end
+    if health_info.health == 0 then
+        -- 清除告警
+        params.health = self.health
+        params.fault_code = self.fault_code
+        params.assert = 0
+        self:generate_npuboard_event(params)
+        return
+    end
+    local fault_code = channel.get_npuboard_error_code(self:get_prop('RefSMCChip'), health_info)
+    -- i3c访问连续的地址，理论上不会存在健康状态访问成功，但是告警码访问失败的场景
+    if not fault_code then
+        -- 访问失败，直接退出，监控Chip的HealthStatus上报告警
+        log:info('%s get npu board fault code failed.', self.mds_obj.DeviceName)
+        return
+    end
+
+    -- 告警等级或告警码发生变化都需要重新上报告警
+    if health_info.health ~= self.health or fault_code ~= self.fault_code then
+        -- 清除告警
+        params.health = self.health
+        params.fault_code = self.fault_code
+        params.assert = 0
+        self:generate_npuboard_event(params)
+        -- 重新生成告警
+        params.health = health_info.health
+        params.fault_code = fault_code
+        params.assert = 1
+        self:generate_npuboard_event(params)
+    end
+end
+
+function c_npu_board:update_npuboard_health()
+    local bus_type = self:get_prop('BusType') or 0
+    -- 当前只支持I3C的告警检测
+    if bus_type ~= I3C_BUS_TYPE then
+        return
+    end
+    -- 告警init失败，说明event模块有异常，此时告警检测无意义
+    if not self:init_npu_board_health() then
+        return
+    end
+
+    local channel = CHANNEL_TYPE[bus_type]
+    c_tasks.get_instance():new_task(self.mds_obj.DeviceName .. 'monitor health task'):loop(function(tasks)
+        self:monitor_npu_board_health(channel)
+    end):set_timeout_ms(30000)
 end
 
 return c_npu_board
