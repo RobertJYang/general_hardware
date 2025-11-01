@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.59] -2025-11-1
+支持IPMI命令按区域复位NPU模组
+
 ## [1.80.58] -2025-11-01
 支持获取模组告警码和模组时间同步适配
 

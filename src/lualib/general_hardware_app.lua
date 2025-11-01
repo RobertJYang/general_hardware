@@ -299,6 +299,9 @@ function gen_hw_app:register_common_ipmi()
     self:register_ipmi_cmd(ipmi_req.SetDeviceAction, function(...)
         return self.common_ipmi:set_device_action(...)
     end)
+    self:register_ipmi_cmd(ipmi_req.ResetNpuBoard, function(...)
+        return self.common_ipmi:reset_npuboard(...)
+    end)
 end
 
 function gen_hw_app:register_ipmi_extras()

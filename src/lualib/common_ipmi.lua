@@ -17,6 +17,16 @@ local cc = ipmi.types.Cc
 local SYS_INFO_BLOCK_LEN <const> = 16
 local MAX_SYS_INFO_BLOCK <const> = 16
 local MANUFACTURE_ID<const> = 0x0007db
+local NPU_REGION_TYPE<const> = 2
+local RESET_INDEX<const> = 1
+local RESET<const> = 0
+local UNRESET<const> = 1
+local LOCK_INDEX<const> = 2
+local RESET_UNLOCK<const> = 0
+local REGION_NAME_IDNEX<const> = 3
+local GLOBAL_REGION<const> = 0x00
+local COMPUTINGUNIT_REGION<const> = 0x01
+local DEFAULT_REGION<const> = 0xff
 
 local common_ipmi = {}
 common_ipmi.__index = common_ipmi
@@ -113,6 +123,58 @@ function common_ipmi:get_system_info_parameters(req, ctx)
     return msg.GetSystemInfoParametersRsp.new(cc.Success, req.SetSelector, resp_data)
 end
 
+local REGION_PROP <const> = {
+    [GLOBAL_REGION] = {
+        'GlobalReset', 'GlobalResetLocked', 'Global'
+    },
+    [COMPUTINGUNIT_REGION] = {
+        'ComputingUnitReset', 'ComputingUnitResetLocked', 'ComputingUnit'
+    },
+    [DEFAULT_REGION] = {
+        'GlobalReset', 'GlobalResetLocked', 'Global'
+    }
+}
+
+local function post_reset(npu_board, prop)
+    local ok, res = pcall(function()
+        npu_board:set_prop(prop[RESET_INDEX], UNRESET)
+    end)
+    if not ok then
+        log:error('[Common IPMI] unreset npuboard fail, err is %s', res)
+    end
+    return ok
+end
+
+local function reset_npuboard_by_region(npu_board, ctx, region_id)
+    local prop = REGION_PROP[region_id]
+    if not prop then
+        log:error('[Common IPMI] Reset NPU Board fail, Domain id (%s) invalid', region_id)
+        return msg.ResetNpuBoardRsp.new(cc.InvalidFieldRequest, MANUFACTURE_ID)
+    end
+
+    local ok, res = pcall(function()
+        npu_board:set_prop(prop[LOCK_INDEX], RESET_UNLOCK)
+        npu_board:set_prop(prop[RESET_INDEX], RESET)
+    end)
+    if not ok then
+        log:error('[Common IPMI] Reset NPU Board (Domain id %s) fail, err is %s', region_id, res)
+        ipmi.ipmi_operation_log(ctx, 'general_hardware',
+            'Reset NPU Board (Domain id %s) fail', prop[REGION_NAME_IDNEX])
+        post_reset(npu_board, prop)
+        return msg.ResetNpuBoardRsp.new(cc.DataNotAvailable, MANUFACTURE_ID)
+    end
+
+    ok = post_reset(npu_board, prop)
+    if not ok then
+        ipmi.ipmi_operation_log(ctx, 'general_hardware',
+            'Reset NPU Board (Domain id %s) fail', prop[REGION_NAME_IDNEX])
+        return msg.ResetNpuBoardRsp.new(cc.DataNotAvailable, MANUFACTURE_ID)
+    end
+    ipmi.ipmi_operation_log(ctx, 'general_hardware',
+        'Reset NPU Board (Domain id %s) successfully', prop[REGION_NAME_IDNEX])
+    return msg.ResetNpuBoardRsp.new(cc.Success, MANUFACTURE_ID)
+end
+
 function common_ipmi:set_device_action(req, ctx)
     local slot = req.Slot
     local npu_board = unit_manager.get_instance():get_npu_by_slot(slot)
@@ -120,6 +182,12 @@ function common_ipmi:set_device_action(req, ctx)
         log:error('[Common IPMI] set device action fail, slot(%s) invalid', slot)
         return msg.SetDeviceActionRsp.new(cc.InvalidFieldRequest, MANUFACTURE_ID)
     end
+
+    -- 兼容新机型Npu模组全域复位
+    if npu_board:get_prop('BusType') == NPU_REGION_TYPE then
+        return reset_npuboard_by_region(npu_board, ctx, GLOBAL_REGION)
+    end
+
     local ok, res = pcall(function()
         npu_board:set_prop('Reset', 0x0)
     end)
@@ -132,4 +200,20 @@ function common_ipmi:set_device_action(req, ctx)
     return msg.SetDeviceActionRsp.new(cc.Success, MANUFACTURE_ID)
 end
 
+-- 支持按区域复位Npu模组
+function common_ipmi:reset_npuboard(req, ctx)
+    local slot = req.ComponentId
+    local npu_board = unit_manager.get_instance():get_npu_by_slot(slot)
+    if not npu_board then
+        log:error('[Common IPMI] Reset NPU Board fail, slot(%s) invalid', slot)
+        return msg.ResetNpuBoardRsp.new(cc.InvalidFieldRequest, MANUFACTURE_ID)
+    end
+
+    if npu_board:get_prop('BusType') ~= NPU_REGION_TYPE then
+        log:error('[Common IPMI] Reset NPU Board fail, NPU Board (%s) not support', slot)
+        return msg.ResetNpuBoardRsp.new(cc.InvalidFieldRequest, MANUFACTURE_ID)
+    end
+
+    return reset_npuboard_by_region(npu_board, ctx, req.ResetRegion)
+end
 return common_ipmi

@@ -644,4 +644,24 @@ GeneralHardwareIpmiCmds.GetCpuModulePower = {
     sysLockedPolicy = 'Allowed'
 }
 
+GeneralHardwareIpmiCmds.ResetNpuBoard = {
+    name = 'ResetNpuBoard',
+    prio = types.Priority.Default,
+    netfn = 0x30,
+    cmd = 0x93,
+    role = types.Role.Operator,
+    privilege = privilege.BasicSetting,
+    sensitive = false,
+    restricted_channels = {},
+    filters = [=[*,*,*,8f,5c,00,00,80,ff,*,*,00,c0,00,00,00,01]=],
+    decode = [=[<<ManufactureId:3/unit:8, 0x8f:1/unit:8, 0x8000005]=] ..
+        [=[c:4/unit:8, 0xff:1/unit:8, ComponentId:2/unit:8, 0]=] ..
+        [=[xc000:2/unit:8, 0x00:1/unit:8, 0x0000:2/unit:8, 0x]=] .. [=[01:1/unit:8, ResetRegion:1/unit:8>>]=],
+    encode = [=[<<CompletionCode:1/unit:8, ManufactureId:3/unit:8>]=] .. [=[>]=],
+    req = msg.ResetNpuBoardReq,
+    rsp = msg.ResetNpuBoardRsp,
+    manufacturer = {0, 1},
+    sysLockedPolicy = 'Allowed'
+}
+
 return GeneralHardwareIpmiCmds

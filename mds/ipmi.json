@@ -706,7 +706,29 @@
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
                 {"data": "Power", "baseType": "U32", "len": "4B"}
             ]
+        },
+        "ResetNpuBoard": {
+            "netfn": "0x30",
+            "cmd": "0x93",
+            "priority": "Default",
+            "role": "Operator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"},
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x8f"},
+                {"data": "ComponentType", "baseType": "U32", "len": "4B", "value": "0x8000005c"},
+                {"data": "GroupId", "baseType": "U8", "len": "1B", "value": "0xff"},
+                {"data": "ComponentId", "baseType": "U16", "len": "2B"},
+                {"data": "Selector", "baseType": "U16", "len": "2B", "value": "0xc000"},
+                {"data": "Lun", "baseType": "U8", "len": "1B", "value": "0x00"},
+                {"data": "Offset", "baseType": "U16", "len": "2B", "value": "0x0000"},
+                {"data": "Length", "baseType": "U8", "len": "1B", "value": "0x01"},
+                {"data": "ResetRegion", "baseType": "U8", "len": "1B"}
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
+            ]
         }
-
     }
 }
