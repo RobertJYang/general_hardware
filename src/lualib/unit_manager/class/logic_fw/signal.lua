@@ -241,11 +241,11 @@ local function upgrade_all_host(system_id, firmware_type, power_state, parameter
     -- 上电执行生效注册
     for sys_id, _ in pairs(system_id_list) do
         if valid_handle:get_validating_flag(signal.db, sys_id) then
-            defs.UPGRADING_CPLD = 0
             register_fw_active_info('CPLD_ResetAC', signal.db, 'Idle')
             break
         end
     end
+    defs.UPGRADING_CPLD = 0
     fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret,
         parameters)
 end

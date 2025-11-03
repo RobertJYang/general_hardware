@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.80.60] -2025-11-3
+修复cpld并行升级卡住问题
+
 ## [1.80.59] -2025-11-1
 支持IPMI命令按区域复位NPU模组
 

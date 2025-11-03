@@ -172,7 +172,15 @@ function TestLogicalFwSignal:test_upgrade_finish_callback()
     valid_handle.get_validating_flag = function()
         return false
     end
-    local ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
+    valid_handle.get_system_id_list = function()
+        return { [1] = 1 }
+    end
+    fw_mgmt_client.UpdateServiceUpdateServiceFinishReply = function()
+    end
+    local ok = pcall(signal.upgrade_finish_callback, _, 255, 'Cpld')
+    lu.assertEquals(ok, true)
+
+    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
     lu.assertEquals(ok, true)
 
     fructl.get_chassis_power_status = function()

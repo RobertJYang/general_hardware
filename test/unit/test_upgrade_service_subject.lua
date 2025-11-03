@@ -250,11 +250,13 @@ function TestUpgradeSubject:test_cpld_upgrade()
     stub_function_list()
     local subject_service = upgrade.new()
     subject_service:init()
-
-    local cpld = cpld_service.init({}, {}, {})
+    local cpld = cpld_service.init({}, {
+        CustomizeSign = function()
+        end
+    }, {})
     cpld.test_flag = "cpld object"
 
-    local firmware_list = {"Cpld", "BP_Cpld"}
+    local firmware_list = {"Cpld", "BP_Cpld", "EXUCpld", "BCUCpld", "CLUCpld", "SEUCpld", "IEUCpld", "DPUCpld"}
     for i = 1, #firmware_list do
         local firmware_type = firmware_list[i]
         local observer = subject_service.upgrade_observers[firmware_type]
