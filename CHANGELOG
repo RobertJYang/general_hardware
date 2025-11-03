@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.0] -2025-11-3
+支持VRD固件独立升级功能详细设计说明书
+
 ## [1.80.60] -2025-11-3
 修复cpld并行升级卡住问题
 
