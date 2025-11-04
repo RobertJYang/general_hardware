@@ -12,6 +12,236 @@ local utils = require 'mc.utils'
 
 local MVRDFirmware = {}
 
+---@class MVRDFirmware.VrdId
+---@field VrdId integer
+local TVrdId = {}
+TVrdId.__index = TVrdId
+TVrdId.group = {}
+
+local function TVrdId_from_obj(obj)
+    return setmetatable(obj, TVrdId)
+end
+
+function TVrdId.new(VrdId)
+    return TVrdId_from_obj({VrdId = VrdId})
+end
+---@param obj MVRDFirmware.VrdId
+function TVrdId:init_from_obj(obj)
+    self.VrdId = obj.VrdId
+end
+
+function TVrdId:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TVrdId.group)
+end
+
+TVrdId.from_obj = TVrdId_from_obj
+
+TVrdId.proto_property = {'VrdId'}
+
+TVrdId.default = {0}
+
+TVrdId.struct = {{name = 'VrdId', is_array = false, struct = nil}}
+
+function TVrdId:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'VrdId', self.VrdId, 'uint8', false, errs, need_convert)
+
+    TVrdId:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TVrdId.proto_property, errs, need_convert)
+    return self
+end
+
+function TVrdId:unpack(_)
+    return self.VrdId
+end
+
+MVRDFirmware.VrdId = TVrdId
+
+---@class MVRDFirmware.Protocol
+---@field Protocol string
+local TProtocol = {}
+TProtocol.__index = TProtocol
+TProtocol.group = {}
+
+local function TProtocol_from_obj(obj)
+    return setmetatable(obj, TProtocol)
+end
+
+function TProtocol.new(Protocol)
+    return TProtocol_from_obj({Protocol = Protocol})
+end
+---@param obj MVRDFirmware.Protocol
+function TProtocol:init_from_obj(obj)
+    self.Protocol = obj.Protocol
+end
+
+function TProtocol:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TProtocol.group)
+end
+
+TProtocol.from_obj = TProtocol_from_obj
+
+TProtocol.proto_property = {'Protocol'}
+
+TProtocol.default = {''}
+
+TProtocol.struct = {{name = 'Protocol', is_array = false, struct = nil}}
+
+function TProtocol:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'Protocol', self.Protocol, 'string', false, errs, need_convert)
+
+    TProtocol:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TProtocol.proto_property, errs, need_convert)
+    return self
+end
+
+function TProtocol:unpack(_)
+    return self.Protocol
+end
+
+MVRDFirmware.Protocol = TProtocol
+
+---@class MVRDFirmware.CompAddress
+---@field CompAddress integer
+local TCompAddress = {}
+TCompAddress.__index = TCompAddress
+TCompAddress.group = {}
+
+local function TCompAddress_from_obj(obj)
+    return setmetatable(obj, TCompAddress)
+end
+
+function TCompAddress.new(CompAddress)
+    return TCompAddress_from_obj({CompAddress = CompAddress})
+end
+---@param obj MVRDFirmware.CompAddress
+function TCompAddress:init_from_obj(obj)
+    self.CompAddress = obj.CompAddress
+end
+
+function TCompAddress:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TCompAddress.group)
+end
+
+TCompAddress.from_obj = TCompAddress_from_obj
+
+TCompAddress.proto_property = {'CompAddress'}
+
+TCompAddress.default = {0}
+
+TCompAddress.struct = {{name = 'CompAddress', is_array = false, struct = nil}}
+
+function TCompAddress:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'CompAddress', self.CompAddress, 'uint32', false, errs, need_convert)
+
+    TCompAddress:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TCompAddress.proto_property, errs, need_convert)
+    return self
+end
+
+function TCompAddress:unpack(_)
+    return self.CompAddress
+end
+
+MVRDFirmware.CompAddress = TCompAddress
+
+---@class MVRDFirmware.CompRefChip
+---@field CompRefChip integer[]
+local TCompRefChip = {}
+TCompRefChip.__index = TCompRefChip
+TCompRefChip.group = {}
+
+local function TCompRefChip_from_obj(obj)
+    return setmetatable(obj, TCompRefChip)
+end
+
+function TCompRefChip.new(CompRefChip)
+    return TCompRefChip_from_obj({CompRefChip = CompRefChip})
+end
+---@param obj MVRDFirmware.CompRefChip
+function TCompRefChip:init_from_obj(obj)
+    self.CompRefChip = obj.CompRefChip
+end
+
+function TCompRefChip:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TCompRefChip.group)
+end
+
+TCompRefChip.from_obj = TCompRefChip_from_obj
+
+TCompRefChip.proto_property = {'CompRefChip'}
+
+TCompRefChip.default = {{}}
+
+TCompRefChip.struct = {{name = 'CompRefChip', is_array = true, struct = nil}}
+
+function TCompRefChip:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.OptionalArray(prefix .. 'CompRefChip', self.CompRefChip, 'uint8', false, errs, need_convert)
+
+    TCompRefChip:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TCompRefChip.proto_property, errs, need_convert)
+    return self
+end
+
+function TCompRefChip:unpack(_)
+    return self.CompRefChip
+end
+
+MVRDFirmware.CompRefChip = TCompRefChip
+
+---@class MVRDFirmware.Address
+---@field Address integer
+local TAddress = {}
+TAddress.__index = TAddress
+TAddress.group = {}
+
+local function TAddress_from_obj(obj)
+    return setmetatable(obj, TAddress)
+end
+
+function TAddress.new(Address)
+    return TAddress_from_obj({Address = Address})
+end
+---@param obj MVRDFirmware.Address
+function TAddress:init_from_obj(obj)
+    self.Address = obj.Address
+end
+
+function TAddress:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TAddress.group)
+end
+
+TAddress.from_obj = TAddress_from_obj
+
+TAddress.proto_property = {'Address'}
+
+TAddress.default = {0}
+
+TAddress.struct = {{name = 'Address', is_array = false, struct = nil}}
+
+function TAddress:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'Address', self.Address, 'uint32', false, errs, need_convert)
+
+    TAddress:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TAddress.proto_property, errs, need_convert)
+    return self
+end
+
+function TAddress:unpack(_)
+    return self.Address
+end
+
+MVRDFirmware.Address = TAddress
+
 ---@class MVRDFirmware.RefChip
 ---@field RefChip integer[]
 local TRefChip = {}

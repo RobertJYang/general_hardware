@@ -15,7 +15,7 @@ local class = require 'mc.class'
 local signal = require 'mc.signal'
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 local cmn = require 'common'
-local vrd_upgrade = require 'independent_vrd.chip.vrd_upgrade'
+local vrd_upgrade = require 'independent_vrd.upgrade.vrd_upgrade'
 
 local ind_vrd_service = class()
 ind_vrd_service.__index = ind_vrd_service

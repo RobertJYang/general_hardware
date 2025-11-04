@@ -17,7 +17,7 @@ function TestVrdUpgrade:setUp()
     self.mock_db = { test = "db" }
     self.mock_vrd_collection = {}
 
-    package.loaded['independent_vrd.chip.vrd_upgrade'] = nil
+    package.loaded['independent_vrd.upgrade.vrd_upgrade'] = nil
 
     self.mock_upgrade_service = {
         on_upgrade_prepare = function(self_param, system_id, firmware_type, cfg_path, hpm_path, parameters)
@@ -154,7 +154,7 @@ function TestVrdUpgrade:setUp()
     }
 
     -- 加载模块并创建测试对象
-    local vrd_upgrade = require 'independent_vrd.chip.vrd_upgrade'
+    local vrd_upgrade = require 'independent_vrd.upgrade.vrd_upgrade'
     self.obj = vrd_upgrade.new(self.mock_bus, self.mock_db, self.mock_vrd_collection)
 end
 
@@ -282,7 +282,7 @@ function TestVrdUpgrade:test_register_vrd_active_action_delegates()
 end
 
 function TestVrdUpgrade:tearDown()
-    package.loaded['independent_vrd.chip.vrd_upgrade'] = nil
+    package.loaded['independent_vrd.upgrade.vrd_upgrade'] = nil
     package.loaded['mcu.upgrade.upgrade_service.upgrade_service_vrd'] = nil
     package.loaded['utils.vos'] = nil
     package.loaded['utils.core'] = nil
