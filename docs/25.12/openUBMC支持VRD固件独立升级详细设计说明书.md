@@ -223,9 +223,9 @@ classDiagram
         +VrdId: U8
         +CpuId: U8
         +RefChip: U8[]
-        +SubChip: U8[]
+        +CompRefChip: U8[]
         +Address: U32
-        +SubAddress: U32
+        +CompAddress: U32
         +init()
     }
 
@@ -695,8 +695,8 @@ sequenceDiagram
     "SoftwareId": "String",             // 固定格式用于展示
     "RefChip": "U8[]",                  // 升级关联第一个芯片
     "Address": "U32",                   // 第一个芯片的I2C地址
-    "SubChip": "U8[]",                  // 升级关联第二个芯片
-    "SubAddress": "U32",                // 第二个芯片的I2C地址(非天池使用)
+    "CompRefChip": "U8[]",              // 升级关联第二个芯片
+    "CompAddress": "U32",               // 第二个芯片的I2C地址(非天池使用)
     "ChipType": "String",               // 芯片类型，指定加载升级步骤
     "CpuId": "U8",                      // 该芯片关联的CpuId(非天池使用)
     "VrdId": "U8",                      // VRD index，从1开始递增，用于声明VR芯片数量(仅非天池需要，天池通过CPLD获取)
@@ -762,7 +762,7 @@ sequenceDiagram
    - CpuId：该芯片关联的CpuId（仅Non-Tianchi_Arch需要）
    - Protocol：支持多种通信协议（如SMC、PMBus等）
    - RefChip/Address：第一个芯片及其I2C地址
-   - SubChip/SubAddress：第二个芯片及其I2C地址（仅Non-Tianchi_Arch需要）
+   - CompRefChip/CompAddress：第二个芯片及其I2C地址（仅Non-Tianchi_Arch需要）
 
 3. **配置管理机制**
    - 自动根据VRD数量创建配置对象
@@ -771,11 +771,11 @@ sequenceDiagram
 #### 3.1.2.2 非天池升级流程设计
 
 ##### 3.1.2.2.1 非天池升级流程概述
-每个VRD独立升级，互不影响。每个VRD具有自己的关联芯片（RefChip）和地址（SubChip），升级过程需要严格按照以下步骤执行：
+每个VRD独立升级，互不影响。每个VRD具有自己的关联芯片（RefChip）和地址（CompRefChip），升级过程需要严格按照以下步骤执行：
 
 1. **芯片检测阶段**
    - 检查RefChip是否存在且可访问
-   - 检查SubChip是否存在且可访问（如果配置了）
+   - 检查CompRefChip是否存在且可访问（如果配置了）
    - 任一芯片地址检测失败则终止升级
 
 2. **升级包解析阶段**
@@ -982,7 +982,7 @@ sequenceDiagram
 ###### 3.1.2.2.3.2 Non-Tianchi_Arch错误处理
 1. **芯片地址检测失败**
    - 检查RefChip地址访问失败
-   - 检查SubChip地址访问失败
+   - 检查CompRefChip地址访问失败
    - 返回错误，记录错误日志
 
 2. **PMBus通信失败**
@@ -992,7 +992,7 @@ sequenceDiagram
 
 3. **Boot ROM模式切换失败**
    - RefChip模式切换失败
-   - SubChip模式切换失败
+   - CompRefChip模式切换失败
    - 返回错误，记录错误日志
 
 4. **固件烧录失败**
@@ -1001,7 +1001,7 @@ sequenceDiagram
    - 返回错误，记录错误日志
 
 5. **APP模式切换失败**
-   - SubChip模式切换失败
+   - CompRefChip模式切换失败
    - 应用程序启动失败
    - 返回错误，记录错误日志
 
@@ -1071,15 +1071,15 @@ test/unit/vrd/
 ##### 3.1.3.1.4 Non-Tianchi_Arch测试用例
 | 组件名 | 用例类型 | 测试用例描述 | 用例名称 | 预置条件 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- | --- | --- | --- |
-| general_hardware | UT | 配置初始化：验证 VRDFirmware 配置对象初始化 | test_vrd_config_initialization | 系统正常运行 | 1. 设置 VrdId 和 CpuId<br/>2. 配置 RefChip 和 SubChip<br/>3. 设置地址信息<br/>4. 验证配置生效 | 配置对象初始化成功 |
+| general_hardware | UT | 配置初始化：验证 VRDFirmware 配置对象初始化 | test_vrd_config_initialization | 系统正常运行 | 1. 设置 VrdId 和 CpuId<br/>2. 配置 RefChip 和 CompRefChip<br/>3. 设置地址信息<br/>4. 验证配置生效 | 配置对象初始化成功 |
 | general_hardware | UT | PMBus 协议初始化：验证协议栈初始化 | test_pmbus_stack_initialization | I2C 总线可用 | 1. 初始化 PMBus 协议栈<br/>2. 配置通信参数<br/>3. 验证协议状态 | PMBus 协议栈初始化成功 |
 | general_hardware | UT | RefChip 检测：验证第一芯片通信 | test_refchip_detection | PMBus 就绪 | 1. 扫描 RefChip 地址<br/>2. PMBus 通信测试<br/>3. 读取芯片信息 | RefChip 检测成功 |
-| general_hardware | UT | SubChip 检测：验证第二芯片通信 | test_subchip_detection | RefChip 检测成功 | 1. 扫描 SubChip 地址<br/>2. PMBus 通信测试<br/>3. 读取芯片信息 | SubChip 检测成功 |
+| general_hardware | UT | CompRefChip 检测：验证第二芯片通信 | test_CompRefChip_detection | RefChip 检测成功 | 1. 扫描 CompRefChip 地址<br/>2. PMBus 通信测试<br/>3. 读取芯片信息 | CompRefChip 检测成功 |
 | general_hardware | UT | 升级包解析：验证 HEX 文件解析流程 | test_hex_package_parsing | 芯片检测完成 | 1. 读取升级包<br/>2. 解析 HEX 格式<br/>3. 验证数据有效性 | 升级包解析成功 |
 | general_hardware | UT | Boot ROM 切换：验证 RefChip 进入 Boot ROM | test_refchip_enter_boot_rom | 升级包解析完成 | 1. 发送切换命令<br/>2. 等待模式切换<br/>3. 验证 Boot ROM 状态 | 成功进入 Boot ROM |
-| general_hardware | UT | SubChip 模式切换：验证升级模式切换 | test_subchip_upgrade_mode_switch | RefChip Boot ROM 就绪 | 1. 发送切换命令<br/>2. 等待模式切换<br/>3. 验证芯片状态 | SubChip 模式切换成功 |
-| general_hardware | UT | 固件烧录：验证 pflash 烧录流程 | test_subchip_flash_programming | 芯片模式切换完成 | 1. 分段发送数据<br/>2. 烧录到 pflash<br/>3. 校验写入数据 | 固件烧录成功 |
-| general_hardware | UT | APP 模式切换：验证切换至 APP 模式 | test_subchip_enter_app | 固件烧录完成 | 1. 发送切换命令<br/>2. 等待切换完成<br/>3. 验证 APP 模式 | 成功进入 APP 模式 |
+| general_hardware | UT | CompRefChip 模式切换：验证升级模式切换 | test_CompRefChip_upgrade_mode_switch | RefChip Boot ROM 就绪 | 1. 发送切换命令<br/>2. 等待模式切换<br/>3. 验证芯片状态 | CompRefChip 模式切换成功 |
+| general_hardware | UT | 固件烧录：验证 pflash 烧录流程 | test_CompRefChip_flash_programming | 芯片模式切换完成 | 1. 分段发送数据<br/>2. 烧录到 pflash<br/>3. 校验写入数据 | 固件烧录成功 |
+| general_hardware | UT | APP 模式切换：验证切换至 APP 模式 | test_CompRefChip_enter_app | 固件烧录完成 | 1. 发送切换命令<br/>2. 等待切换完成<br/>3. 验证 APP 模式 | 成功进入 APP 模式 |
 | general_hardware | UT | 版本验证：验证升级后版本检查 | test_vrd_version_verification | APP 模式切换完成 | 1. 读取 DieId<br/>2. 获取版本号<br/>3. 验证升级结果 | 升级验证通过 |
 | general_hardware | UT | 异常处理-通信：验证通信异常重试 | test_pmbus_comm_error_recovery | 测试环境就绪 | 1. 模拟通信中断<br/>2. 触发重试机制<br/>3. 验证错误处理 | 正确处理通信异常 |
 | general_hardware | UT | 异常处理-模式：验证模式切换失败恢复 | test_upgrade_mode_error_recovery | 测试环境就绪 | 1. 模拟切换失败<br/>2. 执行恢复流程<br/>3. 验证保护机制 | 正确处理模式异常 |

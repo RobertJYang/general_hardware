@@ -4930,6 +4930,34 @@
                 ],
                 "baseType": "U8[]",
                 "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Address": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "CompRefChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "CompAddress": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
+            },
+            "Protocol": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "VrdId": {
+                "baseType": "U8"
             }
         }
     },

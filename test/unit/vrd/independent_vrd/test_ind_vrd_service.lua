@@ -49,7 +49,7 @@ function TestIndVrdService:setUp()
 
     package.loaded['mc.signal'] = self.mock_signal
     package.loaded['upgrade_subject.upgrade_subject'] = self.mock_upgrade_subject
-    package.loaded['independent_vrd.chip.vrd_upgrade'] = self.mock_vrd_upgrade
+    package.loaded['independent_vrd.upgrade.vrd_upgrade'] = self.mock_vrd_upgrade
     package.loaded['independent_vrd.chip.mp2882'] = self.mock_chip_obj
     package.loaded['independent_vrd.chip.test_chip'] = self.mock_chip_obj
 
@@ -71,6 +71,7 @@ function TestIndVrdService:test_on_add_object_vrd_firmware_valid_chip()
         BoardType = "TestBoard",
         RefChip = "test_ref",
         UID = "test-uid",
+        Protocol = "",
         SoftwareId = "test-sw-id"
     }
 
@@ -171,7 +172,7 @@ end
 function TestIndVrdService:tearDown()
     package.loaded['mc.signal'] = nil
     package.loaded['upgrade_subject.upgrade_subject'] = nil
-    package.loaded['independent_vrd.chip.vrd_upgrade'] = nil
+    package.loaded['independent_vrd.upgrade.vrd_upgrade'] = nil
     package.loaded['independent_vrd.chip.mp2882'] = nil
     package.loaded['independent_vrd.chip.test_chip'] = nil
     package.loaded['common'] = nil

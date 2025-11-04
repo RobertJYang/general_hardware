@@ -9067,14 +9067,33 @@ local VRDFirmware = {
             ['baseType'] = 'U8[]',
             ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
             ['validator'] = vrd_firmware_class_types.RefChip
-        }
+        },
+        ['Address'] = {['usage'] = {'CSR'}, ['baseType'] = 'U32', ['validator'] = vrd_firmware_class_types.Address},
+        ['CompRefChip'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
+            ['validator'] = vrd_firmware_class_types.CompRefChip
+        },
+        ['CompAddress'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U32',
+            ['validator'] = vrd_firmware_class_types.CompAddress
+        },
+        ['Protocol'] = {['usage'] = {'CSR'}, ['baseType'] = 'String', ['validator'] = vrd_firmware_class_types.Protocol},
+        ['VrdId'] = {['baseType'] = 'U8', ['validator'] = vrd_firmware_class_types.VrdId}
     },
     ['default_props'] = {
         ['UID'] = vrd_firmware_class_types.UID.default[1],
         ['BoardType'] = vrd_firmware_class_types.BoardType.default[1],
         ['ChipType'] = vrd_firmware_class_types.ChipType.default[1],
         ['SoftwareId'] = vrd_firmware_class_types.SoftwareId.default[1],
-        ['RefChip'] = vrd_firmware_class_types.RefChip.default[1]
+        ['RefChip'] = vrd_firmware_class_types.RefChip.default[1],
+        ['Address'] = vrd_firmware_class_types.Address.default[1],
+        ['CompRefChip'] = vrd_firmware_class_types.CompRefChip.default[1],
+        ['CompAddress'] = vrd_firmware_class_types.CompAddress.default[1],
+        ['Protocol'] = vrd_firmware_class_types.Protocol.default[1],
+        ['VrdId'] = vrd_firmware_class_types.VrdId.default[1]
     }
 }
 
