@@ -1033,7 +1033,7 @@ function std_smbus:UpgradeFirmware(
     while offset < fw_stream_len do
         local ok = skynet.unpack(self.chip:PluginRequest(ctx, 'general_hardware', 'upgrade',
             skynet.packstring(fw_path, firmware_type, self.buffer_len, self.slave_address,
-                offset, MAX_SEND_LEN, cpld_id)))
+                offset, MAX_SEND_LEN, cpld_id or 1))) --vrd升级时cpld_id为nil，使用默认值1作为入参
         if not ok then
             log:notice("[DPU] Upgrade %s fail", firmware_type)
             return false
