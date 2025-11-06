@@ -148,6 +148,10 @@ end
 local function upgrade_fw(chip, fw_path, firmware_type, buffer_len, slave_address, offset, max_send_len, cpld_id)
     log:notice("[DPU] CPLD%s start to upgrade %s with plugins offset: %s", cpld_id, firmware_type, offset)
 
+    local arg = 0
+    if cpld_id and cpld_id >= 1 then --防止其他固件不传cpld_id导致nul的情况
+        arg = cpld_id - 1
+    end
     local fp = file_sec.open_s(fw_path, 'rb')
     if not fp then
         log:error('[DPU] CPLD%s open firmware file fail', cpld_id)
@@ -160,6 +164,7 @@ local function upgrade_fw(chip, fw_path, firmware_type, buffer_len, slave_addres
     local is_continue
     local req = {
         lun = 0,
+        arg = arg,
         arg = cpld_id - 1,
         opcode = FIRMWARE_OPCODE[firmware_type],
     }
