@@ -8,19 +8,19 @@
 -- See the Mulan PSL v2 for more details.
 
 local singleton = require 'mc.singleton'
-local gpu_object = require 'gpu_service.gpu_object'
-local vastai_gpu_object = require 'gpu_service.vastai_gpu_object'
-local log = require 'mc.logging'
 local skynet = require 'skynet'
-local class = require 'mc.class'
-local mdb = require 'mc.mdb'
+local skynet_queue = require 'skynet.queue'
 local ipmi = require 'ipmi'
 local fructl = require 'gpu_service.fructl_handler'
 local comp_code = ipmi.types.Cc
 local file_sec = require 'utils.file'
 local utils = require 'mc.utils'
 local utils_core = require 'utils.core'
-local signal = require "mc.signal"
+local gpu_object = require 'gpu_service.gpu_object'
+local vastai_gpu_object = require 'gpu_service.vastai_gpu_object'
+local class = require 'mc.class'
+local mdb = require 'mc.mdb'
+local log = require 'mc.logging'
 
 local gpu_service = class()
 
@@ -30,14 +30,11 @@ local VASTAI_MANU <const> = "Vastai Technologies"
 
 function gpu_service:ctor(bus)
     self.bus = bus
-    self.gpu_collection = {}
     self.load_task_start = false
-    self.smbus_postbox_task_start = false
+    self.gpu_collection = {}
     self.gpu_metrics = nil
-    self.gpu_total_power_sig = signal.new()
-    self.gpu_total_power_sig:on(function()
-        self:update_total_power()
-    end)
+    self.queue = skynet_queue()
+    self.smbus_postbox_task_start = false
 end
 
 function gpu_service:init()
@@ -47,6 +44,13 @@ function gpu_service:on_add_object(class_name, object, position)
     local switch = {
         ['GPU'] = function ()
             self:add_object(object, position)
+            object.property_changed:on(function(prop, value)
+                if prop == 'PowerWatts' then
+                    self.queue(function()
+                        self:update_total_power()
+                    end)
+                end
+            end)
         end,
         ['GPUs'] = function()
             self.gpu_metrics = object
@@ -65,9 +69,9 @@ local last_power_status = 'ON'
 function gpu_service:add_object(obj, position)
     local gpu
     if obj.Manufacturer == VASTAI_MANU then
-        gpu = vastai_gpu_object.new(obj, self.gpu_total_power_sig)
+        gpu = vastai_gpu_object.new(obj)
     else
-        gpu = gpu_object.new(obj, self.gpu_total_power_sig)
+        gpu = gpu_object.new(obj)
     end
 
     table.insert(self.gpu_collection, gpu)
@@ -115,6 +119,7 @@ function gpu_service:update_total_power()
             if not obj.gpu or not obj.gpu['PowerWatts'] then
                 log:error("get powerwatts failed.")
             else
+                log:debug("GPU[%s].PowerWatts change to %s", obj.Name, obj.gpu['PowerWatts'])
                 total_power = total_power + obj.gpu['PowerWatts']
             end
         end
