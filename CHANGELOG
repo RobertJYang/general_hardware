@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.3] -2025-11-6
+修复GPU总功耗获取异常问题
+
 ## [1.90.2] -2025-11-5
 修复vrd升级失败的问题
 

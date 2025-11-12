@@ -8,9 +8,10 @@
 -- See the Mulan PSL v2 for more details.
 
 local skynet = require 'skynet'
-local log = require 'mc.logging'
-local libmgmt_protocol = require 'libmgmt_protocol'
 local class = require 'mc.class'
+local libmgmt_protocol = require 'libmgmt_protocol'
+local log = require 'mc.logging'
+
 
 local gpu_object = class()
 
@@ -36,7 +37,7 @@ local properties = {
     'ResetRequired'
 }
 
-function gpu_object:ctor(obj, total_power_sig)
+function gpu_object:ctor(obj)
     obj.Family = "N/A"
     obj.AssetType = "PCIe GPU Card"
     obj.InventorySerialNumber = obj.SerialNumber
@@ -54,7 +55,6 @@ function gpu_object:ctor(obj, total_power_sig)
     self.gpu = obj
     self.smbus_postbox_confg_obj = {}
     self.schedulers = {}
-    self.metrics_sig = total_power_sig
 end
 
 function gpu_object:init_gpu_property()
@@ -208,10 +208,6 @@ function gpu_object:set_prop(prop, val)
             self:set_prop('InventorySerialNumber', val)
         elseif prop == 'FirmwareVersion' then
             self:set_prop('InventoryFirmwareVersion', val)
-        end
-
-        if prop == 'PowerWatts' and self.metrics_sig then
-            self.metrics_sig:emit()
         end
     end
 end
