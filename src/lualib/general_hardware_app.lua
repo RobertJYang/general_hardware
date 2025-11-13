@@ -152,7 +152,7 @@ function gen_hw_app:register_reboot_methods()
             log:error('Reboot iBMC failed.Vrd upgrade is progress,please wait')
             return -1
         end
-        if independent_vrd_service.get_instance().vrd_upgrade_obj:is_upgrading_or_activing() then
+        if independent_vrd_service.get_instance().smc_vrd_upgrade_obj:is_upgrading_or_activing() then
             log:error('Reboot iBMC failed. ind_vrd upgrade is progress, please wait')
             return -1
         end
@@ -242,6 +242,7 @@ local function register_object_mgmt(self)
     object_manage.on_add_object_complete(self.bus, function(position)
         self.unit_manager:on_add_object_complete(position)
         self.sr_upg_service:on_add_object_complete(position)
+        self.independent_vrd_service:on_add_object_complete(position)
     end)
     -- 删除对象完成回调
     object_manage.on_delete_object_complete(self.bus, function(position)

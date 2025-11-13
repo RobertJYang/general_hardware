@@ -34,7 +34,10 @@ local function build_firm_type_map_key(parameters)
     return key
 end
 
-function upgrade_subject:get_maped_firm_type(firmware_type, firm_key)
+function upgrade_subject:get_maped_firm_type(firmware_type, firm_key, parameters)
+    if self.firmware_parsers[firmware_type] then
+        return self.firmware_parsers[firmware_type](parameters) or firmware_type
+    end
     if firmware_type ~=  'Mcu' and firmware_type ~= 'Vrd' then
         return firmware_type
     end
@@ -55,6 +58,16 @@ function upgrade_subject:build_firmware_type_map(firmware_type, cfg_path, parame
         local firm_key = build_firm_type_map_key(parameters)
         self.firmware_map[firm_key] = HPC_VDR_TYPE
         return HPC_VDR_TYPE
+    end
+    if self.firmware_parsers[firmware_type] then
+        return self.firmware_parsers[firmware_type](parameters) or firmware_type
+    end
+    return firmware_type
+end
+
+function upgrade_subject:build_valid_firmware_type_map(firmware_type)
+    if self.active_firmware_parsers[firmware_type] then
+        return self.active_firmware_parsers[firmware_type](firmware_type) or firmware_type
     end
     return firmware_type
 end
@@ -98,8 +111,8 @@ function upgrade_subject:on_upgrade_prepare(context, system_id, firmware_type, c
 end
 
 function upgrade_subject:on_upgrade_process(context, system_id, firmware_type, file_path, parameters)
-    local firm_type = build_firm_type_map_key(parameters)
-    firm_type = self:get_maped_firm_type(firmware_type, firm_type)
+    local firm_key = build_firm_type_map_key(parameters)
+    local firm_type = self:get_maped_firm_type(firmware_type, firm_key, parameters)
     local observer_service = self.upgrade_observers[firm_type]
     if not observer_service then
         log:error('[on_upgrade_process] does not exists the observer, firmware_type:%s', firm_type)
@@ -117,8 +130,8 @@ function upgrade_subject:on_upgrade_process(context, system_id, firmware_type, f
 end
 
 function upgrade_subject:on_upgrade_finish(context, system_id, firmware_type, parameters)
-    local firm_type = build_firm_type_map_key(parameters)
-    firm_type = self:get_maped_firm_type(firmware_type, firm_type)
+    local firm_key = build_firm_type_map_key(parameters)
+    local firm_type = self:get_maped_firm_type(firmware_type, firm_key, parameters)
     local observer_service = self.upgrade_observers[firm_type]
     if not observer_service then
         log:error('[on_upgrade_finish] does not exists the observer, firmware_type:%s', firm_type)
@@ -136,20 +149,39 @@ function upgrade_subject:on_upgrade_finish(context, system_id, firmware_type, pa
 end
 
 function upgrade_subject:on_active_process(context, system_id, firmware_type)
-    local observer_service = self.active_observers[firmware_type]
+    local firm_type = self:build_valid_firmware_type_map(firmware_type)
+    local observer_service = self.active_observers[firm_type]
     if not observer_service then
-        log:error('[on_active_process] does not exists the observer, firmware_type:%s', firmware_type)
+        log:error('[on_active_process] does not exists the observer, firmware_type:%s', firm_type)
         return
     end
 
-    log:notice("[on_active_process] start upgrade %s", firmware_type)
+    log:notice("[on_active_process] start upgrade %s", firm_type)
     local ok, err = pcall(function ()
-        return observer_service:on_active_process(context, system_id, firmware_type)
+        return observer_service:on_active_process(context, system_id, firm_type)
     end)
     if not ok then
         log:error("active process failed, error:%s", err)
     end
-    log:notice("[on_active_process] end upgrade %s", firmware_type)
+    log:notice("[on_active_process] end upgrade %s", firm_type)
+end
+
+function upgrade_subject:register_firmware_parser(firmware_type, parser_func)
+    log:notice('register firmware parser for firmware_type:%s', firmware_type)
+    if self.firmware_parsers[firmware_type] then
+        log:error('Already exists the same firmware parser for firmware_type:[%s]', firmware_type)
+        return
+    end
+    self.firmware_parsers[firmware_type] = parser_func
+end
+
+function upgrade_subject:register_active_firmware_parser(firmware_type, parser_func)
+    log:notice('register valid firmware parser for firmware_type:%s', firmware_type)
+    if self.active_firmware_parsers[firmware_type] then
+        log:error('Already exists the same valid firmware parser for firmware_type:[%s]', firmware_type)
+        return
+    end
+    self.active_firmware_parsers[firmware_type] = parser_func
 end
 
 function upgrade_subject.new()
@@ -160,6 +192,8 @@ function upgrade_subject:init()
     self.upgrade_observers = {}
     self.active_observers = {}
     self.firmware_map = {}
+    self.firmware_parsers = {}
+    self.active_firmware_parsers = {}
 
     -- 监听升级信号
     client:SubscribeUpdateServiceUpdateServiceUpgradePrepareSignal(function (...)

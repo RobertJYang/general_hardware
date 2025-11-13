@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.5] -2025-11-13
+独立vrd升级框架
+
 ## [1.90.4] -2025-11-13
 支持配置cpld生效条件
 

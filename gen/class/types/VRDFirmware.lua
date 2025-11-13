@@ -69,11 +69,11 @@ local function TProtocol_from_obj(obj)
 end
 
 function TProtocol.new(Protocol)
-    return TProtocol_from_obj({Protocol = Protocol})
+    return TProtocol_from_obj({Protocol = Protocol or [=[SMC]=]})
 end
 ---@param obj MVRDFirmware.Protocol
 function TProtocol:init_from_obj(obj)
-    self.Protocol = obj.Protocol
+    self.Protocol = obj.Protocol or [=[SMC]=]
 end
 
 function TProtocol:remove_error_props(errs, obj)

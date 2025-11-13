@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2025 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at: http://license.coscl.org.cn/MulanPSL2
@@ -7,7 +7,7 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
--- Description: 独立vrd升级
+-- Description: SMC独立vrd升级
 local log = require 'mc.logging'
 local utils = require 'mc.utils'
 local context = require 'mc.context'
@@ -16,46 +16,54 @@ local vos = require 'utils.vos'
 local fw_mgmt = require 'general_hardware.client'
 local cmn = require 'common'
 local defs = require 'mcu.upgrade.defs'
+local ind_vrd_defs = require 'independent_vrd.ind_vrd_defs'
 local fw_vrd_valid = require 'mcu.upgrade.valid'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
 local upgrade_service_vrd = require 'mcu.upgrade.upgrade_service.upgrade_service_vrd'
 
-local vrd_upgrade = {}
-vrd_upgrade.__index = vrd_upgrade
+local smc_vrd_upgrade = {}
+smc_vrd_upgrade.__index = smc_vrd_upgrade
 
-function vrd_upgrade.new(bus, db, vrd_collection)
+local smc_type_map = {
+    [ind_vrd_defs.FIRMWARE_TYPE.SMC_ACTIVE] = ind_vrd_defs.FIRMWARE_TYPE.ACTIVE
+}
+
+function smc_vrd_upgrade.new(bus, db, vrd_collection)
     return setmetatable({
         bus = bus,
         db = db,
         is_activing = false,
         vrd_collection = vrd_collection,
         _upgrade_service = upgrade_service_vrd.new(bus, db, vrd_collection)
-    }, vrd_upgrade)
+    }, smc_vrd_upgrade)
 end
 
-function vrd_upgrade:on_upgrade_prepare(_, system_id, firmware_type, cfg_path, hpm_path, parameters)
+function smc_vrd_upgrade:on_upgrade_prepare(_, system_id, firmware_type, cfg_path, hpm_path, parameters)
     return self._upgrade_service:on_upgrade_prepare(system_id, firmware_type, cfg_path, hpm_path, parameters)
 end
 
-function vrd_upgrade:on_upgrade_process(_, system_id, firmware_type, file_path, parameters)
+function smc_vrd_upgrade:on_upgrade_process(_, system_id, firmware_type, file_path, parameters)
     return self._upgrade_service:on_upgrade_process(system_id, firmware_type, file_path, parameters)
 end
 
-function vrd_upgrade:on_upgrade_finish(_, system_id, firmware_type, parameters)
+function smc_vrd_upgrade:on_upgrade_finish(_, system_id, firmware_type, parameters)
     return self._upgrade_service:on_upgrade_finish(system_id, firmware_type, parameters)
 end
 
-function vrd_upgrade:on_active_process(_, system_id, firmware_type)
+function smc_vrd_upgrade:on_active_process(_, system_id, firmware_type)
     if self:is_upgrading_or_activing() then
         log:notice('[Ind_Vrd] is_activing = %s or Ind_Vrd is Upgrading', self.is_activing)
         fw_mgmt:FirmwareActiveFirmwareActiveActiveProcessReply(context.new(), system_id, firmware_type, defs.RET.ERR)
         return
     end
 
-    log:notice('[Ind_Vrd] active vrd start')
-    upgrade_service_comm.update_active_status(string.upper(firmware_type), firmware_type, 'Apply')
+    local type = smc_type_map[firmware_type]
+    log:notice('[Ind_Vrd] active %s start', type)
 
-    local fw_type = firmware_type == 'INDEPENDENT_VRD' and 'Independent_Vrd' or firmware_type
+    upgrade_service_comm.update_active_status(type, type, 'Apply')
+
+    local fw_type = firmware_type == ind_vrd_defs.FIRMWARE_TYPE.SMC_ACTIVE and
+        ind_vrd_defs.FIRMWARE_TYPE.UPGRADE or firmware_type
     local file_path, file_tab, sys_id
     self.is_activing = true
     if vos.get_file_accessible(defs.FW_VALID_FILE_DIR[fw_type]) then
@@ -74,18 +82,18 @@ function vrd_upgrade:on_active_process(_, system_id, firmware_type)
     self.is_activing = false
     -- 等待10s，防止相应过快firmware_mgmt没有收到回应
     cmn.skynet.sleep(1000)
-    fw_mgmt:FirmwareActiveFirmwareActiveActiveProcessReply(context.new(), system_id, firmware_type, defs.RET.OK)
+    fw_mgmt:FirmwareActiveFirmwareActiveActiveProcessReply(context.new(), system_id, type, defs.RET.OK)
 end
 
-function vrd_upgrade:get_vrd_load()
+function smc_vrd_upgrade:get_vrd_load()
     return self._upgrade_service:get_vrd_load()
 end
 
-function vrd_upgrade:register_vrd_active_action(firmware_type)
+function smc_vrd_upgrade:register_vrd_active_action(firmware_type)
     return self._upgrade_service:register_vrd_active_action(firmware_type)
 end
 
-function vrd_upgrade:is_upgrading_or_activing()
+function smc_vrd_upgrade:is_upgrading_or_activing()
     if self.is_activing then
         log:debug('find firmware is activing')
         return true
@@ -97,4 +105,4 @@ function vrd_upgrade:is_upgrading_or_activing()
     return false
 end
 
-return vrd_upgrade
+return smc_vrd_upgrade
