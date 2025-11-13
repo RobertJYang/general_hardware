@@ -518,6 +518,52 @@ end
 
 MLogicFirmware.SystemId = TSystemId
 
+---@class MLogicFirmware.ValidCondition
+---@field ValidCondition integer
+local TValidCondition = {}
+TValidCondition.__index = TValidCondition
+TValidCondition.group = {}
+
+local function TValidCondition_from_obj(obj)
+    return setmetatable(obj, TValidCondition)
+end
+
+function TValidCondition.new(ValidCondition)
+    return TValidCondition_from_obj({ValidCondition = ValidCondition})
+end
+---@param obj MLogicFirmware.ValidCondition
+function TValidCondition:init_from_obj(obj)
+    self.ValidCondition = obj.ValidCondition
+end
+
+function TValidCondition:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TValidCondition.group)
+end
+
+TValidCondition.from_obj = TValidCondition_from_obj
+
+TValidCondition.proto_property = {'ValidCondition'}
+
+TValidCondition.default = {0}
+
+TValidCondition.struct = {{name = 'ValidCondition', is_array = false, struct = nil}}
+
+function TValidCondition:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ValidCondition', self.ValidCondition, 'uint8', false, errs, need_convert)
+
+    TValidCondition:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TValidCondition.proto_property, errs, need_convert)
+    return self
+end
+
+function TValidCondition:unpack(_)
+    return self.ValidCondition
+end
+
+MLogicFirmware.ValidCondition = TValidCondition
+
 ---@class MLogicFirmware.ValidAction
 ---@field ValidAction integer
 local TValidAction = {}

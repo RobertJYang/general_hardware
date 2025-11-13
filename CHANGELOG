@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.4] -2025-11-13
+支持配置cpld生效条件
+
 ## [1.90.3] -2025-11-6
 修复GPU总功耗获取异常问题
 

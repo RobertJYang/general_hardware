@@ -2616,7 +2616,15 @@
                 "usage": [
                     "CSR"
                 ],
-                "baseType": "U8"
+                "baseType": "U8",
+                "description": "cpld生效动作关联寄存器,直接通过写寄存器生效cpld"
+            },
+            "ValidCondition": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "cpld生效条件。0:表示PowerOff, 1:表示PowerCycle, 2:表示ChassisPowerOff, 3:表示复位BMC"
             },
             "SystemId": {
                 "baseType": "U8",
