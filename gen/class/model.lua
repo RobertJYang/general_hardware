@@ -4720,6 +4720,11 @@ local LogicFirmware = {
             ['baseType'] = 'U8',
             ['validator'] = logic_firmware_class_types.ValidAction
         },
+        ['ValidCondition'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['validator'] = logic_firmware_class_types.ValidCondition
+        },
         ['SystemId'] = {['baseType'] = 'U8', ['default'] = 1, ['validator'] = logic_firmware_class_types.SystemId},
         ['DeviceID'] = {['baseType'] = 'U8[]', ['validator'] = logic_firmware_class_types.DeviceID},
         ['ComponentType'] = {
@@ -4791,6 +4796,7 @@ local LogicFirmware = {
         ['FirmwareRoute'] = logic_firmware_class_types.FirmwareRoute.default[1],
         ['ValidMode'] = logic_firmware_class_types.ValidMode.default[1],
         ['ValidAction'] = logic_firmware_class_types.ValidAction.default[1],
+        ['ValidCondition'] = logic_firmware_class_types.ValidCondition.default[1],
         ['SystemId'] = 1,
         ['DeviceID'] = logic_firmware_class_types.DeviceID.default[1],
         ['ComponentType'] = logic_firmware_class_types.ComponentType.default[1],

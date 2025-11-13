@@ -34,6 +34,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -41,6 +44,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -48,6 +54,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -55,6 +64,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -76,6 +88,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -83,6 +98,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -90,6 +108,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -97,6 +118,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -104,6 +128,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -111,6 +138,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -118,6 +148,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -125,6 +158,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -132,6 +168,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -144,7 +183,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -152,6 +192,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -159,6 +202,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -166,6 +212,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -173,6 +222,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -180,6 +232,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
                         }
                     ]
                 },
@@ -201,6 +256,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -210,7 +268,8 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/LogicVerObject"
+                            "$ref": "#/defs/LogicVerObject",
+                            "example": "2 CPLD17.00 CPLD2 7.00"
                         }
                     ],
                     "$ref": "#/structs/LogicVerObject"
@@ -221,7 +280,8 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/LogicUnitObject"
+                            "$ref": "#/defs/LogicUnitObject",
+                            "example": "2 CPLD1 6288 CPLD2 6288"
                         }
                     ],
                     "$ref": "#/structs/LogicUnitObject"
@@ -230,6 +290,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -237,6 +300,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
                         }
                     ]
                 },
@@ -362,6 +428,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -369,6 +438,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -376,6 +448,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -383,6 +458,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -404,6 +482,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -411,6 +492,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -418,6 +502,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -425,6 +512,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -432,6 +522,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -439,6 +532,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -446,6 +542,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -453,6 +552,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -467,6 +569,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -479,7 +584,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -487,6 +593,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -494,6 +603,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -501,6 +613,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -508,6 +623,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -515,6 +633,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
                         }
                     ]
                 },
@@ -536,6 +657,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -545,7 +669,8 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/LogicVerObject"
+                            "$ref": "#/defs/LogicVerObject",
+                            "example": "2 CPLD17.00 CPLD2 7.00"
                         }
                     ],
                     "$ref": "#/structs/LogicVerObject"
@@ -556,7 +681,8 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/LogicUnitObject"
+                            "$ref": "#/defs/LogicUnitObject",
+                            "example": "2 CPLD1 6288 CPLD2 6288"
                         }
                     ],
                     "$ref": "#/structs/LogicUnitObject"
@@ -565,6 +691,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -572,6 +701,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
                         }
                     ]
                 },
@@ -579,6 +711,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -586,6 +721,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "1.20.4"
                         }
                     ]
                 },
@@ -715,6 +853,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -722,6 +863,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -729,6 +873,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -736,6 +883,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -757,6 +907,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -764,6 +917,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -771,6 +927,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -778,6 +937,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -785,6 +947,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -792,6 +957,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -799,6 +967,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -806,6 +977,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -813,6 +987,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -825,7 +1002,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -833,6 +1011,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -840,6 +1021,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -847,6 +1031,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -854,6 +1041,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -861,6 +1051,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
                         }
                     ]
                 },
@@ -882,6 +1075,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -891,7 +1087,8 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/LogicVerObject"
+                            "$ref": "#/defs/LogicVerObject",
+                            "example": "2 CPLD17.00 CPLD2 7.00"
                         }
                     ],
                     "$ref": "#/structs/LogicVerObject"
@@ -902,7 +1099,8 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/LogicUnitObject"
+                            "$ref": "#/defs/LogicUnitObject",
+                            "example": "2 CPLD1 6288 CPLD2 6288"
                         }
                     ],
                     "$ref": "#/structs/LogicUnitObject"
@@ -918,6 +1116,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -925,6 +1126,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
                         }
                     ]
                 },
@@ -1155,6 +1359,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -1162,6 +1369,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -1169,6 +1379,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -1176,6 +1389,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -1197,6 +1413,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -1204,6 +1423,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -1211,6 +1433,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -1218,6 +1443,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -1225,6 +1453,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -1232,6 +1463,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -1239,6 +1473,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -1246,6 +1483,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -1253,6 +1493,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -1265,7 +1508,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -1273,6 +1517,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -1280,6 +1527,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -1287,6 +1537,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -1294,6 +1547,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -1301,6 +1557,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
                         }
                     ]
                 },
@@ -1322,6 +1581,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -1331,7 +1593,8 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/LogicVerObject"
+                            "$ref": "#/defs/LogicVerObject",
+                            "example": "2 CPLD17.00 CPLD2 7.00"
                         }
                     ],
                     "$ref": "#/structs/LogicVerObject"
@@ -1342,7 +1605,8 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/LogicUnitObject"
+                            "$ref": "#/defs/LogicUnitObject",
+                            "example": "2 CPLD1 6288 CPLD2 6288"
                         }
                     ],
                     "$ref": "#/structs/LogicUnitObject"
@@ -1351,6 +1615,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -1358,6 +1625,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
                         }
                     ]
                 },
@@ -1469,6 +1739,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -1476,6 +1749,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -1483,6 +1759,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -1490,6 +1769,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -1511,6 +1793,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -1518,6 +1803,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -1525,6 +1813,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -1532,6 +1823,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -1539,6 +1833,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -1546,6 +1843,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -1553,6 +1853,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -1560,6 +1863,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -1567,6 +1873,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -1579,7 +1888,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -1587,6 +1897,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -1594,6 +1907,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -1601,6 +1917,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -1608,6 +1927,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -1615,6 +1937,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
                         }
                     ]
                 },
@@ -1636,6 +1961,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -1645,7 +1973,8 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/LogicVerObject"
+                            "$ref": "#/defs/LogicVerObject",
+                            "example": "2 CPLD17.00 CPLD2 7.00"
                         }
                     ],
                     "$ref": "#/structs/LogicVerObject"
@@ -1656,7 +1985,8 @@
                             "$ref": "base.json#/Dictionary"
                         },
                         {
-                            "$ref": "#/defs/LogicUnitObject"
+                            "$ref": "#/defs/LogicUnitObject",
+                            "example": "2 CPLD1 6288 CPLD2 6288"
                         }
                     ],
                     "$ref": "#/structs/LogicUnitObject"
@@ -1665,6 +1995,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -1672,6 +2005,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
                         }
                     ]
                 },
@@ -1783,6 +2119,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -1790,6 +2129,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -1797,6 +2139,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -1804,6 +2149,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -1825,6 +2173,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -1832,6 +2183,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -1839,6 +2193,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -1846,6 +2203,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -1853,6 +2213,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -1860,6 +2223,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -1867,6 +2233,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -1874,6 +2243,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -1881,6 +2253,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -1893,7 +2268,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -1901,6 +2277,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -1908,6 +2287,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -1915,6 +2297,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -1922,6 +2307,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -1929,6 +2317,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
                         }
                     ]
                 },
@@ -1957,6 +2348,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -1964,6 +2358,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -1971,6 +2368,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
                         }
                     ]
                 },
@@ -1978,6 +2378,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2085,6 +2488,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2092,6 +2498,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2099,6 +2508,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -2106,6 +2518,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -2127,6 +2542,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -2134,6 +2552,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -2141,6 +2562,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -2148,6 +2572,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -2155,6 +2582,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -2162,6 +2592,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -2169,6 +2602,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -2176,6 +2612,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -2183,6 +2622,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -2195,7 +2637,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -2203,6 +2646,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2210,6 +2656,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -2217,6 +2666,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -2224,6 +2676,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -2231,6 +2686,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
                         }
                     ]
                 },
@@ -2252,6 +2710,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -2259,6 +2720,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -2266,6 +2730,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
                         }
                     ]
                 },
@@ -2377,6 +2844,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2384,6 +2854,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2391,6 +2864,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -2398,6 +2874,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -2419,6 +2898,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -2426,6 +2908,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -2433,6 +2918,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -2440,6 +2928,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -2447,6 +2938,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -2454,6 +2948,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -2461,6 +2958,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -2468,6 +2968,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -2475,6 +2978,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -2487,7 +2993,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -2495,6 +3002,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2502,6 +3012,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -2509,6 +3022,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -2516,6 +3032,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -2523,6 +3042,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
                         }
                     ]
                 },
@@ -2551,6 +3073,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -2558,6 +3083,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -2565,6 +3093,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
                         }
                     ]
                 },
@@ -2662,6 +3193,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2669,6 +3203,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2676,6 +3213,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -2683,6 +3223,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -2704,6 +3247,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -2711,6 +3257,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -2718,6 +3267,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -2725,6 +3277,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -2732,6 +3287,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -2739,6 +3297,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -2746,6 +3307,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -2753,6 +3317,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -2760,6 +3327,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -2772,7 +3342,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -2780,6 +3351,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2787,6 +3361,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -2794,6 +3371,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -2801,6 +3381,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -2808,6 +3391,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
                         }
                     ]
                 },
@@ -2836,6 +3422,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -2843,6 +3432,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -2850,6 +3442,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
                         }
                     ]
                 },
@@ -2857,6 +3452,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2864,6 +3462,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -2975,6 +3576,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2982,6 +3586,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -2989,6 +3596,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -2998,6 +3608,7 @@
                             "$ref": "base.json#/String"
                         },
                         {
+                            "example": "BC83AMDAA",
                             "title": "Name"
                         }
                     ]
@@ -3020,6 +3631,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -3027,6 +3641,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -3034,6 +3651,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -3041,6 +3661,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -3048,6 +3671,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -3055,6 +3681,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -3062,6 +3691,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -3069,6 +3701,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -3076,6 +3711,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -3088,7 +3726,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -3096,6 +3735,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -3103,6 +3745,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -3110,6 +3755,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -3117,6 +3765,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -3126,6 +3777,7 @@
                             "$ref": "base.json#/String"
                         },
                         {
+                            "example": "BCU1CpuBoard1",
                             "title": "NodeId"
                         }
                     ]
@@ -3148,6 +3800,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -3155,6 +3810,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
                         }
                     ]
                 },
@@ -3162,6 +3820,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPU2"
                         }
                     ]
                 }
@@ -3266,6 +3927,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -3273,6 +3937,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -3280,6 +3947,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -3287,6 +3957,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -3308,6 +3981,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -3315,6 +3991,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -3322,6 +4001,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -3329,6 +4011,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -3336,6 +4021,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -3343,6 +4031,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
                         }
                     ]
                 },
@@ -3350,6 +4041,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
                         }
                     ]
                 },
@@ -3357,6 +4051,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
                         }
                     ]
                 },
@@ -3364,6 +4061,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -3376,7 +4076,8 @@
                             "options": {
                                 "emitsChangedSignal": "false",
                                 "volatile": true
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -3384,6 +4085,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -3391,6 +4095,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -3398,6 +4105,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -3405,6 +4115,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -3414,6 +4127,7 @@
                             "$ref": "base.json#/String"
                         },
                         {
+                            "example": "BCU1CpuBoard1",
                             "title": "NodeId"
                         }
                     ]
@@ -3436,6 +4150,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 },
@@ -3443,6 +4160,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPU2"
                         }
                     ]
                 },
@@ -3450,6 +4170,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "N/A"
                         }
                     ]
                 },
@@ -3457,6 +4180,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "N/A"
                         }
                     ]
                 },
@@ -3464,6 +4190,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "N/A"
                         }
                     ]
                 },
@@ -3471,6 +4200,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "N/A"
                         }
                     ]
                 }
@@ -3738,6 +4470,13 @@
                         }
                     ]
                 },
+                "ValidCondition": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
                 "ComponentType": {
                     "allOf": [
                         {
@@ -3812,6 +4551,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -3819,6 +4561,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
                         }
                     ]
                 },
@@ -3826,6 +4571,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
                         }
                     ]
                 },
@@ -3833,6 +4581,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
                         }
                     ]
                 },
@@ -3840,6 +4591,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
                         }
                     ]
                 },
@@ -3847,6 +4601,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
                         }
                     ]
                 },
@@ -3854,6 +4611,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
                         }
                     ]
                 },
@@ -3861,6 +4621,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
                         }
                     ]
                 },
@@ -3868,6 +4631,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
                         }
                     ]
                 },
@@ -3875,6 +4641,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -3882,6 +4651,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
                         }
                     ]
                 },
@@ -3889,6 +4661,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
                         }
                     ]
                 },
@@ -3896,6 +4671,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
                         }
                     ]
                 },
@@ -3903,6 +4681,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
                         }
                     ]
                 }
@@ -3956,6 +4737,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -3963,6 +4747,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -3970,6 +4757,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -3977,6 +4767,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -3984,6 +4777,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -3991,6 +4787,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -3998,6 +4797,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4005,6 +4807,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4012,6 +4817,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4019,6 +4827,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4026,6 +4837,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4033,6 +4847,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4040,6 +4857,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4047,6 +4867,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4054,6 +4877,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4061,6 +4887,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4068,6 +4897,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/Double"
+                        },
+                        {
+                            "example": 42
                         }
                     ]
                 },
@@ -4075,6 +4907,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 }
@@ -4115,6 +4950,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Vrdchip0"
                         }
                     ]
                 }
@@ -4139,6 +4977,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -4146,6 +4987,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 2
                         }
                     ]
                 },
@@ -4153,6 +4997,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
                         }
                     ]
                 },
@@ -4160,6 +5007,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
                         }
                     ]
                 },
@@ -4171,7 +5021,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "true"
-                            }
+                            },
+                            "example": 1.03
                         }
                     ]
                 },
@@ -4183,7 +5034,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "true"
-                            }
+                            },
+                            "example": 3.25
                         }
                     ]
                 },
@@ -4195,7 +5047,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "true"
-                            }
+                            },
+                            "example": 41
                         }
                     ]
                 }
@@ -4529,6 +5382,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -4536,6 +5392,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
                         }
                     ]
                 },
@@ -4543,6 +5402,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "TPM"
                         }
                     ]
                 },
@@ -4550,6 +5412,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "NTZ"
                         }
                     ]
                 },
@@ -4557,6 +5422,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "1.2"
                         }
                     ]
                 },
@@ -4564,6 +5432,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.25"
                         }
                     ]
                 }
@@ -4916,6 +5787,9 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "UNKNOWN"
                         }
                     ]
                 },
@@ -5102,7 +5976,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -5114,7 +5989,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -5126,7 +6002,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5138,7 +6015,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -5150,7 +6028,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -5174,7 +6053,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -5186,7 +6066,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5258,7 +6139,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -5270,7 +6152,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -5282,7 +6165,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5294,7 +6178,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -5306,7 +6191,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -5330,7 +6216,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -5342,7 +6229,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5411,7 +6299,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -5423,7 +6312,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -5435,7 +6325,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5447,7 +6338,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -5459,7 +6351,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -5483,7 +6376,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -5495,7 +6389,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5564,7 +6459,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -5576,7 +6472,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -5588,7 +6485,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5600,7 +6498,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -5612,7 +6511,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -5636,7 +6536,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -5648,7 +6549,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5717,7 +6619,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -5729,7 +6632,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -5741,7 +6645,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5753,7 +6658,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -5765,7 +6671,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -5789,7 +6696,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -5801,7 +6709,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5849,7 +6758,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -5861,7 +6771,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -5873,7 +6784,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -5885,7 +6797,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -5897,7 +6810,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -5921,7 +6835,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -5933,7 +6848,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -6002,7 +6918,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -6014,7 +6931,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -6026,7 +6944,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -6038,7 +6957,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -6050,7 +6970,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -6074,7 +6995,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -6086,7 +7008,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -6137,7 +7060,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -6149,7 +7073,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -6161,7 +7086,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -6173,7 +7099,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -6185,7 +7112,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -6209,7 +7137,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -6221,7 +7150,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -6362,7 +7292,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -6374,7 +7305,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -6386,7 +7318,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -6398,7 +7331,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -6410,7 +7344,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -6434,7 +7369,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -6446,7 +7382,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 }
@@ -6480,7 +7417,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -6492,7 +7430,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -6504,7 +7443,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -6516,7 +7456,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -6528,7 +7469,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -6552,7 +7494,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -6564,7 +7507,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -6637,7 +7581,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 4
                         }
                     ]
                 },
@@ -6649,7 +7594,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 132
                         }
                     ]
                 },
@@ -6661,7 +7607,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
@@ -6673,7 +7620,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 1
                         }
                     ]
                 },
@@ -6685,7 +7633,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Led1 Intelligence Test"
                         }
                     ]
                 },
@@ -6709,7 +7658,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": "Please check the led"
                         }
                     ]
                 },
@@ -6721,7 +7671,8 @@
                         {
                             "options": {
                                 "emitsChangedSignal": "false"
-                            }
+                            },
+                            "example": 0
                         }
                     ]
                 },
