@@ -9098,7 +9098,7 @@ local VRDFirmware = {
         ['Address'] = vrd_firmware_class_types.Address.default[1],
         ['CompRefChip'] = vrd_firmware_class_types.CompRefChip.default[1],
         ['CompAddress'] = vrd_firmware_class_types.CompAddress.default[1],
-        ['Protocol'] = vrd_firmware_class_types.Protocol.default[1],
+        ['Protocol'] = 'SMC',
         ['VrdId'] = vrd_firmware_class_types.VrdId.default[1]
     }
 }

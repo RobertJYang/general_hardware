@@ -71,7 +71,7 @@ function TestIndVrdService:test_on_add_object_vrd_firmware_valid_chip()
         BoardType = "TestBoard",
         RefChip = "test_ref",
         UID = "test-uid",
-        Protocol = "",
+        Protocol = "SMC",
         SoftwareId = "test-sw-id"
     }
 
@@ -101,7 +101,7 @@ function TestIndVrdService:test_on_add_object_vrd_firmware_valid_chip()
 
     lu.assertTrue(register_called)
     lu.assertNotNil(inserted_obj)
-    lu.assertEquals(#self.service.ind_vrd_collection, 1)
+    lu.assertEquals(#self.service.smc_ind_vrd_collection, 1)
 end
 
 function TestIndVrdService:test_on_add_object_invalid_chip_type()
@@ -110,6 +110,7 @@ function TestIndVrdService:test_on_add_object_invalid_chip_type()
         BoardType = "TestBoard",
         RefChip = "test_ref",
         UID = "test-uid",
+        Protocol = "SMC",
         SoftwareId = "test-sw-id"
     }
 
@@ -117,19 +118,20 @@ function TestIndVrdService:test_on_add_object_invalid_chip_type()
 
     self.service:on_add_object("VRDFirmware", mock_object, 1)
 
-    lu.assertEquals(#self.service.ind_vrd_collection, 0)
+    lu.assertEquals(#self.service.smc_ind_vrd_collection, 0)
 end
 
 function TestIndVrdService:test_on_add_object_non_vrd_firmware()
     -- 测试class_name不是VRDFirmware的情况
     local mock_object = {
         ChipType = "MP2882",
-        BoardType = "TestBoard"
+        BoardType = "TestBoard",
+        Protocol = "SMC"
     }
 
     self.service:on_add_object("OTHER_CLASS", mock_object, 1)
 
-    lu.assertEquals(#self.service.ind_vrd_collection, 0)
+    lu.assertEquals(#self.service.smc_ind_vrd_collection, 0)
 end
 
 function TestIndVrdService:test_on_delete_object_vrd_firmware()
@@ -169,12 +171,300 @@ function TestIndVrdService:test_on_delete_object_non_vrd_firmware()
     lu.assertFalse(remove_called)
 end
 
+function TestIndVrdService:test_on_add_object_pmbus_new_manager()
+    -- Mock ind_vrd_manager
+    local manager_created = false
+    local chip_added = false
+    local firmware_registered = false
+
+    local mock_manager = {
+        add_chip = function(self, vrd_id, chip_obj)
+            chip_added = true
+            return true
+        end,
+        register_firmware_info = function(self, bus)
+            firmware_registered = true
+        end,
+        set_objects_complete = function(self, complete) end
+    }
+
+    package.loaded['independent_vrd.ind_vrd_manager'] = {
+        new = function(uid, board_type, software_id)
+            manager_created = true
+            return mock_manager
+        end
+    }
+
+    package.loaded['independent_vrd.ind_vrd_service'] = nil
+    local ind_vrd_service = require 'independent_vrd.ind_vrd_service'
+    self.service = ind_vrd_service.new()
+    self.service.bus = {} -- Mock bus object
+
+    local mock_object = {
+        ChipType = "MP2882",
+        BoardType = "TestBoard",
+        RefChip = "test_ref",
+        UID = "pmbus-uid-001",
+        VrdId = 1,
+        Protocol = "PMBus",
+        SoftwareId = "test-sw-id"
+    }
+
+    self.service:on_add_object("VRDFirmware", mock_object, 1)
+    self.service:on_add_object_complete(1)
+
+    lu.assertTrue(manager_created)
+    lu.assertTrue(chip_added)
+    lu.assertTrue(firmware_registered)
+end
+
+function TestIndVrdService:test_on_add_object_pmbus_existing_manager()
+    -- Mock ind_vrd_manager
+    local chip_added = false
+    local firmware_registered = false
+
+    local mock_manager = {
+        UID = "pmbus-uid-001",
+        add_chip = function(self, vrd_id, chip_obj)
+            chip_added = true
+            return true
+        end,
+        register_firmware_info = function(self, bus)
+            firmware_registered = true
+        end,
+        set_objects_complete = function(self, complete) end
+    }
+
+    package.loaded['independent_vrd.ind_vrd_manager'] = {
+        new = function(uid, board_type, software_id)
+            return mock_manager
+        end
+    }
+
+    package.loaded['independent_vrd.ind_vrd_service'] = nil
+    local ind_vrd_service = require 'independent_vrd.ind_vrd_service'
+    self.service = ind_vrd_service.new()
+    self.service.bus = {} -- Mock bus object
+
+    -- Pre-populate manager with position as key
+    self.service.pmbus_vrd_manager_collection[1] = mock_manager
+
+    local mock_object = {
+        ChipType = "MP2882",
+        BoardType = "TestBoard",
+        RefChip = "test_ref",
+        UID = "pmbus-uid-001",
+        VrdId = 2,
+        Protocol = "PMBus",
+        SoftwareId = "test-sw-id"
+    }
+
+    self.service:on_add_object("VRDFirmware", mock_object, 1)
+    self.service:on_add_object_complete(1)
+
+    lu.assertTrue(chip_added)
+    lu.assertTrue(firmware_registered)
+end
+
+function TestIndVrdService:test_on_delete_object_pmbus_chip()
+    -- Mock ind_vrd_manager
+    local mock_manager = {
+        UID = "pmbus-uid-001",
+        vrd_chips = {
+            [1] = { test = "chip1" },
+            [2] = { test = "chip2" }
+        }
+    }
+
+    package.loaded['independent_vrd.ind_vrd_manager'] = {
+        new = function(uid, board_type, software_id)
+            return mock_manager
+        end
+    }
+
+    package.loaded['independent_vrd.ind_vrd_service'] = nil
+    local ind_vrd_service = require 'independent_vrd.ind_vrd_service'
+    self.service = ind_vrd_service.new()
+
+    self.service.pmbus_vrd_manager_collection[1] = mock_manager
+
+    local mock_object = {
+        ChipType = "MP2882",
+        BoardType = "TestBoard",
+        UID = "pmbus-uid-001",
+        VrdId = 1,
+        Protocol = "PMBus"
+    }
+
+    self.service:on_delete_object("VRDFirmware", mock_object, 1)
+
+    lu.assertNil(mock_manager.vrd_chips[1])
+    lu.assertNotNil(mock_manager.vrd_chips[2])
+    lu.assertNotNil(self.service.pmbus_vrd_manager_collection[1])
+end
+
+function TestIndVrdService:test_on_delete_object_pmbus_last_chip()
+    -- Mock ind_vrd_manager
+    local mock_manager = {
+        UID = "pmbus-uid-001",
+        vrd_chips = {
+            [1] = { test = "chip1" }
+        }
+    }
+
+    package.loaded['independent_vrd.ind_vrd_manager'] = {
+        new = function(uid, board_type, software_id)
+            return mock_manager
+        end
+    }
+
+    package.loaded['independent_vrd.ind_vrd_service'] = nil
+    local ind_vrd_service = require 'independent_vrd.ind_vrd_service'
+    self.service = ind_vrd_service.new()
+
+    self.service.pmbus_vrd_manager_collection[1] = mock_manager
+
+    local mock_object = {
+        ChipType = "MP2882",
+        BoardType = "TestBoard",
+        UID = "pmbus-uid-001",
+        VrdId = 1,
+        Protocol = "PMBus"
+    }
+
+    self.service:on_delete_object("VRDFirmware", mock_object, 1)
+
+    lu.assertNil(self.service.pmbus_vrd_manager_collection[1])
+end
+
+function TestIndVrdService:test_parse_firmware_type_smc()
+    -- Mock ini parser
+    package.loaded['mc.v2_persistence'] = {
+        load_file = function(path)
+            return {
+                Firmware1 = {
+                    Uid = 'test-smc-uid'
+                }
+            }
+        end
+    }
+
+    package.loaded['independent_vrd.ind_vrd_service'] = nil
+    local ind_vrd_service = require 'independent_vrd.ind_vrd_service'
+    self.service = ind_vrd_service.new()
+
+    -- Add SMC VRD to collection
+    table.insert(self.service.smc_ind_vrd_collection, {
+        mcu = {
+            UID = 'test-smc-uid'
+        }
+    })
+
+    local result = self.service:parse_firmware_type('/test/cfg.ini')
+
+    lu.assertEquals('Independent_Vrd_Smc', result)
+end
+
+function TestIndVrdService:test_parse_firmware_type_pmbus()
+    -- Mock ini parser
+    package.loaded['mc.v2_persistence'] = {
+        load_file = function(path)
+            return {
+                Firmware1 = {
+                    Uid = 'test-pmbus-uid'
+                }
+            }
+        end
+    }
+
+    package.loaded['independent_vrd.ind_vrd_manager'] = {
+        new = function(uid, board_type, software_id)
+            return {
+                UID = uid
+            }
+        end
+    }
+
+    package.loaded['independent_vrd.ind_vrd_service'] = nil
+    local ind_vrd_service = require 'independent_vrd.ind_vrd_service'
+    self.service = ind_vrd_service.new()
+
+    -- Add PMBus manager to collection with position as key
+    self.service.pmbus_vrd_manager_collection[1] = {
+        UID = 'test-pmbus-uid'
+    }
+
+    local result = self.service:parse_firmware_type('/test/cfg.ini')
+
+    lu.assertEquals('Independent_Vrd_PMBus', result)
+end
+
+function TestIndVrdService:test_init()
+    -- Mock smc_vrd_upgrade
+    package.loaded['independent_vrd.upgrade.smc_vrd_upgrade'] = {
+        new = function(bus, db, collection)
+            return { test = "smc_upgrade" }
+        end
+    }
+
+    -- Mock pmbus_vrd_upgrade
+    package.loaded['independent_vrd.upgrade.pmbus_vrd_upgrade'] = {
+        new = function(bus, db, collection)
+            return { test = "pmbus_upgrade" }
+        end
+    }
+
+    local firmware_parser_called = false
+    local active_parser_called = false
+    local upgrade_observer_count = 0
+    local active_observer_count = 0
+
+    self.mock_upgrade_subject.get_instance = function()
+        return {
+            register_firmware_parser = function(self, fw_type, parser_fn)
+                firmware_parser_called = true
+            end,
+            register_active_firmware_parser = function(self, fw_type, parser_fn)
+                active_parser_called = true
+            end,
+            register_upgrade_observer = function(self, observer, fw_type)
+                upgrade_observer_count = upgrade_observer_count + 1
+            end,
+            register_active_observer = function(self, observer, fw_type)
+                active_observer_count = active_observer_count + 1
+            end
+        }
+    end
+
+    package.loaded['upgrade_subject.upgrade_subject'] = self.mock_upgrade_subject
+    package.loaded['independent_vrd.ind_vrd_service'] = nil
+
+    local ind_vrd_service = require 'independent_vrd.ind_vrd_service'
+    self.service = ind_vrd_service.new()
+
+    local mock_bus = {}
+    local mock_db = {}
+
+    self.service:init(mock_bus, mock_db)
+
+    lu.assertTrue(firmware_parser_called)
+    lu.assertTrue(active_parser_called)
+    lu.assertEquals(2, upgrade_observer_count)
+    lu.assertEquals(2, active_observer_count)
+    lu.assertNotNil(self.service.smc_vrd_upgrade_obj)
+    lu.assertNotNil(self.service.pmbus_vrd_upgrade_obj)
+end
+
 function TestIndVrdService:tearDown()
     package.loaded['mc.signal'] = nil
     package.loaded['upgrade_subject.upgrade_subject'] = nil
     package.loaded['independent_vrd.upgrade.vrd_upgrade'] = nil
+    package.loaded['independent_vrd.upgrade.smc_vrd_upgrade'] = nil
+    package.loaded['independent_vrd.upgrade.pmbus_vrd_upgrade'] = nil
     package.loaded['independent_vrd.chip.mp2882'] = nil
     package.loaded['independent_vrd.chip.test_chip'] = nil
+    package.loaded['independent_vrd.ind_vrd_manager'] = nil
+    package.loaded['mc.v2_persistence'] = nil
     package.loaded['common'] = nil
     package.loaded['independent_vrd.ind_vrd_service'] = nil
 end

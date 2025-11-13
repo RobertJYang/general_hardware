@@ -17,7 +17,7 @@ function TestVrdUpgrade:setUp()
     self.mock_db = { test = "db" }
     self.mock_vrd_collection = {}
 
-    package.loaded['independent_vrd.upgrade.vrd_upgrade'] = nil
+    package.loaded['independent_vrd.upgrade.smc_vrd_upgrade'] = nil
 
     self.mock_upgrade_service = {
         on_upgrade_prepare = function(self_param, system_id, firmware_type, cfg_path, hpm_path, parameters)
@@ -154,8 +154,8 @@ function TestVrdUpgrade:setUp()
     }
 
     -- 加载模块并创建测试对象
-    local vrd_upgrade = require 'independent_vrd.upgrade.vrd_upgrade'
-    self.obj = vrd_upgrade.new(self.mock_bus, self.mock_db, self.mock_vrd_collection)
+    local smc_vrd_upgrade = require 'independent_vrd.upgrade.smc_vrd_upgrade'
+    self.obj = smc_vrd_upgrade.new(self.mock_bus, self.mock_db, self.mock_vrd_collection)
 end
 
 function TestVrdUpgrade:test_new_creates_upgrade_service()
@@ -181,7 +181,7 @@ function TestVrdUpgrade:test_on_upgrade_finish_delegates()
 end
 
 function TestVrdUpgrade:test_update_active_status_function()
-    self.obj:on_active_process(nil, "system1", "INDEPENDENT_VRD")
+    self.obj:on_active_process(nil, "system1", "INDEPENDENT_VRD_SMC")
 
     local update_calls = {}
     for _, call in ipairs(self.firmware_mgmt_calls) do
@@ -196,7 +196,7 @@ function TestVrdUpgrade:test_update_active_status_function()
 end
 
 function TestVrdUpgrade:test_on_active_process_independent_vrd()
-    self.obj:on_active_process(nil, "system1", "INDEPENDENT_VRD")
+    self.obj:on_active_process(nil, "system1", "INDEPENDENT_VRD_SMC")
 
     lu.assertTrue(#self.validation_calls > 0)
     for _, call in ipairs(self.validation_calls) do
@@ -227,7 +227,7 @@ function TestVrdUpgrade:test_on_active_process_independent_vrd()
 end
 
 function TestVrdUpgrade:test_on_active_process_file_processing()
-    self.obj:on_active_process(nil, "system1", "INDEPENDENT_VRD")
+    self.obj:on_active_process(nil, "system1", "INDEPENDENT_VRD_SMC")
 
     lu.assertEquals(#self.validation_calls, 2)
 
@@ -251,13 +251,13 @@ function TestVrdUpgrade:test_on_active_process_file_not_accessible()
         return false
     end
 
-    self.obj:on_active_process(nil, "system1", "INDEPENDENT_VRD")
+    self.obj:on_active_process(nil, "system1", "INDEPENDENT_VRD_SMC")
 
     lu.assertEquals(#self.validation_calls, 0)
 end
 
 function TestVrdUpgrade:test_on_active_process_with_sleep_and_reply()
-    self.obj:on_active_process(nil, "system1", "INDEPENDENT_VRD")
+    self.obj:on_active_process(nil, "system1", "INDEPENDENT_VRD_SMC")
 
     lu.assertTrue(#self.sleep_calls > 0)
     lu.assertEquals(self.sleep_calls[1], 1000)
@@ -282,7 +282,7 @@ function TestVrdUpgrade:test_register_vrd_active_action_delegates()
 end
 
 function TestVrdUpgrade:tearDown()
-    package.loaded['independent_vrd.upgrade.vrd_upgrade'] = nil
+    package.loaded['independent_vrd.upgrade.smc_vrd_upgrade'] = nil
     package.loaded['mcu.upgrade.upgrade_service.upgrade_service_vrd'] = nil
     package.loaded['utils.vos'] = nil
     package.loaded['utils.core'] = nil

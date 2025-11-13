@@ -11,4 +11,5 @@
 require 'vrd.independent_vrd.chip.test_mp2882'
 require 'vrd.independent_vrd.chip.test_vrd_upgrade'
 require 'vrd.independent_vrd.test_ind_vrd_service'
+require 'vrd.independent_vrd.test_ind_vrd_manager'
 require 'vrd.vrd.chip.test_vrd_chip_service'

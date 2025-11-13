@@ -41,7 +41,7 @@ function TestReleaseCommand:test_mcu_processing()
     }
 
     local result = smc_firmware_status:get_update_details(
-        { mcu_collection = { obj } }, { ind_vrd_collection = {} }, "MCU")
+        { mcu_collection = { obj } }, { smc_ind_vrd_collection = {} }, "MCU")
 
     lu.assertIsTable(result)
     lu.assertEquals(result[1].ObjectId, "MCU001")
@@ -79,7 +79,7 @@ function TestReleaseCommand:test_vrd_processing()
     }
 
     local result = smc_firmware_status:get_update_details(
-        { mcu_collection = { obj } }, { ind_vrd_collection = {} }, "VRD")
+        { mcu_collection = { obj } }, { smc_ind_vrd_collection = {} }, "VRD")
 
     lu.assertIsTable(result)
     lu.assertEquals(result[1].ObjectId, "VRD001")
@@ -103,7 +103,7 @@ function TestReleaseCommand:test_smbus()
     }
 
     local result = smc_firmware_status:get_update_details(
-        { mcu_collection = { obj } }, { ind_vrd_collection = {} }, "MCU")
+        { mcu_collection = { obj } }, { smc_ind_vrd_collection = {} }, "MCU")
 
     lu.assertEquals(#result, 1)
     lu.assertEquals(result[1].ObjectId, "SMB001")
@@ -134,7 +134,7 @@ function TestReleaseCommand:test_independent_vrd()
     }
 
     local result = smc_firmware_status:get_update_details(
-        { mcu_collection = {} }, { ind_vrd_collection = { obj } }, "VRD")
+        { mcu_collection = {} }, { smc_ind_vrd_collection = { obj } }, "VRD")
 
     lu.assertEquals(result[1].ChipVendor, "IndVRD")
     lu.assertIsTable(result)
@@ -163,7 +163,7 @@ function TestReleaseCommand:test_type_filtering()
 
     -- 请求VRD但组件是MCU类型，应该被过滤
     local result = smc_firmware_status:get_update_details(
-        { mcu_collection = { obj } }, { ind_vrd_collection = {} }, "VRD")
+        { mcu_collection = { obj } }, { smc_ind_vrd_collection = {} }, "VRD")
 
     lu.assertIsTable(result)
     lu.assertEquals(#result, 0)
@@ -172,7 +172,7 @@ end
 -- 测试空集合
 function TestReleaseCommand:test_empty()
     local result = smc_firmware_status:get_update_details(
-        { mcu_collection = {} }, { ind_vrd_collection = {} }, "MCU")
+        { mcu_collection = {} }, { smc_ind_vrd_collection = {} }, "MCU")
     lu.assertEquals(#result, 0)
 end
 
@@ -188,7 +188,7 @@ function TestReleaseCommand:test_failure()
     }
 
     local result = smc_firmware_status:get_update_details(
-        { mcu_collection = { obj } }, { ind_vrd_collection = {} }, "MCU")
+        { mcu_collection = { obj } }, { smc_ind_vrd_collection = {} }, "MCU")
 
     lu.assertEquals(#result, 0)
 end

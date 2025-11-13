@@ -76,7 +76,7 @@ function smc_firmware_status:get_update_details(mcu_service, ind_vrd_service, ty
             get_smbus_detail(all, obj)
         end
     end
-    for _, obj in pairs(ind_vrd_service.ind_vrd_collection) do
+    for _, obj in pairs(ind_vrd_service.smc_ind_vrd_collection) do
         if obj.mcu.Protocol == MCU_ENUMS.SMC_CHANNEL then
             get_smc_detail(all, obj, type)
         end

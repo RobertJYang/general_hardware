@@ -4962,7 +4962,8 @@
                 "usage": [
                     "CSR"
                 ],
-                "baseType": "String"
+                "baseType": "String",
+                "default": "SMC"
             },
             "VrdId": {
                 "baseType": "U8"
