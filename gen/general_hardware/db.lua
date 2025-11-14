@@ -162,7 +162,7 @@ function General_hardwareDBDatabase.new(path, datas)
     obj.SecurityModule = db:Table('t_hardware_security_module', {
         Presence = Col.IntegerField():cid(1):null():max_length(8),
         Health = Col.IntegerField():cid(2):persistence_key('protect_power_off'):null():max_length(8):default(255),
-        Protocol = Col.TextField():cid(3):persistence_key('protect_power_off'):null():default('\'TPM/TCM\''),
+        Protocol = Col.TextField():cid(3):persistence_key('protect_power_off'):null():default('\'N/A\''),
         Manufacturer = Col.TextField():cid(4):persistence_key('protect_power_off'):null():default('\'N/A\''),
         ProtocolVersion = Col.TextField():cid(5):persistence_key('protect_power_off'):null():default('\'N/A\''),
         FirmwareVersion = Col.TextField():cid(6):persistence_key('protect_power_off'):null():default('\'N/A\''),

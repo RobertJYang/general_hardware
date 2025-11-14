@@ -162,11 +162,11 @@ local function TProtocol_from_obj(obj)
 end
 
 function TProtocol.new(Protocol)
-    return TProtocol_from_obj({Protocol = Protocol or [=[TPM/TCM]=]})
+    return TProtocol_from_obj({Protocol = Protocol or [=[N/A]=]})
 end
 ---@param obj SecurityModule.Protocol
 function TProtocol:init_from_obj(obj)
-    self.Protocol = obj.Protocol or [=[TPM/TCM]=]
+    self.Protocol = obj.Protocol or [=[N/A]=]
 end
 
 function TProtocol:remove_error_props(errs, obj)
@@ -292,7 +292,7 @@ SecurityModule.Presence = TPresence
 SecurityModule.interface = mdb.register_interface('bmc.kepler.Systems.SecurityModule', {
     Presence = {'y', nil, true, nil, false},
     Health = {'y', nil, true, 255, false},
-    Protocol = {'s', nil, true, 'TPM/TCM', false},
+    Protocol = {'s', nil, true, 'N/A', false},
     Manufacturer = {'s', nil, true, 'N/A', false},
     ProtocolVersion = {'s', nil, true, 'N/A', false},
     FirmwareVersion = {'s', nil, true, 'N/A', false}
