@@ -5717,7 +5717,7 @@ local SecurityModule = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['usage'] = {'CSR', 'PoweroffPer'},
-                ['default'] = 'TPM/TCM',
+                ['default'] = 'N/A',
                 ['validator'] = security_module_intf_types.Protocol
             },
             ['Manufacturer'] = {
@@ -5767,7 +5767,7 @@ local SecurityModule = {
             ['property_defaults'] = {
                 ['Presence'] = security_module_intf_types.Presence.default[1],
                 ['Health'] = 255,
-                ['Protocol'] = 'TPM/TCM',
+                ['Protocol'] = 'N/A',
                 ['Manufacturer'] = 'N/A',
                 ['ProtocolVersion'] = 'N/A',
                 ['FirmwareVersion'] = 'N/A'
