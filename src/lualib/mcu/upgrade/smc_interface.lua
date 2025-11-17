@@ -43,6 +43,7 @@ local SMC_SUBCOMP_UPGRADE_TIMEOUT = 5   -- 子件升级若不调用关闭接口�
 local SMC_VRD_DATA_READ_OFFSET = 128 --获取VRD故障诊断信息param为偏移值，每次自增0x80（128字节） 
 local MAX_RETRANS_TIMES<const> = 5 -- 每2k最大尝试次数5
 local MAX_RETRY_TIMES<const> = 5 -- 读取smc命令字返回值防抖的最大重试次数5
+local MAX_PARAM_VALUE<const> = 0xFF -- smc命令字param最大只支持255
 
 function smc_interface:blkwrite(cmd, data)
     local ok, err = pcall(smc.chip_blkwrite, self.chip, cmd, data)
@@ -524,16 +525,31 @@ function smc_interface:get_vrd_dump_data()
         total_count = VRD_DATA_LEN
     end
     local VRD_DUMP_CMD <const> = 0x0C03D500
-    local ok, rsp = self:blkread(VRD_DUMP_CMD, total_len)
-    if not ok or not rsp then
-        log:error("SMC read (vrd dump) fail, error:%s", rsp)
+    local n = total_len // SMC_VRD_DATA_READ_OFFSET
+    -- VRD_DUMP_CMD后8位是param，超过0xFF会导致命令字越界
+    if n > MAX_PARAM_VALUE then
+        log:error('[vrd_dump] vrd dump length too large, total_len: %s', total_len)
         return total_dump_info, total_count
     end
-    local tmp
-    for i = 1, total_len do
-        tmp = string.sub(rsp, i, i):byte()
-        table.insert(total_dump_info, tmp)
+    local ok, rsp, read_len
+    for i = 0, n do
+        -- 如果是最后一次，即剩余长度<=128, 则一次读取剩余长度的诊断信息
+        -- 如果不是最后一次读取，则每次读取128
+        read_len = (i == n and (total_len % SMC_VRD_DATA_READ_OFFSET) or SMC_VRD_DATA_READ_OFFSET)
+        log:notice('[vrd_dump]The %s times get vrd data, read_len: %s', i, read_len)
+        if read_len == 0 then
+            break
+        end
+        ok, rsp = self:blkread(VRD_DUMP_CMD + i, read_len)
+        if not ok or not rsp then
+            log:error("SMC read (vrd dump) fail, error:%s", rsp)
+            return total_dump_info, total_count
+        end
+        for j = 1, #rsp do
+            table.insert(total_dump_info, string.sub(rsp, j, j):byte())
+        end
     end
+
     return total_dump_info, total_count
 end
  
