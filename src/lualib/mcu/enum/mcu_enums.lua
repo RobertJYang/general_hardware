@@ -121,4 +121,18 @@ mcu_enums.COMPONENT_IDEX_SDI_GD_MCU = 16754080
 mcu_enums.ACTIVE_IMMEDIATELY = 0 -- 直接生效
 mcu_enums.RESETAC = 1 -- 扩展板AC
 
+--smc命令字：0x1c100 ， 支持获取当前MCU支持收集的日志类型，返回4个字节数据
+--bit1-31: 需要收集的日志类型，比如 bit1 PLL， bit2 MCU, 其余预留(最大31位)
+mcu_enums.MCU_LOG_BIT_TO_TYPE = {'pll', 'mcu'}
+--根据日志类型转换成对应的bit位，作为0x1c500的para传递给MCU， 查询对应type类型的日志信息
+mcu_enums.MCU_LOG_TYPE_TO_BIT = {['pll'] = 1, ['mcu'] = 2}
+
+--mcu 日志存在的目录
+mcu_enums.MCU_LOG_PATH = '/data/var/log/general_hardware'
+--格式上支持收集reg和txt类型的数据， 1：reg, 2:txt
+mcu_enums.MCU_LOG_FORMAT = {'reg', 'txt'}
+
+mcu_enums.RET_OK = 0
+mcu_enums.RET_ERR = -1
+
 return mcu_enums

@@ -11,6 +11,16 @@ local mcu_service = require 'mcu.mcu_service'
 local fructrl = require 'mcu.upgrade.fructl_handler'
 local cmn = require 'common'
 local log = require 'mc.logging'
+local utils = require 'mc.utils'
+local utils_core = require 'utils.core'
+local file_sec = require 'utils.file'
+local MCU_ENUMS = require 'mcu.enum.mcu_enums'
+local smc_mcu_object = require 'mcu.smc_mcu_object'
+local smc_interface = require 'mcu.upgrade.smc_interface'
+local unit_manager = require 'unit_manager.unit_manager'
+local skynet = require 'skynet'
+local vos = require 'utils.vos'
+local gen_hw_bus = require 'general_hardware_bus'
 
 TestMcuService = {}
 function TestMcuService:test_get_vrd_info()
@@ -258,4 +268,100 @@ function TestMcuService:test_start_update_mcu_version_error_handling()
     if not test_ok then
         error(test_err)
     end
+end
+
+function TestMcuService:test_on_dump_mcu_log_cb()
+    local type_list = string.char(3, 0, 0, 0)
+    local type_info = string.char(1, 5, 1)
+    local log_data = string.char(100, 100, 100, 100, 100)
+    fructrl.get_power_status = function() return 'ON' end
+    file_sec.check_realpath_before_open_s = function ()
+        return MCU_ENUMS.RET_OK
+    end
+    local blkread = smc_interface.blkread
+    local blkwrite = smc_interface.blkwrite
+    smc_interface.blkread = function (smc_interface, cmd, len) 
+        if cmd == 0x1C100 then
+            return true, type_list
+        end
+        if cmd == 0x1C501 then
+            return true, type_info
+        end
+        if cmd == 0x1C901 then
+            return true, log_data
+        end
+    end
+
+    smc_interface.blkwrite = function(smc_interface, cmd, data)
+        if cmd == 0x1CC00 then
+            return true
+        end
+    end
+    local app = {
+        bus = 'test_bus'
+    }
+    gen_hw_bus.new(app)
+    unit_manager.get_instance().device_names = {'test'}
+    local obj = smc_mcu_object.new({['BoardType'] = 'BCU', ['UID'] = '1825'}, '0101', MCU_ENUMS.SMC_CHANNEL, false, {})
+    local old_loop = skynet.fork_loop
+    skynet.fork_loop = function(arg1, cb) cb() end
+    obj.collect_mcu_dump_info_task(obj)
+    local hex_data = string.format('=======================MCU_1825_LOG Time:%s=================\n',
+        os.date("%Y%m%d%H%M%S", os.time()))
+    utils_core.mkdir_with_parents('/test', utils.S_IRWXU | utils.S_IRGRP | utils.S_IXGRP)
+    mcu_service:on_dump_mcu_log_cb(1, '/test')
+    for i = 1, #log_data do
+        hex_data = hex_data .. string.format('0x%02x ', string.byte(log_data, i))
+    end
+    hex_data = hex_data .. '\n'
+    local reg_info = ""
+    local fp = io.open('/test/pll_reg_dump', 'r')
+    if not fp then
+        print('cannot open file /test/pll_reg_dump')
+    else
+        reg_info = fp:read('a')
+        lu.assertEquals(reg_info, hex_data)
+        fp:close()
+    end    
+    skynet.fork_loop = old_loop
+    smc_interface.blkread = blkread
+    smc_interface.blkwrite = blkwrite
+    utils.remove_file(MCU_ENUMS.MCU_LOG_PATH)
+    utils.remove_file('/test')
+end
+
+function TestMcuService:test_get_loop_time()
+    local old_tick_get = vos.vos_tick_get
+    local time = 3000
+    vos.vos_tick_get = function() 
+        return time + 3000 
+    end
+    local loop_time
+    smc_mcu_object.mcu_log_type_record = {}
+    for i = 1, 3 do 
+        loop_time = smc_mcu_object:get_loop_time()
+    end
+    lu.assertEquals(loop_time, 360000)
+
+    vos.vos_tick_get = function() 
+        return time + 900000 
+    end
+    smc_mcu_object.mcu_log_type_record = {}
+    for i = 1, 3 do 
+        loop_time = smc_mcu_object:get_loop_time()
+    end
+    lu.assertEquals(loop_time, 360000)
+
+    vos.vos_tick_get = old_tick_get
+end
+
+function TestMcuService:test_save_log_file()
+    local old_move_file_s = file_sec.move_file_s
+    file_sec.move_file_s = function(src, dest) 
+        error('test') 
+        return 0
+    end
+    local ret, _ = pcall(smc_mcu_object.save_log_file, smc_mcu_object, '/test', 'test_log')
+    file_sec.move_file_s =  old_move_file_s
+    lu.assertEquals(ret, true)
 end
