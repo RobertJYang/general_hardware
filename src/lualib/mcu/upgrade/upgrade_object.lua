@@ -16,6 +16,7 @@ local utils_core = require 'utils.core'
 local cmn = require 'common'
 local file_sec = require 'utils.file'
 local chip_lock_singleton = require 'chip_lock'
+local defs = require 'mcu.upgrade.defs'
 
 local RET_OK = 0
 local RET_ERR = -1
@@ -155,17 +156,17 @@ function upgrade_object:init_upgrade(lib_size, bin_size, fw_info)
     return RET_OK
 end
 
-
-local function get_send_params(vendor, board_type, fw_type)
+function upgrade_object:get_send_params(vendor, board_type, fw_type)
     log:notice('[McuUpgrade]vendor:%s,BoardType:%s,fw_type:%s', vendor, board_type, fw_type)
     -- 默认的MCU升级为写入内存,每写入2048btype等待10ms,每次写入96个字节
     local send_params_list = {}
-    send_params_list.delay = 1
-    send_params_list.subsection_size = 2048
-    send_params_list.smc_data_len = MCU_ENUMS.SMC_FILE_DATA_LEN
+    send_params_list.delay = 1 -- 等待时间(单位: 10ms)
+    send_params_list.subsection_size = 2048 -- 每次传输数据(单位：B)
+    send_params_list.smc_data_len = MCU_ENUMS.SMC_FILE_DATA_LEN -- smc传输数据长度(单位：B)
+    send_params_list.upgrade_mode = defs.UPGRADE_MODE.STANDARD -- 升级模式：0-标准模式，1-升级包只发送1次
 
     if vendor and vendor == 1 and fw_type and fw_type == 0 and board_type ~= 'ACU' then
-        -- 写入flash为等待4s, 硬件建议每2304KB等待
+        -- 写入flash为等待4s, 硬件建议每2304B等待
         -- MCU:每次传包有效数据长度是96Byte，设置为2304Byte为96Byte的倍数，方便MCU将传入的数据写入内部flash
         send_params_list.delay = 400
         send_params_list.subsection_size = 2304
@@ -174,6 +175,12 @@ local function get_send_params(vendor, board_type, fw_type)
         -- ST基础板的MCU升级硬件建议等待0.5s
         send_params_list.delay = 50
         send_params_list.subsection_size = 2304
+    end
+    if vendor and vendor == 2 and fw_type == 2 and board_type == 'BCU' then
+        -- SD5005写入flash为等待400ms, 硬件建议每2304B等待
+        send_params_list.delay = 40
+        send_params_list.subsection_size = 2304
+        send_params_list.upgrade_mode = defs.UPGRADE_MODE.SEND_ONLY_ONCE
     end
     -- NPU模组的MCU升级每次写入240个字节
     if board_type == 'ACU' then
@@ -186,7 +193,7 @@ end
 --- @function 发送文件给MCU
 --- @param file_name string 升级文件路径
 --- @return number RET_OK和RET_ERR
-function upgrade_object:send_upgrade_file(file_name, upg_prog_cb)
+function upgrade_object:send_upgrade_file(file_name, upg_prog_cb, upgrade_details)
     local file = file_sec.open_s(file_name, "rb")
     if not file then
         return RET_ERR
@@ -205,22 +212,30 @@ function upgrade_object:send_upgrade_file(file_name, upg_prog_cb)
         delay = sub_comp.Delay -- 新MCU支持获取建议等待时间, 单位为100ms
     end
     local board_type = obj:get_board_type()
-    local send_params_list = get_send_params(vendor, board_type, fw_type)
+    local send_params_list = self:get_send_params(vendor, board_type, fw_type)
     -- 如果MCU支持获取等待时间, 则替换等待时间为MCU获取,0和255为无效值
     if delay and delay > 0 and delay ~= 255 and board_type == 'BCU' then
         send_params_list.delay = delay * 10
     end
 
-    local ok
     if board_type == 'ACU' then
-        ok = obj.interface:send_acu_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb)
-    else
-        ok = obj.interface:send_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb)
+        local ok = obj.interface:send_acu_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb)
+        if not ok then
+            log:error("send_upgrade_file failed")
+            return RET_ERR
+        end
+        return RET_OK
     end
+
+    if send_params_list.upgrade_mode == defs.UPGRADE_MODE.SEND_ONLY_ONCE and upgrade_details.ever_send_file_success == 1 then
+        return RET_OK -- SD5005 VRD升级文件只需传输一次
+    end
+    local ok = obj.interface:send_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb)
     if not ok then
         log:error("send_upgrade_file failed")
         return RET_ERR
     end
+    upgrade_details.ever_send_file_success = 1
     return RET_OK
 end
 
@@ -435,9 +450,9 @@ function upgrade_object:reset_mcu_before_upgrade(try_count)
     return self:wait_mcu_to_available(MCU_ENUMS.MCU_UPGRADE_DELAY.T180)
 end
 
-function upgrade_object:upgrade_process(dir, fw_info, process_callback)
+function upgrade_object:upgrade_process(upgrade_details, fw_info, process_callback)
     for index = 1, MCU_UPGRADE_TRY_COUNT do
-        local ret = self:retry_upgrade(dir, fw_info, process_callback, index)
+        local ret = self:retry_upgrade(upgrade_details, fw_info, process_callback, index)
         log:notice('upgrade result is %s, upgrade %s', ret, MCU_ENUMS.RET_CODE_REASON[ret] or 'unknown')
         if index ~= 1 then
             log:notice('retry res is %s, upgrade %s', ret, MCU_ENUMS.RET_CODE_REASON[ret] or 'unknown')
@@ -494,7 +509,7 @@ end
 
 --- @function 升级流程
 -- 无论升级成功还是失败，都要执行关闭操作
-function upgrade_object:retry_upgrade(dir, fw_info, process_callback, try_count)
+function upgrade_object:retry_upgrade(upgrade_details, fw_info, process_callback, try_count)
     local ret = self:reset_mcu_before_upgrade(try_count)
     if ret ~= RET_OK then
         return self:log_err_and_close('reset mcu failed', ret)
@@ -504,12 +519,12 @@ function upgrade_object:retry_upgrade(dir, fw_info, process_callback, try_count)
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Get mcu upgrade file path",
         fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
     -- 获取升级对象的升级文件路径
-    local file_path, bin_size = self:get_file_path(dir)
+    local file_path, bin_size = self:get_file_path(upgrade_details.dir)
     if not file_path then
         log:error("failed to get MCU upgrade file_path")
         return RET_ERR
     end
-    self.path = string.sub(file_path, #dir + 1, -1):gsub("%.bin$", "")
+    self.path = string.sub(file_path, #upgrade_details.dir + 1, -1):gsub("%.bin$", "")
 
     -- 判断可升级状态
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Get upgrade support status",
@@ -530,7 +545,7 @@ function upgrade_object:retry_upgrade(dir, fw_info, process_callback, try_count)
     -- 发送升级文件
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Send upgrade file",
         fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
-    ret = self:send_upgrade_file(file_path, process_callback)
+    ret = self:send_upgrade_file(file_path, process_callback, upgrade_details)
     if ret == RET_ERR then
         return self:log_err_and_close('fail to upload file to mcu', RET_ERR)
     end

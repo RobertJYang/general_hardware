@@ -43,7 +43,8 @@ local function stub_upgrade_object(board_type)
         return {
             get_board_type = function () return board_type end,
             interface = {
-                send_upgrade_file = function () end
+                send_upgrade_file = function () end,
+                send_acu_upgrade_file = function () end
             }
         }
     end
@@ -58,14 +59,31 @@ end
 function TestUpgradeobject:test_send_upgrade_file()
     stub_upgrade_object('BCU')
     local upg_prog_cb = {}
+    local upgrade_details = {dir = 'test', ever_send_file_success = 0}
     local ok = pcall(function()
-        return upgrade_object:send_upgrade_file(file_name, upg_prog_cb)
+        return upgrade_object:send_upgrade_file(file_name, upg_prog_cb, upgrade_details)
     end)
+    lu.assertEquals(ok, true)
+    upgrade_object.get_ref_mcu = old_function.get_ref_mcu
+    upgrade_object.get_ref_subcomp = old_function.get_ref_subcomp
 
+    stub_upgrade_object('ACU')
+    ok = pcall(function()
+        return upgrade_object:send_upgrade_file(file_name, upg_prog_cb, upgrade_details)
+    end)
     utils.remove_file(file_name)
     lu.assertEquals(ok, true)
     upgrade_object.get_ref_mcu = old_function.get_ref_mcu
     upgrade_object.get_ref_subcomp = old_function.get_ref_subcomp
+end
+
+function TestUpgradeobject:test_get_send_params()
+    local vendor = 2
+    local fw_type = 2
+    local board_type = 'BCU'
+
+    local ok = pcall(upgrade_object.get_send_params, upgrade_object, vendor, board_type, fw_type)
+    lu.assertEquals(ok, true)
 end
 
 -- 测试升级文件路径
@@ -123,8 +141,9 @@ function TestUpgradeobject:test_retry_upgrade()
     upgrade_object.exec_valid_action_with_condition = function () return 0 end
     upgrade_object.update_firmware_version = function () end
 
+    local upgrade_details = {dir = 'test', ever_send_file_success = 0}
     local fw_info = {fw_obj = {id = 'MCU'}, fw_index = 1}
-    local ok = pcall(upgrade_object.retry_upgrade, upgrade_object, 'test', fw_info, {}, 1)
+    local ok = pcall(upgrade_object.retry_upgrade, upgrade_object, upgrade_details, fw_info, {}, 1)
     lu.assertEquals(ok, true)
 
     upgrade_object.get_ref_mcu = old_function.get_ref_mcu

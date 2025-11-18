@@ -110,7 +110,7 @@ local function load_one_fw(upg_vrd_obj, fw_info, dir, valid_details)
     -- 生效过程pcall捕获异常，防止中间失败导致无法解锁
     local ok, ret_code = pcall(function ()
         local old_version = get_single_vrd_version(fw_info.fw_obj)
-        local ret = upgrade_service_comm.upgrade_mcu(upg_vrd_obj.bus, fw_info.fw_obj, fw_info, dir)
+        local ret = upgrade_service_comm.upgrade_mcu(upg_vrd_obj.bus, fw_info.fw_obj, fw_info, valid_details)
         upgrade_service_comm.record_upgrade_log(valid_details.firmware_type, ret, fw_info.fw_obj, old_version)
         if ret == MCU_ENUMS.MCU_UPGRADE_STATUS.LOW_VERSION then
             log:warn('[vrd valid task] upgrade file version low, firmware index:%s', fw_info.fw_index)

@@ -64,4 +64,9 @@ defs.active_firmware_type = {
 defs.VRD_NAME = 'Vrd'
 defs.VDM_NAME = 'Vdm'
 
+defs.UPGRADE_MODE = {
+    STANDARD = 0,
+    SEND_ONLY_ONCE = 1
+}
+
 return defs
