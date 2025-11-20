@@ -71,6 +71,7 @@ local rspNpuPowerCap = bs.new([[<<
     total_length:4/little-unit:8,
     respond_length:4/little-unit:8,
     power_cap:4/little-unit:8,
+    max_power_cap:4/little-unit:8,
     tail/binary
     >>]])
 
@@ -85,17 +86,21 @@ local reqNpuPowerCap = {DestNetFn = 0x30, Cmd = 0x98, Payload = npu_dmp_req:pack
 })}
 
 -- 获取NPU功耗封顶值
-function imu_cmd.get_npu_mpdule_power_cap(bus, module_id)
-    local id = module_id * 2 - 1 --根据模组id获取对应模组的主die id，当前硬件只支持通过主die查询模组功耗封顶
+function imu_cmd.get_npu_mpdule_power_cap(bus, id)
     local result, payload = ipmi.request(bus, {channel_type.CT_ME:value(), id}, reqNpuPowerCap)
     if result == comp_code.Success then
         local data = INVALID_READING
+        local max_data = nil
         local rsp = rspNpuPowerCap:unpack(payload)
         if rsp and rsp.power_cap then
-            data = rsp.power_cap // 1000 --单位W
-            log:debug('NpuBoard%s power_cap is %s', module_id, data)
+            data = rsp.power_cap
+            log:debug('Npu%s power_cap is %s', id, data)
         end
-        return result, data
+        if rsp and rsp.max_power_cap and rsp.max_power_cap < INVALID_READING and rsp.max_power_cap > 0 then
+            max_data = rsp.max_power_cap
+            log:debug('Npu%s max_power_cap is %s', id, max_data)
+        end
+        return result, data, max_data
     end
     return result
 end

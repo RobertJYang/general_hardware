@@ -12,6 +12,52 @@ local utils = require 'mc.utils'
 
 local MNpuBoard = {}
 
+---@class MNpuBoard.PowerCapReduce
+---@field PowerCapReduce integer
+local TPowerCapReduce = {}
+TPowerCapReduce.__index = TPowerCapReduce
+TPowerCapReduce.group = {}
+
+local function TPowerCapReduce_from_obj(obj)
+    return setmetatable(obj, TPowerCapReduce)
+end
+
+function TPowerCapReduce.new(PowerCapReduce)
+    return TPowerCapReduce_from_obj({PowerCapReduce = PowerCapReduce})
+end
+---@param obj MNpuBoard.PowerCapReduce
+function TPowerCapReduce:init_from_obj(obj)
+    self.PowerCapReduce = obj.PowerCapReduce
+end
+
+function TPowerCapReduce:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TPowerCapReduce.group)
+end
+
+TPowerCapReduce.from_obj = TPowerCapReduce_from_obj
+
+TPowerCapReduce.proto_property = {'PowerCapReduce'}
+
+TPowerCapReduce.default = {0}
+
+TPowerCapReduce.struct = {{name = 'PowerCapReduce', is_array = false, struct = nil}}
+
+function TPowerCapReduce:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'PowerCapReduce', self.PowerCapReduce, 'uint16', false, errs, need_convert)
+
+    TPowerCapReduce:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TPowerCapReduce.proto_property, errs, need_convert)
+    return self
+end
+
+function TPowerCapReduce:unpack(_)
+    return self.PowerCapReduce
+end
+
+MNpuBoard.PowerCapReduce = TPowerCapReduce
+
 ---@class MNpuBoard.ComputingUnitResetLocked
 ---@field ComputingUnitResetLocked integer
 local TComputingUnitResetLocked = {}

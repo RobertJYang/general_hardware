@@ -1298,6 +1298,13 @@
                             "$ref": "base.json#/U8"
                         }
                     ]
+                },
+                "PowerCapReduce": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U16"
+                        }
+                    ]
                 }
             },
             "type": "object",
