@@ -54,6 +54,7 @@ local device_mgmt = require 'device_mgmt.device_mgmt'
 local independent_vrd_service = require 'independent_vrd.ind_vrd_service'
 local metric_collect = require 'metric_collect'
 local smc_firmware_status = require 'release_command.smc_firmware_status'
+local gen_hw_bus = require 'general_hardware_bus'
 
 local DFT_SWITCH<const> = {
     ['DftMemoryVolt'] = 1,
@@ -72,6 +73,7 @@ local DFT_SWITCH<const> = {
 local gen_hw_app = class(c_service)
 
 function gen_hw_app:ctor()
+    self.gen_hw_bus = gen_hw_bus.new(self)
     self.service_manager = c_service_manager.new()
     self.unit_manager = unit_manager.new(self.service_manager)
     factory.register_to_factory("unit_manager", self.unit_manager)

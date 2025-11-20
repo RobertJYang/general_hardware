@@ -44,6 +44,7 @@ local SMC_VRD_DATA_READ_OFFSET = 128 --获取VRD故障诊断信息param为偏移
 local MAX_RETRANS_TIMES<const> = 5 -- 每2k最大尝试次数5
 local MAX_RETRY_TIMES<const> = 5 -- 读取smc命令字返回值防抖的最大重试次数5
 local MAX_PARAM_VALUE<const> = 0xFF -- smc命令字param最大只支持255
+local SMC_MCU_LOG_TYPE_LIST<const> = 4
 
 function smc_interface:blkwrite(cmd, data)
     local ok, err = pcall(smc.chip_blkwrite, self.chip, cmd, data)
@@ -610,4 +611,92 @@ function smc_interface:start_reset_mcu()
 
     return ok
 end
+
+--- @funciton h获取MCU是否支持日志收集和可收集的日志类型
+--- @return any 是否支持日志收集
+--- @return any 可收集的日志类型
+--- func = 00h, command=0x70, ms=0, rw=1, param=0
+function smc_interface:get_type_list()
+    local cmd = 0x1C100
+    local type_list = {}
+    local data = 0
+    local ok, rsp = self:blkread(cmd, 4)
+    if not ok or not rsp then
+        log:debug('smc read (get type list) failed, rsp = %s', rsp)
+        return nil
+    end
+    for i = 1, SMC_MCU_LOG_TYPE_LIST do
+        data = string.sub(rsp, i, i):byte()
+        table.insert(type_list, data)
+    end
+    local is_supported = type_list[1] & 1
+    return is_supported, type_list
+end
+
+--- @funciton h获取MCU特性类型日志的基本信息
+--- @param type any 日志类型
+--- @return u8 单个type类型的总帧数
+--- @return u8 单帧长度
+--- @return u8 日志格式（1：reg, 2:txt)
+--- func = 00h, command=0x71, ms=0, rw=1, param=0
+function smc_interface:get_mcu_type_info(type)
+    local cmd = 0x1C500 + type
+    local ok, rsp = self:blkread(cmd, 3)
+    if not ok  or not rsp then
+        log:error('smc read (get mcu type info) failed, rsp = %s', rsp)
+        return nil
+    end
+
+    local ret = {
+        ['num_total_frames'] = string.sub(rsp, 1, 1):byte(),
+        ['bytes_per_frame'] = string.sub(rsp, 2, 2):byte(),
+        ['format'] = MCU_ENUMS.MCU_LOG_FORMAT[string.sub(rsp, 3, 3):byte()]
+    }
+    return ret
+end
+
+--- @funciton 获取单帧数据
+--- @param index any当前帧的序号
+--- @param len any 单帧长度
+--- @param format any 日志格式
+--- @return string 单帧数据
+--- func = 00h, command=0x72, ms=0, rw=1, param=0
+function smc_interface:get_single_frame(type_info)
+    local retry_times = 3
+    local cmd = 0x1C900
+    local single_data = ''
+    local log_data = ''
+    local hex_data = ''
+    local ok 
+    for offset = 1, type_info['num_total_frames'], 1 do
+        for i = 1, retry_times, 1 do
+            ok, single_data = self:blkread(cmd + offset, type_info['bytes_per_frame'])
+            if ok and #single_data ~= 0 then
+                break
+            end
+            log:error('smc read (get mcu single frame) failed, offset = %s, index = %s, rsp = %s', offset, i , single_data)
+        end
+        log_data = log_data .. single_data
+    end
+
+    if type_info['format'] == 'reg' then
+        for i = 1, #log_data do
+            hex_data = hex_data .. string.format('0x%02X ', string.byte(log_data, i))
+        end
+        return hex_data
+    end
+    return log_data
+end
+
+--@function 清除特定类型日志
+--@param type any 日志类型
+function smc_interface:clear_mcu_log()
+    local cmd = 0x1CC00
+    local data = string.char(0x00)
+    local ok = self:blkwrite(cmd, data)
+    if not ok then
+        log:error('smc write (clear mcu log) failed')
+    end
+end
+
 return smc_interface

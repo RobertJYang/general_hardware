@@ -14,6 +14,7 @@ local utils = require 'mc.utils'
 local signal = require 'mc.signal'
 local file_sec = require 'utils.file'
 local utils_core = require 'utils.core'
+local vos = require 'utils.vos'
 local fructrl = require 'mcu.upgrade.fructl_handler'
 local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 local smc_mcu_object = require 'mcu.smc_mcu_object'
@@ -206,6 +207,17 @@ function mcu_service:on_dump_mcu_cb(ctx, path)
     log:notice('mcu info collect finish')
 end
 
+--收集MCU日志
+function mcu_service:on_dump_mcu_log_cb(ctx, path)
+    --从持久化目录中复制数据到一键收集路径下
+    if vos.get_file_accessible(MCU_ENUMS.MCU_LOG_PATH) then
+        local res = vos.system_s('/bin/cp', '-r', MCU_ENUMS.MCU_LOG_PATH .. '/.', path)
+        if res ~= MCU_ENUMS.RET_OK then
+            log:error('cp mcu log failed')
+        end
+    end
+end
+
 function mcu_service:on_dump_cb(ctx, path)
     if not path then
         log:error('path is nil')
@@ -213,6 +225,7 @@ function mcu_service:on_dump_cb(ctx, path)
     end
     self:on_dump_mcu_cb(ctx, path)
     self:on_dump_vrd_cb(ctx, path)
+    self:on_dump_mcu_log_cb(ctx, path)
 end
 
 function mcu_service:init(bus, db)
