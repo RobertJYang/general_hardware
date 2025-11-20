@@ -41,6 +41,7 @@ local UNRESET<const> = 1
 local LOCK_INDEX<const> = 2
 local RESET_UNLOCK<const> = 0
 local REGION_NAME_IDNEX<const> = 3
+local ALL_NPU_BOARD_NUM<const> = 255
 local NPUBOARD_POWERWATTS<const> = 'npuboard.powerwatts'
 
 local NPUBOARD_METRIC_NAME<const> = {
@@ -822,15 +823,46 @@ function unit_manager:get_board_obj_by_position(position)
 end
 
 function unit_manager:npu_mpdule_power_cap(bus, module_id)
-    local _, powercap = imu_cmd.get_npu_mpdule_power_cap(bus, module_id)
+    local id = module_id * 2 - 1 --根据模组id获取对应模组的主die id，当前硬件只支持通过主die查询模组功耗封顶
+    local _, powercap = imu_cmd.get_npu_mpdule_power_cap(bus, id)
     if powercap then
         local npuboard = self:get_npu_by_slot(module_id)
         if not npuboard then
             log:error('[unit_manager] update npu powercap faild, slot(%s) invalid', module_id)
             return
         end
-        npuboard:set_prop('PowerCapWatts', powercap, 'bmc.kepler.Systems.Board.NpuBoard')
+        -- powercap 单位W
+        npuboard:set_prop('PowerCapWatts', powercap // 1000, 'bmc.kepler.Systems.Board.NpuBoard')
     end
+end
+
+function unit_manager:set_npu_power_cap_reduce(bus, power_cap_reduce)
+    local set_flag = false
+    for _, npu_board in pairs(self.npu_boards) do
+        if npu_board:get_prop('BusType') ~= NPU_REGION_TYPE then
+            log:error('current npuboard bustype can not set access npuid')
+            return false
+        end
+        local ok = pcall(function ()
+            if not set_flag then
+                npu_board:set_prop('PowerCapReduce', power_cap_reduce)
+                set_flag = true
+            end
+        end)
+        if not ok or npu_board:get_prop('PowerCapReduce') ~= power_cap_reduce then
+            log:error('set powercap reduce to cpld failed')
+            return false
+        end
+        local board_id = npu_board:get_prop('Slot')
+        local _, power_cap, max_power_cap = imu_cmd.get_npu_mpdule_power_cap(bus, board_id)
+        if power_cap then
+            npu_board:set_prop('PowerCapWatts', power_cap, 'bmc.kepler.Systems.Board.NpuBoard')
+        end
+        if max_power_cap then
+            npu_board:set_prop('MaxPowerCapWatts', max_power_cap, 'bmc.kepler.Systems.Board.NpuBoard')
+        end
+    end
+    return true
 end
 
 function unit_manager:set_npu_power_cap(obj, ctx, configs)
@@ -839,12 +871,22 @@ function unit_manager:set_npu_power_cap(obj, ctx, configs)
     for k, v in pairs(configs) do
         --入参configs为字典，key是npuid，value是对应id的power偏移量
         log:debug('configs k=%s, id=%s, power=%s', k, v.NpuId, v.Power)
+
+        if v.NpuId == ALL_NPU_BOARD_NUM then
+            local ok = self:set_npu_power_cap_reduce(self.bus, v.Power)
+            if not ok then
+                failed_list[#failed_list + 1] = v.NpuId
+            end
+            goto continue
+        end
+
         statu = imu_cmd.set_npu_cap_param(self.bus, v.NpuId, v.Power)
         if statu ~= comp_code.Success then
             failed_list[#failed_list + 1] = v.NpuId
         else
             self:npu_mpdule_power_cap(self.bus, v.NpuId)
         end
+        ::continue::
         cmn.skynet.sleep(50)
     end
     return failed_list

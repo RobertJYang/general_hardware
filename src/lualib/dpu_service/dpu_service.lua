@@ -615,6 +615,8 @@ function dpu_service:on_upgrade_prepare(_, system_id, firmware_type, cfg_path, _
 
     if next(self.upgradable_cfgs) == nil then
         log:notice("upgradable cfgs empty")
+        client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '',
+            utils.DBUS_CALL_CODE.RET_ERR, parameters)
         return
     end
 

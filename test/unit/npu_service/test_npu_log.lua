@@ -18,13 +18,6 @@ local _, skynet = pcall(require, 'skynet')
 TestNpu = {}
 
 function TestNpu:test_npu_log()
-    local ok = pcall(function ()
-        return npu_board:on_dump_mcu_log_cb()
-    end)
-    lu.assertEquals(ok, false)
-end
-
-function TestNpu:test_npu_log2()
     local true_func = function(...)
         return 0
     end

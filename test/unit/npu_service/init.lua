@@ -9,3 +9,4 @@
 
 UNIT_TEST = true
 require 'npu_service.test_npu_log'
+require 'npu_service.test_npu_power_cap'

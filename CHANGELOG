@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.9] -2025-11-20
+提供支持NPU板功耗封顶的资源协作接口
+
 ## [1.90.8] -2025-11-18
 支持一键收集日志中增加PLL寄存器信息
 

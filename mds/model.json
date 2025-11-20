@@ -808,6 +808,12 @@
                 ],
                 "baseType": "U8",
                 "default": 0
+            },
+            "PowerCapReduce": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U16"
             }
         }
     },
