@@ -4395,10 +4395,15 @@
                     ]
                 },
                 "SmcChip": {
-                    "refInterface": "bmc.kepler.Chip.BlockIO",
                     "allOf": [
                         {
                             "$ref": "base.json#/U8[]"
+                        },
+                        {
+                            "refInterfaces": [
+                                "bmc.kepler.Chip",
+                                "bmc.kepler.Chip.BlockIO"
+                            ]
                         }
                     ]
                 },

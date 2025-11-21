@@ -10,8 +10,18 @@
 local validate = require 'mc.validate'
 local utils = require 'mc.utils'
 local mdb = require 'mc.mdb'
+local create_enum_type = require 'mc.enum'
 
 local SystemControl = {}
+
+---@class SystemControl.LockCause: Enum
+local ELockCause = create_enum_type('LockCause')
+ELockCause.default = ELockCause.new('')
+ELockCause.struct = nil
+ELockCause.Default = ELockCause.new('The current status does not support the reset operation')
+ELockCause.BiosDuringPost = ELockCause.new('BIOS POST stage does not support the reset operation')
+
+SystemControl.LockCause = ELockCause
 
 ---@class SystemControl.ResetCause
 ---@field ResetCause integer
@@ -151,19 +161,22 @@ SystemControl.SetResetLockStatusRsp = TSetResetLockStatusRsp
 ---@field ResetMode string
 ---@field OperationType string
 ---@field TimeoutSeconds integer
+---@field LockCause SystemControl.LockCause
 local TSetResetLockStatusReq = {}
 TSetResetLockStatusReq.__index = TSetResetLockStatusReq
 TSetResetLockStatusReq.group = {}
 
 local function TSetResetLockStatusReq_from_obj(obj)
+    obj.LockCause = obj.LockCause and SystemControl.LockCause.new(obj.LockCause)
     return setmetatable(obj, TSetResetLockStatusReq)
 end
 
-function TSetResetLockStatusReq.new(ResetMode, OperationType, TimeoutSeconds)
+function TSetResetLockStatusReq.new(ResetMode, OperationType, TimeoutSeconds, LockCause)
     return TSetResetLockStatusReq_from_obj({
         ResetMode = ResetMode,
         OperationType = OperationType,
-        TimeoutSeconds = TimeoutSeconds
+        TimeoutSeconds = TimeoutSeconds,
+        LockCause = LockCause
     })
 end
 ---@param obj SystemControl.SetResetLockStatusReq
@@ -171,6 +184,7 @@ function TSetResetLockStatusReq:init_from_obj(obj)
     self.ResetMode = obj.ResetMode
     self.OperationType = obj.OperationType
     self.TimeoutSeconds = obj.TimeoutSeconds
+    self.LockCause = obj.LockCause
 end
 
 function TSetResetLockStatusReq:remove_error_props(errs, obj)
@@ -179,13 +193,14 @@ end
 
 TSetResetLockStatusReq.from_obj = TSetResetLockStatusReq_from_obj
 
-TSetResetLockStatusReq.proto_property = {'ResetMode', 'OperationType', 'TimeoutSeconds'}
+TSetResetLockStatusReq.proto_property = {'ResetMode', 'OperationType', 'TimeoutSeconds', 'LockCause'}
 
-TSetResetLockStatusReq.default = {'', '', 0}
+TSetResetLockStatusReq.default = {'', '', 0, SystemControl.LockCause.default}
 
 TSetResetLockStatusReq.struct = {
     {name = 'ResetMode', is_array = false, struct = nil}, {name = 'OperationType', is_array = false, struct = nil},
-    {name = 'TimeoutSeconds', is_array = false, struct = nil}
+    {name = 'TimeoutSeconds', is_array = false, struct = nil},
+    {name = 'LockCause', is_array = false, struct = SystemControl.LockCause.struct}
 }
 
 function TSetResetLockStatusReq:validate(prefix, errs, need_convert)
@@ -194,14 +209,16 @@ function TSetResetLockStatusReq:validate(prefix, errs, need_convert)
     validate.Optional(prefix .. 'ResetMode', self.ResetMode, 'string', false, errs, need_convert)
     validate.Optional(prefix .. 'OperationType', self.OperationType, 'string', false, errs, need_convert)
     validate.Optional(prefix .. 'TimeoutSeconds', self.TimeoutSeconds, 'uint32', false, errs, need_convert)
+    validate.Optional(prefix .. 'LockCause', self.LockCause, 'SystemControl.LockCause', false, errs, need_convert)
 
     TSetResetLockStatusReq:remove_error_props(errs, self)
     validate.CheckUnknowProperty(self, TSetResetLockStatusReq.proto_property, errs, need_convert)
     return self
 end
 
-function TSetResetLockStatusReq:unpack(_)
-    return self.ResetMode, self.OperationType, self.TimeoutSeconds
+function TSetResetLockStatusReq:unpack(raw)
+    local LockCause = utils.unpack_enum(raw, self.LockCause)
+    return self.ResetMode, self.OperationType, self.TimeoutSeconds, LockCause
 end
 
 SystemControl.SetResetLockStatusReq = TSetResetLockStatusReq
@@ -669,7 +686,7 @@ SystemControl.interface = mdb.register_interface('bmc.kepler.SystemControl', {
     WarmReset = {'a{ss}', '', TWarmResetReq, TWarmResetRsp},
     ForceResetWithCause = {'a{ss}yy', '', TForceResetWithCauseReq, TForceResetWithCauseRsp},
     GracefulResetWithCause = {'a{ss}yy', 'i', TGracefulResetWithCauseReq, TGracefulResetWithCauseRsp},
-    SetResetLockStatus = {'a{ss}ssu', '', TSetResetLockStatusReq, TSetResetLockStatusRsp}
+    SetResetLockStatus = {'a{ss}ssus', '', TSetResetLockStatusReq, TSetResetLockStatusRsp}
 }, {})
 
 return SystemControl

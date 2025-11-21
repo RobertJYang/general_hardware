@@ -2555,7 +2555,10 @@
                     "CSR"
                 ],
                 "baseType": "U8[]",
-                "refInterface": "bmc.kepler.Chip.BlockIO"
+                "refInterfaces": [
+                    "bmc.kepler.Chip",
+                    "bmc.kepler.Chip.BlockIO"
+                ]
             },
             "I2CUpgradeChip": {
                 "usage": [
