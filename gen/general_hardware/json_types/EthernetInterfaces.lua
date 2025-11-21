@@ -153,6 +153,53 @@ end
 
 EthernetInterfaces.Port = TPort
 
+---@class EthernetInterfaces.Ipv6DynamicRouteRAPreferred
+---@field Ipv6DynamicRouteRAPreferred boolean
+local TIpv6DynamicRouteRAPreferred = {}
+TIpv6DynamicRouteRAPreferred.__index = TIpv6DynamicRouteRAPreferred
+TIpv6DynamicRouteRAPreferred.group = {}
+
+local function TIpv6DynamicRouteRAPreferred_from_obj(obj)
+    return setmetatable(obj, TIpv6DynamicRouteRAPreferred)
+end
+
+function TIpv6DynamicRouteRAPreferred.new(Ipv6DynamicRouteRAPreferred)
+    return TIpv6DynamicRouteRAPreferred_from_obj({Ipv6DynamicRouteRAPreferred = Ipv6DynamicRouteRAPreferred or false})
+end
+---@param obj EthernetInterfaces.Ipv6DynamicRouteRAPreferred
+function TIpv6DynamicRouteRAPreferred:init_from_obj(obj)
+    self.Ipv6DynamicRouteRAPreferred = obj.Ipv6DynamicRouteRAPreferred or false
+end
+
+function TIpv6DynamicRouteRAPreferred:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TIpv6DynamicRouteRAPreferred.group)
+end
+
+TIpv6DynamicRouteRAPreferred.from_obj = TIpv6DynamicRouteRAPreferred_from_obj
+
+TIpv6DynamicRouteRAPreferred.proto_property = {'Ipv6DynamicRouteRAPreferred'}
+
+TIpv6DynamicRouteRAPreferred.default = {false}
+
+TIpv6DynamicRouteRAPreferred.struct = {{name = 'Ipv6DynamicRouteRAPreferred', is_array = false, struct = nil}}
+
+function TIpv6DynamicRouteRAPreferred:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'Ipv6DynamicRouteRAPreferred', self.Ipv6DynamicRouteRAPreferred, 'bool', false, errs,
+        need_convert)
+
+    TIpv6DynamicRouteRAPreferred:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TIpv6DynamicRouteRAPreferred.proto_property, errs, need_convert)
+    return self
+end
+
+function TIpv6DynamicRouteRAPreferred:unpack(_)
+    return self.Ipv6DynamicRouteRAPreferred
+end
+
+EthernetInterfaces.Ipv6DynamicRouteRAPreferred = TIpv6DynamicRouteRAPreferred
+
 ---@class EthernetInterfaces.DefaultFactoryIpVersion
 ---@field DefaultFactoryIpVersion string
 local TDefaultFactoryIpVersion = {}
@@ -722,6 +769,98 @@ function TVLANEnable:unpack(_)
 end
 
 EthernetInterfaces.VLANEnable = TVLANEnable
+
+---@class EthernetInterfaces.Channel
+---@field Channel integer
+local TChannel = {}
+TChannel.__index = TChannel
+TChannel.group = {}
+
+local function TChannel_from_obj(obj)
+    return setmetatable(obj, TChannel)
+end
+
+function TChannel.new(Channel)
+    return TChannel_from_obj({Channel = Channel})
+end
+---@param obj EthernetInterfaces.Channel
+function TChannel:init_from_obj(obj)
+    self.Channel = obj.Channel
+end
+
+function TChannel:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TChannel.group)
+end
+
+TChannel.from_obj = TChannel_from_obj
+
+TChannel.proto_property = {'Channel'}
+
+TChannel.default = {0}
+
+TChannel.struct = {{name = 'Channel', is_array = false, struct = nil}}
+
+function TChannel:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'Channel', self.Channel, 'uint8', false, errs, need_convert)
+
+    TChannel:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TChannel.proto_property, errs, need_convert)
+    return self
+end
+
+function TChannel:unpack(_)
+    return self.Channel
+end
+
+EthernetInterfaces.Channel = TChannel
+
+---@class EthernetInterfaces.Status
+---@field Status boolean
+local TStatus = {}
+TStatus.__index = TStatus
+TStatus.group = {}
+
+local function TStatus_from_obj(obj)
+    return setmetatable(obj, TStatus)
+end
+
+function TStatus.new(Status)
+    return TStatus_from_obj({Status = Status})
+end
+---@param obj EthernetInterfaces.Status
+function TStatus:init_from_obj(obj)
+    self.Status = obj.Status
+end
+
+function TStatus:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TStatus.group)
+end
+
+TStatus.from_obj = TStatus_from_obj
+
+TStatus.proto_property = {'Status'}
+
+TStatus.default = {false}
+
+TStatus.struct = {{name = 'Status', is_array = false, struct = nil}}
+
+function TStatus:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'Status', self.Status, 'bool', true, errs, need_convert)
+
+    TStatus:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TStatus.proto_property, errs, need_convert)
+    return self
+end
+
+function TStatus:unpack(_)
+    return self.Status
+end
+
+EthernetInterfaces.Status = TStatus
 
 ---@class EthernetInterfaces.PortId
 ---@field PortId integer
@@ -2054,6 +2193,8 @@ EthernetInterfaces.interface = mdb.register_interface('bmc.kepler.Managers.Ether
     IpVersion = {'s', nil, false, nil, false},
     NcsiEnable = {'b', {}, true, nil, false},
     PortId = {'y', {}, true, nil, false},
+    Status = {'b', {'EMIT_CHANGE'}, true, nil, false},
+    Channel = {'y', {}, false, nil, false},
     VLANEnable = {'b', nil, true, nil, false},
     VLANId = {'q', nil, true, nil, false},
     MinVLANId = {'q', {}, true, nil, false},
@@ -2065,7 +2206,8 @@ EthernetInterfaces.interface = mdb.register_interface('bmc.kepler.Managers.Ether
     DefaultFactoryIpAddr = {'s', nil, true, nil, false},
     DefaultFactoryIpv6Mode = {'s', nil, true, 'DHCPv6', false},
     DefaultFactoryIpv6Addr = {'s', nil, true, nil, false},
-    DefaultFactoryIpVersion = {'s', nil, true, 'IPv4AndIPv6', false}
+    DefaultFactoryIpVersion = {'s', nil, true, 'IPv4AndIPv6', false},
+    Ipv6DynamicRouteRAPreferred = {'b', {}, false, false, false}
 }, {
     GetAllPort = {'a{ss}', 'a(yyyyssbss)', TGetAllPortReq, TGetAllPortRsp},
     SetNetworkConfig = {'a{ss}sybq', '', TSetNetworkConfigReq, TSetNetworkConfigRsp},

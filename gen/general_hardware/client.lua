@@ -39,6 +39,7 @@ local SmBios = require 'general_hardware.json_types.SmBios'
 local Pmu = require 'general_hardware.json_types.Pmu'
 local BiosUpgradeService = require 'general_hardware.json_types.BiosUpgradeService'
 local FirmwareActive = require 'general_hardware.json_types.FirmwareActive'
+local FirmwareActiveInfo = require 'general_hardware.json_types.FirmwareActiveInfo'
 local Events = require 'general_hardware.json_types.Events'
 local EyeDiagram = require 'general_hardware.json_types.EyeDiagram'
 local ChassisPowerOnLock = require 'general_hardware.json_types.ChassisPowerOnLock'
@@ -563,6 +564,36 @@ function general_hardware_client:OnFirmwareActiveInterfacesRemoved(cb)
         cb, 'bmc.kepler.UpdateService.FirmwareActive')
 end
 
+function general_hardware_client:GetFirmwareActiveInfoFirmwareActiveInfoObject(path_params)
+    return mdb.try_get_object(self:get_bus(),
+        path_params and ('/bmc/kepler/UpdateService/FirmwareActive/' .. path_params['Id']) or
+            '/bmc/kepler/UpdateService/FirmwareActive/:Id', 'bmc.kepler.UpdateService.FirmwareActiveInfo')
+end
+
+function general_hardware_client:GetFirmwareActiveInfoObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.UpdateService.FirmwareActiveInfo', true,
+        {'/bmc/kepler/UpdateService/FirmwareActive/:Id'})
+end
+
+function general_hardware_client:ForeachFirmwareActiveInfoObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.UpdateService.FirmwareActiveInfo', cb,
+        true, {'/bmc/kepler/UpdateService/FirmwareActive/:Id'})
+end
+
+function general_hardware_client:OnFirmwareActiveInfoInterfacesAdded(cb, path_params)
+    local path_namespace = path_params and ('/bmc/kepler/UpdateService/FirmwareActive/' .. path_params['Id']) or
+                               '/bmc/kepler/UpdateService/FirmwareActive/:Id'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
+        'bmc.kepler.UpdateService.FirmwareActiveInfo')
+end
+
+function general_hardware_client:OnFirmwareActiveInfoInterfacesRemoved(cb, path_params)
+    local path_namespace = path_params and ('/bmc/kepler/UpdateService/FirmwareActive/' .. path_params['Id']) or
+                               '/bmc/kepler/UpdateService/FirmwareActive/:Id'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
+        cb, 'bmc.kepler.UpdateService.FirmwareActiveInfo')
+end
+
 function general_hardware_client:OnEventsInterfacesAdded(cb)
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
         'bmc.kepler.Systems.Events')
@@ -897,19 +928,21 @@ end
 ---@param ResetMode string
 ---@param OperationType string
 ---@param TimeoutSeconds integer
+---@param LockCause SystemControl.LockCause
 ---@return SystemControl.SetResetLockStatusRsp
 function general_hardware_client:MacaServiceSystemControlSetResetLockStatus(ctx, ResetMode, OperationType,
-    TimeoutSeconds)
-    local req = SystemControl.SetResetLockStatusReq.new(ResetMode, OperationType, TimeoutSeconds):validate()
+    TimeoutSeconds, LockCause)
+    local req = SystemControl.SetResetLockStatusReq.new(ResetMode, OperationType, TimeoutSeconds, LockCause):validate()
     local obj = self:GetMacaServiceSystemControlObject()
 
     return SystemControl.SetResetLockStatusRsp.new(obj:SetResetLockStatus(ctx, req:unpack(true)))
 end
 
 function general_hardware_client:PMacaServiceSystemControlSetResetLockStatus(ctx, ResetMode, OperationType,
-    TimeoutSeconds)
+    TimeoutSeconds, LockCause)
     return pcall(function()
-        local req = SystemControl.SetResetLockStatusReq.new(ResetMode, OperationType, TimeoutSeconds):validate()
+        local req =
+            SystemControl.SetResetLockStatusReq.new(ResetMode, OperationType, TimeoutSeconds, LockCause):validate()
         local obj = self:GetMacaServiceSystemControlObject()
 
         return SystemControl.SetResetLockStatusRsp.new(obj:SetResetLockStatus(ctx, req:unpack(true)))
@@ -963,8 +996,7 @@ end
 function general_hardware_client:UpdateServiceUpdateServicePrepareReply(ctx, SystemId, FirmwareType, VersionStr,
     PrepareResult, AdditionalOptions)
     local req =
-        UpdateService.PrepareReplyReq.new(SystemId, FirmwareType,
-            VersionStr, PrepareResult, AdditionalOptions):validate()
+        UpdateService.PrepareReplyReq.new(SystemId, FirmwareType, VersionStr, PrepareResult, AdditionalOptions):validate()
     local obj = self:GetUpdateServiceUpdateServiceObject()
 
     return UpdateService.PrepareReplyRsp.new(obj:PrepareReply(ctx, req:unpack(true)))
@@ -1772,6 +1804,25 @@ function general_hardware_client:PFileFileIsPermitted(ctx, path_params, DstFile,
         local obj = self:GetFileFileObject(path_params)
 
         return File.IsPermittedRsp.new(obj:IsPermitted(ctx, req:unpack(true)))
+    end)
+end
+
+---@param Path string
+---@param Mode integer
+---@return File.AccessRsp
+function general_hardware_client:FileFileAccess(ctx, path_params, Path, Mode)
+    local req = File.AccessReq.new(Path, Mode):validate()
+    local obj = self:GetFileFileObject(path_params)
+
+    return File.AccessRsp.new(obj:Access(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PFileFileAccess(ctx, path_params, Path, Mode)
+    return pcall(function()
+        local req = File.AccessReq.new(Path, Mode):validate()
+        local obj = self:GetFileFileObject(path_params)
+
+        return File.AccessRsp.new(obj:Access(ctx, req:unpack(true)))
     end)
 end
 

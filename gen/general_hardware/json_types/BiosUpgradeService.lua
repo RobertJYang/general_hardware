@@ -13,6 +13,54 @@ local mdb = require 'mc.mdb'
 
 local BiosUpgradeService = {}
 
+---@class BiosUpgradeService.PreserveConfigEnabled
+---@field PreserveConfigEnabled boolean
+local TPreserveConfigEnabled = {}
+TPreserveConfigEnabled.__index = TPreserveConfigEnabled
+TPreserveConfigEnabled.group = {}
+
+local function TPreserveConfigEnabled_from_obj(obj)
+    return setmetatable(obj, TPreserveConfigEnabled)
+end
+
+function TPreserveConfigEnabled.new(PreserveConfigEnabled)
+    return TPreserveConfigEnabled_from_obj({
+        PreserveConfigEnabled = PreserveConfigEnabled == nil and true or PreserveConfigEnabled
+    })
+end
+---@param obj BiosUpgradeService.PreserveConfigEnabled
+function TPreserveConfigEnabled:init_from_obj(obj)
+    self.PreserveConfigEnabled = obj.PreserveConfigEnabled == nil and true or obj.PreserveConfigEnabled
+end
+
+function TPreserveConfigEnabled:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TPreserveConfigEnabled.group)
+end
+
+TPreserveConfigEnabled.from_obj = TPreserveConfigEnabled_from_obj
+
+TPreserveConfigEnabled.proto_property = {'PreserveConfigEnabled'}
+
+TPreserveConfigEnabled.default = {false}
+
+TPreserveConfigEnabled.struct = {{name = 'PreserveConfigEnabled', is_array = false, struct = nil}}
+
+function TPreserveConfigEnabled:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'PreserveConfigEnabled', self.PreserveConfigEnabled, 'bool', false, errs, need_convert)
+
+    TPreserveConfigEnabled:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TPreserveConfigEnabled.proto_property, errs, need_convert)
+    return self
+end
+
+function TPreserveConfigEnabled:unpack(_)
+    return self.PreserveConfigEnabled
+end
+
+BiosUpgradeService.PreserveConfigEnabled = TPreserveConfigEnabled
+
 ---@class BiosUpgradeService.FirmwareEffectiveStatus
 ---@field FirmwareEffectiveStatus integer
 local TFirmwareEffectiveStatus = {}
@@ -381,7 +429,8 @@ BiosUpgradeService.ActivateFirmwareReq = TActivateFirmwareReq
 
 BiosUpgradeService.interface = mdb.register_interface('bmc.kepler.Systems.BiosUpgradeService', {
     ActivatedStatus = {'y', {}, true, 0, false},
-    FirmwareEffectiveStatus = {'y', {}, true, 3, false}
+    FirmwareEffectiveStatus = {'y', {}, true, 3, false},
+    PreserveConfigEnabled = {'b', {}, false, true, false}
 }, {
     ActivateFirmware = {'a{ss}as', '', TActivateFirmwareReq, TActivateFirmwareRsp},
     GetFirmwareInfo = {'a{ss}', 's', TGetFirmwareInfoReq, TGetFirmwareInfoRsp},

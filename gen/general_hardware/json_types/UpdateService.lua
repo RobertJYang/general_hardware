@@ -82,13 +82,8 @@ end
 UpdateService.PendingFirmware = TPendingFirmware
 
 ---@class UpdateService.UpdateProgress
----@field TaskName string
----@field Firmware string
----@field FirmwareInstance string
----@field FileName string
----@field Percentage string
----@field TaskState string
----@field ErrorCode integer
+---@field key string
+---@field value string
 local TUpdateProgress = {}
 TUpdateProgress.__index = TUpdateProgress
 TUpdateProgress.group = {}
@@ -97,26 +92,13 @@ local function TUpdateProgress_from_obj(obj)
     return setmetatable(obj, TUpdateProgress)
 end
 
-function TUpdateProgress.new(TaskName, Firmware, FirmwareInstance, FileName, Percentage, TaskState, ErrorCode)
-    return TUpdateProgress_from_obj({
-        TaskName = TaskName,
-        Firmware = Firmware,
-        FirmwareInstance = FirmwareInstance,
-        FileName = FileName,
-        Percentage = Percentage,
-        TaskState = TaskState,
-        ErrorCode = ErrorCode
-    })
+function TUpdateProgress.new(dict)
+    return TUpdateProgress_from_obj(dict)
 end
+
 ---@param obj UpdateService.UpdateProgress
 function TUpdateProgress:init_from_obj(obj)
-    self.TaskName = obj.TaskName
-    self.Firmware = obj.Firmware
-    self.FirmwareInstance = obj.FirmwareInstance
-    self.FileName = obj.FileName
-    self.Percentage = obj.Percentage
-    self.TaskState = obj.TaskState
-    self.ErrorCode = obj.ErrorCode
+    self = obj
 end
 
 function TUpdateProgress:remove_error_props(errs, obj)
@@ -125,38 +107,29 @@ end
 
 TUpdateProgress.from_obj = TUpdateProgress_from_obj
 
-TUpdateProgress.proto_property = {
-    'TaskName', 'Firmware', 'FirmwareInstance', 'FileName', 'Percentage', 'TaskState', 'ErrorCode'
-}
+TUpdateProgress.proto_property = {}
 
-TUpdateProgress.default = {'', '', '', '', '', '', 0}
+TUpdateProgress.default = {}
 
-TUpdateProgress.struct = {
-    {name = 'TaskName', is_array = false, struct = nil}, {name = 'Firmware', is_array = false, struct = nil},
-    {name = 'FirmwareInstance', is_array = false, struct = nil}, {name = 'FileName', is_array = false, struct = nil},
-    {name = 'Percentage', is_array = false, struct = nil}, {name = 'TaskState', is_array = false, struct = nil},
-    {name = 'ErrorCode', is_array = false, struct = nil}
-}
+TUpdateProgress.struct = {}
 
 function TUpdateProgress:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
-    validate.Optional(prefix .. 'TaskName', self.TaskName, 'string', false, errs, need_convert)
-    validate.Optional(prefix .. 'Firmware', self.Firmware, 'string', false, errs, need_convert)
-    validate.Optional(prefix .. 'FirmwareInstance', self.FirmwareInstance, 'string', false, errs, need_convert)
-    validate.Optional(prefix .. 'FileName', self.FileName, 'string', false, errs, need_convert)
-    validate.Optional(prefix .. 'Percentage', self.Percentage, 'string', false, errs, need_convert)
-    validate.Optional(prefix .. 'TaskState', self.TaskState, 'string', false, errs, need_convert)
-    validate.Optional(prefix .. 'ErrorCode', self.ErrorCode, 'int32', false, errs, need_convert)
+    for k, v in pairs(self) do
+
+        validate.Optional(prefix .. 'key', k, 'string', false, errs, need_convert)
+
+        validate.Optional(prefix .. 'value', v, 'string', false, errs, need_convert)
+
+    end
 
     TUpdateProgress:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TUpdateProgress.proto_property, errs, need_convert)
     return self
 end
 
 function TUpdateProgress:unpack(_)
-    return self.TaskName, self.Firmware, self.FirmwareInstance, self.FileName, self.Percentage, self.TaskState,
-        self.ErrorCode
+    return self
 end
 
 UpdateService.UpdateProgress = TUpdateProgress
@@ -266,6 +239,53 @@ function TParallelUpgradePackages:unpack(_)
 end
 
 UpdateService.ParallelUpgradePackages = TParallelUpgradePackages
+
+---@class UpdateService.ManufacturerValidateEnabled
+---@field ManufacturerValidateEnabled boolean
+local TManufacturerValidateEnabled = {}
+TManufacturerValidateEnabled.__index = TManufacturerValidateEnabled
+TManufacturerValidateEnabled.group = {}
+
+local function TManufacturerValidateEnabled_from_obj(obj)
+    return setmetatable(obj, TManufacturerValidateEnabled)
+end
+
+function TManufacturerValidateEnabled.new(ManufacturerValidateEnabled)
+    return TManufacturerValidateEnabled_from_obj({ManufacturerValidateEnabled = ManufacturerValidateEnabled})
+end
+---@param obj UpdateService.ManufacturerValidateEnabled
+function TManufacturerValidateEnabled:init_from_obj(obj)
+    self.ManufacturerValidateEnabled = obj.ManufacturerValidateEnabled
+end
+
+function TManufacturerValidateEnabled:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TManufacturerValidateEnabled.group)
+end
+
+TManufacturerValidateEnabled.from_obj = TManufacturerValidateEnabled_from_obj
+
+TManufacturerValidateEnabled.proto_property = {'ManufacturerValidateEnabled'}
+
+TManufacturerValidateEnabled.default = {false}
+
+TManufacturerValidateEnabled.struct = {{name = 'ManufacturerValidateEnabled', is_array = false, struct = nil}}
+
+function TManufacturerValidateEnabled:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ManufacturerValidateEnabled', self.ManufacturerValidateEnabled, 'bool', false, errs,
+        need_convert)
+
+    TManufacturerValidateEnabled:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TManufacturerValidateEnabled.proto_property, errs, need_convert)
+    return self
+end
+
+function TManufacturerValidateEnabled:unpack(_)
+    return self.ManufacturerValidateEnabled
+end
+
+UpdateService.ManufacturerValidateEnabled = TManufacturerValidateEnabled
 
 ---@class UpdateService.TimeoutPolicy
 ---@field TimeoutPolicy integer
@@ -1213,8 +1233,7 @@ function TGetPendingFirmwareListRsp:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
     for _, v in pairs(self.PendingFirmwareList) do
-        UpdateService.PendingFirmware.new(v.SystemId, v.Firmware,
-            v.FirmwareInstance, v.ActiveStatus, v.ActiveAction):validate(
+        UpdateService.PendingFirmware.new(v.SystemId, v.Firmware, v.FirmwareInstance, v.ActiveStatus, v.ActiveAction):validate(
             prefix, errs, need_convert)
     end
 
@@ -1279,7 +1298,6 @@ TGetUpdateProgressRsp.__index = TGetUpdateProgressRsp
 TGetUpdateProgressRsp.group = {}
 
 local function TGetUpdateProgressRsp_from_obj(obj)
-    obj.UpgradeTasks = utils.from_obj(UpdateService.UpdateProgress, obj.UpgradeTasks, true)
     return setmetatable(obj, TGetUpdateProgressRsp)
 end
 
@@ -1311,8 +1329,7 @@ function TGetUpdateProgressRsp:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
     for _, v in pairs(self.UpgradeTasks) do
-        UpdateService.UpdateProgress.new(v.TaskName, v.Firmware, v.FirmwareInstance, v.FileName, v.Percentage,
-            v.TaskState, v.ErrorCode):validate(prefix, errs, need_convert)
+        UpdateService.UpdateProgress.new(v):validate(prefix, errs, need_convert)
     end
 
     validate.Optional(prefix .. 'UpgradeMode', self.UpgradeMode, 'string', false, errs, need_convert)
@@ -1322,8 +1339,8 @@ function TGetUpdateProgressRsp:validate(prefix, errs, need_convert)
     return self
 end
 
-function TGetUpdateProgressRsp:unpack(raw)
-    return self.UpgradeMode, utils.unpack(raw, self.UpgradeTasks, true)
+function TGetUpdateProgressRsp:unpack(_)
+    return self.UpgradeMode, self.UpgradeTasks
 end
 
 UpdateService.GetUpdateProgressRsp = TGetUpdateProgressRsp
@@ -2146,7 +2163,8 @@ UpdateService.interface = mdb.register_interface('bmc.kepler.UpdateService', {
     UpgradingFlag = {'b', nil, true, nil, false},
     ParallelSupported = {'b', nil, true, nil, false},
     UpgradeMode = {'s', {}, true, nil, false},
-    TimeoutPolicy = {'y', {}, true, nil, false}
+    TimeoutPolicy = {'y', {}, true, nil, false},
+    ManufacturerValidateEnabled = {'b', {}, false, nil, false}
 }, {
     StartUpgrade = {'a{ss}sa{ss}', 'u', TStartUpgradeReq, TStartUpgradeRsp},
     ParallelUpdate = {'a{ss}a{ss}a(sa{ss})', 'uau', TParallelUpdateReq, TParallelUpdateRsp},
@@ -2155,7 +2173,7 @@ UpdateService.interface = mdb.register_interface('bmc.kepler.UpdateService', {
     FinishReply = {'a{ss}isia{ss}', '', TFinishReplyReq, TFinishReplyRsp},
     UpdateUpgradeStatus = {'a{ss}isiisa{ss}', '', TUpdateUpgradeStatusReq, TUpdateUpgradeStatusRsp},
     GetUpgradeStatus = {'a{ss}u', 'siis', TGetUpgradeStatusReq, TGetUpgradeStatusRsp},
-    GetUpdateProgress = {'a{ss}', 'sa(ssssssi)', TGetUpdateProgressReq, TGetUpdateProgressRsp},
+    GetUpdateProgress = {'a{ss}', 'saa{ss}', TGetUpdateProgressReq, TGetUpdateProgressRsp},
     GetPendingFirmwareList = {'a{ss}', 'a(yssss)', TGetPendingFirmwareListReq, TGetPendingFirmwareListRsp},
     Rollback = {'a{ss}is', '', TRollbackReq, TRollbackRsp},
     Export = {'a{ss}is', '', TExportReq, TExportRsp},

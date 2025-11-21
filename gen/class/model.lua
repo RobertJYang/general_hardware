@@ -3664,8 +3664,7 @@ local BoardNICCard = {
                 ['readOnly'] = true,
                 ['validator'] = network_adapter_intf_types.NetworkPortCount
             },
-            ['Model'] = {['baseType'] = 'String', ['readOnly'] = true,
-                ['validator'] = network_adapter_intf_types.Model},
+            ['Model'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = network_adapter_intf_types.Model},
             ['ChipVendor'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
@@ -3954,8 +3953,7 @@ local BoardNICCard = {
                 ['PreviousSerialNumber'] = network_adapter_intf_types.PreviousSerialNumber.default[1],
                 ['TemperatureCelsius'] = network_adapter_intf_types.TemperatureCelsius.default[1],
                 ['TemperatureStatus'] = network_adapter_intf_types.TemperatureStatus.default[1],
-                ['MaxOperatingTemperatureCelsius'] =
-                    network_adapter_intf_types.MaxOperatingTemperatureCelsius.default[1],
+                ['MaxOperatingTemperatureCelsius'] = network_adapter_intf_types.MaxOperatingTemperatureCelsius.default[1],
                 ['LLDPSupported'] = network_adapter_intf_types.LLDPSupported.default[1],
                 ['FruId'] = network_adapter_intf_types.FruId.default[1],
                 ['PredictiveFault'] = network_adapter_intf_types.PredictiveFault.default[1],
@@ -4264,8 +4262,7 @@ local BoardPCIeCard = {
                 ['readOnly'] = true,
                 ['validator'] = network_adapter_intf_types.NetworkPortCount
             },
-            ['Model'] = {['baseType'] = 'String', ['readOnly'] = true,
-                ['validator'] = network_adapter_intf_types.Model},
+            ['Model'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = network_adapter_intf_types.Model},
             ['ChipVendor'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
@@ -4590,8 +4587,7 @@ local BoardPCIeCard = {
                 ['PreviousSerialNumber'] = network_adapter_intf_types.PreviousSerialNumber.default[1],
                 ['TemperatureCelsius'] = network_adapter_intf_types.TemperatureCelsius.default[1],
                 ['TemperatureStatus'] = network_adapter_intf_types.TemperatureStatus.default[1],
-                ['MaxOperatingTemperatureCelsius'] =
-                    network_adapter_intf_types.MaxOperatingTemperatureCelsius.default[1],
+                ['MaxOperatingTemperatureCelsius'] = network_adapter_intf_types.MaxOperatingTemperatureCelsius.default[1],
                 ['LLDPSupported'] = network_adapter_intf_types.LLDPSupported.default[1],
                 ['FruId'] = network_adapter_intf_types.FruId.default[1],
                 ['PredictiveFault'] = network_adapter_intf_types.PredictiveFault.default[1],
@@ -4671,7 +4667,7 @@ local LogicFirmware = {
         ['SmcChip'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8[]',
-            ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
+            ['refInterfaces'] = {'bmc.kepler.Chip', 'bmc.kepler.Chip.BlockIO'},
             ['validator'] = logic_firmware_class_types.SmcChip
         },
         ['I2CUpgradeChip'] = {
@@ -4931,8 +4927,7 @@ local ChassisBMC = {
                 ['validator'] = board_intf_types.LogicVersion
             },
             ['SRVersion'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = board_intf_types.SRVersion},
-            ['MCUVersion'] = {['baseType'] = 'String', ['readOnly'] = true,
-                ['validator'] = board_intf_types.MCUVersion},
+            ['MCUVersion'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = board_intf_types.MCUVersion},
             ['PSIPVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
@@ -7773,8 +7768,7 @@ local DftHwChannel = {
             ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
             ['validator'] = dft_hw_channel_class_types.OutputChip
         },
-        ['InputSize'] = {['usage'] = {'CSR'}, ['baseType'] = 'U8',
-            ['validator'] = dft_hw_channel_class_types.InputSize},
+        ['InputSize'] = {['usage'] = {'CSR'}, ['baseType'] = 'U8', ['validator'] = dft_hw_channel_class_types.InputSize},
         ['OutputSize'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8',
@@ -9067,8 +9061,7 @@ local VRDFirmware = {
             ['baseType'] = 'String',
             ['validator'] = vrd_firmware_class_types.BoardType
         },
-        ['ChipType'] = {['usage'] = {'CSR'}, ['baseType'] = 'String',
-            ['validator'] = vrd_firmware_class_types.ChipType},
+        ['ChipType'] = {['usage'] = {'CSR'}, ['baseType'] = 'String', ['validator'] = vrd_firmware_class_types.ChipType},
         ['SoftwareId'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'String',
@@ -9092,7 +9085,12 @@ local VRDFirmware = {
             ['baseType'] = 'U32',
             ['validator'] = vrd_firmware_class_types.CompAddress
         },
-        ['Protocol'] = {['usage'] = {'CSR'}, ['baseType'] = 'String', ['validator'] = vrd_firmware_class_types.Protocol},
+        ['Protocol'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'String',
+            ['default'] = 'SMC',
+            ['validator'] = vrd_firmware_class_types.Protocol
+        },
         ['VrdId'] = {['baseType'] = 'U8', ['validator'] = vrd_firmware_class_types.VrdId}
     },
     ['default_props'] = {

@@ -77,11 +77,11 @@ local function TDSTEnabled_from_obj(obj)
 end
 
 function TDSTEnabled.new(DSTEnabled)
-    return TDSTEnabled_from_obj({DSTEnabled = DSTEnabled == nil and true or DSTEnabled})
+    return TDSTEnabled_from_obj({DSTEnabled = DSTEnabled})
 end
 ---@param obj Time.DSTEnabled
 function TDSTEnabled:init_from_obj(obj)
-    self.DSTEnabled = obj.DSTEnabled == nil and true or obj.DSTEnabled
+    self.DSTEnabled = obj.DSTEnabled
 end
 
 function TDSTEnabled:remove_error_props(errs, obj)
@@ -123,11 +123,11 @@ local function TSyncStatus_from_obj(obj)
 end
 
 function TSyncStatus.new(SyncStatus)
-    return TSyncStatus_from_obj({SyncStatus = SyncStatus or false})
+    return TSyncStatus_from_obj({SyncStatus = SyncStatus})
 end
 ---@param obj Time.SyncStatus
 function TSyncStatus:init_from_obj(obj)
-    self.SyncStatus = obj.SyncStatus or false
+    self.SyncStatus = obj.SyncStatus
 end
 
 function TSyncStatus:remove_error_props(errs, obj)
@@ -169,11 +169,11 @@ local function TTimeZoneName_from_obj(obj)
 end
 
 function TTimeZoneName.new(TimeZoneName)
-    return TTimeZoneName_from_obj({TimeZoneName = TimeZoneName or [=[UTC]=]})
+    return TTimeZoneName_from_obj({TimeZoneName = TimeZoneName})
 end
 ---@param obj Time.TimeZoneName
 function TTimeZoneName:init_from_obj(obj)
-    self.TimeZoneName = obj.TimeZoneName or [=[UTC]=]
+    self.TimeZoneName = obj.TimeZoneName
 end
 
 function TTimeZoneName:remove_error_props(errs, obj)
@@ -215,11 +215,11 @@ local function TDateTimeLocalOffset_from_obj(obj)
 end
 
 function TDateTimeLocalOffset.new(DateTimeLocalOffset)
-    return TDateTimeLocalOffset_from_obj({DateTimeLocalOffset = DateTimeLocalOffset or [=[+00:00]=]})
+    return TDateTimeLocalOffset_from_obj({DateTimeLocalOffset = DateTimeLocalOffset})
 end
 ---@param obj Time.DateTimeLocalOffset
 function TDateTimeLocalOffset:init_from_obj(obj)
-    self.DateTimeLocalOffset = obj.DateTimeLocalOffset or [=[+00:00]=]
+    self.DateTimeLocalOffset = obj.DateTimeLocalOffset
 end
 
 function TDateTimeLocalOffset:remove_error_props(errs, obj)
@@ -261,13 +261,11 @@ local function TTimeZoneConfigurable_from_obj(obj)
 end
 
 function TTimeZoneConfigurable.new(TimeZoneConfigurable)
-    return TTimeZoneConfigurable_from_obj({
-        TimeZoneConfigurable = TimeZoneConfigurable == nil and true or TimeZoneConfigurable
-    })
+    return TTimeZoneConfigurable_from_obj({TimeZoneConfigurable = TimeZoneConfigurable})
 end
 ---@param obj Time.TimeZoneConfigurable
 function TTimeZoneConfigurable:init_from_obj(obj)
-    self.TimeZoneConfigurable = obj.TimeZoneConfigurable == nil and true or obj.TimeZoneConfigurable
+    self.TimeZoneConfigurable = obj.TimeZoneConfigurable
 end
 
 function TTimeZoneConfigurable:remove_error_props(errs, obj)
@@ -522,11 +520,11 @@ Time.SetDateTimeReq = TSetDateTimeReq
 
 Time.interface = mdb.register_interface('bmc.kepler.Managers.Time', {
     DateTime = {'s', {}, true, nil, false},
-    TimeZoneConfigurable = {'b', nil, true, true, false},
-    DateTimeLocalOffset = {'s', nil, true, '+00:00', false},
-    TimeZoneName = {'s', nil, false, 'UTC', false},
-    SyncStatus = {'b', {}, true, false, false},
-    DSTEnabled = {'b', {}, true, true, false}
+    TimeZoneConfigurable = {'b', nil, true, nil, false},
+    DateTimeLocalOffset = {'s', nil, true, nil, false},
+    TimeZoneName = {'s', nil, false, nil, false},
+    SyncStatus = {'b', {}, true, nil, false},
+    DSTEnabled = {'b', {}, true, nil, false}
 }, {
     SetDateTime = {'a{ss}a{ss}', '', TSetDateTimeReq, TSetDateTimeRsp},
     SetRtcTime = {'a{ss}t', '', TSetRtcTimeReq, TSetRtcTimeRsp}
