@@ -729,6 +729,36 @@
                 {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
                 {"data": "ManufactureId", "baseType": "U32", "len": "3B", "customizedRule": "Manufacturer"}
             ]
+        },
+        "StartCpldSpaceTest": {
+            "netfn": "0x30",
+            "cmd": "0x90",
+            "priority": "Default",
+            "role": "Administrator",
+            "privilege": ["BasicSetting"],
+            "req": [
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x65"},
+                {"data": "FirmwareFileLength", "baseType": "U8", "len": "1B"},
+                {"data": "FirmwareName", "baseType": "String", "len": "*"}
+            ], 
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"}
+            ]
+        },
+        "GetCpldSpaceTestResult": {
+            "netfn": "0x30",
+            "cmd": "0x90",
+            "priority": "Default",
+            "role": "Administrator",
+            "privilege": ["ReadOnly"],
+            "req": [
+                {"data": "SubCmd", "baseType": "U8", "len": "1B", "value": "0x66"}                
+            ],
+            "rsp": [
+                {"data": "CompletionCode", "baseType": "U8", "len": "1B"},
+                {"data": "CpldNumber", "baseType": "U8", "len": "1B"},
+                {"data": "TestResult", "baseType": "U8[]", "len": "*"}
+            ]
         }
     }
 }

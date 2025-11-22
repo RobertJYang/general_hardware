@@ -12,6 +12,7 @@ local c_object = require 'mc.orm.object'
 local orm_classes = {}
 
 function orm_classes.init(db)
+    orm_classes.CpldSpaceTest = c_object('CpldSpaceTest')
     orm_classes.CpldValidating = c_object('CpldValidating')
     orm_classes.SecurityModule = c_object('SecurityModule')
     orm_classes.DPUCard = c_object('DPUCard')

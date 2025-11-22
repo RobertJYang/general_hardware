@@ -148,6 +148,7 @@ local function test_cpu_board(bus)
             return obj, false
         end
     end)
+    log:error("========================MultiLogicVersion===========================================================%s", cpu_board.MultiLogicVersion.CPLD1)
     lu.assertEquals(cpu_board.MultiLogicVersion.CPLD1, '0.01')
     lu.assertEquals(cpu_board.MultiLogicVersion.CPLD2, '0.01')
 end

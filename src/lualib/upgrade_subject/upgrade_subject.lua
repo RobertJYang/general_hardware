@@ -14,6 +14,7 @@ local log = require 'mc.logging'
 local client = require 'general_hardware.client'
 local utils = require 'dpu_service.utils'
 local parser_cfg = require 'mcu.upgrade.parser_cfg'
+local ini_parse = require 'mc.v2_persistence'
 
 local upgrade_subject = {}
 upgrade_subject.__index = upgrade_subject
@@ -47,6 +48,20 @@ function upgrade_subject:get_maped_firm_type(firmware_type, firm_key, parameters
     return self.firmware_map[firm_key]
 end
 
+function upgrade_subject:cpld_test_firmware_type(firmware_type, path)
+    local ok, data = pcall(ini_parse.load_file, path)
+    if not ok then
+        return nil
+    end
+    local test_case = data.EquipmentTest and data.EquipmentTest.TestCase or nil
+    if test_case == 'cpld' then
+        self.firmware_parsers[firmware_type] = function()
+            return 'cpld_test'
+        end
+    end
+    return nil
+end
+
 -- 判断特殊升级固件
 function upgrade_subject:build_firmware_type_map(firmware_type, cfg_path, parameters)
     if firmware_type == 'Mcu' and is_dpu_firmware(cfg_path) then
@@ -59,9 +74,11 @@ function upgrade_subject:build_firmware_type_map(firmware_type, cfg_path, parame
         self.firmware_map[firm_key] = HPC_VDR_TYPE
         return HPC_VDR_TYPE
     end
+    self:cpld_test_firmware_type(firmware_type, cfg_path)
     if self.firmware_parsers[firmware_type] then
         return self.firmware_parsers[firmware_type](parameters) or firmware_type
     end
+
     return firmware_type
 end
 

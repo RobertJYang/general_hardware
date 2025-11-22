@@ -664,4 +664,40 @@ GeneralHardwareIpmiCmds.ResetNpuBoard = {
     sysLockedPolicy = 'Allowed'
 }
 
+GeneralHardwareIpmiCmds.StartCpldSpaceTest = {
+    name = 'StartCpldSpaceTest',
+    prio = types.Priority.Default,
+    netfn = 0x30,
+    cmd = 0x90,
+    role = types.Role.Administrator,
+    privilege = privilege.BasicSetting,
+    sensitive = false,
+    restricted_channels = {},
+    filters = [=[65]=],
+    decode = [=[<<0x65:1/unit:8, FirmwareFileLength:1/unit:8, Firm]=] .. [=[wareName/string>>]=],
+    encode = [=[<<CompletionCode:1/unit:8>>]=],
+    req = msg.StartCpldSpaceTestReq,
+    rsp = msg.StartCpldSpaceTestRsp,
+    manufacturer = {-1, -1},
+    sysLockedPolicy = 'Allowed'
+}
+
+GeneralHardwareIpmiCmds.GetCpldSpaceTestResult = {
+    name = 'GetCpldSpaceTestResult',
+    prio = types.Priority.Default,
+    netfn = 0x30,
+    cmd = 0x90,
+    role = types.Role.Administrator,
+    privilege = privilege.ReadOnly,
+    sensitive = false,
+    restricted_channels = {},
+    filters = [=[66]=],
+    decode = [=[<<0x66:1/unit:8>>]=],
+    encode = [=[<<CompletionCode:1/unit:8, CpldNumber:1/unit:8, Te]=] .. [=[stResult/string>>]=],
+    req = msg.GetCpldSpaceTestResultReq,
+    rsp = msg.GetCpldSpaceTestResultRsp,
+    manufacturer = {-1, -1},
+    sysLockedPolicy = 'Allowed'
+}
+
 return GeneralHardwareIpmiCmds
