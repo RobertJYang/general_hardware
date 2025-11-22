@@ -27,8 +27,13 @@ local function set_power_state_for_test(operate_type, reason)
         log:error('set power state %s failed, ret = %s', operate_type, ret)
         return defs.RET.ERR
     end
+    local power_state
     for i = 1, 30 do
-        local power_state = fructl.get_power_status(gen_hw_bus.get_instance().bus, 1)
+        if fructl.is_multihost_type(gen_hw_bus.get_instance().bus) then
+            power_state = fructl.get_chassis_power_status(gen_hw_bus.get_instance().bus, 1)
+        else
+            power_state = fructl.get_power_status(gen_hw_bus.get_instance().bus, 1)
+        end
         if (operate_type == 'ForceOff' and power_state == 'OFF') or (operate_type == 'ON' and power_state == 'ON') then
             return defs.RET.OK
         end

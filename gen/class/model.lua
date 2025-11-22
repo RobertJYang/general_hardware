@@ -4854,6 +4854,16 @@ local CpldSpaceTest = {
             ['baseType'] = 'U8[]',
             ['validator'] = cpld_space_test_class_types.RefLogicFirmware
         },
+        ['RefBusIndex'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['validator'] = cpld_space_test_class_types.RefBusIndex
+        },
+        ['RefMode'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'String',
+            ['validator'] = cpld_space_test_class_types.RefMode
+        },
         ['CpldPosition'] = {
             ['primaryKey'] = true,
             ['usage'] = {'CSR', 'PoweroffPer'},
@@ -4876,6 +4886,8 @@ local CpldSpaceTest = {
         ['CpldIndex'] = cpld_space_test_class_types.CpldIndex.default[1],
         ['Manufacturer'] = cpld_space_test_class_types.Manufacturer.default[1],
         ['RefLogicFirmware'] = cpld_space_test_class_types.RefLogicFirmware.default[1],
+        ['RefBusIndex'] = cpld_space_test_class_types.RefBusIndex.default[1],
+        ['RefMode'] = cpld_space_test_class_types.RefMode.default[1],
         ['CpldPosition'] = cpld_space_test_class_types.CpldPosition.default[1],
         ['CheckResult'] = 255
     }

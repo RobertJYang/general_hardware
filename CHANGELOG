@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.12] -2025-11-22
+优化基础板CPLD自检和GPIO自检
+
 ## [1.90.11] -2025-11-22
 支持CPLD全资源自检
 

@@ -104,6 +104,98 @@ end
 
 MCpldSpaceTest.CpldPosition = TCpldPosition
 
+---@class MCpldSpaceTest.RefMode
+---@field RefMode string
+local TRefMode = {}
+TRefMode.__index = TRefMode
+TRefMode.group = {}
+
+local function TRefMode_from_obj(obj)
+    return setmetatable(obj, TRefMode)
+end
+
+function TRefMode.new(RefMode)
+    return TRefMode_from_obj({RefMode = RefMode})
+end
+---@param obj MCpldSpaceTest.RefMode
+function TRefMode:init_from_obj(obj)
+    self.RefMode = obj.RefMode
+end
+
+function TRefMode:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TRefMode.group)
+end
+
+TRefMode.from_obj = TRefMode_from_obj
+
+TRefMode.proto_property = {'RefMode'}
+
+TRefMode.default = {''}
+
+TRefMode.struct = {{name = 'RefMode', is_array = false, struct = nil}}
+
+function TRefMode:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'RefMode', self.RefMode, 'string', false, errs, need_convert)
+
+    TRefMode:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TRefMode.proto_property, errs, need_convert)
+    return self
+end
+
+function TRefMode:unpack(_)
+    return self.RefMode
+end
+
+MCpldSpaceTest.RefMode = TRefMode
+
+---@class MCpldSpaceTest.RefBusIndex
+---@field RefBusIndex integer
+local TRefBusIndex = {}
+TRefBusIndex.__index = TRefBusIndex
+TRefBusIndex.group = {}
+
+local function TRefBusIndex_from_obj(obj)
+    return setmetatable(obj, TRefBusIndex)
+end
+
+function TRefBusIndex.new(RefBusIndex)
+    return TRefBusIndex_from_obj({RefBusIndex = RefBusIndex})
+end
+---@param obj MCpldSpaceTest.RefBusIndex
+function TRefBusIndex:init_from_obj(obj)
+    self.RefBusIndex = obj.RefBusIndex
+end
+
+function TRefBusIndex:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TRefBusIndex.group)
+end
+
+TRefBusIndex.from_obj = TRefBusIndex_from_obj
+
+TRefBusIndex.proto_property = {'RefBusIndex'}
+
+TRefBusIndex.default = {0}
+
+TRefBusIndex.struct = {{name = 'RefBusIndex', is_array = false, struct = nil}}
+
+function TRefBusIndex:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'RefBusIndex', self.RefBusIndex, 'uint8', false, errs, need_convert)
+
+    TRefBusIndex:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TRefBusIndex.proto_property, errs, need_convert)
+    return self
+end
+
+function TRefBusIndex:unpack(_)
+    return self.RefBusIndex
+end
+
+MCpldSpaceTest.RefBusIndex = TRefBusIndex
+
 ---@class MCpldSpaceTest.RefLogicFirmware
 ---@field RefLogicFirmware integer[]
 local TRefLogicFirmware = {}

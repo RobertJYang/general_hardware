@@ -23,6 +23,7 @@ local chip = require 'unit_manager.class.logic_fw.cpld_chip'
 local client = require 'general_hardware.client'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local gen_hw_bus = require 'general_hardware_bus'
+local gpio = require 'libsoc_adapter.gpio'
 
 local cpld_space_test = {}
 
@@ -86,19 +87,37 @@ function cpld_space_test.start_cpld_test(req, ctx)
         ipmi.ipmi_operation_log(ctx, 'general_hardware', 'Start cpld space test fail.')
         return msg.StartCpldSpaceTestRsp.new(comp_code.UnspecifiedError)
     end
-
     ipmi.ipmi_operation_log(ctx, 'general_hardware', 'Start cpld space test successfully.')
     return msg.StartCpldSpaceTestRsp.new(comp_code.Success)
 end
 
 local function get_cpld_check_result(logic_fw, test_obj, chip_index, case_index)
-    local ok, result = pcall(function()
-        return test_obj.CpldResultRegister
-    end)
-    if not ok then
-        log:error('get case %s test result failed, msg %s.', case_index, result)
+    local ok, result
+    if test_obj and test_obj.RefMode == 'GPIO' then
+        local gpio_drv = gpio.new()
+        ok, result = pcall(gpio.init, gpio_drv, test_obj.RefBusIndex, 0)
+        if ok then
+            ok, result = pcall(gpio.read, gpio_drv, test_obj.RefBusIndex, 0)
+        end
+        ok, _ = pcall(gpio.close, gpio_drv)
+        if not ok then
+            log:error('Close gpio_drv failed.')
+        end
     else
-        log:notice('get case %s test result value %s.', case_index, result)
+        local retry = 0
+        ok, result = pcall(function()
+            return test_obj.CpldResultRegister
+        end)
+        while not ok do
+            skynet.sleep(300)
+            ok, result = pcall(function()
+                return test_obj.CpldResultRegister
+            end)
+            retry = retry + 1
+            if retry == 3 then
+                break
+            end
+        end
     end
     local check_result = (ok and result == 0) and true or false
     log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, '%s cpld%s test case%s %s.',
@@ -190,6 +209,10 @@ local function load_test_cpld_process(logic_fw, test_obj, file_path, file_type)
 end
 
 local function recover_cpld_process(logic_fw, test_obj, file_path, file_type)
+    if test_obj.CpldIndex < 1 then
+        log:error('Get test_obj CpldIndex error.')
+        return defs.RET.ERR
+    end
     --CPLD 的chip序号从0开始
     drivers:set_upg_cpld_chip(logic_fw.chip_info, test_obj.CpldIndex - 1)
     local recover_path = string.format('%s%s', file_path, test_obj.RefreshFirmware)
@@ -328,6 +351,23 @@ local function update_chip_unlock(ctx, logic_fw)
     end)
 end
 
+-- 基础板CPLD通过MCU上报结果，在自检前后需要给MCU设置相关信号
+local function set_cpld_test_mode(logic_fw, smc_obj, flag)
+    if not smc_obj then
+        log:error('Set cpld test mode failed, smc_obj nil.')
+        return
+    end
+    local ok, error_msg = pcall(smc_obj['bmc.kepler.Chip.BlockIO'].Write,
+        smc_obj['bmc.kepler.Chip.BlockIO'], context.new(), 0x00000E00, flag)
+
+    if ok then
+        log:notice('Set %s cpld test mode to %s successfully.', logic_fw.device_name, flag)
+    else
+        log:error('Set %s cpld test mode to %s failed, error: %s.',
+            logic_fw.device_name, flag, error_msg)
+    end
+end
+
 function cpld_space_test.load_test_cpld_with_lock(logic_fw, cfg, release_path, fw_list)
     local lock_time = 600
     local ret = defs.RET.OK
@@ -338,14 +378,23 @@ function cpld_space_test.load_test_cpld_with_lock(logic_fw, cfg, release_path, f
     end
 
     local smc_obj
+    local ref_mode_mcu = false
     for _, v in ipairs(logic_fw.test_object) do
         if v.RefSmcChip then
             smc_obj = v.RefSmcChip
+            if v.RefMode == 'MCU' then
+                ref_mode_mcu = true
+            end
             break
         end
     end
-
-    set_smc_accessibility(logic_fw, smc_obj, false, 1800)
+    -- 从MCU获取自检结果，MCU会保证SMC无误告警
+    if ref_mode_mcu then
+        set_cpld_test_mode(logic_fw, logic_fw.smc_chip, string.char(0x02))
+    else
+        -- 停止CPLD芯片关联的SMC通道访问，超时时间1800s
+        set_smc_accessibility(logic_fw, smc_obj, false, 1800)
+    end
     while lock_time > 0 do
         local ok, ret_code = update_chip_lock(context.new(), 600, logic_fw)
         if ok and ret_code == defs.RET.OK then
@@ -361,7 +410,12 @@ function cpld_space_test.load_test_cpld_with_lock(logic_fw, cfg, release_path, f
         skynet.sleep(100)
     end
 
-    set_smc_accessibility(logic_fw, smc_obj, true, 1)
+    if ref_mode_mcu then
+        set_cpld_test_mode(logic_fw, logic_fw.smc_chip, string.char(0x00))
+    else
+        -- 停止CPLD芯片关联的SMC通道访问，超时时间1800s
+        set_smc_accessibility(logic_fw, smc_obj, true, 1)
+    end
     cpld_space_test.save_cplds_test_result(logic_fw, logic_fw.test_chip_nums, cpld_space_test.STATUS.FAIL)
     return defs.RET.OK
 end
