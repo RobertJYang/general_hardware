@@ -4616,6 +4616,20 @@
                         }
                     ]
                 },
+                "RefBusIndex": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "RefMode": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
                 "CpldPosition": {
                     "allOf": [
                         {

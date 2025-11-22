@@ -23,6 +23,8 @@ local def_types = require 'class.types.types'
 ---@field CpldIndex FieldBase
 ---@field Manufacturer FieldBase
 ---@field RefLogicFirmware FieldBase
+---@field RefBusIndex FieldBase
+---@field RefMode FieldBase
 ---@field CpldPosition FieldBase
 ---@field CheckResult FieldBase
 
@@ -177,8 +179,10 @@ function General_hardwareDBDatabase.new(path, datas)
         CpldIndex = Col.IntegerField():cid(6):null():max_length(8),
         Manufacturer = Col.IntegerField():cid(7):null():max_length(8),
         RefLogicFirmware = Col.JsonField():cid(8):null(),
-        CpldPosition = Col.TextField():cid(9):primary_key():persistence_key('protect_power_off'),
-        CheckResult = Col.IntegerField():cid(10):persistence_key('protect_power_off'):null():max_length(8):default(255)
+        RefBusIndex = Col.IntegerField():cid(9):null():max_length(8),
+        RefMode = Col.TextField():cid(10):null(),
+        CpldPosition = Col.TextField():cid(11):primary_key():persistence_key('protect_power_off'),
+        CheckResult = Col.IntegerField():cid(12):persistence_key('protect_power_off'):null():max_length(8):default(255)
     }):create_if_not_exist(datas and datas['t_cpld_space_test_result'])
     obj.CpldValidating = db:Table('t_cpld_validating', {
         SystemId = Col.IntegerField():cid(1):primary_key():persistence_key('protect_reset'):max_length(8):default(1),
