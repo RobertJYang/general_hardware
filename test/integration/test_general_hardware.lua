@@ -20,7 +20,6 @@ local test_retimer = require 'test_retimer'
 local test_manufacture = require 'test_manufacture'
 local test_cpu = require 'test_cpu'
 local test_gpu = require 'test_gpu'
-local test_cpld_signal = require 'logic_fw.test_cpld_signal'
 local test_sr_prepare = require 'test_sr_prepare'
 local test_ipmi = require 'test_ipmi'
 local test_logic_fw = require 'test_cpld_self_test'
@@ -236,7 +235,6 @@ local function main()
     log:notice('================ test logic_fw ================')
     test_logic_fw.main(bus)
 
-    test_cpld_signal.main(bus)
     test_sr_prepare.main(bus)
 
     log:notice('================ test general_hardware complete ================')

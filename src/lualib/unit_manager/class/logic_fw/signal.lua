@@ -26,32 +26,64 @@ local ret_err <const> = -1
 local signal = {}
 local g_upgrade_ret = ret_ok
 
-local function register_fw_active_info(firmware_id, db, active_status)
-    local customize_sign = db.CustomizeSign({Id = 'customsize_sign'})
-    local active_condition = customize_sign and customize_sign.ActiveCondition or 'PowerOff'
-    local active_mode = 'ResetAC'
-    if fructl.is_multihost_type(signal.bus) then
-        active_condition = 'ChassisPowerOff'
-    end
-    -- 支持升级完CPLD后直接重启BMC生效
-    for _, fw in ipairs(signal.fw_list) do
-        -- 比较所有组件的UId是否跟该升级包支持的UId匹配并且支持升级CPLD重启BMC
-        if signal.upg_cfg_list[1]:check_fw_uid_exist(fw) then
-            -- 注册重启BMC任务
-            if fw.valid_mode == defs.VALID_ACTION.SUPPORT_BMC_RESET_ACTIVE then
-                active_mode = 'ResetBMC'
-            end
-            -- 不重启生效直接跳过注册阶段
-            if fw.valid_mode == defs.VALID_ACTION.SUPPORT_NO_RESET_ACTIVE then
-                goto continue
+local VALID_CONDITION_MAP = {
+    [defs.VALID_CONDITION.POWER_OFF] = defs.VALID_CONDITION_STR.POWER_OFF,
+    [defs.VALID_CONDITION.POWER_CYCLE] = defs.VALID_CONDITION_STR.POWER_CYCLE,
+    [defs.VALID_CONDITION.CHASSIS_POWER_OFF] = defs.VALID_CONDITION_STR.CHASSIS_POWER_OFF,
+    [defs.VALID_CONDITION.RESET_BMC] = defs.VALID_CONDITION_STR.RESET_BMC
+}
+
+local function get_update_component_fw(system_id, fw_name)
+    for _, cfg in ipairs(signal.upg_cfg_list) do
+        if cfg.name ~= fw_name or not cfg.uid then
+            goto continue
+        end
+
+        for _, fw in ipairs(signal.fw_list) do
+            if (system_id == defs.ALL_SYSTEM_ID or system_id == fw.system_id) and
+                cfg:check_fw_uid_exist(fw) then
+                log:notice('cpld fw matched, system_id = %s, fw.uid = %s, fw.csr.Name = %s',
+                    system_id, fw.uid, fw.csr.Name)
+                return fw
             end
         end
+        ::continue::
     end
-    log:notice('[CPLD]Register Active Action start firmware_id = %s active_condition = %s active_mode = %s',
-        firmware_id, active_condition, active_mode)
+end
 
+local function get_active_condition(db, fw)
+    if fructl.is_multihost_type(signal.bus) then
+        return defs.VALID_CONDITION_STR.CHASSIS_POWER_OFF
+    end
+
+    if fw and (fw.valid_condition == defs.VALID_CONDITION.CHASSIS_POWER_OFF or 
+        fw.valid_condition == defs.VALID_CONDITION.RESET_BMC) then
+        return VALID_CONDITION_MAP[fw.valid_condition]
+    end
+
+    local customize_sign = db.CustomizeSign({Id = 'customsize_sign'})
+    if customize_sign then
+        return customize_sign.ActiveCondition
+    end
+
+    return fw and fw.valid_condition and VALID_CONDITION_MAP[fw.valid_condition] or defs.VALID_CONDITION_STR.POWER_OFF
+end
+
+local function get_active_mode(fw)
+    if fw and fw.valid_mode == defs.VALID_ACTION.SUPPORT_BMC_RESET_ACTIVE then
+        return defs.VALID_ACTION_STR.RESET_BMC
+    end
+    if fw and fw.valid_mode == defs.VALID_ACTION.SUPPORT_NO_RESET_ACTIVE then
+        return defs.VALID_ACTION_STR.RESET_NONE
+    end
+    return defs.VALID_ACTION_STR.RESET_AC
+end
+
+local function send_register_active_action(active_condition, active_mode, active_status)
+    log:notice('[CPLD]Register Active Action start active_condition = %s active_mode = %s',
+        active_condition, active_mode)
     local param = {}
-    param[#param+1] = {Key = 'FirmwareId', Value = firmware_id}
+    param[#param+1] = {Key = 'FirmwareId', Value = 'CPLD'}
     param[#param+1] = {Key = 'FirmwareType', Value = 'CPLD'}
     param[#param+1] = {Key = 'ActiveCondition', Value = active_condition}
     param[#param+1] = {Key = 'ActiveMode', Value = active_mode}
@@ -62,7 +94,30 @@ local function register_fw_active_info(firmware_id, db, active_status)
     if not ok then
         log:error('[CPLD]Register Active Action fail, err = %s', err)
     end
-    ::continue::
+end
+
+local function register_fw_active_info(system_id, db, fw_name, active_status)
+    local component_fw = get_update_component_fw(system_id, fw_name)
+    local active_condition = get_active_condition(db, component_fw)
+    local active_mode = get_active_mode(component_fw)
+    if active_mode == defs.VALID_ACTION_STR.RESET_NONE then
+        log:notice('[CPLD]No Register Active Action')
+        return
+    end
+    send_register_active_action(active_condition, active_mode, active_status)
+end
+
+local function is_immediately_active(system_id, db, fw_name, power_state)
+    if power_state ~= 'OFF' then
+        return false
+    end
+
+    local component_fw = get_update_component_fw(system_id, fw_name)
+    local active_condition = get_active_condition(db, component_fw)
+    if active_condition == defs.VALID_CONDITION_STR.RESET_BMC then
+        return false
+    end
+    return true
 end
 
 local function register_cpld_active_info_for_vaild_file()
@@ -72,7 +127,7 @@ local function register_cpld_active_info_for_vaild_file()
         if valid_handle:get_validating_flag(signal.db, sys_id) then
             log:notice('[CPLD]get valid file sys_id: %s', sys_id)
             -- 存在缓存文件，判断需要生效
-            register_fw_active_info('CPLD_ResetAC', signal.db, 'Idle')
+            register_fw_active_info(sys_id, signal.db, 'Firmware1', 'Idle')
             return
         end
     end
@@ -169,7 +224,7 @@ local function start_upgrade_single_host(system_id, firmware_type, valid_flag, p
     end
     if valid_flag and not fw_upgrade.hot_upgrade then
         log:notice('[cpld] Register active action of reset AC')
-        register_fw_active_info('CPLD_ResetAC', signal.db, 'Ready')
+        register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Ready')
     end
     -- 热升级流程走完后，需要恢复默认值，避免影响到冷升级
     defs.UPGRADING_CPLD = 0
@@ -182,8 +237,8 @@ local function upgrade_single_host(system_id, firmware_type, power_state, parame
     log:notice("upgrade_single_host system_id[%s] firmware_type[%s] power_state[%s]",
         system_id, firmware_type, power_state)
     local valid_flag = valid_handle:get_validating_flag(signal.db, system_id)
-    -- 下电或热升级直接生效
-    if power_state == 'OFF' or fw_upgrade.hot_upgrade then
+    -- 直接生效条件判断成立或热升级直接生效
+    if is_immediately_active(system_id, signal.db, parameters.FirmwareIndex, power_state) or fw_upgrade.hot_upgrade then
         skynet.fork(function ()
             start_upgrade_single_host(system_id, firmware_type, valid_flag, parameters)
         end)
@@ -193,7 +248,7 @@ local function upgrade_single_host(system_id, firmware_type, power_state, parame
     -- 上电执行生效注册
     if valid_flag then
         defs.UPGRADING_CPLD = 0
-        register_fw_active_info('CPLD_ResetAC', signal.db, 'Idle')
+        register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Idle')
         fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret,
             parameters)
     end
@@ -217,7 +272,7 @@ local function start_upgrade_all_host(system_id, firmware_type, system_id_list, 
     utils.remove_file(defs.HOT_UPGRADE_CPLD_VALID_FILE_DIR)
     if valid_flag and not fw_upgrade.hot_upgrade then
         log:notice('[cpld] Register active action of reset AC')
-        register_fw_active_info('CPLD_ResetAC', signal.db, 'Ready')
+        register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Ready')
     end
     -- 热升级流程走完后，需要恢复默认值，避免影响到冷升级
     defs.UPGRADING_CPLD = 0
@@ -230,8 +285,9 @@ local function upgrade_all_host(system_id, firmware_type, power_state, parameter
     log:notice("upgrade_all_host system_id[%s] firmware_type[%s] power_state[%s]",
         system_id, firmware_type, power_state)
     local system_id_list = valid_handle:get_system_id_list(fw_upgrade.hot_upgrade)
-    -- 下电或热升级直接生效
-    if power_state == 'OFF' or fw_upgrade.hot_upgrade then
+    -- 直接生效条件判断成立或或热升级直接生效
+    if is_immediately_active(system_id, signal.db, parameters.FirmwareIndex, power_state) or
+        fw_upgrade.hot_upgrade then
         skynet.fork(function ()
             start_upgrade_all_host(system_id, firmware_type, system_id_list, parameters)
         end)
@@ -241,7 +297,7 @@ local function upgrade_all_host(system_id, firmware_type, power_state, parameter
     -- 上电执行生效注册
     for sys_id, _ in pairs(system_id_list) do
         if valid_handle:get_validating_flag(signal.db, sys_id) then
-            register_fw_active_info('CPLD_ResetAC', signal.db, 'Idle')
+            register_fw_active_info(sys_id, signal.db, parameters.FirmwareIndex, 'Idle')
             break
         end
     end
@@ -281,11 +337,11 @@ function signal.upgrade_finish_callback(ctx, system_id, firmware_type, parameter
     end
 end
 
-local function update_active_status(firmware_id, firmware_type, status)
+local function update_active_status(status)
     log:notice('[CPLD]update active status ')
     local param = {}
-    param[#param+1] = {Key = 'FirmwareId', Value = firmware_id}
-    param[#param+1] = {Key = 'FirmwareType', Value = firmware_type}
+    param[#param+1] = {Key = 'FirmwareId', Value = 'CPLD'}
+    param[#param+1] = {Key = 'FirmwareType', Value = 'CPLD'}
     param[#param+1] = {Key = 'ActiveStatus', Value = status}
     fw_mgmt_client:FirmwareActiveFirmwareActiveUpdateActiveStatus(context.new(), param)
 end
@@ -333,6 +389,33 @@ local function active_all_host(system_id, firmware_type)
     end)
 end
 
+local function set_smc_accessibility(logic_fw, smc_obj, accessibility, timeout)
+    if not smc_obj then
+        log:error('Set smc accessibility failed, smc_obj nil')
+        return
+    end
+    
+    local ok, error_msg = pcall(smc_obj['bmc.kepler.Chip'].SetAccessibility, smc_obj['bmc.kepler.Chip'], context.new(), accessibility, timeout)
+    if ok then
+        log:notice('set %s smc chip accessibility %s successfully', logic_fw.device_name, accessibility)
+    else
+        log:error('set %s smc chip accessibility %s failed, error: %s',
+            logic_fw.device_name, accessibility, error_msg)
+    end
+end
+
+local function set_all_smc_accessibility(system_id, all_logic_fw, accessibility, timeout)
+    if not all_logic_fw then
+        log:warn('set all smc accessibility failed, all_logic_fw nil')
+        return
+    end
+    for _, v in pairs(all_logic_fw) do
+        if (system_id == defs.ALL_SYSTEM_ID or v.system_id == system_id) and v.valid_condition == defs.VALID_CONDITION.RESET_BMC then
+            set_smc_accessibility(v, v.smc_chip, accessibility, timeout)
+        end
+    end
+end
+
 function signal.active_callback(ctx, system_id, firmware_type)
     log:notice('get active signal, system_id: %s, firmware_type: %s', system_id, firmware_type)
 
@@ -342,8 +425,24 @@ function signal.active_callback(ctx, system_id, firmware_type)
     end
     defs.ACTIVING_CPLD = 1
     log:notice('[CPLD]----------Start Active----------')
-    local firmware_id = 'CPLD_ResetAC'
-    update_active_status(firmware_id, firmware_type, 'Apply')
+    update_active_status('Apply')
+
+    -- 如果生效条件是复位BMC触发的，则此时需要屏蔽CPLD的访问，首先获取生效条件
+    local valid_condition
+    local ok, active_info_obj = pcall(function()
+        return fw_mgmt_client:GetFirmwareActiveInfoFirmwareActiveInfoObject({Id = 'CPLD'})
+    end)
+    if not ok then
+        log:warn('get active info failed, do not disable cpld accessibility')
+        valid_condition = defs.VALID_CONDITION_STR.POWER_OFF
+    else
+        valid_condition = active_info_obj.ActiveCondition
+    end
+
+    -- 屏蔽CPLD的访问
+    if valid_condition == defs.VALID_CONDITION_STR.RESET_BMC then
+        set_all_smc_accessibility(system_id, signal.fw_list, false, 1800)
+    end
 
     local ok, err = pcall(function()
         if system_id == defs.ALL_SYSTEM_ID then
@@ -355,6 +454,11 @@ function signal.active_callback(ctx, system_id, firmware_type)
     if not ok then
         log:error('[cpld] active failed, error: %s', err)
         fw_mgmt_client:FirmwareActiveFirmwareActiveActiveProcessReply(context.new(), system_id, firmware_type, ret_err)
+    end
+
+    -- 恢复CPLD的访问
+    if valid_condition == defs.VALID_CONDITION_STR.RESET_BMC then
+        set_all_smc_accessibility(system_id, signal.fw_list, true, 1)
     end
 
     defs.ACTIVING_CPLD = 0
