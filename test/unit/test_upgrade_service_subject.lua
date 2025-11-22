@@ -25,6 +25,8 @@ local retimer_parser = require 'retimer.upgrade.parser_cfg'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local cfg = require 'mcu.upgrade.parser_cfg'
 
+local ini_parse = require 'mc.v2_persistence'
+
 
 local function stub_function_list()
         -- 监听升级信号
@@ -337,4 +339,15 @@ function TestUpgradeSubject:test_build_firmware_type_map()
     local parameters = {ComponentID = 23, ComponentIDEx = 105}
     local res1 = subject_service:build_firmware_type_map('Vrd', '/dev/shm/upgrade/123456/name', parameters)
     lu.assertEquals(res1, 'HPCVrd')
+end
+
+function TestUpgradeSubject:test_cpld_test_firmware_type()
+    local old_load_file = ini_parse.load_file
+    ini_parse.load_file = function (arg) return {EquipmentTest = {TestCase = 'cpld'}} end
+    local subject_service = upgrade.new()
+    subject_service:init()
+    subject_service:cpld_test_firmware_type('test', nil)
+    local ret = subject_service.firmware_parsers['test']()
+    lu.assertEquals(ret, 'cpld_test')
+    ini_parse.load_file = old_load_file
 end

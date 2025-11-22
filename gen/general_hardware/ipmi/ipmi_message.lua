@@ -74,7 +74,11 @@ local GeneralHardwareIpmiCmdsMsg = {
     GetCpuModulePowerReq = (require 'general_hardware.ipmi.cmds.GetCpuModulePower').GetCpuModulePowerReq,
     GetCpuModulePowerRsp = (require 'general_hardware.ipmi.cmds.GetCpuModulePower').GetCpuModulePowerRsp,
     ResetNpuBoardReq = (require 'general_hardware.ipmi.cmds.ResetNpuBoard').ResetNpuBoardReq,
-    ResetNpuBoardRsp = (require 'general_hardware.ipmi.cmds.ResetNpuBoard').ResetNpuBoardRsp
+    ResetNpuBoardRsp = (require 'general_hardware.ipmi.cmds.ResetNpuBoard').ResetNpuBoardRsp,
+    StartCpldSpaceTestReq = (require 'general_hardware.ipmi.cmds.StartCpldSpaceTest').StartCpldSpaceTestReq,
+    StartCpldSpaceTestRsp = (require 'general_hardware.ipmi.cmds.StartCpldSpaceTest').StartCpldSpaceTestRsp,
+    GetCpldSpaceTestResultReq = (require 'general_hardware.ipmi.cmds.GetCpldSpaceTestResult').GetCpldSpaceTestResultReq,
+    GetCpldSpaceTestResultRsp = (require 'general_hardware.ipmi.cmds.GetCpldSpaceTestResult').GetCpldSpaceTestResultRsp
 }
 
 return GeneralHardwareIpmiCmdsMsg

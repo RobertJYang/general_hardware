@@ -20,6 +20,11 @@ local vrd_upgrade_sim = require 'vrd_upgrade_sim'
 local drv = require 'libsoc_adapter.jtag'
 local ctx = require 'mc.context'
 local client = require 'client'
+local cpld_space_test = require 'cpld_space_test'
+local object_manage = require 'mc.mdb.object_manage'
+local cpld_test_upgrade = require 'cpld_test_upgrade'
+local cpld_test_obj = require 'cpld_test_obj'
+local test_signal = require 'cpld_test_signal'
 
 local manufacture_app = class()
 
@@ -47,6 +52,18 @@ function manufacture_app:register_ipmi()
     self.app:register_ipmi_cmd(ipmi_req.GetCpldDeviceidInfo, jtag_test.get_cpld_deviceid_info)
     self.app:register_ipmi_cmd(ipmi_req.GetEyeDiagram, eye_diagrame.get_eye_diagrame_result)
     self.app:register_ipmi_cmd(ipmi_req.GetPCIeEyeDiagram, eye_diagrame.get_pcie_eye_diagrame)
+    self.app:register_ipmi_cmd(ipmi_req.StartCpldSpaceTest, cpld_space_test.start_cpld_test)
+    self.app:register_ipmi_cmd(ipmi_req.GetCpldSpaceTestResult, cpld_space_test.get_cpld_test_result)
+end
+
+local function register_test_obj(self)
+    self.cpld_test_obj = cpld_test_obj.init(self.app.unit_manager.logic_fw)
+    object_manage.on_add_object(self.app.bus, function(class_name, object, position)
+        self.cpld_test_obj:on_add_test_obj(class_name, object, position)
+    end)
+    self.cpld_test_obj.signal:on(function()
+        self.test_signal = test_signal.init(self.cpld_test_obj.logic_fw)
+    end)
 end
 
 function manufacture_app:init()
@@ -59,6 +76,10 @@ function manufacture_app:init()
     self.app:set_dft_mode()
     self.vrd_upgrade_sim = vrd_upgrade_sim
     vrd_upgrade_sim:init()
+    cpld_space_test.init(self.app.db)
+    skynet.fork_once(function()
+        register_test_obj(self)
+    end)
 end
 
 local function is_multihost_type()

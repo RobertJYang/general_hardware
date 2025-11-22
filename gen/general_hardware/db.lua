@@ -14,6 +14,18 @@ local DPUCard = require 'general_hardware.json_types.DPUCard'
 local System = require 'general_hardware.json_types.System'
 local def_types = require 'class.types.types'
 
+---@class CpldSpaceTestTable: Table
+---@field TestFirmwares FieldBase
+---@field RefreshFirmware FieldBase
+---@field CpldResultRegister FieldBase
+---@field RefSmcChip FieldBase
+---@field WaitTime FieldBase
+---@field CpldIndex FieldBase
+---@field Manufacturer FieldBase
+---@field RefLogicFirmware FieldBase
+---@field CpldPosition FieldBase
+---@field CheckResult FieldBase
+
 ---@class CpldValidatingTable: Table
 ---@field SystemId FieldBase
 ---@field ValidatingCpldFlag FieldBase
@@ -142,6 +154,7 @@ local def_types = require 'class.types.types'
 ---@field select fun(db:DataBase, table: any, ...): SelectStatement
 ---@field update fun(db:DataBase, table: any, ...): UpdateStatement
 ---@field insert fun(db:DataBase, table: any, ...): InsertStatement
+---@field CpldSpaceTest CpldSpaceTestTable
 ---@field CpldValidating CpldValidatingTable
 ---@field SecurityModule SecurityModuleTable
 ---@field DPUCard DPUCardTable
@@ -155,6 +168,18 @@ function General_hardwareDBDatabase.new(path, datas)
     local db = Databases(path)
     local obj = {db = db}
 
+    obj.CpldSpaceTest = db:Table('t_cpld_space_test_result', {
+        TestFirmwares = Col.JsonField():cid(1):null(),
+        RefreshFirmware = Col.TextField():cid(2):null(),
+        CpldResultRegister = Col.IntegerField():cid(3):null():max_length(8),
+        RefSmcChip = Col.JsonField():cid(4):null(),
+        WaitTime = Col.IntegerField():cid(5):null():max_length(32),
+        CpldIndex = Col.IntegerField():cid(6):null():max_length(8),
+        Manufacturer = Col.IntegerField():cid(7):null():max_length(8),
+        RefLogicFirmware = Col.JsonField():cid(8):null(),
+        CpldPosition = Col.TextField():cid(9):primary_key():persistence_key('protect_power_off'),
+        CheckResult = Col.IntegerField():cid(10):persistence_key('protect_power_off'):null():max_length(8):default(255)
+    }):create_if_not_exist(datas and datas['t_cpld_space_test_result'])
     obj.CpldValidating = db:Table('t_cpld_validating', {
         SystemId = Col.IntegerField():cid(1):primary_key():persistence_key('protect_reset'):max_length(8):default(1),
         ValidatingCpldFlag = Col.IntegerField():cid(2):persistence_key('protect_reset'):null():max_length(8):default(0)

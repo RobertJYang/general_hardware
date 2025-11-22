@@ -4557,6 +4557,77 @@
             "interfaces": {},
             "additionalProperties": false
         },
+        "CpldSpaceTest": {
+            "properties": {
+                "TestFirmwares": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String[]"
+                        }
+                    ]
+                },
+                "RefreshFirmware": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "CpldResultRegister": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "RefSmcChip": {
+                    "refInterface": "bmc.kepler.Chip",
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
+                        }
+                    ]
+                },
+                "WaitTime": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        }
+                    ]
+                },
+                "CpldIndex": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "Manufacturer": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "RefLogicFirmware": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
+                        }
+                    ]
+                },
+                "CpldPosition": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
+        },
         "ChassisBMC": {
             "properties": {
                 "Number": {
@@ -8140,6 +8211,9 @@
         },
         "^LogicFirmware_": {
             "$ref": "#/defs/LogicFirmware"
+        },
+        "^CpldSpaceTest_": {
+            "$ref": "#/defs/CpldSpaceTest"
         },
         "^ChassisBMC_": {
             "$ref": "#/defs/ChassisBMC"

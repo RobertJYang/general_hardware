@@ -866,8 +866,11 @@ end
 
 function general_hardware_service:pre_init()
     general_hardware_service.super.pre_init(self)
-    self.persist = persist_client.new(self.bus, self.db, self,
-        {['t_hardware_security_module'] = true, ['t_dpucard'] = true})
+    self.persist = persist_client.new(self.bus, self.db, self, {
+        ['t_hardware_security_module'] = true,
+        ['t_dpucard'] = true,
+        ['t_cpld_space_test_result'] = true
+    })
     object_manage.set_persist_client(self.persist)
 end
 

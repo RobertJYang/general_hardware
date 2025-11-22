@@ -23,6 +23,7 @@ local m2_transfer_card_class_types = require 'class.types.M2TransferCard'
 local board_slot_config_class_types = require 'class.types.BoardSlotConfig'
 local cpld_reset_class_types = require 'class.types.CpldReset'
 local logic_firmware_class_types = require 'class.types.LogicFirmware'
+local cpld_space_test_class_types = require 'class.types.CpldSpaceTest'
 local cpld_validating_class_types = require 'class.types.CpldValidating'
 local sr_upgrade_class_types = require 'class.types.SRUpgrade'
 local mcu_firmware_class_types = require 'class.types.MCUFirmware'
@@ -4813,6 +4814,73 @@ local LogicFirmware = {
     }
 }
 
+local CpldSpaceTest = {
+    ['table_name'] = 't_cpld_space_test_result',
+    ['prop_configs'] = {
+        ['TestFirmwares'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'String[]',
+            ['validator'] = cpld_space_test_class_types.TestFirmwares
+        },
+        ['RefreshFirmware'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'String',
+            ['validator'] = cpld_space_test_class_types.RefreshFirmware
+        },
+        ['CpldResultRegister'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['validator'] = cpld_space_test_class_types.CpldResultRegister
+        },
+        ['RefSmcChip'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['refInterface'] = 'bmc.kepler.Chip',
+            ['validator'] = cpld_space_test_class_types.RefSmcChip
+        },
+        ['WaitTime'] = {['usage'] = {'CSR'}, ['baseType'] = 'U32', ['validator'] = cpld_space_test_class_types.WaitTime},
+        ['CpldIndex'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['validator'] = cpld_space_test_class_types.CpldIndex
+        },
+        ['Manufacturer'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['validator'] = cpld_space_test_class_types.Manufacturer
+        },
+        ['RefLogicFirmware'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['validator'] = cpld_space_test_class_types.RefLogicFirmware
+        },
+        ['CpldPosition'] = {
+            ['primaryKey'] = true,
+            ['usage'] = {'CSR', 'PoweroffPer'},
+            ['baseType'] = 'String',
+            ['validator'] = cpld_space_test_class_types.CpldPosition
+        },
+        ['CheckResult'] = {
+            ['usage'] = {'PoweroffPer'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['validator'] = cpld_space_test_class_types.CheckResult
+        }
+    },
+    ['default_props'] = {
+        ['TestFirmwares'] = cpld_space_test_class_types.TestFirmwares.default[1],
+        ['RefreshFirmware'] = cpld_space_test_class_types.RefreshFirmware.default[1],
+        ['CpldResultRegister'] = cpld_space_test_class_types.CpldResultRegister.default[1],
+        ['RefSmcChip'] = cpld_space_test_class_types.RefSmcChip.default[1],
+        ['WaitTime'] = cpld_space_test_class_types.WaitTime.default[1],
+        ['CpldIndex'] = cpld_space_test_class_types.CpldIndex.default[1],
+        ['Manufacturer'] = cpld_space_test_class_types.Manufacturer.default[1],
+        ['RefLogicFirmware'] = cpld_space_test_class_types.RefLogicFirmware.default[1],
+        ['CpldPosition'] = cpld_space_test_class_types.CpldPosition.default[1],
+        ['CheckResult'] = 255
+    }
+}
+
 local CpldValidating = {
     ['table_name'] = 't_cpld_validating',
     ['prop_configs'] = {
@@ -9184,6 +9252,7 @@ function M.init(bus)
     class('BoardSlotConfig', BoardSlotConfig):set_bus(bus)
     class('CpldReset', CpldReset):set_bus(bus)
     class('LogicFirmware', LogicFirmware):set_bus(bus)
+    class('CpldSpaceTest', CpldSpaceTest):set_bus(bus)
     class('CpldValidating', CpldValidating):set_bus(bus)
     class('ChassisBMC', ChassisBMC):set_bus(bus)
     class('VrdMgmt', VrdMgmt):set_bus(bus)

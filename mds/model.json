@@ -2706,6 +2706,84 @@
             }
         }
     },
+    "CpldSpaceTest": {
+        "tableName": "t_cpld_space_test_result",
+        "properties": {
+            "TestFirmwares": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String[]",
+                "description":"cpld检测固件列表， 与hpm包中case固件名称对应"
+            },
+            "RefreshFirmware": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String",
+                "description":"cpld检测固件列表， 与hpm包中case固件名称对应"
+            },
+            "CpldResultRegister": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description":"从寄存器的读到的检测结果"
+            },
+            "RefSmcChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip",
+                "description":"引用对应的smc对象， 在测试时阻止smc访问 "
+            },
+            "WaitTime": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32",
+                "description":"检测等待时间， 单位:ms"
+            },
+            "CpldIndex": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description":"CPLD索引值，表示地几片cpld, 从1开始计数"
+            },
+            "Manufacturer": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description":"CPLD厂商，表示当前对象配置的对应厂商， 0:anlu， 1：lattice， 2；pango"
+            },
+            "RefLogicFirmware": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "description":"引用CPLD升级对象，在UID组件匹配， 确定升级使用的Chip， 切换Jtag链路使用"
+            },
+            "CpldPosition": {
+                "primaryKey": true,
+                "usage": [
+                    "CSR",
+                    "PoweroffPer"
+                ],
+                "baseType": "String"
+            },
+            "CheckResult": {
+                "usage": [
+                    "PoweroffPer"
+                ],
+                "baseType": "U8",
+                "description":"默认值255代表cpld未全检",
+                "default": 255                
+            }
+        }
+    },
     "CpldValidating": {
         "tableName": "t_cpld_validating",
         "properties": {
