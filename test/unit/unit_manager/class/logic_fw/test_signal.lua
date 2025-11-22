@@ -22,6 +22,8 @@ local fpga_process = require 'unit_manager.class.logic_fw.fpga.fpga_process'
 local fpga_self_test = require 'unit_manager.class.logic_fw.fpga.fpga_self_test'
 local process_handle = require 'unit_manager.class.logic_fw.upgrade.process'
 local vos = require 'utils.vos'
+local defs = require 'unit_manager.class.logic_fw.comm_defs'
+local unit_manager = require 'unit_manager.unit_manager'
 
 local active_success = false
 
@@ -34,6 +36,14 @@ local manager = {
                 Name = "L1_FPGA"
             },
             position = "010103",
+            system_id = SYSTEM_ID,
+            valid_condition = defs.VALID_CONDITION.POWER_OFF,
+            smc_chip = {
+                ['bmc.kepler.Chip'] = {
+                    SetAccessibility = function ()
+                    end
+                }
+            },
             check_update_ver = function()
             end
         }
@@ -145,11 +155,63 @@ function TestLogicalFwSignal:teardownClass()
     process_handle.validate_upgarde_process = self.old_validate_upgarde_process
 end
 
--- 测试CPLD升级生效流程
-function TestLogicalFwSignal:test_active_callback()
+-- 测试CPLD升级生效流程，生效条件为下电
+function TestLogicalFwSignal:test_active_callback_power_off()
+    active_success = false
+    fw_mgmt_client.GetFirmwareActiveInfoFirmwareActiveInfoObject= function()
+        return {ActiveCondition = defs.VALID_CONDITION_STR.POWER_OFF}
+    end
     signal.active_callback(_, SYSTEM_ID, 'CPLD')
     lu.assertEquals(active_success, true)
     lu.assertEquals(fw_upgrade.cpld_valid, true)
+end
+
+-- 测试CPLD升级生效流程，生效条件为复位BMC
+function TestLogicalFwSignal:test_active_callback_reset_bmc()
+    local smc_accessibility_change_flag = false
+    local temp_logic_fw = signal.fw_list
+    signal.fw_list = manager.logic_fw
+    fw_mgmt_client.GetFirmwareActiveInfoFirmwareActiveInfoObject= function()
+        return {ActiveCondition = defs.VALID_CONDITION_STR.RESET_BMC}
+    end
+
+    active_success = false
+    signal.active_callback(_, SYSTEM_ID, 'CPLD')
+    lu.assertEquals(active_success, true)
+    lu.assertEquals(smc_accessibility_change_flag, false)
+    lu.assertEquals(fw_upgrade.cpld_valid, true)
+
+    active_success = false
+    signal.fw_list[1].valid_condition = defs.VALID_CONDITION.RESET_BMC
+    signal.fw_list[1].smc_chip['bmc.kepler.Chip'].SetAccessibility = function ()
+        smc_accessibility_change_flag = true
+    end
+    signal.active_callback(_, SYSTEM_ID, 'CPLD')
+    lu.assertEquals(active_success, true)
+    lu.assertEquals(smc_accessibility_change_flag, true)
+    lu.assertEquals(fw_upgrade.cpld_valid, true)
+
+    signal.fw_list = temp_logic_fw
+end
+
+-- 测试CPLD升级生效流程，生效条件获取失败
+function TestLogicalFwSignal:test_active_callback_get_fail()
+    local smc_accessibility_change_flag = false
+    local temp_logic_fw = signal.fw_list
+    signal.fw_list = manager.logic_fw
+    fw_mgmt_client.GetFirmwareActiveInfoFirmwareActiveInfoObject= nil
+
+    active_success = false
+    signal.fw_list[1].valid_condition = defs.VALID_CONDITION.RESET_BMC
+    signal.fw_list[1].smc_chip['bmc.kepler.Chip'].SetAccessibility = function ()
+        smc_accessibility_change_flag = true
+    end
+    signal.active_callback(_, SYSTEM_ID, 'CPLD')
+    lu.assertEquals(active_success, true)
+    lu.assertEquals(smc_accessibility_change_flag, false)
+    lu.assertEquals(fw_upgrade.cpld_valid, true)
+
+    signal.fw_list = temp_logic_fw
 end
 
 -- 测试CPLD升级prepare流程
@@ -166,6 +228,7 @@ end
 
 -- 测试CPLD升级finish流程
 function TestLogicalFwSignal:test_upgrade_finish_callback()
+    local temp_handle = valid_handle.get_system_id_list
     fructl.get_chassis_power_status = function()
         return "ON"
     end
@@ -222,6 +285,80 @@ function TestLogicalFwSignal:test_upgrade_finish_callback()
     }
     ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
     lu.assertEquals(ok, true)
+
+    valid_handle.get_system_id_list = temp_handle
+end
+
+-- 测试CPLD升级finish注册生效条件与生效动作流程
+function TestLogicalFwSignal:test_upgrade_finish_callback_register()
+    local temp_handle = valid_handle.get_system_id_list
+    local temp_logic_fw = signal.fw_list
+    local register_active_flag = false
+    signal.fw_list = manager.logic_fw
+    valid_handle.get_validating_flag = function()
+        return true
+    end
+    valid_handle.get_system_id_list = function()
+        return { [1] = 1 }
+    end
+    fw_mgmt_client.UpdateServiceUpdateServiceFinishReply = function()
+    end
+    fructl.is_multihost_type = function()
+        return false
+    end
+    signal.upg_cfg_list = {
+        [1] = {
+            name = 'Firmware1',
+            uid = 0,
+            check_fw_uid_exist = function()
+                return true
+            end
+        }
+    }
+
+    -- 当前状态为上电，生效条件为复位BMC，应当注册生效条件
+    fructl.get_power_status = function()
+        return "ON"
+    end
+    signal.fw_list[1].valid_condition = defs.VALID_CONDITION.RESET_BMC
+    fw_mgmt_client.FirmwareActiveFirmwareActiveRegisterActiveAction = function(fw_mgmt_client, ctx, para)
+        if para[3].Value == defs.VALID_CONDITION_STR.RESET_BMC then
+            register_active_flag = true
+        end
+    end
+    local ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld', {FirmwareIndex = 'Firmware1'})
+    lu.assertEquals(ok, true)
+    lu.assertEquals(register_active_flag, true)
+
+    -- 当前状态为上电，生效条件为下电，应当注册生效条件
+    register_active_flag = false
+    signal.fw_list[1].valid_condition = defs.VALID_CONDITION.POWER_OFF
+    fw_mgmt_client.FirmwareActiveFirmwareActiveRegisterActiveAction = function(fw_mgmt_client, ctx, para)
+        if para[3].Value == defs.VALID_CONDITION_STR.POWER_OFF then
+            register_active_flag = true
+        end
+    end
+    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld', {FirmwareIndex = 'Firmware1'})
+    lu.assertEquals(ok, true)
+    lu.assertEquals(register_active_flag, true)
+
+    -- 当前状态为下电，生效条件为复位BMC，应当注册生效条件
+    register_active_flag = false
+    fructl.get_power_status = function()
+        return "OFF"
+    end
+    signal.fw_list[1].valid_condition = defs.VALID_CONDITION.RESET_BMC
+    fw_mgmt_client.FirmwareActiveFirmwareActiveRegisterActiveAction = function(fw_mgmt_client, ctx, para)
+        if para[3].Value == defs.VALID_CONDITION_STR.RESET_BMC then
+            register_active_flag = true
+        end
+    end
+    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld', {FirmwareIndex = 'Firmware1'})
+    lu.assertEquals(ok, true)
+    lu.assertEquals(register_active_flag, true)
+
+    signal.fw_list = temp_logic_fw
+    valid_handle.get_system_id_list = temp_handle
 end
 
 -- 测试FPGA升级生效流程

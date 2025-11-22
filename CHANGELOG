@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.11] -2025-11-20
+支持BMC平滑重启生效CPLD特性
+
 ## [1.90.10] -2025-11-20
 json文件添加查询资源树接口
 

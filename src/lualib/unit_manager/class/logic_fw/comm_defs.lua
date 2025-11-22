@@ -39,6 +39,28 @@ defs.VALID_ACTION = {
     SUPPORT_NO_RESET_ACTIVE = 3   -- 不执行任何重启操作
 }
 
+defs.VALID_CONDITION = {
+    POWER_OFF = 0,            -- 下电生效
+    POWER_CYCLE = 1,          -- 电源循环生效
+    CHASSIS_POWER_OFF = 2,    -- 机箱下电生效
+    RESET_BMC = 3             -- 复位BMC生效
+}
+
+-- 生效条件字符串常量
+defs.VALID_CONDITION_STR = {
+    POWER_OFF = 'PowerOff',
+    POWER_CYCLE = 'PowerCycle',
+    CHASSIS_POWER_OFF = 'ChassisPowerOff',
+    RESET_BMC = 'ResetBMC'
+}
+
+-- 生效动作字符串常量
+defs.VALID_ACTION_STR = {
+    RESET_NONE = 'None',
+    RESET_AC = 'ResetAC',
+    RESET_BMC = 'ResetBMC'
+}
+
 defs.RET = {
     OK = 0,
     ERR = (-1),
