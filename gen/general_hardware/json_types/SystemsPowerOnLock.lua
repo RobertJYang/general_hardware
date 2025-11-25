@@ -13,98 +13,6 @@ local mdb = require 'mc.mdb'
 
 local SystemsPowerOnLock = {}
 
----@class SystemsPowerOnLock.Reasons
----@field Reasons string[]
-local TReasons = {}
-TReasons.__index = TReasons
-TReasons.group = {}
-
-local function TReasons_from_obj(obj)
-    return setmetatable(obj, TReasons)
-end
-
-function TReasons.new(Reasons)
-    return TReasons_from_obj({Reasons = Reasons})
-end
----@param obj SystemsPowerOnLock.Reasons
-function TReasons:init_from_obj(obj)
-    self.Reasons = obj.Reasons
-end
-
-function TReasons:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TReasons.group)
-end
-
-TReasons.from_obj = TReasons_from_obj
-
-TReasons.proto_property = {'Reasons'}
-
-TReasons.default = {{}}
-
-TReasons.struct = {{name = 'Reasons', is_array = true, struct = nil}}
-
-function TReasons:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.OptionalArray(prefix .. 'Reasons', self.Reasons, 'string', true, errs, need_convert)
-
-    TReasons:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TReasons.proto_property, errs, need_convert)
-    return self
-end
-
-function TReasons:unpack(_)
-    return self.Reasons
-end
-
-SystemsPowerOnLock.Reasons = TReasons
-
----@class SystemsPowerOnLock.PwrOnLocked
----@field PwrOnLocked boolean
-local TPwrOnLocked = {}
-TPwrOnLocked.__index = TPwrOnLocked
-TPwrOnLocked.group = {}
-
-local function TPwrOnLocked_from_obj(obj)
-    return setmetatable(obj, TPwrOnLocked)
-end
-
-function TPwrOnLocked.new(PwrOnLocked)
-    return TPwrOnLocked_from_obj({PwrOnLocked = PwrOnLocked})
-end
----@param obj SystemsPowerOnLock.PwrOnLocked
-function TPwrOnLocked:init_from_obj(obj)
-    self.PwrOnLocked = obj.PwrOnLocked
-end
-
-function TPwrOnLocked:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TPwrOnLocked.group)
-end
-
-TPwrOnLocked.from_obj = TPwrOnLocked_from_obj
-
-TPwrOnLocked.proto_property = {'PwrOnLocked'}
-
-TPwrOnLocked.default = {false}
-
-TPwrOnLocked.struct = {{name = 'PwrOnLocked', is_array = false, struct = nil}}
-
-function TPwrOnLocked:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.Optional(prefix .. 'PwrOnLocked', self.PwrOnLocked, 'bool', true, errs, need_convert)
-
-    TPwrOnLocked:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TPwrOnLocked.proto_property, errs, need_convert)
-    return self
-end
-
-function TPwrOnLocked:unpack(_)
-    return self.PwrOnLocked
-end
-
-SystemsPowerOnLock.PwrOnLocked = TPwrOnLocked
-
 ---@class SystemsPowerOnLock.SetPowerOnLockRsp
 ---@field CmdResult integer
 local TSetPowerOnLockRsp = {}
@@ -215,8 +123,8 @@ end
 SystemsPowerOnLock.SetPowerOnLockReq = TSetPowerOnLockReq
 
 SystemsPowerOnLock.interface = mdb.register_interface('bmc.kepler.Systems.PowerOnLock', {
-    PwrOnLocked = {'b', {}, true, nil, false},
-    Reasons = {'as', {}, true, nil, false}
+    PwrOnLocked = {'b', {['emitsChangedSignal'] = 'false'}, true, nil},
+    Reasons = {'as', {['emitsChangedSignal'] = 'false'}, true, nil}
 }, {SetPowerOnLock = {'a{ss}buss', 'y', TSetPowerOnLockReq, TSetPowerOnLockRsp}}, {})
 
 return SystemsPowerOnLock

@@ -370,12 +370,12 @@ end
 Status.NvLinkInfo = TNvLinkInfo
 
 Status.interface = mdb.register_interface('bmc.kepler.Systems.Processor.GPU.Status', {
-    ECCModeEnabled = {'y', {'EMIT_CHANGE'}, true, 255, false},
-    ECCModePendingEnabled = {'y', {'EMIT_CHANGE'}, true, 255, false},
-    ResetRequired = {'y', {'EMIT_CHANGE'}, true, 255, false},
-    DoubleBitErrorPageCount = {'u', {}, true, nil, false},
-    SingleBitErrorPageCount = {'u', {}, true, nil, false},
-    NvLinkInfo = {'a(suuuu)', {}, true, nil, false}
+    ECCModeEnabled = {'y', {'EMIT_CHANGE'}, true, 255},
+    ECCModePendingEnabled = {'y', {'EMIT_CHANGE'}, true, 255},
+    ResetRequired = {'y', {'EMIT_CHANGE'}, true, 255},
+    DoubleBitErrorPageCount = {'u', {}, true, nil},
+    SingleBitErrorPageCount = {'u', {}, true, nil},
+    NvLinkInfo = {'a(suuuu)', {}, true, nil}
 }, {}, {})
 
 return Status

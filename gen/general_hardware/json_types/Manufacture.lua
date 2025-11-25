@@ -743,16 +743,16 @@ end
 Manufacture.StartReq = TStartReq
 
 Manufacture.interface = mdb.register_interface('bmc.kepler.Manufacture', {
-    Type = {'y', {}, true, nil, false},
-    Id = {'y', {}, true, nil, false},
-    DeviceNum = {'y', {}, true, nil, false},
-    Slot = {'u', {}, true, nil, false},
-    Param = {'ay', {}, false, nil, false},
-    ItemName = {'s', {}, true, nil, false},
-    PrompteReady = {'s', {}, true, nil, false},
-    PrompteFinish = {'s', {}, true, nil, false},
-    ProcessPeriod = {'q', {}, true, nil, false},
-    Status = {'s', {}, true, 'Unstart', false}
+    Type = {'y', {}, true, nil},
+    Id = {'y', {}, true, nil},
+    DeviceNum = {'y', {}, true, nil},
+    Slot = {'u', {}, true, nil},
+    Param = {'ay', {}, false, nil},
+    ItemName = {'s', {}, true, nil},
+    PrompteReady = {'s', {}, true, nil},
+    PrompteFinish = {'s', {}, true, nil},
+    ProcessPeriod = {'q', {}, true, nil},
+    Status = {'s', {}, true, 'Unstart'}
 }, {
     Start = {'a{ss}', '', TStartReq, TStartRsp},
     Stop = {'a{ss}', '', TStopReq, TStopRsp},

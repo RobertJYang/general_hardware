@@ -59,7 +59,7 @@ end
 
 HddBackplane.StartSlot = TStartSlot
 
-HddBackplane.interface = mdb.register_interface('bmc.kepler.Systems.HddBackplane',
-    {StartSlot = {'y', nil, true, nil, false}}, {}, {})
+HddBackplane.interface = mdb.register_interface('bmc.kepler.Systems.HddBackplane', {StartSlot = {'y', nil, true, nil}},
+    {}, {})
 
 return HddBackplane

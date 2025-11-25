@@ -22,7 +22,7 @@ if not ok then
 end
 
 local ProcessorMetricsTypes = require 'general_hardware.json_types.ProcessorMetrics'
-local PropertiesTypes = require 'general_hardware.json_types.Properties'
+local PropertiesTypes = require 'mdb.bmc.kepler.Object.PropertiesInterface'
 local BoardTypes = require 'general_hardware.json_types.Board'
 local UnitTypes = require 'general_hardware.json_types.Unit'
 local CpuBoardTypes = require 'general_hardware.json_types.CpuBoard'

@@ -389,14 +389,14 @@ end
 Metrics.CPUTemperatureCelsius = TCPUTemperatureCelsius
 
 Metrics.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.Metrics', {
-    CPUTemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil, false},
-    SFP1TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil, false},
-    SFP2TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil, false},
-    Inlet1TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil, false},
-    Outlet1TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil, false},
-    PowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, nil, false},
-    ActualPowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, 32768, false},
-    NetworkAdapterChipTemperatureCelsius = {'n', {}, true, nil, false}
+    CPUTemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
+    SFP1TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
+    SFP2TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
+    Inlet1TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
+    Outlet1TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
+    PowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
+    ActualPowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, 32768},
+    NetworkAdapterChipTemperatureCelsius = {'n', {}, true, nil}
 }, {}, {})
 
 return Metrics

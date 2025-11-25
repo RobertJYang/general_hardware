@@ -198,10 +198,10 @@ end
 Unit.UID = TUID
 
 Unit.interface = mdb.register_interface('bmc.kepler.Systems.Board.Unit', {
-    UID = {'s', nil, true, nil, false},
-    Type = {'s', nil, true, nil, false},
-    HWSRVersion = {'s', nil, true, nil, false},
-    CurrentUpgradeStatus = {'y', nil, true, nil, false}
+    UID = {'s', nil, true, nil},
+    Type = {'s', nil, true, nil},
+    HWSRVersion = {'s', nil, true, nil},
+    CurrentUpgradeStatus = {'y', nil, true, nil}
 }, {}, {})
 
 return Unit

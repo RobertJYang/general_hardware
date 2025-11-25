@@ -198,10 +198,10 @@ end
 VrdChip.Name = TName
 
 VrdChip.interface = mdb.register_interface('bmc.kepler.Systems.VrdChip', {
-    Name = {'s', nil, false, nil, false},
-    Vendor = {'s', nil, false, nil, false},
-    Type = {'s', nil, false, nil, false},
-    FirmwareVersion = {'s', nil, false, nil, false}
+    Name = {'s', nil, false, nil},
+    Vendor = {'s', nil, false, nil},
+    Type = {'s', nil, false, nil},
+    FirmwareVersion = {'s', nil, false, nil}
 }, {}, {})
 
 return VrdChip

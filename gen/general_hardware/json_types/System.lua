@@ -259,11 +259,11 @@ end
 System.BiosBootStage = TBiosBootStage
 
 System.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.System', {
-    BIOSVersion = {'s', {}, true, nil, false},
-    BiosBootStage = {'i', {'EMIT_CHANGE'}, true, nil, false},
-    MemorySizeGiB = {'q', {}, true, nil, false},
-    DiskCapacityGiB = {'q', {}, true, nil, false},
-    SecureBootOptionEnabled = {'b', {}, false, nil, false}
+    BIOSVersion = {'s', {}, true, nil},
+    BiosBootStage = {'i', {'EMIT_CHANGE'}, true, nil},
+    MemorySizeGiB = {'q', {}, true, nil},
+    DiskCapacityGiB = {'q', {}, true, nil},
+    SecureBootOptionEnabled = {'b', {}, false, nil}
 }, {}, {})
 
 return System

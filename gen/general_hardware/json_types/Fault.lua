@@ -59,7 +59,7 @@ end
 
 Fault.HeartBeatLoss = THeartBeatLoss
 
-Fault.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.Fault',
-    {HeartBeatLoss = {'y', nil, true, nil, false}}, {}, {})
+Fault.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.Fault', {HeartBeatLoss = {'y', nil, true, nil}},
+    {}, {})
 
 return Fault

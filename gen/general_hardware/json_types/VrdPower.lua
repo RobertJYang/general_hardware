@@ -336,13 +336,13 @@ end
 VrdPower.SystemId = TSystemId
 
 VrdPower.interface = mdb.register_interface('bmc.kepler.Systems.VrdPower', {
-    SystemId = {'y', nil, true, nil, false},
-    CpuId = {'y', nil, true, nil, false},
-    Type = {'y', nil, true, nil, false},
-    DieId = {'y', nil, true, nil, false},
-    Voltage = {'d', {'EMIT_CHANGE'}, true, nil, false},
-    CurrentAmps = {'d', {'EMIT_CHANGE'}, true, nil, false},
-    TemperatureCelsius = {'d', {'EMIT_CHANGE'}, true, nil, false}
+    SystemId = {'y', nil, true, nil},
+    CpuId = {'y', nil, true, nil},
+    Type = {'y', nil, true, nil},
+    DieId = {'y', nil, true, nil},
+    Voltage = {'d', {'EMIT_CHANGE'}, true, nil},
+    CurrentAmps = {'d', {'EMIT_CHANGE'}, true, nil},
+    TemperatureCelsius = {'d', {'EMIT_CHANGE'}, true, nil}
 }, {}, {})
 
 return VrdPower

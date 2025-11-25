@@ -105,9 +105,7 @@ end
 
 M2.M2SlotPresence = TM2SlotPresence
 
-M2.interface = mdb.register_interface('bmc.kepler.Systems.Board.M2', {
-    M2SlotPresence = {'y', nil, true, nil, false},
-    M2SlotMaxCount = {'y', nil, true, nil, false}
-}, {}, {})
+M2.interface = mdb.register_interface('bmc.kepler.Systems.Board.M2',
+    {M2SlotPresence = {'y', nil, true, nil}, M2SlotMaxCount = {'y', nil, true, nil}}, {}, {})
 
 return M2

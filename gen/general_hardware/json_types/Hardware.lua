@@ -566,18 +566,18 @@ end
 Hardware.AssetType = TAssetType
 
 Hardware.interface = mdb.register_interface('bmc.kepler.Inventory.Hardware', {
-    AssetType = {'s', nil, true, nil, false},
-    AssetName = {'s', nil, true, nil, false},
-    SerialNumber = {'s', nil, true, nil, false},
-    FirmwareVersion = {'s', nil, true, nil, false},
-    PCBVersion = {'s', nil, true, nil, false},
-    Manufacturer = {'s', nil, true, nil, false},
-    AssetTag = {'s', nil, true, nil, false},
-    PartNumber = {'s', nil, true, nil, false},
-    ManufactureDate = {'s', nil, true, nil, false},
-    Slot = {'s', nil, true, nil, false},
-    UUID = {'s', nil, true, nil, false},
-    Model = {'s', nil, true, nil, false}
+    AssetType = {'s', nil, true, nil},
+    AssetName = {'s', nil, true, nil},
+    SerialNumber = {'s', nil, true, nil},
+    FirmwareVersion = {'s', nil, true, nil},
+    PCBVersion = {'s', nil, true, nil},
+    Manufacturer = {'s', nil, true, nil},
+    AssetTag = {'s', nil, true, nil},
+    PartNumber = {'s', nil, true, nil},
+    ManufactureDate = {'s', nil, true, nil},
+    Slot = {'s', nil, true, nil},
+    UUID = {'s', nil, true, nil},
+    Model = {'s', nil, true, nil}
 }, {}, {})
 
 return Hardware

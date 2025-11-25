@@ -59,7 +59,7 @@ end
 
 Extension.SystemId = TSystemId
 
-Extension.interface = mdb.register_interface('bmc.kepler.Manufacture.Extension',
-    {SystemId = {'q', nil, true, 1, false}}, {}, {})
+Extension.interface = mdb.register_interface('bmc.kepler.Manufacture.Extension', {SystemId = {'q', nil, true, 1}}, {},
+    {})
 
 return Extension

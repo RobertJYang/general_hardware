@@ -934,26 +934,26 @@ end
 VrdMgmt.SystemId = TSystemId
 
 VrdMgmt.interface = mdb.register_interface('bmc.kepler.Systems.VrdMgmt', {
-    SystemId = {'y', nil, true, nil, false},
-    CpuId = {'y', nil, true, nil, false},
-    Cpu0v9TACore = {'d', nil, false, nil, false},
-    Cpu0v75DDRVDD = {'d', nil, false, nil, false},
-    Cpu0v9TBCore = {'d', nil, false, nil, false},
-    Cpu0v9Uncore = {'d', nil, false, nil, false},
-    Cpu0v8NADVDD = {'d', nil, false, nil, false},
-    Cpu0v8NBDVDD = {'d', nil, false, nil, false},
-    Cpu1v1DDRVddq = {'d', nil, false, nil, false},
-    CpuTACoreTemp = {'d', nil, false, nil, false},
-    CpuDDRVDDTemp = {'d', nil, false, nil, false},
-    CpuTBCoreTemp = {'d', nil, false, nil, false},
-    CpuUncoreTemp = {'d', nil, false, nil, false},
-    CpuNADVDDTemp = {'d', nil, false, nil, false},
-    CpuNBDVDDTemp = {'d', nil, false, nil, false},
-    CpuDDRVddqTemp = {'d', nil, false, nil, false},
-    VrdTemperatureCelsius = {'d', nil, true, nil, false},
-    Health = {'y', nil, true, nil, false},
-    Watts = {'d', nil, false, nil, false},
-    Status = {'y', nil, true, nil, false}
+    SystemId = {'y', nil, true, nil},
+    CpuId = {'y', nil, true, nil},
+    Cpu0v9TACore = {'d', nil, false, nil},
+    Cpu0v75DDRVDD = {'d', nil, false, nil},
+    Cpu0v9TBCore = {'d', nil, false, nil},
+    Cpu0v9Uncore = {'d', nil, false, nil},
+    Cpu0v8NADVDD = {'d', nil, false, nil},
+    Cpu0v8NBDVDD = {'d', nil, false, nil},
+    Cpu1v1DDRVddq = {'d', nil, false, nil},
+    CpuTACoreTemp = {'d', nil, false, nil},
+    CpuDDRVDDTemp = {'d', nil, false, nil},
+    CpuTBCoreTemp = {'d', nil, false, nil},
+    CpuUncoreTemp = {'d', nil, false, nil},
+    CpuNADVDDTemp = {'d', nil, false, nil},
+    CpuNBDVDDTemp = {'d', nil, false, nil},
+    CpuDDRVddqTemp = {'d', nil, false, nil},
+    VrdTemperatureCelsius = {'d', nil, true, nil},
+    Health = {'y', nil, true, nil},
+    Watts = {'d', nil, false, nil},
+    Status = {'y', nil, true, nil}
 }, {}, {})
 
 return VrdMgmt

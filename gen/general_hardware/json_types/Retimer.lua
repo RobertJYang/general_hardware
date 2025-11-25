@@ -336,13 +336,13 @@ end
 Retimer.ChipName = TChipName
 
 Retimer.interface = mdb.register_interface('bmc.kepler.Systems.Retimer', {
-    ChipName = {'s', nil, true, nil, false},
-    ChipType = {'y', nil, true, nil, false},
-    FirmwareVersion = {'s', nil, true, nil, false},
-    TemperatureCelsius = {'n', {'VOLATILE', 'EMIT_CHANGE'}, true, nil, false},
-    ChipLocation = {'s', nil, true, nil, false},
-    DieID = {'s', nil, true, nil, false},
-    HealthStatus = {'y', {'VOLATILE', 'EMIT_CHANGE'}, true, nil, false}
+    ChipName = {'s', nil, true, nil},
+    ChipType = {'y', nil, true, nil},
+    FirmwareVersion = {'s', nil, true, nil},
+    TemperatureCelsius = {'n', {'VOLATILE', 'EMIT_CHANGE'}, true, nil},
+    ChipLocation = {'s', nil, true, nil},
+    DieID = {'s', nil, true, nil},
+    HealthStatus = {'y', {'VOLATILE', 'EMIT_CHANGE'}, true, nil}
 }, {}, {})
 
 return Retimer

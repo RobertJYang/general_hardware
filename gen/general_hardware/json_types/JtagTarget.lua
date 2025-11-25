@@ -13,6 +13,204 @@ local mdb = require 'mc.mdb'
 
 local JtagTarget = {}
 
+---@class JtagTarget.CollectRsp
+local TCollectRsp = {}
+TCollectRsp.__index = TCollectRsp
+TCollectRsp.group = {}
+
+local function TCollectRsp_from_obj(obj)
+    return setmetatable(obj, TCollectRsp)
+end
+
+function TCollectRsp.new()
+    return TCollectRsp_from_obj({})
+end
+---@param obj JtagTarget.CollectRsp
+function TCollectRsp:init_from_obj(obj)
+
+end
+
+function TCollectRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TCollectRsp.group)
+end
+
+TCollectRsp.from_obj = TCollectRsp_from_obj
+
+TCollectRsp.proto_property = {}
+
+TCollectRsp.default = {}
+
+TCollectRsp.struct = {}
+
+function TCollectRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TCollectRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TCollectRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TCollectRsp:unpack(_)
+end
+
+JtagTarget.CollectRsp = TCollectRsp
+
+---@class JtagTarget.CollectReq
+---@field FilePath string
+---@field FileType integer
+---@field OutputFilePath string
+local TCollectReq = {}
+TCollectReq.__index = TCollectReq
+TCollectReq.group = {}
+
+local function TCollectReq_from_obj(obj)
+    return setmetatable(obj, TCollectReq)
+end
+
+function TCollectReq.new(FilePath, FileType, OutputFilePath)
+    return TCollectReq_from_obj({FilePath = FilePath, FileType = FileType, OutputFilePath = OutputFilePath})
+end
+---@param obj JtagTarget.CollectReq
+function TCollectReq:init_from_obj(obj)
+    self.FilePath = obj.FilePath
+    self.FileType = obj.FileType
+    self.OutputFilePath = obj.OutputFilePath
+end
+
+function TCollectReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TCollectReq.group)
+end
+
+TCollectReq.from_obj = TCollectReq_from_obj
+
+TCollectReq.proto_property = {'FilePath', 'FileType', 'OutputFilePath'}
+
+TCollectReq.default = {'', 0, ''}
+
+TCollectReq.struct = {
+    {name = 'FilePath', is_array = false, struct = nil}, {name = 'FileType', is_array = false, struct = nil},
+    {name = 'OutputFilePath', is_array = false, struct = nil}
+}
+
+function TCollectReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'FilePath', self.FilePath, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'FileType', self.FileType, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'OutputFilePath', self.OutputFilePath, 'string', false, errs, need_convert)
+
+    if self.FileType ~= nil then
+        validate.Enum(prefix .. 'FileType', self.FileType, '', {0, 1}, errs, need_convert)
+    end
+
+    TCollectReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TCollectReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TCollectReq:unpack(_)
+    return self.FilePath, self.FileType, self.OutputFilePath
+end
+
+JtagTarget.CollectReq = TCollectReq
+
+---@class JtagTarget.UpgradeRsp
+local TUpgradeRsp = {}
+TUpgradeRsp.__index = TUpgradeRsp
+TUpgradeRsp.group = {}
+
+local function TUpgradeRsp_from_obj(obj)
+    return setmetatable(obj, TUpgradeRsp)
+end
+
+function TUpgradeRsp.new()
+    return TUpgradeRsp_from_obj({})
+end
+---@param obj JtagTarget.UpgradeRsp
+function TUpgradeRsp:init_from_obj(obj)
+
+end
+
+function TUpgradeRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TUpgradeRsp.group)
+end
+
+TUpgradeRsp.from_obj = TUpgradeRsp_from_obj
+
+TUpgradeRsp.proto_property = {}
+
+TUpgradeRsp.default = {}
+
+TUpgradeRsp.struct = {}
+
+function TUpgradeRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TUpgradeRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TUpgradeRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TUpgradeRsp:unpack(_)
+end
+
+JtagTarget.UpgradeRsp = TUpgradeRsp
+
+---@class JtagTarget.UpgradeReq
+---@field FilePath string
+---@field FileType integer
+local TUpgradeReq = {}
+TUpgradeReq.__index = TUpgradeReq
+TUpgradeReq.group = {}
+
+local function TUpgradeReq_from_obj(obj)
+    return setmetatable(obj, TUpgradeReq)
+end
+
+function TUpgradeReq.new(FilePath, FileType)
+    return TUpgradeReq_from_obj({FilePath = FilePath, FileType = FileType})
+end
+---@param obj JtagTarget.UpgradeReq
+function TUpgradeReq:init_from_obj(obj)
+    self.FilePath = obj.FilePath
+    self.FileType = obj.FileType
+end
+
+function TUpgradeReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TUpgradeReq.group)
+end
+
+TUpgradeReq.from_obj = TUpgradeReq_from_obj
+
+TUpgradeReq.proto_property = {'FilePath', 'FileType'}
+
+TUpgradeReq.default = {'', 0}
+
+TUpgradeReq.struct = {
+    {name = 'FilePath', is_array = false, struct = nil}, {name = 'FileType', is_array = false, struct = nil}
+}
+
+function TUpgradeReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'FilePath', self.FilePath, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'FileType', self.FileType, 'uint8', false, errs, need_convert)
+
+    if self.FileType ~= nil then
+        validate.Enum(prefix .. 'FileType', self.FileType, '', {0, 1}, errs, need_convert)
+    end
+
+    TUpgradeReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TUpgradeReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TUpgradeReq:unpack(_)
+    return self.FilePath, self.FileType
+end
+
+JtagTarget.UpgradeReq = TUpgradeReq
+
 ---@class JtagTarget.BypassChannelTestRsp
 ---@field ResultCode boolean
 local TBypassChannelTestRsp = {}
@@ -378,7 +576,9 @@ JtagTarget.interface = mdb.register_interface('bmc.kepler.Chip.JtagTarget', {}, 
     GetChipIdcode = {'a{ss}', 'au', TGetChipIdcodeReq, TGetChipIdcodeRsp},
     SetTargetNumber = {'a{ss}u', '', TSetTargetNumberReq, TSetTargetNumberRsp},
     SetBypassMode = {'a{ss}b', '', TSetBypassModeReq, TSetBypassModeRsp},
-    BypassChannelTest = {'a{ss}yy', 'b', TBypassChannelTestReq, TBypassChannelTestRsp}
+    BypassChannelTest = {'a{ss}yy', 'b', TBypassChannelTestReq, TBypassChannelTestRsp},
+    Upgrade = {'a{ss}sy', '', TUpgradeReq, TUpgradeRsp},
+    Collect = {'a{ss}sys', '', TCollectReq, TCollectRsp}
 }, {})
 
 return JtagTarget
