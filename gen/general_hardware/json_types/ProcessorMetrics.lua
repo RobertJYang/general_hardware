@@ -418,9 +418,9 @@ end
 ProcessorMetrics.SetBandwidthThresholdReq = TSetBandwidthThresholdReq
 
 ProcessorMetrics.interface = mdb.register_interface('bmc.kepler.Systems.Processor.ProcessorMetrics', {
-    ConsumedPowerWatt = {'u', {'EMIT_CHANGE', 'VOLATILE'}, true, 0, false},
-    BandwidthPercent = {'y', {'EMIT_CHANGE'}, true, nil, false},
-    BandwidthThresholdPercent = {'y', nil, true, nil, false}
+    ConsumedPowerWatt = {'u', {'EMIT_CHANGE', 'VOLATILE'}, true, 0},
+    BandwidthPercent = {'y', {'EMIT_CHANGE'}, true, nil},
+    BandwidthThresholdPercent = {'y', nil, true, nil}
 }, {
     SetBandwidthThreshold = {'a{ss}y', 'i', TSetBandwidthThresholdReq, TSetBandwidthThresholdRsp},
     GetBandwidthHistory = {'a{ss}', 's', TGetBandwidthHistoryReq, TGetBandwidthHistoryRsp},

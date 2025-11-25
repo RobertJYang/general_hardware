@@ -153,9 +153,9 @@ end
 Power.PowerWatts = TPowerWatts
 
 Power.interface = mdb.register_interface('bmc.kepler.Systems.Processor.GPU.Power', {
-    PowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, nil, false},
-    PowerBrakeSet = {'y', {'EMIT_CHANGE'}, true, 255, false},
-    ExternalPowerSufficient = {'y', {'EMIT_CHANGE'}, true, 255, false}
+    PowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
+    PowerBrakeSet = {'y', {'EMIT_CHANGE'}, true, 255},
+    ExternalPowerSufficient = {'y', {'EMIT_CHANGE'}, true, 255}
 }, {}, {})
 
 return Power

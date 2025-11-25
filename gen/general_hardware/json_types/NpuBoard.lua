@@ -512,13 +512,13 @@ end
 NpuBoard.ResetReq = TResetReq
 
 NpuBoard.interface = mdb.register_interface('bmc.kepler.Systems.Board.NpuBoard', {
-    PowerWatts = {'q', {'VOLATILE', 'EMIT_CHANGE'}, true, nil, false},
-    PowerCapWatts = {'q', {'EMIT_CHANGE'}, true, nil, false},
-    MaxPowerCapWatts = {'q', nil, true, nil, false},
-    MinPowerCapWatts = {'q', nil, true, nil, false},
-    Model = {'s', nil, true, nil, false},
-    ComputeCapability = {'s', nil, true, nil, false},
-    VRDUpgradeState = {'y', nil, true, 0, false}
+    PowerWatts = {'q', {'VOLATILE', 'EMIT_CHANGE'}, true, nil},
+    PowerCapWatts = {'q', {'EMIT_CHANGE'}, true, nil},
+    MaxPowerCapWatts = {'q', nil, true, nil},
+    MinPowerCapWatts = {'q', nil, true, nil},
+    Model = {'s', nil, true, nil},
+    ComputeCapability = {'s', nil, true, nil},
+    VRDUpgradeState = {'y', nil, true, 0}
 }, {Reset = {'a{ss}u', '', TResetReq, TResetRsp}, ResetDevice = {'a{ss}y', '', TResetDeviceReq, TResetDeviceRsp}}, {})
 
 return NpuBoard

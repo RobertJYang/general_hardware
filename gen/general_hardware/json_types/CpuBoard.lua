@@ -105,9 +105,7 @@ end
 
 CpuBoard.Platform = TPlatform
 
-CpuBoard.interface = mdb.register_interface('bmc.kepler.Systems.Board.CpuBoard', {
-    Platform = {'y', nil, true, nil, false},
-    BIOSVersion = {'s', nil, true, nil, false}
-}, {}, {})
+CpuBoard.interface = mdb.register_interface('bmc.kepler.Systems.Board.CpuBoard',
+    {Platform = {'y', nil, true, nil}, BIOSVersion = {'s', nil, true, nil}}, {}, {})
 
 return CpuBoard

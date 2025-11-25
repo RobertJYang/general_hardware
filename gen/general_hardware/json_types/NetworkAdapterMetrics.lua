@@ -245,11 +245,11 @@ end
 NetworkAdapterMetrics.LinkWidthCapability = TLinkWidthCapability
 
 NetworkAdapterMetrics.interface = mdb.register_interface('bmc.kepler.Systems.NetworkAdapter.NetworkAdapterMetrics', {
-    LinkWidthCapability = {'s', nil, true, 'N/A', false},
-    LinkSpeedCapability = {'s', nil, true, 'N/A', false},
-    LinkWidth = {'s', nil, true, 'N/A', false},
-    LinkSpeed = {'s', nil, true, 'N/A', false},
-    SFPMaxTemperatureCelsius = {'n', {'EMIT_CHANGE'}, true, nil, false}
+    LinkWidthCapability = {'s', nil, true, 'N/A'},
+    LinkSpeedCapability = {'s', nil, true, 'N/A'},
+    LinkWidth = {'s', nil, true, 'N/A'},
+    LinkSpeed = {'s', nil, true, 'N/A'},
+    SFPMaxTemperatureCelsius = {'n', {'EMIT_CHANGE'}, true, nil}
 }, {}, {})
 
 return NetworkAdapterMetrics

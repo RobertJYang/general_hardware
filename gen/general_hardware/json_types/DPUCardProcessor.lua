@@ -106,8 +106,8 @@ end
 DPUCardProcessor.Architecture = TArchitecture
 
 DPUCardProcessor.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.Processor', {
-    Architecture = {'s', {}, true, nil, false},
-    TotalCores = {'y', {}, true, nil, false}
+    Architecture = {'s', {}, true, nil},
+    TotalCores = {'y', {}, true, nil}
 }, {}, {})
 
 return DPUCardProcessor

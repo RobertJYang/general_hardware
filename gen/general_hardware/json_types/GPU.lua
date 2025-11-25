@@ -660,20 +660,20 @@ end
 GPU.InfoRomVersion = TInfoRomVersion
 
 GPU.interface = mdb.register_interface('bmc.kepler.Systems.Processor.GPU', {
-    InfoRomVersion = {'s', nil, true, nil, false},
-    BoardPartNumber = {'s', {'EMIT_CHANGE'}, true, nil, false},
-    MemoryVendor = {'s', {'EMIT_CHANGE'}, true, nil, false},
-    MemoryPartNumber = {'s', {'EMIT_CHANGE'}, true, nil, false},
-    BuildDate = {'s', {'EMIT_CHANGE'}, true, nil, false},
-    UUID = {'s', {'EMIT_CHANGE'}, true, nil, false},
-    Slot = {'s', nil, true, nil, false},
-    VendorID = {'q', nil, true, nil, false},
-    DeviceID = {'q', nil, true, nil, false},
-    SubVendorID = {'q', nil, true, nil, false},
-    SubDeviceID = {'q', nil, true, nil, false},
-    GPUUtilization = {'q', nil, true, nil, false},
-    MemoryUtilization = {'q', nil, true, nil, false},
-    PrimaryGPUTemperatureCelsius = {'d', nil, true, 32768, false}
+    InfoRomVersion = {'s', nil, true, nil},
+    BoardPartNumber = {'s', {'EMIT_CHANGE'}, true, nil},
+    MemoryVendor = {'s', {'EMIT_CHANGE'}, true, nil},
+    MemoryPartNumber = {'s', {'EMIT_CHANGE'}, true, nil},
+    BuildDate = {'s', {'EMIT_CHANGE'}, true, nil},
+    UUID = {'s', {'EMIT_CHANGE'}, true, nil},
+    Slot = {'s', nil, true, nil},
+    VendorID = {'q', nil, true, nil},
+    DeviceID = {'q', nil, true, nil},
+    SubVendorID = {'q', nil, true, nil},
+    SubDeviceID = {'q', nil, true, nil},
+    GPUUtilization = {'q', nil, true, nil},
+    MemoryUtilization = {'q', nil, true, nil},
+    PrimaryGPUTemperatureCelsius = {'d', nil, true, 32768}
 }, {}, {})
 
 return GPU

@@ -60,6 +60,6 @@ end
 Simulate.VrdUpgradeSimulated = TVrdUpgradeSimulated
 
 Simulate.interface = mdb.register_interface('bmc.kepler.Manufacture.Simulate',
-    {VrdUpgradeSimulated = {'y', nil, false, 0, false}}, {}, {})
+    {VrdUpgradeSimulated = {'y', nil, false, 0}}, {}, {})
 
 return Simulate

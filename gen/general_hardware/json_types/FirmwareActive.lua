@@ -117,57 +117,6 @@ end
 
 FirmwareActive.KeyValueTable = TKeyValueTable
 
----@class FirmwareActive.ActiveProcessSignalSignature
----@field SystemId integer
----@field FirmwareType string
-local TActiveProcessSignalSignature = {}
-TActiveProcessSignalSignature.__index = TActiveProcessSignalSignature
-TActiveProcessSignalSignature.group = {}
-
-local function TActiveProcessSignalSignature_from_obj(obj)
-    return setmetatable(obj, TActiveProcessSignalSignature)
-end
-
-function TActiveProcessSignalSignature.new(SystemId, FirmwareType)
-    return TActiveProcessSignalSignature_from_obj({SystemId = SystemId, FirmwareType = FirmwareType})
-end
----@param obj FirmwareActive.ActiveProcessSignalSignature
-function TActiveProcessSignalSignature:init_from_obj(obj)
-    self.SystemId = obj.SystemId
-    self.FirmwareType = obj.FirmwareType
-end
-
-function TActiveProcessSignalSignature:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TActiveProcessSignalSignature.group)
-end
-
-TActiveProcessSignalSignature.from_obj = TActiveProcessSignalSignature_from_obj
-
-TActiveProcessSignalSignature.proto_property = {'SystemId', 'FirmwareType'}
-
-TActiveProcessSignalSignature.default = {0, ''}
-
-TActiveProcessSignalSignature.struct = {
-    {name = 'SystemId', is_array = false, struct = nil}, {name = 'FirmwareType', is_array = false, struct = nil}
-}
-
-function TActiveProcessSignalSignature:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.Optional(prefix .. 'SystemId', self.SystemId, 'int32', false, errs, need_convert)
-    validate.Optional(prefix .. 'FirmwareType', self.FirmwareType, 'string', false, errs, need_convert)
-
-    TActiveProcessSignalSignature:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TActiveProcessSignalSignature.proto_property, errs, need_convert)
-    return self
-end
-
-function TActiveProcessSignalSignature:unpack(_)
-    return self.SystemId, self.FirmwareType
-end
-
-FirmwareActive.ActiveProcessSignalSignature = TActiveProcessSignalSignature
-
 ---@class FirmwareActive.ActiveProcessReplyRsp
 local TActiveProcessReplyRsp = {}
 TActiveProcessReplyRsp.__index = TActiveProcessReplyRsp

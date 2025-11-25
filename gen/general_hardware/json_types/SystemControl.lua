@@ -23,98 +23,6 @@ ELockCause.BiosDuringPost = ELockCause.new('BIOS POST stage does not support the
 
 SystemControl.LockCause = ELockCause
 
----@class SystemControl.ResetCause
----@field ResetCause integer
-local TResetCause = {}
-TResetCause.__index = TResetCause
-TResetCause.group = {}
-
-local function TResetCause_from_obj(obj)
-    return setmetatable(obj, TResetCause)
-end
-
-function TResetCause.new(ResetCause)
-    return TResetCause_from_obj({ResetCause = ResetCause})
-end
----@param obj SystemControl.ResetCause
-function TResetCause:init_from_obj(obj)
-    self.ResetCause = obj.ResetCause
-end
-
-function TResetCause:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TResetCause.group)
-end
-
-TResetCause.from_obj = TResetCause_from_obj
-
-TResetCause.proto_property = {'ResetCause'}
-
-TResetCause.default = {0}
-
-TResetCause.struct = {{name = 'ResetCause', is_array = false, struct = nil}}
-
-function TResetCause:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.Optional(prefix .. 'ResetCause', self.ResetCause, 'uint8', true, errs, need_convert)
-
-    TResetCause:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TResetCause.proto_property, errs, need_convert)
-    return self
-end
-
-function TResetCause:unpack(_)
-    return self.ResetCause
-end
-
-SystemControl.ResetCause = TResetCause
-
----@class SystemControl.ResetLockStatus
----@field ResetLockStatus string
-local TResetLockStatus = {}
-TResetLockStatus.__index = TResetLockStatus
-TResetLockStatus.group = {}
-
-local function TResetLockStatus_from_obj(obj)
-    return setmetatable(obj, TResetLockStatus)
-end
-
-function TResetLockStatus.new(ResetLockStatus)
-    return TResetLockStatus_from_obj({ResetLockStatus = ResetLockStatus})
-end
----@param obj SystemControl.ResetLockStatus
-function TResetLockStatus:init_from_obj(obj)
-    self.ResetLockStatus = obj.ResetLockStatus
-end
-
-function TResetLockStatus:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TResetLockStatus.group)
-end
-
-TResetLockStatus.from_obj = TResetLockStatus_from_obj
-
-TResetLockStatus.proto_property = {'ResetLockStatus'}
-
-TResetLockStatus.default = {''}
-
-TResetLockStatus.struct = {{name = 'ResetLockStatus', is_array = false, struct = nil}}
-
-function TResetLockStatus:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.Optional(prefix .. 'ResetLockStatus', self.ResetLockStatus, 'string', true, errs, need_convert)
-
-    TResetLockStatus:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TResetLockStatus.proto_property, errs, need_convert)
-    return self
-end
-
-function TResetLockStatus:unpack(_)
-    return self.ResetLockStatus
-end
-
-SystemControl.ResetLockStatus = TResetLockStatus
-
 ---@class SystemControl.SetResetLockStatusRsp
 local TSetResetLockStatusRsp = {}
 TSetResetLockStatusRsp.__index = TSetResetLockStatusRsp
@@ -678,8 +586,8 @@ end
 SystemControl.ForceResetReq = TForceResetReq
 
 SystemControl.interface = mdb.register_interface('bmc.kepler.SystemControl', {
-    ResetLockStatus = {'s', nil, true, nil, false},
-    ResetCause = {'y', nil, true, nil, false}
+    ResetLockStatus = {'s', nil, true, nil},
+    ResetCause = {'y', nil, true, nil}
 }, {
     ForceReset = {'a{ss}y', '', TForceResetReq, TForceResetRsp},
     GracefulReset = {'a{ss}y', 'i', TGracefulResetReq, TGracefulResetRsp},

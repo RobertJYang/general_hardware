@@ -290,12 +290,12 @@ end
 SecurityModule.Presence = TPresence
 
 SecurityModule.interface = mdb.register_interface('bmc.kepler.Systems.SecurityModule', {
-    Presence = {'y', nil, true, nil, false},
-    Health = {'y', nil, true, 255, false},
-    Protocol = {'s', nil, true, 'N/A', false},
-    Manufacturer = {'s', nil, true, 'N/A', false},
-    ProtocolVersion = {'s', nil, true, 'N/A', false},
-    FirmwareVersion = {'s', nil, true, 'N/A', false}
+    Presence = {'y', nil, true, nil},
+    Health = {'y', nil, true, 255},
+    Protocol = {'s', nil, true, 'N/A'},
+    Manufacturer = {'s', nil, true, 'N/A'},
+    ProtocolVersion = {'s', nil, true, 'N/A'},
+    FirmwareVersion = {'s', nil, true, 'N/A'}
 }, {}, {})
 
 return SecurityModule

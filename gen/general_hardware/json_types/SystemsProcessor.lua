@@ -842,24 +842,24 @@ end
 SystemsProcessor.ProcessorType = TProcessorType
 
 SystemsProcessor.interface = mdb.register_interface('bmc.kepler.Systems.Processor', {
-    ProcessorType = {'s', nil, true, nil, false},
-    SystemId = {'y', nil, true, nil, false},
-    Presence = {'y', nil, true, nil, false},
-    Id = {'y', nil, true, nil, false},
-    Name = {'s', nil, true, nil, false},
-    InstructionSet = {'s', nil, true, nil, false},
-    Architecture = {'s', nil, true, nil, false},
-    Manufacturer = {'s', nil, true, nil, false},
-    Family = {'s', {}, true, nil, false},
-    Model = {'s', nil, true, nil, false},
-    PartNumber = {'s', nil, true, nil, false},
-    SN = {'s', nil, true, nil, false},
-    FirmwareVersion = {'s', nil, true, nil, false},
-    SocketDesignation = {'s', nil, true, nil, false},
-    Position = {'s', nil, true, nil, false},
-    Health = {'y', nil, true, nil, false},
-    Replaceable = {'b', {}, true, true, false},
-    ThermalTrip = {'y', nil, false, nil, false}
+    ProcessorType = {'s', nil, true, nil},
+    SystemId = {'y', nil, true, nil},
+    Presence = {'y', nil, true, nil},
+    Id = {'y', nil, true, nil},
+    Name = {'s', nil, true, nil},
+    InstructionSet = {'s', nil, true, nil},
+    Architecture = {'s', nil, true, nil},
+    Manufacturer = {'s', nil, true, nil},
+    Family = {'s', {}, true, nil},
+    Model = {'s', nil, true, nil},
+    PartNumber = {'s', nil, true, nil},
+    SN = {'s', nil, true, nil},
+    FirmwareVersion = {'s', nil, true, nil},
+    SocketDesignation = {'s', nil, true, nil},
+    Position = {'s', nil, true, nil},
+    Health = {'y', nil, true, nil},
+    Replaceable = {'b', {}, true, true},
+    ThermalTrip = {'y', nil, false, nil}
 }, {}, {})
 
 return SystemsProcessor

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.15] -2025-11-25
+支持使用最新模版生成代码
+
 ## [1.90.13] -2025-11-24
 支持升级sd500x自动生成
 
