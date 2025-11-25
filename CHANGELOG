@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.20] -2025-11-28
+适配SD5005 vrd升级
+
 ## [1.90.19] -2025-11-28
 cpld升级异常捕获加固
 
