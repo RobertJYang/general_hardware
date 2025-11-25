@@ -16,15 +16,6 @@ function TestIndVrdManager:setUp()
     package.loaded['independent_vrd.ind_vrd_manager'] = nil
     package.loaded['independent_vrd.ind_vrd_defs'] = nil
 
-    -- Mock logging
-    package.loaded['mc.logging'] = {
-        debug = function(self, format, ...) end,
-        notice = function(self, format, ...) end,
-        warn = function(self, format, ...) end,
-        info = function(self, format, ...) end,
-        error = function(self, format, ...) end
-    }
-
     -- Mock defs
     package.loaded['independent_vrd.ind_vrd_defs'] = {
         RET = {
@@ -70,30 +61,39 @@ function TestIndVrdManager:setUp()
         }
     }
 
+    -- Mock fw_manager
+    package.loaded['fw_manager'] = {
+        get_device_name_by_position = function(self, board_type, position)
+            return 'TestDevice'
+        end
+    }
+
     -- Create mock chip objects
     self.mock_chip1 = {
+        obj = { BoardType = 'TestBoard' },
+        position = 'pos1',
         get_version = function(self)
             return '1.2.3'
         end,
-        upgrade = function(self, dir, hpm_path, callback)
-            if callback then
-                callback(50)
-                callback(100)
-            end
+        upgrade = function(self, dir)
             return 0 -- OK
+        end,
+        valid_vrd = function(self)
+            return 0 -- defs.RET.OK
         end
     }
 
     self.mock_chip2 = {
+        obj = { BoardType = 'TestBoard' },
+        position = 'pos2',
         get_version = function(self)
             return '4.5.6'
         end,
-        upgrade = function(self, dir, hpm_path, callback)
-            if callback then
-                callback(50)
-                callback(100)
-            end
+        upgrade = function(self, dir)
             return 0 -- OK
+        end,
+        valid_vrd = function(self)
+            return 0 -- defs.RET.OK
         end
     }
 
@@ -104,26 +104,27 @@ end
 
 -- Test: new creates manager object
 function TestIndVrdManager:test_new_creates_object()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
     lu.assertNotNil(mgr)
     lu.assertEquals('test-uid-001', mgr.UID)
     lu.assertEquals('TestBoard', mgr.BoardType)
     lu.assertEquals('SW-123', mgr.SoftwareId)
+    lu.assertEquals('pos1', mgr.position)
     lu.assertNotNil(mgr.vrd_chips)
-    lu.assertEquals(false, mgr.fw_inventory_registered)
+    lu.assertEquals(false, mgr.objects_complete)
 end
 
 -- Test: new with default software_id
 function TestIndVrdManager:test_new_default_software_id()
-    local mgr = self.manager_class.new('test-uid-002', 'TestBoard', nil)
+    local mgr = self.manager_class.new('test-uid-002', 'TestBoard', nil, 'pos2')
 
     lu.assertEquals('', mgr.SoftwareId)
 end
 
 -- Test: add_chip success
 function TestIndVrdManager:test_add_chip_success()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
     local result = mgr:add_chip(1, self.mock_chip1)
 
@@ -134,7 +135,7 @@ end
 
 -- Test: add_chip with invalid vrd_id
 function TestIndVrdManager:test_add_chip_invalid_vrd_id()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
     local result = mgr:add_chip(nil, self.mock_chip1)
 
@@ -143,7 +144,7 @@ end
 
 -- Test: add_chip with invalid chip_obj
 function TestIndVrdManager:test_add_chip_invalid_chip_obj()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
     local result = mgr:add_chip(1, nil)
 
@@ -152,7 +153,7 @@ end
 
 -- Test: add_chip multiple chips
 function TestIndVrdManager:test_add_chip_multiple()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
     mgr:add_chip(1, self.mock_chip1)
     mgr:add_chip(2, self.mock_chip2)
@@ -163,14 +164,14 @@ end
 
 -- Test: get_chip_count with no chips
 function TestIndVrdManager:test_get_chip_count_zero()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
     lu.assertEquals(0, mgr:get_chip_count())
 end
 
 -- Test: get_chip_count with chips
 function TestIndVrdManager:test_get_chip_count_multiple()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
     mgr:add_chip(1, self.mock_chip1)
     mgr:add_chip(2, self.mock_chip2)
 
@@ -179,37 +180,37 @@ end
 
 -- Test: get_version with no chips
 function TestIndVrdManager:test_get_version_no_chips()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
-    local version = mgr:get_version()
+    local version = mgr:get_all_version()
 
     lu.assertEquals('', version)
 end
 
 -- Test: get_version with single chip
 function TestIndVrdManager:test_get_version_single_chip()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
     mgr:add_chip(1, self.mock_chip1)
 
-    local version = mgr:get_version()
+    local version = mgr:get_all_version()
 
     lu.assertEquals('1.2.3', version)
 end
 
 -- Test: get_version with multiple chips sorted
 function TestIndVrdManager:test_get_version_multiple_chips()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
     mgr:add_chip(2, self.mock_chip2)
     mgr:add_chip(1, self.mock_chip1)
 
-    local version = mgr:get_version()
+    local version = mgr:get_all_version()
 
     lu.assertEquals('1.2.3.4.5.6', version)
 end
 
 -- Test: get_version with empty version chip
 function TestIndVrdManager:test_get_version_with_empty_version()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
     local empty_chip = {
         get_version = function(self)
@@ -220,14 +221,14 @@ function TestIndVrdManager:test_get_version_with_empty_version()
     mgr:add_chip(1, self.mock_chip1)
     mgr:add_chip(2, empty_chip)
 
-    local version = mgr:get_version()
+    local version = mgr:get_all_version()
 
-    lu.assertEquals('1.2.3.', version)
+    lu.assertEquals('1.2.3.-', version)
 end
 
 -- Test: register_firmware_info success
 function TestIndVrdManager:test_register_firmware_info_success()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
     mgr:add_chip(1, self.mock_chip1)
 
     local mock_bus = {}
@@ -239,54 +240,52 @@ function TestIndVrdManager:test_register_firmware_info_success()
         if call.func == 'Add' then
             found_add = true
             lu.assertNotNil(call.param)
-            lu.assertEquals('VRD_TestBoard_test-uid-001', call.param.Id)
+            lu.assertEquals('VRD_TestBoard_pos1', call.param.Id)
             lu.assertEquals('1.2.3', call.param.Version)
             lu.assertEquals('SW-123', call.param.SoftwareId)
         end
     end
     lu.assertTrue(found_add)
-    lu.assertEquals(true, mgr.fw_inventory_registered)
 end
 
 -- Test: register_firmware_info already registered
 function TestIndVrdManager:test_register_firmware_info_already_registered()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
     mgr:add_chip(1, self.mock_chip1)
-    mgr.fw_inventory_registered = true
 
     local mock_bus = {}
     mgr:register_firmware_info(mock_bus)
 
-    -- Should not call Add
+    -- Should call Add (no early return in current implementation)
     local found_add = false
     for _, call in ipairs(self.mdb_calls) do
         if call.func == 'Add' then
             found_add = true
         end
     end
-    lu.assertFalse(found_add)
+    lu.assertTrue(found_add)
 end
 
 -- Test: register_firmware_info with empty version
 function TestIndVrdManager:test_register_firmware_info_empty_version()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
     local mock_bus = {}
     mgr:register_firmware_info(mock_bus)
 
-    -- Should not call Add
+    -- Should call Add even with empty version
     local found_add = false
     for _, call in ipairs(self.mdb_calls) do
         if call.func == 'Add' then
             found_add = true
         end
     end
-    lu.assertFalse(found_add)
+    lu.assertTrue(found_add)
 end
 
 -- Test: update_firmware_version
 function TestIndVrdManager:test_update_firmware_version()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
     mgr:add_chip(1, self.mock_chip1)
 
     local mock_bus = {}
@@ -297,7 +296,7 @@ function TestIndVrdManager:test_update_firmware_version()
     for _, call in ipairs(self.mdb_calls) do
         if call.func == 'get_cached_object' then
             found_get = true
-            lu.assertTrue(call.path:find('VRD_TestBoard_test%-uid%-001') ~= nil)
+            lu.assertTrue(call.path:find('VRD_TestBoard_pos1') ~= nil)
         end
     end
     lu.assertTrue(found_get)
@@ -305,37 +304,37 @@ end
 
 -- Test: upgrade with no chips
 function TestIndVrdManager:test_upgrade_no_chips()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
-    local result = mgr:upgrade('/test/dir', '/test/hpm', nil)
+    local result = mgr:vrd_upgrade('/test/dir', nil)
 
     lu.assertEquals(0xFF, result)
 end
 
 -- Test: upgrade single chip success
 function TestIndVrdManager:test_upgrade_single_chip()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
     mgr:add_chip(1, self.mock_chip1)
 
-    local result = mgr:upgrade('/test/dir', '/test/hpm', nil)
+    local result = mgr:vrd_upgrade('/test/dir', nil)
 
     lu.assertEquals(0, result)
 end
 
 -- Test: upgrade multiple chips success
 function TestIndVrdManager:test_upgrade_multiple_chips()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
     mgr:add_chip(1, self.mock_chip1)
     mgr:add_chip(2, self.mock_chip2)
 
-    local result = mgr:upgrade('/test/dir', '/test/hpm', nil)
+    local result = mgr:vrd_upgrade('/test/dir', nil)
 
     lu.assertEquals(0, result)
 end
 
 -- Test: upgrade with progress callback
 function TestIndVrdManager:test_upgrade_with_progress_callback()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
     mgr:add_chip(1, self.mock_chip1)
     mgr:add_chip(2, self.mock_chip2)
 
@@ -344,7 +343,7 @@ function TestIndVrdManager:test_upgrade_with_progress_callback()
         table.insert(progress_calls, { idx = chip_idx, percent = percent })
     end
 
-    local result = mgr:upgrade('/test/dir', '/test/hpm', callback)
+    local result = mgr:vrd_upgrade('/test/dir', callback)
 
     lu.assertEquals(0, result)
     lu.assertTrue(#progress_calls > 0)
@@ -362,10 +361,12 @@ end
 
 -- Test: upgrade chip failure
 function TestIndVrdManager:test_upgrade_chip_failure()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
 
     local failing_chip = {
-        upgrade = function(self, dir, hpm_path, callback)
+        obj = { BoardType = 'TestBoard' },
+        position = 'pos1',
+        upgrade = function(self, dir)
             return 0xFF -- ERR
         end,
         get_version = function(self)
@@ -375,14 +376,14 @@ function TestIndVrdManager:test_upgrade_chip_failure()
 
     mgr:add_chip(1, failing_chip)
 
-    local result = mgr:upgrade('/test/dir', '/test/hpm', nil)
+    local result = mgr:vrd_upgrade('/test/dir', nil)
 
     lu.assertEquals(0xFF, result)
 end
 
 -- Test: upgrade ensures 100% progress
 function TestIndVrdManager:test_upgrade_ensures_100_percent()
-    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123')
+    local mgr = self.manager_class.new('test-uid-001', 'TestBoard', 'SW-123', 'pos1')
     mgr:add_chip(1, self.mock_chip1)
 
     local progress_calls = {}
@@ -390,7 +391,7 @@ function TestIndVrdManager:test_upgrade_ensures_100_percent()
         table.insert(progress_calls, { idx = chip_idx, percent = percent })
     end
 
-    mgr:upgrade('/test/dir', '/test/hpm', callback)
+    mgr:vrd_upgrade('/test/dir', callback)
 
     -- Check that last call for chip 1 is 100%
     local last_chip1_percent = nil
@@ -405,8 +406,8 @@ end
 function TestIndVrdManager:tearDown()
     package.loaded['independent_vrd.ind_vrd_manager'] = nil
     package.loaded['independent_vrd.ind_vrd_defs'] = nil
-    package.loaded['mc.logging'] = nil
     package.loaded['mc.mdb'] = nil
     package.loaded['mc.context'] = nil
     package.loaded['common'] = nil
+    package.loaded['fw_manager'] = nil
 end

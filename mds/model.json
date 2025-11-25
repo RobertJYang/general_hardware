@@ -5084,11 +5084,11 @@
             },
             "Type": {
                 "baseType": "U8",
-                "description": "电源供电区域类型, 从imu获取vrd版本号时匹配使用"
+                "description": "电源供电区域类型,从imu获取vrd版本号时匹配使用"
             },
             "DieId": {
                 "baseType": "String",
-                "description": "电源供电die区域, 从imu获取vrd版本号时匹配使用"
+                "description": "电源供电die区域,从imu获取vrd版本号时匹配使用"
             },
             "UpgradeFileName": {
                 "usage": [

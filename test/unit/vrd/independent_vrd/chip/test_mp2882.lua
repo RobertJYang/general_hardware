@@ -13,7 +13,7 @@ TestMp2882 = {}
 
 function TestMp2882:setUp()
     -- 清除已加载的模块确保重新加载
-    package.loaded['independent_vrd.chip.mp2882'] = nil
+    package.loaded['independent_vrd.chip.mp2882_smc'] = nil
 
     -- 在加载模块前先模拟依赖
     self.mock_interface = {
@@ -123,7 +123,7 @@ function TestMp2882:setUp()
     package.loaded['mcu.upgrade.sub_component'] = self.mock_subcomp
 
     -- 加载模块并创建测试对象
-    local mp2882 = require 'independent_vrd.chip.mp2882'
+    local mp2882 = require 'independent_vrd.chip.mp2882_smc'
     self.obj = mp2882.new({
         Id = "TEST_VRD_1",
         BoardType = "TestBoard",
@@ -250,7 +250,7 @@ function TestMp2882:test_register_firmware_inventory_subcomp_registration()
 end
 
 function TestMp2882:tearDown()
-    package.loaded['independent_vrd.chip.mp2882'] = nil
+    package.loaded['independent_vrd.chip.mp2882_smc'] = nil
     package.loaded['mc.class'] = nil
     package.loaded['mc.logging'] = nil
     package.loaded['mcu.smc_mcu_object'] = nil
