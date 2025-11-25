@@ -78,6 +78,16 @@
             "Instance": {
                 "baseType": "U8"
             }
+        },
+        "FileName": {
+            "key": {
+                "baseType": "String",
+                "description": "升级文件使用的属性名"
+            },
+            "value": {
+                "baseType": "String",
+                "description": "升级文件名称"
+            }
         }
     }
 }

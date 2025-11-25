@@ -12,6 +12,59 @@ local utils = require 'mc.utils'
 
 local def_types = {}
 
+---@class def_types.FileName
+---@field key string
+---@field value string
+local TFileName = {}
+TFileName.__index = TFileName
+TFileName.group = {}
+
+local function TFileName_from_obj(obj)
+    return setmetatable(obj, TFileName)
+end
+
+function TFileName.new(dict)
+    return TFileName_from_obj(dict)
+end
+
+---@param obj def_types.FileName
+function TFileName:init_from_obj(obj)
+    self = obj
+end
+
+function TFileName:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TFileName.group)
+end
+
+TFileName.from_obj = TFileName_from_obj
+
+TFileName.proto_property = {}
+
+TFileName.default = {}
+
+TFileName.struct = {}
+
+function TFileName:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    for k, v in pairs(self) do
+
+        validate.Optional(prefix .. 'key', k, 'string', false, errs, need_convert)
+
+        validate.Optional(prefix .. 'value', v, 'string', false, errs, need_convert)
+
+    end
+
+    TFileName:remove_error_props(errs, self)
+    return self
+end
+
+function TFileName:unpack(_)
+    return self
+end
+
+def_types.FileName = TFileName
+
 ---@class def_types.IPMIChannelConfig
 ---@field SystemId integer
 ---@field SocketId integer

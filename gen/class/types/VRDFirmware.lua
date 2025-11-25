@@ -10,7 +10,193 @@
 local validate = require 'mc.validate'
 local utils = require 'mc.utils'
 
+local def_types = require 'class.types.types'
+
 local MVRDFirmware = {}
+
+---@class MVRDFirmware.ValidateReg
+---@field ValidateReg integer
+local TValidateReg = {}
+TValidateReg.__index = TValidateReg
+TValidateReg.group = {}
+
+local function TValidateReg_from_obj(obj)
+    return setmetatable(obj, TValidateReg)
+end
+
+function TValidateReg.new(ValidateReg)
+    return TValidateReg_from_obj({ValidateReg = ValidateReg})
+end
+---@param obj MVRDFirmware.ValidateReg
+function TValidateReg:init_from_obj(obj)
+    self.ValidateReg = obj.ValidateReg
+end
+
+function TValidateReg:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TValidateReg.group)
+end
+
+TValidateReg.from_obj = TValidateReg_from_obj
+
+TValidateReg.proto_property = {'ValidateReg'}
+
+TValidateReg.default = {0}
+
+TValidateReg.struct = {{name = 'ValidateReg', is_array = false, struct = nil}}
+
+function TValidateReg:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ValidateReg', self.ValidateReg, 'uint8', false, errs, need_convert)
+
+    TValidateReg:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TValidateReg.proto_property, errs, need_convert)
+    return self
+end
+
+function TValidateReg:unpack(_)
+    return self.ValidateReg
+end
+
+MVRDFirmware.ValidateReg = TValidateReg
+
+---@class MVRDFirmware.UpgradeFileName
+---@field UpgradeFileName def_types.FileName
+local TUpgradeFileName = {}
+TUpgradeFileName.__index = TUpgradeFileName
+TUpgradeFileName.group = {}
+
+local function TUpgradeFileName_from_obj(obj)
+    return setmetatable(obj, TUpgradeFileName)
+end
+
+function TUpgradeFileName.new(UpgradeFileName)
+    return TUpgradeFileName_from_obj({UpgradeFileName = UpgradeFileName})
+end
+---@param obj MVRDFirmware.UpgradeFileName
+function TUpgradeFileName:init_from_obj(obj)
+    self.UpgradeFileName = obj.UpgradeFileName
+end
+
+function TUpgradeFileName:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TUpgradeFileName.group)
+end
+
+TUpgradeFileName.from_obj = TUpgradeFileName_from_obj
+
+TUpgradeFileName.proto_property = {'UpgradeFileName'}
+
+TUpgradeFileName.default = {def_types.FileName.default}
+
+TUpgradeFileName.struct = {{name = 'UpgradeFileName', is_array = false, struct = def_types.FileName.struct}}
+
+function TUpgradeFileName:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    def_types.FileName.new(self.UpgradeFileName):validate(prefix, errs, need_convert)
+
+    TUpgradeFileName:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TUpgradeFileName.proto_property, errs, need_convert)
+    return self
+end
+
+function TUpgradeFileName:unpack(_)
+    return self.UpgradeFileName
+end
+
+MVRDFirmware.UpgradeFileName = TUpgradeFileName
+
+---@class MVRDFirmware.DieId
+---@field DieId string
+local TDieId = {}
+TDieId.__index = TDieId
+TDieId.group = {}
+
+local function TDieId_from_obj(obj)
+    return setmetatable(obj, TDieId)
+end
+
+function TDieId.new(DieId)
+    return TDieId_from_obj({DieId = DieId})
+end
+---@param obj MVRDFirmware.DieId
+function TDieId:init_from_obj(obj)
+    self.DieId = obj.DieId
+end
+
+function TDieId:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TDieId.group)
+end
+
+TDieId.from_obj = TDieId_from_obj
+
+TDieId.proto_property = {'DieId'}
+
+TDieId.default = {''}
+
+TDieId.struct = {{name = 'DieId', is_array = false, struct = nil}}
+
+function TDieId:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'DieId', self.DieId, 'string', false, errs, need_convert)
+
+    TDieId:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TDieId.proto_property, errs, need_convert)
+    return self
+end
+
+function TDieId:unpack(_)
+    return self.DieId
+end
+
+MVRDFirmware.DieId = TDieId
+
+---@class MVRDFirmware.Type
+---@field Type integer
+local TType = {}
+TType.__index = TType
+TType.group = {}
+
+local function TType_from_obj(obj)
+    return setmetatable(obj, TType)
+end
+
+function TType.new(Type)
+    return TType_from_obj({Type = Type})
+end
+---@param obj MVRDFirmware.Type
+function TType:init_from_obj(obj)
+    self.Type = obj.Type
+end
+
+function TType:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TType.group)
+end
+
+TType.from_obj = TType_from_obj
+
+TType.proto_property = {'Type'}
+
+TType.default = {0}
+
+TType.struct = {{name = 'Type', is_array = false, struct = nil}}
+
+function TType:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'Type', self.Type, 'uint8', false, errs, need_convert)
+
+    TType:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TType.proto_property, errs, need_convert)
+    return self
+end
+
+function TType:unpack(_)
+    return self.Type
+end
+
+MVRDFirmware.Type = TType
 
 ---@class MVRDFirmware.VrdId
 ---@field VrdId integer
