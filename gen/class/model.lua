@@ -9171,7 +9171,20 @@ local VRDFirmware = {
             ['default'] = 'SMC',
             ['validator'] = vrd_firmware_class_types.Protocol
         },
-        ['VrdId'] = {['baseType'] = 'U8', ['validator'] = vrd_firmware_class_types.VrdId}
+        ['VrdId'] = {['usage'] = {'CSR'}, ['baseType'] = 'U8', ['validator'] = vrd_firmware_class_types.VrdId},
+        ['Type'] = {['baseType'] = 'U8', ['validator'] = vrd_firmware_class_types.Type},
+        ['DieId'] = {['baseType'] = 'String', ['validator'] = vrd_firmware_class_types.DieId},
+        ['UpgradeFileName'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'Dictionary',
+            ['$ref'] = 'types.json#/defs/FileName',
+            ['validator'] = vrd_firmware_class_types.UpgradeFileName
+        },
+        ['ValidateReg'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['validator'] = vrd_firmware_class_types.ValidateReg
+        }
     },
     ['default_props'] = {
         ['UID'] = vrd_firmware_class_types.UID.default[1],
@@ -9183,7 +9196,11 @@ local VRDFirmware = {
         ['CompRefChip'] = vrd_firmware_class_types.CompRefChip.default[1],
         ['CompAddress'] = vrd_firmware_class_types.CompAddress.default[1],
         ['Protocol'] = 'SMC',
-        ['VrdId'] = vrd_firmware_class_types.VrdId.default[1]
+        ['VrdId'] = vrd_firmware_class_types.VrdId.default[1],
+        ['Type'] = vrd_firmware_class_types.Type.default[1],
+        ['DieId'] = vrd_firmware_class_types.DieId.default[1],
+        ['UpgradeFileName'] = vrd_firmware_class_types.UpgradeFileName.default[1],
+        ['ValidateReg'] = vrd_firmware_class_types.ValidateReg.default[1]
     }
 }
 

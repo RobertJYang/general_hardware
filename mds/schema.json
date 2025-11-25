@@ -8171,6 +8171,31 @@
                             "$ref": "base.json#/String"
                         }
                     ]
+                },
+                "VrdId": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "UpgradeFileName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Dictionary"
+                        },
+                        {
+                            "$ref": "types.json#/defs/FileName"
+                        }
+                    ],
+                    "$ref": "types.json#/structs/FileName"
+                },
+                "ValidateReg": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
                 }
             },
             "type": "object",

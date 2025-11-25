@@ -5013,61 +5013,97 @@
                 "usage": [
                     "CSR"
                 ],
-                "baseType": "String"
+                "baseType": "String",
+                "description": "所在单板的uid"
             },
             "BoardType": {
                 "usage": [
                     "CSR"
                 ],
-                "baseType": "String"
+                "baseType": "String",
+                "description": "单板类型"
             },
             "ChipType": {
                 "usage": [
                     "CSR"
                 ],
-                "baseType": "String"
+                "baseType": "String",
+                "description": "芯片型号"
             },
             "SoftwareId": {
                 "usage": [
                     "CSR"
                 ],
-                "baseType": "String"
+                "baseType": "String",
+                "description": "软件识别标签"
             },
             "RefChip": {
                 "usage": [
                     "CSR"
                 ],
                 "baseType": "U8[]",
-                "refInterface": "bmc.kepler.Chip.BlockIO"
+                "refInterface": "bmc.kepler.Chip.BlockIO",
+                "description": "关联第一片芯片"
             },
             "Address": {
                 "usage": [
                     "CSR"
                 ],
-                "baseType": "U32"
+                "baseType": "U32",
+                "description": "第一片芯片地址"
             },
             "CompRefChip": {
                 "usage": [
                     "CSR"
                 ],
                 "baseType": "U8[]",
-                "refInterface": "bmc.kepler.Chip.BlockIO"
+                "refInterface": "bmc.kepler.Chip.BlockIO",
+                "description": "关联第二片芯片"
             },
             "CompAddress": {
                 "usage": [
                     "CSR"
                 ],
-                "baseType": "U32"
+                "baseType": "U32",
+                "description": "第二片芯片地址"
             },
             "Protocol": {
                 "usage": [
                     "CSR"
                 ],
                 "baseType": "String",
-                "default": "SMC"
+                "default": "SMC",
+                "description": "升级使用的协议"
             },
             "VrdId": {
-                "baseType": "U8"
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "顺序编号"
+            },
+            "Type": {
+                "baseType": "U8",
+                "description": "电源供电区域类型, 从imu获取vrd版本号时匹配使用"
+            },
+            "DieId": {
+                "baseType": "String",
+                "description": "电源供电die区域, 从imu获取vrd版本号时匹配使用"
+            },
+            "UpgradeFileName": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Dictionary",
+                "$ref": "types.json#/defs/FileName",
+                "description": "升级文件名称,单个升级流程涉及多个的升级包的使用多个"
+            },
+            "ValidateReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "升级完成后,给vrd生效关联的寄存器"
             }
         }
     },

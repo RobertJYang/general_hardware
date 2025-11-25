@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.13] -2025-11-24
+支持升级sd500x自动生成
+
 ## [1.90.12] -2025-11-22
 优化基础板CPLD自检和GPIO自检
 
