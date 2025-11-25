@@ -13,9 +13,9 @@ local ind_vrd_defs = {}
 
 -- 返回值定义
 ind_vrd_defs.RET = {
-    OK = 0,                     -- 成功
-    ERR = 0xFF,                 -- 通用错误
-    OTHERS_UPGRADING = 248     -- 其他组件正在升级
+    OK = 0,                -- 成功
+    ERR = -1,              -- 通用错误
+    OTHERS_UPGRADING = 248 -- 其他组件正在升级
 }
 
 -- 独立VRD类型常量定义
@@ -33,5 +33,11 @@ ind_vrd_defs.FW_VALID_FILE_DIR = {
     [ind_vrd_defs.FIRMWARE_TYPE.UPGRADE] = '/data/backup/independent_vrd/up_cfg/'
 }
 
-return ind_vrd_defs
+ind_vrd_defs.CONVERT_COMPONENT = {
+    [ind_vrd_defs.FIRMWARE_TYPE.UPGRADE] = {
+        id = 0x17,
+        idex = 0x17000002
+    }
+}
 
+return ind_vrd_defs

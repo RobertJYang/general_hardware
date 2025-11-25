@@ -50,7 +50,8 @@ function TestIndVrdService:setUp()
     package.loaded['mc.signal'] = self.mock_signal
     package.loaded['upgrade_subject.upgrade_subject'] = self.mock_upgrade_subject
     package.loaded['independent_vrd.upgrade.vrd_upgrade'] = self.mock_vrd_upgrade
-    package.loaded['independent_vrd.chip.mp2882'] = self.mock_chip_obj
+    package.loaded['independent_vrd.chip.mp2882_smc'] = self.mock_chip_obj
+    package.loaded['independent_vrd.chip.mp2882_pmbus'] = self.mock_chip_obj
     package.loaded['independent_vrd.chip.test_chip'] = self.mock_chip_obj
 
     package.loaded['common'] = {
@@ -461,7 +462,7 @@ function TestIndVrdService:tearDown()
     package.loaded['independent_vrd.upgrade.vrd_upgrade'] = nil
     package.loaded['independent_vrd.upgrade.smc_vrd_upgrade'] = nil
     package.loaded['independent_vrd.upgrade.pmbus_vrd_upgrade'] = nil
-    package.loaded['independent_vrd.chip.mp2882'] = nil
+    package.loaded['independent_vrd.chip.mp2882_smc'] = nil
     package.loaded['independent_vrd.chip.test_chip'] = nil
     package.loaded['independent_vrd.ind_vrd_manager'] = nil
     package.loaded['mc.v2_persistence'] = nil

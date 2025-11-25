@@ -14,6 +14,7 @@ local mdb = require 'mc.mdb'
 local context = require 'mc.context'
 local cmn = require 'common'
 local defs = require 'independent_vrd.ind_vrd_defs'
+local fw_manager = require 'fw_manager'
 
 local FWINVENTORY_PATH = '/bmc/kepler/UpdateService/FirmwareInventory'
 local FWINVENTORY_INTERFACE = 'bmc.kepler.UpdateService.FirmwareInventory'
@@ -26,15 +27,16 @@ ind_vrd_manager.__index = ind_vrd_manager
 --- @param uid string VRD的唯一标识
 --- @param board_type string 板卡类型
 --- @param software_id string 软件ID
+--- @param position string|number 位置信息
 --- @return table VRD对象
-function ind_vrd_manager.new(uid, board_type, software_id)
+function ind_vrd_manager.new(uid, board_type, software_id, position)
     local obj = {
         UID = uid,
         BoardType = board_type,
         SoftwareId = software_id or '',
-        vrd_chips = {},                 -- 存储所有芯片对象，key为VrdId
-        fw_inventory_registered = false, -- 固件清单是否已注册
-        objects_complete = false         -- 对象是否获取完成
+        position = position,
+        vrd_chips = {},          -- 存储所有芯片对象，key为VrdId
+        objects_complete = false -- 对象是否获取完成
     }
     return setmetatable(obj, ind_vrd_manager)
 end
@@ -50,7 +52,7 @@ function ind_vrd_manager:add_chip(vrd_id, chip_obj)
     end
 
     self.vrd_chips[vrd_id] = chip_obj
-    log:debug('[IndVrdManager] Added chip with VrdId=%d to UID=%s', vrd_id, self.UID)
+    log:notice('[IndVrdManager] Added chip with VrdId=%s', vrd_id)
     return true
 end
 
@@ -66,7 +68,7 @@ end
 
 --- 获取拼接的版本号（按VrdId从小到大排序，用"."拼接）
 --- @return string 拼接后的版本号
-function ind_vrd_manager:get_version()
+function ind_vrd_manager:get_all_version()
     local vrd_ids = {}
     for vrd_id, _ in pairs(self.vrd_chips) do
         table.insert(vrd_ids, vrd_id)
@@ -83,7 +85,7 @@ function ind_vrd_manager:get_version()
         if ver and ver ~= '' then
             table.insert(versions, ver)
         else
-            table.insert(versions, '') -- 空版本使用空字符串
+            table.insert(versions, '-') -- 空版本使用空字符串
         end
     end
 
@@ -95,11 +97,6 @@ end
 --- 注册固件清单信息
 --- @param bus table 总线对象
 function ind_vrd_manager:register_firmware_info(bus)
-    if self.fw_inventory_registered then
-        log:debug('[IndVrdManager] UID=%s firmware info already registered', self.UID)
-        return
-    end
-
     cmn.skynet.fork(function()
         local ok, obj = pcall(mdb.get_object, bus, FWINVENTORY_PATH, FWINVENTORY_INTERFACE)
         local times = 120 -- 重试120s, 防止资源树未加载
@@ -113,38 +110,33 @@ function ind_vrd_manager:register_firmware_info(bus)
             return
         end
 
-        local version = self:get_version()
-        if version == '' then
-            log:warn('[IndVrdManager] UID=%s version is empty, skip register', self.UID)
-            return
-        end
+        local version = self:get_all_version()
 
         local param = {
-            Id = 'VRD_' .. self.BoardType .. '_' .. self.UID,
-            Name = 'VRD_' .. self.BoardType,
+            Id = 'VRD_' .. self.BoardType .. '_' .. self.position,
+            Name = fw_manager:get_device_name_by_position(self.BoardType, self.position) .. ' VRD',
             Version = version,
             BuildNum = '',
             ReleaseDate = '',
             LowestSupportedVersion = '',
             SoftwareId = self.SoftwareId,
-            Manufacturer = '',
+            Manufacturer = 'Huawei',
             Location = '',
             State = 'Enabled',
             Severity = 'Informational'
         }
         obj:Add(context.new(), param, true, 1, 90)
 
-        self.fw_inventory_registered = true
-        log:notice('[IndVrdManager] UID=%s register firmware info success, SoftwareId=%s, Version=%s',
-            self.UID, self.SoftwareId, version)
+        log:notice('[IndVrdManager] register firmware info success, SoftwareId=%s, Version=%s',
+            self.SoftwareId, version)
     end)
 end
 
 --- 更新固件清单版本信息
 --- @param bus table 总线对象
 function ind_vrd_manager:update_firmware_version(bus)
-    local version = self:get_version()
-    local firmware_id = 'VRD_' .. self.BoardType .. '_' .. self.UID
+    local version = self:get_all_version()
+    local firmware_id = 'VRD_' .. self.BoardType .. '_' .. self.position
     local firmware_path = FWINVENTORY_PATH .. '/' .. firmware_id
 
     cmn.skynet.fork(function()
@@ -154,17 +146,35 @@ function ind_vrd_manager:update_firmware_version(bus)
             return
         end
 
-        log:info('[IndVrdManager] UID=%s update firmware version to %s', self.UID, version)
+        log:info('[IndVrdManager] %s update firmware version to %s', firmware_id, version)
         obj.Version = version
     end)
 end
 
+-- 记录单个芯片升级日志
+local function record_chip_upgrade_log(self, chip_obj, vrd_id, old_version, ret)
+    local chip_name = string.format('Vrd_%02d', vrd_id)
+    local device_name = fw_manager:get_device_name_by_position(chip_obj.obj.BoardType, chip_obj.position)
+    local name = device_name == 'NA' and '' or device_name .. ' '
+    if ret == defs.RET.OK then
+        local new_version = chip_obj:get_version()
+        log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK,
+            'Upgrade VRD chip %s from version %s to version %s successfully',
+            chip_name, old_version, new_version)
+        log:running(log.RLOG_INFO, 'Upgrade %sVRD chip %s Firmware (From: %s) successfully',
+            name, chip_name, old_version)
+    else
+        log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, 'Upgrade VRD chip %s fail', chip_name)
+        log:running(log.RLOG_ERROR, 'Upgrade %sVRD chip %s Firmware (From: %s) failed',
+            name, chip_name, old_version)
+    end
+end
+
 --- 执行升级操作
 --- @param dir string 升级文件目录
---- @param hpm_path string hpm路径
 --- @param progress_callback function|nil 进度回调函数 function(chip_index, chip_percentage)
 --- @return number 升级结果码
-function ind_vrd_manager:upgrade(dir, hpm_path, progress_callback)
+function ind_vrd_manager:vrd_upgrade(dir, progress_callback)
     log:notice('[IndVrdManager] Start upgrade for UID=%s', self.UID)
 
     local vrd_ids = {}
@@ -173,40 +183,79 @@ function ind_vrd_manager:upgrade(dir, hpm_path, progress_callback)
     end
     table.sort(vrd_ids)
 
-    local total_chips = #vrd_ids
+    local total_chips = self:get_chip_count()
     if total_chips == 0 then
         log:error('[IndVrdManager] No chips to upgrade for UID=%s', self.UID)
         return defs.RET.ERR
     end
+
+    local success_count = 0
+    local chip_logs = {}
 
     -- 依次升级每个芯片
     for idx, vrd_id in ipairs(vrd_ids) do
         local chip_obj = self.vrd_chips[vrd_id]
         log:notice('[IndVrdManager] Upgrading chip %d/%d, VrdId=%d', idx, total_chips, vrd_id)
 
-        -- 创建芯片进度回调，传递芯片索引和进度百分比
-        local chip_progress_callback
-        if progress_callback then
-            chip_progress_callback = function(chip_percent)
-                -- 回调时传递芯片索引和当前芯片的进度
-                progress_callback(idx, chip_percent)
-            end
-        end
+        -- 获取升级前版本
+        local old_version = chip_obj:get_version()
+        -- 记录升级开始日志
+        log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, 'Upgrade VRD chip %s start', string.format('Vrd_%02d', vrd_id))
 
-        local ret = chip_obj:upgrade(dir, hpm_path, chip_progress_callback)
-        if ret ~= defs.RET.OK then
+        local ret = chip_obj:upgrade(dir)
+        if ret == defs.RET.OK then
+            success_count = success_count + 1
+        else
             log:error('[IndVrdManager] Chip VrdId=%d upgrade failed', vrd_id)
-            return defs.RET.ERR
         end
 
-        -- 确保当前芯片进度达到100%
+        chip_logs[#chip_logs + 1] = {
+            chip_obj = chip_obj,
+            vrd_id = vrd_id,
+            old_version = old_version,
+            ret = ret
+        }
+
+        -- 更新进度
         if progress_callback then
             progress_callback(idx, 100)
         end
     end
 
-    log:notice('[IndVrdManager] Upgrade completed for UID=%s', self.UID)
+    -- 成功一个就要生效
+    if success_count >= 1 then
+        self:set_vrd_valid_flag()
+    end
+
+    -- 记录升级日志（需在生效后读取新版本）
+    for _, entry in ipairs(chip_logs) do
+        record_chip_upgrade_log(self, entry.chip_obj, entry.vrd_id, entry.old_version, entry.ret)
+    end
+
+    if success_count < total_chips then
+        log:error('[IndVrdManager] Upgrade finished with failure')
+        return defs.RET.ERR
+    end
+
+    log:notice('[IndVrdManager] Upgrade completed successfully')
     return defs.RET.OK
+end
+
+function ind_vrd_manager:set_vrd_valid_flag()
+    if not next(self.vrd_chips) then
+        log:error('[IndVrdManager] No chips to activate')
+        return defs.RET.ERR
+    end
+
+    for _, chip_obj in pairs(self.vrd_chips) do
+        local ret = chip_obj:valid_vrd()
+        if ret == defs.RET.OK then
+            return defs.RET.OK
+        end
+    end
+
+    log:error('[IndVrdManager] failed to set VRD valid')
+    return defs.RET.ERR
 end
 
 --- 设置对象获取完成标志

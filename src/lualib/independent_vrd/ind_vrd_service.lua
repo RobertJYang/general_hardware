@@ -46,7 +46,8 @@ end
 function ind_vrd_service:on_add_object(class_name, object, position)
     local switch = {
         ['VRDFirmware'] = function()
-            local ok, chip_obj = pcall(require, string.format('independent_vrd.chip.%s', string.lower(object.ChipType)))
+            local ok, chip_obj = pcall(require, string.format('independent_vrd.chip.%s_%s',
+                string.lower(object.ChipType), string.lower(object.Protocol)))
             if not ok or not chip_obj then
                 log:error('invalid vrd chip type: %s', object.ChipType)
                 return
@@ -66,7 +67,7 @@ function ind_vrd_service:on_add_object(class_name, object, position)
                 -- 查找或创建VRD管理器
                 if not self.pmbus_vrd_manager_collection[position] then
                     self.pmbus_vrd_manager_collection[position] = ind_vrd_manager.new(uid, object.BoardType,
-                        object.SoftwareId)
+                        object.SoftwareId, position)
                     log:notice('[VRDFirmware] Created VRD manager for position: %s, UID: %s', position, uid)
                 end
 
