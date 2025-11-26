@@ -21,18 +21,30 @@ local cpld_test_upgrade = {}
 local g_upgrade_ret = 0
 local g_test_upgrade = false
 
-local function set_power_state_for_test(operate_type, reason)
-    local ok, ret = pcall(fructl.set_power_state, gen_hw_bus.get_instance().bus, 1, operate_type, reason)
+local LOCK_FOREVER = 0xFFFF --永久锁
+
+local function set_powerctrl_type(bus, operate_type, reason)
+    local ok, ret
+    if fructl.is_multihost_type(bus) then
+        -- cpld全检过程中multihost机型需要对整机下电
+        ok, ret = fructl.set_chassis_power_state(bus, 1, operate_type, reason)
+    else
+        ok, ret = fructl.set_power_state(bus, 1, operate_type, reason)
+    end
+
     if not ok then
         log:error('set power state %s failed, ret = %s', operate_type, ret)
-        return defs.RET.ERR
     end
+end
+
+local function set_power_state_for_test(bus, operate_type, reason)
+    set_powerctrl_type(bus, operate_type, reason)
     local power_state
     for i = 1, 30 do
-        if fructl.is_multihost_type(gen_hw_bus.get_instance().bus) then
-            power_state = fructl.get_chassis_power_status(gen_hw_bus.get_instance().bus, 1)
+        if fructl.is_multihost_type(bus) then
+            power_state = fructl.get_chassis_power_status(bus, 1)
         else
-            power_state = fructl.get_power_status(gen_hw_bus.get_instance().bus, 1)
+            power_state = fructl.get_power_status(bus, 1)
         end
         if (operate_type == 'ForceOff' and power_state == 'OFF') or (operate_type == 'ON' and power_state == 'ON') then
             return defs.RET.OK
@@ -43,8 +55,23 @@ local function set_power_state_for_test(operate_type, reason)
     return defs.RET.ERR
 end
 
-local function set_test_upgrade(signal)
-    local ret = set_power_state_for_test('ForceOff', 'Unknown')
+-- 设置上电锁状态
+local function set_power_lock_state(bus, flag)
+    if fructl.is_multihost_type(bus) then
+        fructl.set_chassis_power_on_lock(bus, 1, flag, LOCK_FOREVER, 'test_cpld', 'general_hardware')
+    else
+        fructl.set_power_on_lock(bus, 1, flag, LOCK_FOREVER, 'test_cpld', 'general_hardware')
+    end
+end
+
+local function set_test_upgrade()
+    local bus = gen_hw_bus.get_instance().bus
+    -- 强制下电
+    local ret = set_power_state_for_test(bus, 'ForceOff', 'Unknown')
+    -- 下电成功需要加上电锁
+    if ret == defs.RET.OK then
+        set_power_lock_state(bus, true)
+    end
     if g_test_upgrade == false then
         cpld_space_test.app_db:update(cpld_space_test.app_db.CpldSpaceTest):value({ CheckResult = 255 }):exec()
         g_test_upgrade = true
@@ -89,7 +116,7 @@ function cpld_test_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg
     end
 
     --存在TEstcase 配置， 则进入CPLD自检升级流程
-    ret = set_test_upgrade(signal)
+    ret = set_test_upgrade()
     if ret == defs.RET.ERR then
         goto exit
     end
@@ -178,16 +205,23 @@ function cpld_test_upgrade.process_upgrade(signal, system_id, firmware_type, fil
     end
     -- 升级失败清CPLD升级标记
     defs.UPGRADING_CPLD = 0
-    -- process阶段不能返回失败，否则无法进入finish阶段的生效流程
+    -- cpld资源全检process阶段不返回失败，需要走进finish阶段进行AC恢复
     fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type,
         defs.RET.OK, parameters)
     return g_upgrade_ret
 end
 
-local function set_power_on_strategy(system_id, strategy)
-    local obj = fructl.get_fructl_obj(gen_hw_bus.get_instance().bus, system_id)
+-- 修改通电开机策略
+local function set_power_on_strategy(bus, id, strategy)
+    local obj
+    if fructl.is_multihost_type(bus) then
+        -- multihost机型单个host通电开机策略与整机保持一致
+        obj = fructl.get_chassis_fructl_obj(bus, id)
+    else
+        obj = fructl.get_fructl_obj(bus, id)
+    end
     if not obj then
-        log:error('set power on strategy : get power object failed')
+        log:error('set power on strategy: get power object failed')
         return
     end
     local ret, err = pcall(function()
@@ -211,8 +245,9 @@ function cpld_test_upgrade.finish_stage(fw_client, signal, system_id, firmware_t
             log:notice('[CPLD] wait 30s ,then do ACCycle')
             skynet.fork(function()
                 skynet.sleep(3000)
-                set_power_on_strategy(1, 'AlwaysPowerOn')
-                set_power_state_for_test('ACCycle', 'Unknown')
+                set_power_lock_state(gen_hw_bus.get_instance().bus, false)
+                set_power_on_strategy(gen_hw_bus.get_instance().bus, 1, 'AlwaysPowerOn')
+                set_powerctrl_type(gen_hw_bus.get_instance().bus, 'ACCycle', 'Unknown')
             end)
             g_test_upgrade = false
             return
