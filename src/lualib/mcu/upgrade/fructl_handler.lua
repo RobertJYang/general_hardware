@@ -140,6 +140,16 @@ function fructl_handler.set_power_state(bus, system_id, state, reason)
     return obj.pcall:PowerCtrl(context.new(), state, reason)
 end
 
+-- 控制整机上下电状态
+function fructl_handler.set_chassis_power_state(bus, chassis_id, state, reason)
+    local obj = fructl_handler.get_chassis_fructl_obj(bus, chassis_id)
+    if not obj then
+        log:error('set_chassis_power_state: get chassis object failed')
+        return nil
+    end
+    return obj.pcall:PowerCtrl(context.new(), state, reason)
+end
+
 -- 判断通电开机策略例外场景
 function fructl_handler.set_poweron_strategy_exceptions(bus, system_id)
     local EXCEPTION = 1
