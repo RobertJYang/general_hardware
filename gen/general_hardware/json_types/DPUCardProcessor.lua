@@ -13,6 +13,52 @@ local mdb = require 'mc.mdb'
 
 local DPUCardProcessor = {}
 
+---@class DPUCardProcessor.IMUVersion
+---@field IMUVersion string
+local TIMUVersion = {}
+TIMUVersion.__index = TIMUVersion
+TIMUVersion.group = {}
+
+local function TIMUVersion_from_obj(obj)
+    return setmetatable(obj, TIMUVersion)
+end
+
+function TIMUVersion.new(IMUVersion)
+    return TIMUVersion_from_obj({IMUVersion = IMUVersion or [=[]=]})
+end
+---@param obj DPUCardProcessor.IMUVersion
+function TIMUVersion:init_from_obj(obj)
+    self.IMUVersion = obj.IMUVersion or [=[]=]
+end
+
+function TIMUVersion:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TIMUVersion.group)
+end
+
+TIMUVersion.from_obj = TIMUVersion_from_obj
+
+TIMUVersion.proto_property = {'IMUVersion'}
+
+TIMUVersion.default = {''}
+
+TIMUVersion.struct = {{name = 'IMUVersion', is_array = false, struct = nil}}
+
+function TIMUVersion:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'IMUVersion', self.IMUVersion, 'string', true, errs, need_convert)
+
+    TIMUVersion:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TIMUVersion.proto_property, errs, need_convert)
+    return self
+end
+
+function TIMUVersion:unpack(_)
+    return self.IMUVersion
+end
+
+DPUCardProcessor.IMUVersion = TIMUVersion
+
 ---@class DPUCardProcessor.TotalCores
 ---@field TotalCores integer
 local TTotalCores = {}
@@ -107,7 +153,8 @@ DPUCardProcessor.Architecture = TArchitecture
 
 DPUCardProcessor.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.Processor', {
     Architecture = {'s', {}, true, nil},
-    TotalCores = {'y', {}, true, nil}
+    TotalCores = {'y', {}, true, nil},
+    IMUVersion = {'s', {}, true, ''}
 }, {}, {})
 
 return DPUCardProcessor

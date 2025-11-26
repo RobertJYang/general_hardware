@@ -190,3 +190,18 @@ function TestDpuService:test_set_LLDP_status()
     local ok, _ = pcall(dpu_service.set_LLDP_status, dpu_service, obj, ctx, COMPUTING_BOARD_PORT1, LLDP_DISABLE)
     lu.assertEquals(ok, true)
 end
+
+function TestDpuService:test_set_serial_direction()
+    local obj = {
+        path = 'path'
+    }
+    local ctx
+    local ok, _ = pcall(dpu_service.set_serial_direction, dpu_service, obj, ctx, 0)
+    lu.assertEquals(ok, false)
+
+    dpu_service.get_dpu_obj_by_path = function()
+        return nil
+    end
+    ok, _ = pcall(dpu_service.set_serial_direction, dpu_service, obj, ctx, 1)
+    lu.assertEquals(ok, false)
+end

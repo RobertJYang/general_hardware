@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.90.17",
+    "version": "1.90.18",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -16,11 +16,14 @@
             },
             {
                 "conan": "libmgmt_protocol/[>1.0.0]"
+            },
+            {
+                "conan": "mdb_interface/[>1.90.180]"
             }
         ],
         "test": [
             {
-                "conan": "mdb_interface/[=1.90.180]"
+                "conan": "mdb_interface/[>1.90.180]"
             },
             {
                 "conan": "key_mgmt/[>1.0.0]"

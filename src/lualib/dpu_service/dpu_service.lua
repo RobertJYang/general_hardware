@@ -8,7 +8,6 @@
 -- See the Mulan PSL v2 for more details.
 
 local singleton = require 'mc.singleton'
-local dpu_object = require 'dpu_service.dpu_object'
 local log = require 'mc.logging'
 local mdb = require 'mc.mdb'
 local skynet = require 'skynet'
@@ -93,7 +92,7 @@ local dpu_service = {}
 dpu_service.__index = dpu_service
 
 function dpu_service.new()
-    return setmetatable({dpu_objects = {}, sr_upgrade_list = {}, has_collected = false},
+    return setmetatable({dpu_objects = {}, sr_upgrade_list = {}, dpu_objects_with_model = {}, has_collected = false},
         dpu_service)
 end
 
@@ -751,20 +750,43 @@ function dpu_service:sort_dpu_objects_by_slot_id()
     end)
 end
 
+function dpu_service:on_add_default_dpu_object(dpu_object, object, position)
+    local dpu_obj = dpu_object.new(object, position)
+    self.dpu_objects[position] = dpu_obj
+    self.ordered_dpu_position_objects[#self.ordered_dpu_position_objects + 1] = position
+    self:sort_dpu_objects_by_slot_id()
+    self.dpu_count = self.dpu_count + 1
+    self:add_object(dpu_obj)
+    dpu_obj:update_property_task()
+    dpu_obj:add_prop_before_change_callback()
+    if self.sr_upgrade_list[position] then
+        dpu_obj:set_dpu_type(self.sr_upgrade_list[position].Type)
+    end
+end
+
+-- DPU的Model与带外管理文件的对应关系，未匹配时使用默认的dpu_object文件
+local hardware_config_model<const> = {
+    ['HyperCard4.0'] = 'hypercard_object'
+}
 function dpu_service:on_add_object(class_name, object, position)
     local switch = {
         ['DPUCard'] = function ()
-            local dpu_obj = dpu_object.new(object, position)
-            self.dpu_objects[position] = dpu_obj
-            self.ordered_dpu_position_objects[#self.ordered_dpu_position_objects + 1] = position
-            self:sort_dpu_objects_by_slot_id()
-            self.dpu_count = self.dpu_count + 1
-            self:add_object(dpu_obj)
-            dpu_obj:update_property_task()
-            dpu_obj:add_prop_before_change_callback()
-            if self.sr_upgrade_list[position] then
-                dpu_obj:set_dpu_type(self.sr_upgrade_list[position].Type)
+            local ok
+            local dpu_object
+            local model = hardware_config_model[object.Model]
+            if not model then
+                dpu_object = require 'dpu_service.dpu_object'
+                self:on_add_default_dpu_object(dpu_object, object, position)
+                return
             end
+            ok, dpu_object = pcall(require, string.format('dpu_service.%s', model))
+            if not ok or not dpu_object then
+                log:error('No specific dpu_object file for this DPUCard(Model: %s)', object.Model)
+                return
+            end
+            local dpu_obj = dpu_object.new(object, position)
+            dpu_obj:start()
+            self.dpu_objects_with_model[position] = dpu_obj
         end,
         ['SRUpgrade'] = function ()
             self.sr_upgrade_list[position] = object
@@ -784,6 +806,9 @@ function dpu_service:on_delete_object(class_name, object, position)
         self.dpu_objects[position] = nil
         cmn.remove_ele_by_value(self.ordered_dpu_position_objects, position)
         self.dpu_count = self.dpu_count - 1
+        if self.dpu_objects_with_model[position] and self.dpu_objects_with_model[position].stop then
+            self.dpu_objects_with_model[position]:stop()
+        end
     end
 end
 
@@ -810,6 +835,12 @@ end
 function dpu_service:get_dpu_obj_by_path(path)
     for _, dpu_obj in pairs(self.dpu_objects) do
         if dpu_obj.inner.path == path then
+            return dpu_obj
+        end
+    end
+
+    for _, dpu_obj in pairs(self.dpu_objects_with_model) do
+        if dpu_obj.obj.path == path then
             return dpu_obj
         end
     end
@@ -948,6 +979,36 @@ function dpu_service:set_dpu_nmi_rpc(ctx, slot_id)
         'Set PCIeCard%s(%s) NMI successfully', dpu.pciecard['SlotID'], dpu.pciecard['Name'])
 end
 
+local SERIAL_DIRECTION_TO_STR = {
+    [0] = 'OFF',
+    [1] = 'ManagementControlUnit',
+    [2] = 'SystemControlUnit',
+    [3] = 'ComputationalProcessingUnit'
+}
+
+function dpu_service:set_serial_direction(obj, context, direction)
+    log:notice('set_serial_direction %s start.', direction)
+    local device_name = 'PCIeCard'
+
+    local dpu = self:get_dpu_obj_by_path(obj.path)
+    if not dpu then
+        log:error('get DPU Object by path(%s) failed', obj.path)
+        log:operation(context:get_initiator(), 'general_hardware', "Set %s serial direction failed", device_name)
+        error(custom_messages.OperationFailed())
+    end
+
+    local ok, err = dpu:set_dpu_serial_direction(direction)
+    if not ok then
+        log:error('set serial direction failed, err: %s', err)
+        log:operation(context:get_initiator(), 'general_hardware',
+            "Set %s serial direction to %s failed", dpu.pciecard['DeviceName'], SERIAL_DIRECTION_TO_STR[direction])
+        error(custom_messages.OperationFailed())
+    end
+    -- 该操作日志只是代表命令是否下发成功
+    log:operation(context:get_initiator(), 'general_hardware',
+        'Set %s serial direction to %s successfully', dpu.pciecard['DeviceName'], SERIAL_DIRECTION_TO_STR[direction])
+end
+
 function dpu_service:reset_dpu_rpc(obj, context)
     if not obj or not obj.path then
         log:error('get path of DPUCard failed')
@@ -1019,6 +1080,7 @@ function dpu_service:set_power_state(obj, context, power_state)
         log:error('get DPU Object by path(%s) failed', obj.path)
         error(custom_messages.OperationFailed())
     end
+
     local ok, err = dpu:set_dpu_power_state(power_state)
     local value = POWER_STATE_TO_STR[power_state]
     if not ok then

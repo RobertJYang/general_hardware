@@ -1,8 +1,10 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.18] -2025-11-27
+适配DPU信息获取、上下电、切换串口等功能
+
 ## [1.90.17] -2025-11-26
 multihost机型支持CPLD全资源自检
-
 ## [1.90.16] -2025-11-26
 支持升级sd500x
 

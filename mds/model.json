@@ -3454,6 +3454,21 @@
                             "CSR"
                         ],
                         "default": true
+                    },
+                    "CPLDProtocolVersion": {
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ]
+                        },
+                        "default": {}
+                    },
+                    "BOM": {
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ]
+                        }
                     }
                 },
                 "methods": {
@@ -3656,8 +3671,66 @@
             },
             "bmc.kepler.Systems.DPUCard.Processor": {
                 "properties": {
-                    "Architecture": {},
-                    "TotalCores": {}
+                    "Architecture": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "TotalCores": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "IMUVersion": {
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ]
+                        }
+                    }
+                }
+            },
+            "bmc.kepler.Systems.DPUCard.Manager": {
+                "properties": {
+                    "FirmwareVersion": {
+                        "alias": "ManagerFirmwareVersion",
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ]
+                        }
+                    },
+                    "ManagerType": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ]
+                        }
+                    }
+                }
+            },
+            "bmc.kepler.Systems.DPUCard.Manager.SOL": {
+                "properties": {
+                    "Enabled": {
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ]
+                        }
+                    },
+                    "SerialDirection": {
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ]
+                        }
+                    }
+                },
+                "methods": {
+                    "SetSerialDirection": {}
                 }
             },
             "bmc.kepler.Systems.DPUCard.System": {
@@ -3782,6 +3855,20 @@
                     "CSR"
                 ],
                 "baseType": "String"
+            },
+            "RefBMCChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "RefCPLDChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
             }
         }
     },

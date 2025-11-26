@@ -257,6 +257,98 @@ end
 
 DPUCard.StorageIpAddr = TStorageIpAddr
 
+---@class DPUCard.BOM
+---@field BOM string
+local TBOM = {}
+TBOM.__index = TBOM
+TBOM.group = {}
+
+local function TBOM_from_obj(obj)
+    return setmetatable(obj, TBOM)
+end
+
+function TBOM.new(BOM)
+    return TBOM_from_obj({BOM = BOM or [=[]=]})
+end
+---@param obj DPUCard.BOM
+function TBOM:init_from_obj(obj)
+    self.BOM = obj.BOM or [=[]=]
+end
+
+function TBOM:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TBOM.group)
+end
+
+TBOM.from_obj = TBOM_from_obj
+
+TBOM.proto_property = {'BOM'}
+
+TBOM.default = {''}
+
+TBOM.struct = {{name = 'BOM', is_array = false, struct = nil}}
+
+function TBOM:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'BOM', self.BOM, 'string', true, errs, need_convert)
+
+    TBOM:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TBOM.proto_property, errs, need_convert)
+    return self
+end
+
+function TBOM:unpack(_)
+    return self.BOM
+end
+
+DPUCard.BOM = TBOM
+
+---@class DPUCard.CPLDProtocolVersion
+---@field CPLDProtocolVersion string[]
+local TCPLDProtocolVersion = {}
+TCPLDProtocolVersion.__index = TCPLDProtocolVersion
+TCPLDProtocolVersion.group = {}
+
+local function TCPLDProtocolVersion_from_obj(obj)
+    return setmetatable(obj, TCPLDProtocolVersion)
+end
+
+function TCPLDProtocolVersion.new(CPLDProtocolVersion)
+    return TCPLDProtocolVersion_from_obj({CPLDProtocolVersion = CPLDProtocolVersion})
+end
+---@param obj DPUCard.CPLDProtocolVersion
+function TCPLDProtocolVersion:init_from_obj(obj)
+    self.CPLDProtocolVersion = obj.CPLDProtocolVersion
+end
+
+function TCPLDProtocolVersion:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TCPLDProtocolVersion.group)
+end
+
+TCPLDProtocolVersion.from_obj = TCPLDProtocolVersion_from_obj
+
+TCPLDProtocolVersion.proto_property = {'CPLDProtocolVersion'}
+
+TCPLDProtocolVersion.default = {{}}
+
+TCPLDProtocolVersion.struct = {{name = 'CPLDProtocolVersion', is_array = true, struct = nil}}
+
+function TCPLDProtocolVersion:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.OptionalArray(prefix .. 'CPLDProtocolVersion', self.CPLDProtocolVersion, 'string', true, errs, need_convert)
+
+    TCPLDProtocolVersion:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TCPLDProtocolVersion.proto_property, errs, need_convert)
+    return self
+end
+
+function TCPLDProtocolVersion:unpack(_)
+    return self.CPLDProtocolVersion
+end
+
+DPUCard.CPLDProtocolVersion = TCPLDProtocolVersion
+
 ---@class DPUCard.OSSupported
 ---@field OSSupported boolean
 local TOSSupported = {}
@@ -1966,6 +2058,8 @@ DPUCard.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard', {
     MPUBusyStatus = {'y', {'EMIT_CHANGE'}, false, nil},
     VrdVersion = {'s', {}, true, nil},
     OSSupported = {'b', {}, true, true},
+    CPLDProtocolVersion = {'as', {}, true, nil},
+    BOM = {'s', {}, true, ''},
     StorageIpAddr = {'s', nil, true, nil},
     StorageIpVlan = {'q', nil, true, nil},
     M2SlotPresence = {'y', nil, true, nil},

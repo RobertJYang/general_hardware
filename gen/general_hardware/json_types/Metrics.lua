@@ -13,6 +13,53 @@ local mdb = require 'mc.mdb'
 
 local Metrics = {}
 
+---@class Metrics.NICSFPMaxTemperatureCelsius
+---@field NICSFPMaxTemperatureCelsius integer
+local TNICSFPMaxTemperatureCelsius = {}
+TNICSFPMaxTemperatureCelsius.__index = TNICSFPMaxTemperatureCelsius
+TNICSFPMaxTemperatureCelsius.group = {}
+
+local function TNICSFPMaxTemperatureCelsius_from_obj(obj)
+    return setmetatable(obj, TNICSFPMaxTemperatureCelsius)
+end
+
+function TNICSFPMaxTemperatureCelsius.new(NICSFPMaxTemperatureCelsius)
+    return TNICSFPMaxTemperatureCelsius_from_obj({NICSFPMaxTemperatureCelsius = NICSFPMaxTemperatureCelsius})
+end
+---@param obj Metrics.NICSFPMaxTemperatureCelsius
+function TNICSFPMaxTemperatureCelsius:init_from_obj(obj)
+    self.NICSFPMaxTemperatureCelsius = obj.NICSFPMaxTemperatureCelsius
+end
+
+function TNICSFPMaxTemperatureCelsius:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TNICSFPMaxTemperatureCelsius.group)
+end
+
+TNICSFPMaxTemperatureCelsius.from_obj = TNICSFPMaxTemperatureCelsius_from_obj
+
+TNICSFPMaxTemperatureCelsius.proto_property = {'NICSFPMaxTemperatureCelsius'}
+
+TNICSFPMaxTemperatureCelsius.default = {0}
+
+TNICSFPMaxTemperatureCelsius.struct = {{name = 'NICSFPMaxTemperatureCelsius', is_array = false, struct = nil}}
+
+function TNICSFPMaxTemperatureCelsius:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'NICSFPMaxTemperatureCelsius', self.NICSFPMaxTemperatureCelsius, 'int16', true, errs,
+        need_convert)
+
+    TNICSFPMaxTemperatureCelsius:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TNICSFPMaxTemperatureCelsius.proto_property, errs, need_convert)
+    return self
+end
+
+function TNICSFPMaxTemperatureCelsius:unpack(_)
+    return self.NICSFPMaxTemperatureCelsius
+end
+
+Metrics.NICSFPMaxTemperatureCelsius = TNICSFPMaxTemperatureCelsius
+
 ---@class Metrics.NetworkAdapterChipTemperatureCelsius
 ---@field NetworkAdapterChipTemperatureCelsius integer
 local TNetworkAdapterChipTemperatureCelsius = {}
@@ -396,7 +443,8 @@ Metrics.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.Metrics',
     Outlet1TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
     PowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
     ActualPowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, 32768},
-    NetworkAdapterChipTemperatureCelsius = {'n', {}, true, nil}
+    NetworkAdapterChipTemperatureCelsius = {'n', {}, true, nil},
+    NICSFPMaxTemperatureCelsius = {'n', {}, true, nil}
 }, {}, {})
 
 return Metrics
