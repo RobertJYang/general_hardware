@@ -14,6 +14,98 @@ local def_types = require 'class.types.types'
 
 local MDPUCard = {}
 
+---@class MDPUCard.RefCPLDChip
+---@field RefCPLDChip integer[]
+local TRefCPLDChip = {}
+TRefCPLDChip.__index = TRefCPLDChip
+TRefCPLDChip.group = {}
+
+local function TRefCPLDChip_from_obj(obj)
+    return setmetatable(obj, TRefCPLDChip)
+end
+
+function TRefCPLDChip.new(RefCPLDChip)
+    return TRefCPLDChip_from_obj({RefCPLDChip = RefCPLDChip})
+end
+---@param obj MDPUCard.RefCPLDChip
+function TRefCPLDChip:init_from_obj(obj)
+    self.RefCPLDChip = obj.RefCPLDChip
+end
+
+function TRefCPLDChip:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TRefCPLDChip.group)
+end
+
+TRefCPLDChip.from_obj = TRefCPLDChip_from_obj
+
+TRefCPLDChip.proto_property = {'RefCPLDChip'}
+
+TRefCPLDChip.default = {{}}
+
+TRefCPLDChip.struct = {{name = 'RefCPLDChip', is_array = true, struct = nil}}
+
+function TRefCPLDChip:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.OptionalArray(prefix .. 'RefCPLDChip', self.RefCPLDChip, 'uint8', false, errs, need_convert)
+
+    TRefCPLDChip:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TRefCPLDChip.proto_property, errs, need_convert)
+    return self
+end
+
+function TRefCPLDChip:unpack(_)
+    return self.RefCPLDChip
+end
+
+MDPUCard.RefCPLDChip = TRefCPLDChip
+
+---@class MDPUCard.RefBMCChip
+---@field RefBMCChip integer[]
+local TRefBMCChip = {}
+TRefBMCChip.__index = TRefBMCChip
+TRefBMCChip.group = {}
+
+local function TRefBMCChip_from_obj(obj)
+    return setmetatable(obj, TRefBMCChip)
+end
+
+function TRefBMCChip.new(RefBMCChip)
+    return TRefBMCChip_from_obj({RefBMCChip = RefBMCChip})
+end
+---@param obj MDPUCard.RefBMCChip
+function TRefBMCChip:init_from_obj(obj)
+    self.RefBMCChip = obj.RefBMCChip
+end
+
+function TRefBMCChip:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TRefBMCChip.group)
+end
+
+TRefBMCChip.from_obj = TRefBMCChip_from_obj
+
+TRefBMCChip.proto_property = {'RefBMCChip'}
+
+TRefBMCChip.default = {{}}
+
+TRefBMCChip.struct = {{name = 'RefBMCChip', is_array = true, struct = nil}}
+
+function TRefBMCChip:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.OptionalArray(prefix .. 'RefBMCChip', self.RefBMCChip, 'uint8', false, errs, need_convert)
+
+    TRefBMCChip:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TRefBMCChip.proto_property, errs, need_convert)
+    return self
+end
+
+function TRefBMCChip:unpack(_)
+    return self.RefBMCChip
+end
+
+MDPUCard.RefBMCChip = TRefBMCChip
+
 ---@class MDPUCard.NICBoardName
 ---@field NICBoardName string
 local TNICBoardName = {}

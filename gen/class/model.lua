@@ -69,6 +69,8 @@ local pc_ie_card_intf_types = require 'general_hardware.json_types.PCIeCard'
 local fault_intf_types = require 'general_hardware.json_types.Fault'
 local metrics_intf_types = require 'general_hardware.json_types.Metrics'
 local dpu_card_processor_intf_types = require 'general_hardware.json_types.DPUCardProcessor'
+local manager_intf_types = require 'general_hardware.json_types.Manager'
+local sol_intf_types = require 'general_hardware.json_types.SOL'
 local system_intf_types = require 'general_hardware.json_types.System'
 local hardware_intf_types = require 'general_hardware.json_types.Hardware'
 local manufacture_intf_types = require 'general_hardware.json_types.Manufacture'
@@ -5872,6 +5874,10 @@ local DPUCard = {
     ['table_name'] = 't_dpucard',
     ['alias_map'] = {
         ['PCIeModel'] = {['original_name'] = 'Model', ['interface'] = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'},
+        ['ManagerFirmwareVersion'] = {
+            ['original_name'] = 'FirmwareVersion',
+            ['interface'] = 'bmc.kepler.Systems.DPUCard.Manager'
+        },
         ['InventorySerialNumber'] = {
             ['original_name'] = 'SerialNumber',
             ['interface'] = 'bmc.kepler.Inventory.Hardware'
@@ -5941,6 +5947,18 @@ local DPUCard = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'String',
             ['validator'] = dpu_card_class_types.NICBoardName
+        },
+        ['RefBMCChip'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
+            ['validator'] = dpu_card_class_types.RefBMCChip
+        },
+        ['RefCPLDChip'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
+            ['validator'] = dpu_card_class_types.RefCPLDChip
         }
     },
     ['default_props'] = {
@@ -5952,7 +5970,9 @@ local DPUCard = {
         ['RefFrudata'] = dpu_card_class_types.RefFrudata.default[1],
         ['IgnoreSerialCableAlarm'] = false,
         ['CPUBoardName'] = dpu_card_class_types.CPUBoardName.default[1],
-        ['NICBoardName'] = dpu_card_class_types.NICBoardName.default[1]
+        ['NICBoardName'] = dpu_card_class_types.NICBoardName.default[1],
+        ['RefBMCChip'] = dpu_card_class_types.RefBMCChip.default[1],
+        ['RefCPLDChip'] = dpu_card_class_types.RefCPLDChip.default[1]
     },
     ['mdb_prop_configs'] = {
         ['bmc.kepler.Systems.DPUCard'] = {
@@ -6079,6 +6099,21 @@ local DPUCard = {
                 ['default'] = true,
                 ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_intf_types.OSSupported
+            },
+            ['CPLDProtocolVersion'] = {
+                ['baseType'] = 'String[]',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['privilege'] = {['read'] = {'ReadOnly'}},
+                ['validator'] = dpu_card_intf_types.CPLDProtocolVersion
+            },
+            ['BOM'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['default'] = '',
+                ['privilege'] = {['read'] = {'ReadOnly'}},
+                ['validator'] = dpu_card_intf_types.BOM
             },
             ['StorageIpAddr'] = {
                 ['baseType'] = 'String',
@@ -6344,6 +6379,12 @@ local DPUCard = {
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
                 ['validator'] = metrics_intf_types.NetworkAdapterChipTemperatureCelsius
+            },
+            ['NICSFPMaxTemperatureCelsius'] = {
+                ['baseType'] = 'S16',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['validator'] = metrics_intf_types.NICSFPMaxTemperatureCelsius
             }
         },
         ['bmc.kepler.Systems.DPUCard.Processor'] = {
@@ -6351,13 +6392,62 @@ local DPUCard = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_processor_intf_types.Architecture
             },
             ['TotalCores'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['usage'] = {'CSR'},
                 ['validator'] = dpu_card_processor_intf_types.TotalCores
+            },
+            ['IMUVersion'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['default'] = '',
+                ['privilege'] = {['read'] = {'ReadOnly'}},
+                ['validator'] = dpu_card_processor_intf_types.IMUVersion
+            }
+        },
+        ['bmc.kepler.Systems.DPUCard.Manager'] = {
+            ['FirmwareVersion'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['default'] = '',
+                ['alias'] = 'ManagerFirmwareVersion',
+                ['privilege'] = {['read'] = {'ReadOnly'}},
+                ['validator'] = manager_intf_types.FirmwareVersion
+            },
+            ['ManagerType'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['default'] = '',
+                ['usage'] = {'CSR'},
+                ['privilege'] = {['read'] = {'ReadOnly'}},
+                ['validator'] = manager_intf_types.ManagerType
+            }
+        },
+        ['bmc.kepler.Systems.DPUCard.Manager.SOL'] = {
+            ['Enabled'] = {
+                ['baseType'] = 'Boolean',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['default'] = true,
+                ['privilege'] = {['read'] = {'ReadOnly'}},
+                ['validator'] = sol_intf_types.Enabled
+            },
+            ['SerialDirection'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['enum'] = {0, 1, 2, 3},
+                ['default'] = 0,
+                ['privilege'] = {['read'] = {'ReadOnly'}},
+                ['validator'] = sol_intf_types.SerialDirection
             }
         },
         ['bmc.kepler.Systems.DPUCard.System'] = {
@@ -6519,6 +6609,12 @@ local DPUCard = {
                 ['req'] = {{['baseType'] = 'U8', ['param'] = 'PortId'}},
                 ['rsp'] = {{['baseType'] = 'U8', ['param'] = 'Status'}}
             }
+        },
+        ['bmc.kepler.Systems.DPUCard.Manager.SOL'] = {
+            ['SetSerialDirection'] = {
+                ['privilege'] = {'BasicSetting'},
+                ['req'] = {{['baseType'] = 'U8', ['enum'] = {0, 1, 2, 3}, ['param'] = 'SerialDirection'}}
+            }
         }
     },
     ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Systems/:SystemId/PCIeDevices/PCIeCards/DPUCards/:Id'),
@@ -6544,6 +6640,8 @@ local DPUCard = {
                 ['MPUBusyStatus'] = dpu_card_intf_types.MPUBusyStatus.default[1],
                 ['VrdVersion'] = dpu_card_intf_types.VrdVersion.default[1],
                 ['OSSupported'] = true,
+                ['CPLDProtocolVersion'] = dpu_card_intf_types.CPLDProtocolVersion.default[1],
+                ['BOM'] = '',
                 ['StorageIpAddr'] = dpu_card_intf_types.StorageIpAddr.default[1],
                 ['StorageIpVlan'] = dpu_card_intf_types.StorageIpVlan.default[1],
                 ['M2SlotPresence'] = dpu_card_intf_types.M2SlotPresence.default[1],
@@ -6556,7 +6654,9 @@ local DPUCard = {
                 ['props'] = {
                     ['PxeOption'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.BasicSetting},
                     ['MRCLogLevel'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.BasicSetting},
-                    ['UEFILogLevel'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.BasicSetting}
+                    ['UEFILogLevel'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.BasicSetting},
+                    ['CPLDProtocolVersion'] = {['read'] = privilege.ReadOnly},
+                    ['BOM'] = {['read'] = privilege.ReadOnly}
                 },
                 ['methods'] = {
                     ['SetDpuNmi'] = privilege.PowerMgmt,
@@ -6620,7 +6720,8 @@ local DPUCard = {
                 ['PowerWatts'] = metrics_intf_types.PowerWatts.default[1],
                 ['ActualPowerWatts'] = 32768,
                 ['NetworkAdapterChipTemperatureCelsius'] = metrics_intf_types.NetworkAdapterChipTemperatureCelsius
-                    .default[1]
+                    .default[1],
+                ['NICSFPMaxTemperatureCelsius'] = metrics_intf_types.NICSFPMaxTemperatureCelsius.default[1]
             },
             ['privileges'] = {['path'] = privilege.ReadOnly},
             ['interface_types'] = metrics_intf_types
@@ -6628,10 +6729,37 @@ local DPUCard = {
         ['bmc.kepler.Systems.DPUCard.Processor'] = {
             ['property_defaults'] = {
                 ['Architecture'] = dpu_card_processor_intf_types.Architecture.default[1],
-                ['TotalCores'] = dpu_card_processor_intf_types.TotalCores.default[1]
+                ['TotalCores'] = dpu_card_processor_intf_types.TotalCores.default[1],
+                ['IMUVersion'] = ''
             },
-            ['privileges'] = {['path'] = privilege.ReadOnly},
+            ['privileges'] = {
+                ['path'] = privilege.ReadOnly,
+                ['props'] = {['IMUVersion'] = {['read'] = privilege.ReadOnly}}
+            },
             ['interface_types'] = dpu_card_processor_intf_types
+        },
+        ['bmc.kepler.Systems.DPUCard.Manager'] = {
+            ['property_defaults'] = {['FirmwareVersion'] = '', ['ManagerType'] = ''},
+            ['privileges'] = {
+                ['path'] = privilege.ReadOnly,
+                ['props'] = {
+                    ['FirmwareVersion'] = {['read'] = privilege.ReadOnly},
+                    ['ManagerType'] = {['read'] = privilege.ReadOnly}
+                }
+            },
+            ['interface_types'] = manager_intf_types
+        },
+        ['bmc.kepler.Systems.DPUCard.Manager.SOL'] = {
+            ['property_defaults'] = {['Enabled'] = true, ['SerialDirection'] = 0},
+            ['privileges'] = {
+                ['path'] = privilege.ReadOnly,
+                ['props'] = {
+                    ['Enabled'] = {['read'] = privilege.ReadOnly},
+                    ['SerialDirection'] = {['read'] = privilege.ReadOnly}
+                },
+                ['methods'] = {['SetSerialDirection'] = privilege.BasicSetting}
+            },
+            ['interface_types'] = sol_intf_types
         },
         ['bmc.kepler.Systems.DPUCard.System'] = {
             ['property_defaults'] = {
@@ -9516,6 +9644,15 @@ function M.ImplDPUCardDPUCardGetLLDPStatus(cb)
     class('DPUCard')['bmc.kepler.Systems.DPUCard'].GetLLDPStatus = function(obj, ctx, ...)
         local req = dpu_card_intf_types.GetLLDPStatusReq.new(...):validate(nil, nil, true)
         local rsp = dpu_card_intf_types.GetLLDPStatusRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplDPUCardSOLSetSerialDirection(cb)
+    class('DPUCard')['bmc.kepler.Systems.DPUCard.Manager.SOL'].SetSerialDirection = function(obj, ctx, ...)
+        local req = sol_intf_types.SetSerialDirectionReq.new(...):validate(nil, nil, true)
+        local rsp = sol_intf_types.SetSerialDirectionRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end

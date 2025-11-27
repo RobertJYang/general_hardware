@@ -44,6 +44,8 @@ local PCIeCardTypes = require 'general_hardware.json_types.PCIeCard'
 local FaultTypes = require 'general_hardware.json_types.Fault'
 local MetricsTypes = require 'general_hardware.json_types.Metrics'
 local DPUCardProcessorTypes = require 'general_hardware.json_types.DPUCardProcessor'
+local ManagerTypes = require 'general_hardware.json_types.Manager'
+local SOLTypes = require 'general_hardware.json_types.SOL'
 local SystemTypes = require 'general_hardware.json_types.System'
 local HardwareTypes = require 'general_hardware.json_types.Hardware'
 local ManufactureTypes = require 'general_hardware.json_types.Manufacture'
@@ -263,6 +265,8 @@ local DPUCard = mdb.register_object('/bmc/kepler/Systems/:SystemId/PCIeDevices/P
     {name = 'bmc.kepler.Systems.DPUCard.Fault', interface = FaultTypes.interface},
     {name = 'bmc.kepler.Systems.DPUCard.Metrics', interface = MetricsTypes.interface},
     {name = 'bmc.kepler.Systems.DPUCard.Processor', interface = DPUCardProcessorTypes.interface},
+    {name = 'bmc.kepler.Systems.DPUCard.Manager', interface = ManagerTypes.interface},
+    {name = 'bmc.kepler.Systems.DPUCard.Manager.SOL', interface = SOLTypes.interface},
     {name = 'bmc.kepler.Systems.DPUCard.System', interface = SystemTypes.interface},
     {name = 'bmc.kepler.Inventory.Hardware', interface = HardwareTypes.interface},
     {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
@@ -677,6 +681,10 @@ end
 
 function general_hardware_service:ImplDPUCardDPUCardGetLLDPStatus(cb)
     model.ImplDPUCardDPUCardGetLLDPStatus(cb)
+end
+
+function general_hardware_service:ImplDPUCardSOLSetSerialDirection(cb)
+    model.ImplDPUCardSOLSetSerialDirection(cb)
 end
 
 function general_hardware_service:ImplDftMemoryVoltManufactureStart(cb)

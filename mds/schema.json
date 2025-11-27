@@ -5873,6 +5873,47 @@
                         }
                     ]
                 },
+                "Architecture": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "false"
+                            }
+                        }
+                    ]
+                },
+                "TotalCores": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "false"
+                            }
+                        }
+                    ]
+                },
+                "ManagerType": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "false"
+                            },
+                            "privilege": {
+                                "read": [
+                                    "ReadOnly"
+                                ]
+                            }
+                        }
+                    ]
+                },
                 "AssetTag": {
                     "allOf": [
                         {
@@ -5957,6 +5998,22 @@
                             "$ref": "base.json#/String"
                         }
                     ]
+                },
+                "RefBMCChip": {
+                    "refInterface": "bmc.kepler.Chip.BlockIO",
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
+                        }
+                    ]
+                },
+                "RefCPLDChip": {
+                    "refInterface": "bmc.kepler.Chip.BlockIO",
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
+                        }
+                    ]
                 }
             },
             "type": "object",
@@ -5981,6 +6038,8 @@
                     "MPUBusyStatus",
                     "VrdVersion",
                     "OSSupported",
+                    "CPLDProtocolVersion",
+                    "BOM",
                     "StorageIpAddr",
                     "StorageIpVlan",
                     "M2SlotPresence",
@@ -6031,11 +6090,21 @@
                     "Outlet1TemperatureCelsius",
                     "PowerWatts",
                     "ActualPowerWatts",
-                    "NetworkAdapterChipTemperatureCelsius"
+                    "NetworkAdapterChipTemperatureCelsius",
+                    "NICSFPMaxTemperatureCelsius"
                 ],
                 "bmc.kepler.Systems.DPUCard.Processor": [
                     "Architecture",
-                    "TotalCores"
+                    "TotalCores",
+                    "IMUVersion"
+                ],
+                "bmc.kepler.Systems.DPUCard.Manager": [
+                    "ManagerFirmwareVersion",
+                    "ManagerType"
+                ],
+                "bmc.kepler.Systems.DPUCard.Manager.SOL": [
+                    "Enabled",
+                    "SerialDirection"
                 ],
                 "bmc.kepler.Systems.DPUCard.System": [
                     "BIOSVersion",

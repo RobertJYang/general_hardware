@@ -38,4 +38,24 @@ function add_event.generate_mcu_error_code(bus, err_code, assert, slot_id, name,
     end
 end
 
+function add_event.generate_error_code(assert, event_key_id, com_name, fru_type, args)
+    local param = {}
+    param[#param + 1] = { 'ComponentName', com_name }
+    param[#param + 1] = { 'State', assert }
+    param[#param + 1] = { 'EventKeyId', event_key_id }
+    param[#param + 1] = { 'MessageArgs', cjson.encode(args) }
+    param[#param + 1] = { 'SystemId', '1' }
+    param[#param + 1] = { 'ManagerId', '1' }
+    param[#param + 1] = { 'ChassisId', '1' }
+    param[#param + 1] = { 'NodeId', '' }
+    param[#param + 1] = { 'SubjectType', tostring(fru_type) }
+
+    local ok, ret = pcall(event.generate_event, param)
+    if ok then
+        log:notice('add event successfully')
+    else
+        log:error('add event failed, %s', ret)
+    end
+end
+
 return add_event

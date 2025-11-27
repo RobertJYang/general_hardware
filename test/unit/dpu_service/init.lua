@@ -11,3 +11,4 @@ UNIT_TEST = true
 require 'dpu_service.test_dpu_object'
 require 'dpu_service.test_dpu_upgrade'
 require 'dpu_service.test_log'
+require 'dpu_service.test_hypercard_object'
