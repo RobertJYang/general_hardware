@@ -230,8 +230,10 @@ local function action_for_cpld_test(cfg, release_path, fw_list, action_type)
 
     local toolboard_logicfws = {}
     for _, v in ipairs(fw_list) do
-        if v.uid == cfg.uid_action then
-            table.insert(toolboard_logicfws, v)
+        for uid in string.gmatch(cfg.uid_action, "%w+") do
+            if v.uid == uid then
+                table.insert(toolboard_logicfws, v)
+            end
         end
     end
     if #toolboard_logicfws == 0 then
