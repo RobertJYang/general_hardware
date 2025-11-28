@@ -139,6 +139,9 @@ function TestLogicalFwUpgrade:setupClass()
     process_handle.upgrade_component_cpld = function(self, db, system_id, fw_list, cfg_list, file_path, upgrade_list,
                                                      hot_upgrade)
         -- Always return success for these tests
+        if fw_list == 1 then
+            error('error')
+        end
         return defs.RET.OK, true
     end
 
@@ -943,4 +946,14 @@ function TestLogicalFwUpgrade:test_empty_cfg_list()
 
     -- 恢复原函数
     cfg.get_cfg_list = old_get_cfg_list
+end
+
+-- process失败
+function TestLogicalFwUpgrade:test_process_fail()
+    local tab = {
+        upg_cfg_list = { [1] = { update_link = '2' } },
+        fw_list = 1
+    }
+    local ret = fw_upgrade.process_upgrade(tab, SYSTEM_ID, _, file_path, {})
+    lu.assertEquals(ret, -1)
 end
