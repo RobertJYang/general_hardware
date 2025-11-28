@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.19] -2025-11-28
+cpld升级异常捕获加固
+
 ## [1.90.18] -2025-11-27
 适配DPU信息获取、上下电、切换串口等功能
 

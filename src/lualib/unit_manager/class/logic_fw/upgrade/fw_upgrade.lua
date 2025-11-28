@@ -161,22 +161,28 @@ function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, 
 end
 
 function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path, parameters)
-    local ret, is_need_valid
+    local ret, is_need_valid, ok
     local index = get_firmware_index(signal, parameters)
     if signal.upg_cfg_list[index].update_link and signal.upg_cfg_list[index].update_link == '1' then
         log:notice('[CPLD] start i2c cpld upgrade')
-        local ok
-        ok, ret, is_need_valid = pcall(function ()
+        ok, ret, is_need_valid = pcall(function()
             return iic_upgrade:iic_upgrade_cpld(signal.db, signal.fw_list, signal.upg_cfg_list,
-                    file_path, system_id, firmware_type, parameters)
+                file_path, system_id, firmware_type, parameters)
         end)
         if not ok then
             log:error('[CPLD] i2c upgrade failed, error:%s', ret)
             ret = defs.RET.ERR
         end
     else
-        ret, is_need_valid = process_handle:upgrade_component_cpld(signal.db, system_id, signal.fw_list,
-            signal.upg_cfg_list, file_path, g_cpld_upgrade_list, fw_upgrade.hot_upgrade)
+        log:notice('[CPLD] start jtag cpld upgrade')
+        ok, ret, is_need_valid = pcall(function()
+            return process_handle:upgrade_component_cpld(signal.db, system_id, signal.fw_list,
+                signal.upg_cfg_list, file_path, g_cpld_upgrade_list, fw_upgrade.hot_upgrade)
+        end)
+        if not ok then
+            log:error('[CPLD] jtag upgrade failed, error:%s', ret)
+            ret = defs.RET.ERR
+        end
     end
     -- 升级失败清CPLD升级标记
     if ret ~= defs.RET.OK then
