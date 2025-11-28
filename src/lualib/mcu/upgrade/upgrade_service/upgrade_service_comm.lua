@@ -127,15 +127,15 @@ end
 -- 填充升级详细信息
 function upgrade_service_comm.upgrade_fill_details(system_id, firmware_type, dir, upg_list)
     local upgrade_details = {
-        firmware_type = firmware_type,
-        dir = dir,
-        system_id = system_id,
-        upgrade_list = {},
-        upgrade_list_cnt = #upg_list,
-        upgraded_cnt = 0,
-        upgrade_status = 20,
-        upgrade_ret_code = defs.RET.OK,
-        ever_send_file_success = 0
+        firmware_type = firmware_type, -- 升级固件类型
+        dir = dir, -- 升级固件目录
+        system_id = system_id, -- 系统ID
+        upgrade_list = {}, -- 升级固件映射列表
+        upgrade_list_cnt = #upg_list, -- 升级固件数量
+        upgraded_cnt = 0, -- 升级完成数量
+        upgrade_status = 20, -- 升级状态
+        upgrade_ret_code = defs.RET.OK,	-- 升级完成返回值
+        ever_send_file_success = 0 -- 传输文件成功标识
     }
     upgrade_details.prog_stats_i = prog_stats.new(20, 85, upgrade_details.upgrade_list_cnt)
 
