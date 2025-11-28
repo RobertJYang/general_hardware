@@ -147,10 +147,13 @@ local function init_inventory(obj)
         obj.InventoryPartNumber = obj.PartNumber
         obj.Slot = tostring(obj.SlotID)
         obj.InventoryModel = obj.Model
-        skynet.fork(function ()
-            while true do
-                obj.InventoryFirmwareVersion = obj.FirmwareVersion
-                skynet.sleep(6000)
+        obj.InventoryFirmwareVersion = obj.FirmwareVersion
+        obj[PCIECARD_INTF].property_changed:on(function(name, value)
+            if name == 'SerialNumber' then
+                obj.InventorySerialNumber = value
+            end
+            if name == 'FirmwareVersion' then
+                obj.InventoryFirmwareVersion = value
             end
         end)
     end)

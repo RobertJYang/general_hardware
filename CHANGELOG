@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.22] -2025-11-28
+修复SDI卡资产信息的SerialNumber未正常显示的问题
+
 ## [1.90.21] -2025-11-28
 支持cpld全检时ActionUid包含多EXU场景
 
@@ -14,6 +17,7 @@ cpld升级异常捕获加固
 
 ## [1.90.17] -2025-11-26
 multihost机型支持CPLD全资源自检
+
 ## [1.90.16] -2025-11-26
 支持升级sd500x
 

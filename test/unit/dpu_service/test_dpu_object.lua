@@ -79,7 +79,13 @@ local mds_obj = {
         BoardID = board_id,
         Description = description,
         NodeID = 'PCIeCard0',
-        FunctionClass = FUNCTION_CLASS_FOR_DPU
+        FunctionClass = FUNCTION_CLASS_FOR_DPU,
+        property_changed = {
+            on = function(self, cb)
+                cb("SerialNumber", "SN123456")
+                cb('FirmwareVersion', '0.0.0')
+            end
+        }
     },
     [DPUCARD_SYSTEM_INTF] = {
         BIOSVersion = 'NA',
@@ -94,11 +100,15 @@ local mds_obj = {
     AssetType = '',
     AssetName = '',
     InventoryModel = '',
+    InventorySerialNumber = nil,
+    InventoryFirmwareVersion = nil,
     -- 资产清单接口数据源打桩
     Model = 'Model1',
     SlotID = 1,
     CPUBoardName = 'CPU',
-    NICBoardName = 'NIC'
+    NICBoardName = 'NIC',
+    SerialNumber = "SN123456",
+    FirmwareVersion = '0.0.0'
 }
 
 function TestDpuObj:setupClass()
@@ -142,6 +152,8 @@ function TestDpuObj:test_inventory_info()
     lu.assertEquals(mds_obj.AssetType, 'SDI Card')
     lu.assertEquals(mds_obj.AssetName, 'PCIeCard' .. mds_obj[PCIECARD_INTF].SlotID)
     lu.assertEquals(mds_obj.InventoryModel, mds_obj.Model)
+    lu.assertEquals(mds_obj.InventorySerialNumber, mds_obj.SerialNumber)
+    lu.assertEquals(mds_obj.InventoryFirmwareVersion, mds_obj.FirmwareVersion)
 end
 
 function TestDpuObj:test_set_sys_time()
