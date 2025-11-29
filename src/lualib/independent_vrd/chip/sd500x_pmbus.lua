@@ -143,44 +143,75 @@ end
 -- 写入数据到指定分区
 function sd500x:write_cfg(config)
     local cnt = config.file_len / PAGE_BLKDATA_LEN
-    local ret, offset, head
+    local write_batch = {}
+    local offset, head, data_chunk
+
+    -- 收集所有写入命令到批次
     for i = 0, cnt - 1 do
         offset = i * PAGE_BLKDATA_LEN
         head = fill_page_head(config.head_len, offset + config.start_addr)
         -- 写入的数据为头+对应偏移的数据
-        ret = self:write_data(config.chip, CMD_ENUM.PAGE_BLKWRITE,
-            head .. string.sub(config.data, offset + 1, offset + PAGE_BLKDATA_LEN), config.addr)
-        if ret ~= defs.RET.OK then
-            log:error('[sd500x] write_cfg failed at frame %d (offset 0x%X)', i + 1, offset)
-            return defs.RET.ERR
-        end
-        skynet.sleep(0.5) -- 5ms
+        data_chunk = head .. string.sub(config.data, offset + 1, offset + PAGE_BLKDATA_LEN)
+        local write_head = string.char(config.addr, CMD_ENUM.PAGE_BLKWRITE)
+        local write_data = data_chunk .. string.char(crc8(write_head .. data_chunk))
+        write_batch[#write_batch + 1] = { CMD_ENUM.PAGE_BLKWRITE, write_data }
+    end
+
+    -- 批量执行所有写入命令
+    local ret = self:batch_write(config.chip, write_batch)
+    if ret ~= defs.RET.OK then
+        log:error('[sd500x] write_cfg batch write failed')
+        return defs.RET.ERR
+    end
+
+    -- 批量写入后给硬件一些处理时间
+    skynet.sleep(50) -- 500ms
+
+    return defs.RET.OK
+end
+
+-- 批量写入数据
+function sd500x:batch_write(chip, write_batch)
+    local ok, err = pcall(function()
+        return chip:BatchWrite(context.get_context_or_default(), write_batch)
+    end)
+    if not ok then
+        log:error('[sd500x] BatchWrite failed, err: %s', err)
+        return defs.RET.ERR
     end
     return defs.RET.OK
 end
 
 function sd500x:erase_cfg_blocks()
     log:notice('[sd500x] Erasing configuration blocks, UID: %s', self.obj.UID)
-    -- 擦除主分区
+    local write_batch = {}
+
+    -- 收集主分区擦除命令
     for idx = 0, CFG_BLOCK_COUNT - 1 do
         local offset = CFG_BASE_ADDR + CFG_BLOCK_SIZE * idx
         local head = fill_page_head(PAGE_BLKHEAD_LEN - 1, offset)
-        local ret = self:write_data(self.obj.RefChip, CMD_ENUM.PAGE_BLKERASE, head, self.obj.Address)
-        if ret ~= defs.RET.OK then
-            log:error('[sd500x] Erase main config block %d failed at offset 0x%X', idx, offset)
-            return defs.RET.ERR
-        end
+        local write_head = string.char(self.obj.Address, CMD_ENUM.PAGE_BLKERASE)
+        local write_data = head .. string.char(crc8(write_head .. head))
+        write_batch[#write_batch + 1] = { CMD_ENUM.PAGE_BLKERASE, write_data }
     end
-    -- 擦除备份区
+
+    -- 收集备份区擦除命令
     for idx = 0, CFG_BLOCK_COUNT - 1 do
         local offset = CFG_BACKUP_ADDR + CFG_BLOCK_SIZE * idx
         local head = fill_page_head(PAGE_BLKHEAD_LEN - 1, offset)
-        local ret = self:write_data(self.obj.RefChip, CMD_ENUM.PAGE_BLKERASE, head, self.obj.Address)
-        if ret ~= defs.RET.OK then
-            log:error('[sd500x] Erase backup config block %d failed at offset 0x%X', idx, offset)
-            return defs.RET.ERR
-        end
+        local write_head = string.char(self.obj.Address, CMD_ENUM.PAGE_BLKERASE)
+        local write_data = head .. string.char(crc8(write_head .. head))
+        write_batch[#write_batch + 1] = { CMD_ENUM.PAGE_BLKERASE, write_data }
     end
+
+    -- 批量执行所有擦除命令
+    local ret = self:batch_write(self.obj.RefChip, write_batch)
+    if ret ~= defs.RET.OK then
+        log:error('[sd500x] Batch erase config blocks failed')
+        return defs.RET.ERR
+    end
+
+    log:notice('[sd500x] Successfully erased all configuration blocks')
     return defs.RET.OK
 end
 
@@ -269,18 +300,72 @@ function sd500x:read_cfg(config)
     end
     return ret, table.concat(parts)
 end
+-- 批量读取配置数据
+function sd500x:batch_read_cfg(config)
+    local batch_size = 16 -- 默认每批次读取16个块
+    local cnt = config.file_len / PAGE_BLKDATA_LEN
+    local parts = {}
+    local batch_requests = {}
+    local offset, head
 
--- 验证指定分区的数据（只读验证，不写入）
+    for i = 0, cnt - 1 do
+        offset = i * PAGE_BLKDATA_LEN
+        head = fill_page_head(PAGE_BLKHEAD_LEN - 1, offset + config.start_addr)
+        batch_requests[#batch_requests + 1] = {
+            addr = config.addr,                                    -- 设备地址
+            write_cmd = CMD_ENUM.PAGE_BLKADDRCFG,                  -- 写命令
+            write_data = head,                                     -- 数据头
+            read_cmd = CMD_ENUM.PAGE_BLKREAD,                      -- 读命令
+            read_total_len = PAGE_BLKDATA_LEN + 1 + PMBUS_PEC_LEN, -- 读取总长度：1字节头+16字节数据+1字节PEC=18
+            data_len = PAGE_BLKDATA_LEN + 1                        -- 返回数据长度：1字节头+16字节数据=17
+        }
+
+        -- 当达到批次大小或是最后一批时，执行批量读取
+        if #batch_requests >= batch_size or i == cnt - 1 then
+            local ok, data = skynet.unpack(config.chip:PluginRequest(
+                context.get_context_or_default(),
+                'general_hardware',
+                'pmbus_batch_read',
+                skynet.packstring(batch_requests)
+            ))
+
+            if not ok then
+                log:error('[sd500x] batch_read_cfg failed at offset=0x%X, error: %s',
+                         i * PAGE_BLKDATA_LEN + config.start_addr, data)
+                return defs.RET.ERR
+            end
+
+            -- 处理返回的数据
+            for _, payload in ipairs(data) do
+                if payload and #payload >= PAGE_BLKDATA_LEN + 1 then
+                    -- payload格式: [1字节头][16字节数据]
+                    parts[#parts + 1] = string.sub(payload, 2, PAGE_BLKDATA_LEN + 1)
+                else
+                    log:error('[sd500x] batch_read_cfg invalid payload length: %d', payload and #payload or 0)
+                    return defs.RET.ERR
+                end
+            end
+
+            -- 清空批次请求，准备下一批
+            batch_requests = {}
+        end
+    end
+
+    return defs.RET.OK, table.concat(parts)
+end
+
 function sd500x:verify_data(config)
-    local file_len = config.file_len
-    local read_ret, data = self:read_cfg(config)
+    local read_ret, data = self:batch_read_cfg(config)
     if read_ret ~= defs.RET.OK then
+        log:error('[sd500x] batch_read_cfg failed during verify')
         return defs.RET.ERR
     end
+    local file_len = config.file_len
     if not data or #data < file_len then
         log:error('[sd500x] verify length mismatch, expect=%d, got=%d', file_len, #data)
         return defs.RET.ERR
     end
+
     -- 按字节对比
     for i = 1, file_len do
         if string.byte(config.data, i) ~= string.byte(data, i) then
@@ -289,6 +374,8 @@ function sd500x:verify_data(config)
             return defs.RET.ERR
         end
     end
+
+    log:notice('[sd500x] verify_data completed successfully')
     return defs.RET.OK
 end
 
