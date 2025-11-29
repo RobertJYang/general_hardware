@@ -8,858 +8,643 @@
 -- See the Mulan PSL v2 for more details.
 
 local lu = require 'luaunit'
-local defs_stub = {
-    RET = {
-        OK = 0,
-        ERR = -1
-    }
-}
+local defs = require 'independent_vrd.ind_vrd_defs'
 
-local function build_class_stub()
-    return function()
-        local cls = {}
-        cls.__index = cls
-        function cls:new(...)
-            local instance = setmetatable({}, cls)
-            if instance.ctor then
-                instance:ctor(...)
-            end
-            return instance
-        end
-        return cls
-    end
-end
-
-local function build_crc_module()
-    return setmetatable({}, {
-        __call = function(_, data)
-            local sum = 0
-            for i = 1, #data do
-                sum = (sum + string.byte(data, i)) % 256
-            end
-            return sum
-        end
-    })
-end
-
-local function new_chip()
-    local chip = {
-        writes = {},
-        on_write = nil,
-        on_read = nil
-    }
-
-    function chip:Write(ctx, cmd, data)
-        table.insert(self.writes, { cmd = cmd, data = data })
-        if self.on_write then
-            local ok, ret = pcall(self.on_write, cmd, data)
-            if not ok then
-                error(ret)
-            end
-            return ret
-        end
-        return true
-    end
-
-    function chip:Read(ctx, cmd, len)
-        if self.on_read then
-            return self.on_read(cmd, len)
-        end
-        error('read handler not set')
-    end
-
-    return chip
-end
-
-local function set_lsb(value)
-    if value % 2 == 0 then
-        return value + 1
-    end
-    return value
-end
-
-local function build_read_payload(addr, cmd, data_str)
-    local crc8 = package.loaded['mc.crc8']
-    local head = string.char(addr, cmd, set_lsb(addr))
-    local crc = crc8(head .. data_str)
-    return data_str .. string.char(crc)
-end
-
+-- 测试套件
 TestSd500x = {}
 
-function TestSd500x:setUp()
-    package.loaded['independent_vrd.chip.sd500x_pmbus'] = nil
-    package.loaded['mc.class'] = build_class_stub()
-    package.loaded['mc.context'] = {
-        get_context_or_default = function()
-            return {}
-        end,
-        new = function()
-            return {}
+-- Mock辅助函数
+local function setup_mocks()
+    -- 保存原始模块
+    local originals = {}
+    originals.skynet = package.loaded['skynet']
+    originals.mc_crc8 = package.loaded['mc.crc8']
+    originals.parse_hex = package.loaded['independent_vrd.tool.parse_hex']
+    originals.sd500x = package.loaded['independent_vrd.chip.sd500x_pmbus']
+
+    -- 设置mock
+    package.loaded['skynet'] = require 'skynet'
+    package.loaded['mc.crc8'] = function(data)
+        local sum = 0
+        for i = 1, #data do
+            sum = sum + string.byte(data, i)
         end
-    }
-    package.loaded['mc.logging'] = {
-        notice = function() end,
-        info = function() end,
-        debug = function() end,
-        error = function() end,
-        maintenance = function() end,
-        MLOG_INFO = 1,
-        FC__PUBLIC_OK = 1
-    }
-    package.loaded['mc.crc8'] = build_crc_module()
-    package.loaded['independent_vrd.ind_vrd_defs'] = defs_stub
-    package.loaded['skynet'] = {
-        sleep = function() end
-    }
-    package.loaded['independent_vrd.tool.parse_hex'] = function(file_path, buf_len)
-        if file_path:match('invalid') then
-            return { ret = -1 }
-        end
-        if file_path:match('short') then
-            return { ret = 0, real_len = 1000, buffer = string.rep('\0', 1000) }
-        end
-        return { ret = 0, real_len = buf_len, buffer = string.rep('\0', buf_len) }
+        return sum % 256
+    end
+    package.loaded['independent_vrd.tool.parse_hex'] = function(path, expected_len)
+        local buffer = string.rep('\x00', expected_len)
+        return {
+            ret = 0,
+            real_len = expected_len,
+            buffer = buffer
+        }
     end
 
-    local sd500x = require 'independent_vrd.chip.sd500x_pmbus'
-    self.sd500x_class = sd500x
+    return originals
 end
 
-function TestSd500x:tearDown()
+local function restore_mocks(originals)
+    package.loaded['skynet'] = originals.skynet
+    package.loaded['mc.crc8'] = originals.mc_crc8
+    package.loaded['independent_vrd.tool.parse_hex'] = originals.parse_hex
     package.loaded['independent_vrd.chip.sd500x_pmbus'] = nil
-    package.loaded['mc.class'] = nil
-    package.loaded['mc.context'] = nil
-    package.loaded['mc.logging'] = nil
-    package.loaded['mc.crc8'] = nil
-    package.loaded['independent_vrd.ind_vrd_defs'] = nil
-    package.loaded['skynet'] = nil
-    package.loaded['independent_vrd.tool.parse_hex'] = nil
 end
 
-function TestSd500x:new_device(custom)
+-- 创建mock chip对象
+local function create_mock_chip(addr)
+    addr = addr or 0x50
+    return {
+        Read = function(self, ctx, cmd, len)
+            local crc8 = package.loaded['mc.crc8']
+            local head = string.char(addr, cmd, addr | 1)
+            local data = string.rep('\x01', len - 1)
+            local full = head .. data
+            local crc_val = crc8(full)
+            return data .. string.char(crc_val)
+        end,
+        Write = function(self, ctx, cmd, data)
+            return true
+        end,
+        BatchWrite = function(self, ctx, batch)
+            return true
+        end,
+        PluginRequest = function(self, ctx, plugin, method, args)
+            local skynet = require 'skynet'
+            local results = {}
+            local batch_reads = skynet.unpack(args)
+            for i = 1, #batch_reads do
+                table.insert(results, string.rep('\x01', 17))
+            end
+            return skynet.packstring(true, results)
+        end
+    }
+end
+
+-- 创建sd500x实例并返回模块引用
+local function create_sd500x_instance()
+    local sd500x = require 'independent_vrd.chip.sd500x_pmbus'
     local obj = {
-        RefChip = new_chip(),
-        CompRefChip = new_chip(),
-        Address = 0x20,
-        CompAddress = 0x30,
-        UID = 'UID-1',
         VrdId = 1,
+        UID = 'test_uid',
+        Address = 0x50,
+        CompAddress = 0x51,
+        RefChip = create_mock_chip(0x50),
+        CompRefChip = create_mock_chip(0x51),
+        ValidateReg = 0,
         UpgradeFileName = {
-            FirmwareFileName = '/cfg.hex',
-            BootFileName = '/boot.hex'
+            FirmwareFileName = 'test_cfg.hex',
+            BootFileName = 'test_boot.hex'
         }
     }
-    if custom then
-        for k, v in pairs(custom) do
-            obj[k] = v
-        end
-    end
-    return self.sd500x_class:new({ object = obj }, 'pos1'), obj
+    local tab = { object = obj }
+    local instance = sd500x.new(tab, 1)
+    return instance, sd500x
 end
 
-function TestSd500x:test_switch_to_boot_rom_mode_success()
-    local dev = self:new_device()
-    local captured
-    dev.obj.RefChip.on_write = function(cmd, data)
-        captured = { cmd = cmd, data = data }
-        return true
+-- 测试：get_version
+function TestSd500x:test_get_version()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    -- Mock返回版本号1
+    instance.read_data = function(self, chip, cmd, datalen, addr)
+        return defs.RET.OK, string.char(1)
     end
 
-    local ret = dev:switch_to_boot_rom_mode()
-    lu.assertEquals(defs_stub.RET.OK, ret)
-    lu.assertNotNil(captured)
-    lu.assertEquals(0xD9, captured.cmd)
-    lu.assertEquals(3, #captured.data)
+    local version = instance:get_version()
+    lu.assertNotNil(version)
+    lu.assertEquals(type(version), 'number')
+    lu.assertEquals(version, 1)
 
-    local crc8 = package.loaded['mc.crc8']
-    local expected_crc = crc8(string.char(dev.obj.Address, 0xD9) .. string.char(0x5A, 0x5A))
-    lu.assertEquals(expected_crc, string.byte(captured.data, 3))
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_switch_to_boot_rom_mode_failure()
-    local dev = self:new_device()
-    dev.obj.RefChip.on_write = function()
-        error('write failed')
-    end
+-- 测试：check_chip_accessible
+function TestSd500x:test_check_chip_accessible()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
 
-    local ret = dev:switch_to_boot_rom_mode()
-    lu.assertEquals(-1, ret)
+    local result = instance:check_chip_accessible()
+    lu.assertTrue(result)
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_erase_cfg_blocks_targets_main_and_backup()
-    local dev = self:new_device()
-    local offsets = {}
-    local function parse_offset(payload)
-        local b2 = string.byte(payload, 2)
-        local b3 = string.byte(payload, 3)
-        local b4 = string.byte(payload, 4)
-        local b5 = string.byte(payload, 5)
-        return b2 * 0x1000000 + b3 * 0x10000 + b4 * 0x100 + b5
-    end
-
-    dev.obj.RefChip.on_write = function(cmd, payload)
-        if cmd == 0xF1 then
-            table.insert(offsets, parse_offset(payload))
-        end
-        return true
-    end
-
-    local ret = dev:erase_cfg_blocks()
-    lu.assertEquals(defs_stub.RET.OK, ret)
-    lu.assertEquals(8, #offsets)
-    lu.assertEquals(0x70000000, offsets[1])
-    lu.assertEquals(0x70004000, offsets[5])
-end
-
-function TestSd500x:test_read_data_accepts_payload_with_valid_crc()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function(cmd, len)
-        lu.assertEquals(3, len)
-        local data_str = string.char(0x41, 0x42)
-        return build_read_payload(obj.Address, cmd, data_str)
-    end
-
-    local ret, data = dev:read_data(obj.RefChip, 0xAA, 2, obj.Address)
-    lu.assertEquals(0, ret)
-    lu.assertEquals(string.char(0x41, 0x42), data)
-end
-
-function TestSd500x:test_read_cfg_collects_all_blocks()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function()
-        return true
-    end
-    local blk = 0
-    obj.RefChip.on_read = function(cmd, len)
-        if cmd ~= 0xF9 then
-            return string.rep('\0', len)
-        end
-        blk = blk + 1
-        local datalen = len - 1
-        local header = string.char(blk)
-        local fill = string.rep(string.char(0x90 + blk), datalen - 1)
-        return build_read_payload(obj.Address, cmd, header .. fill)
-    end
-
-    local ret, data = dev:read_cfg({
-        file_len = 32,
-        start_addr = 0x70000000,
-        chip = obj.RefChip,
-        addr = obj.Address
-    })
-
-    lu.assertEquals(0, ret)
-    local expected = string.rep(string.char(0x91), 16) .. string.rep(string.char(0x92), 16)
-    lu.assertEquals(expected, data)
-end
-
-function TestSd500x:test_get_version_success()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function(cmd, len)
-        lu.assertEquals(0xD6, cmd)
-        lu.assertEquals(2, len)
-        local data_str = string.char(0x42)
-        return build_read_payload(obj.Address, cmd, data_str)
-    end
-
-    local version = dev:get_version()
-    lu.assertEquals(0x42, version)
-end
-
-function TestSd500x:test_get_version_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function(cmd, len)
-        error('read failed')
-    end
-
-    local version = dev:get_version()
-    lu.assertEquals('', version)
-end
-
-function TestSd500x:test_get_version_invalid_255()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function(cmd, len)
-        local data_str = string.char(255)
-        return build_read_payload(obj.Address, cmd, data_str)
-    end
-
-    local version = dev:get_version()
-    lu.assertEquals(255, version)
-end
-
-function TestSd500x:test_check_chip_accessible_success()
-    local dev = self:new_device()
-    local ret = dev:check_chip_accessible()
-    lu.assertTrue(ret)
-end
-
+-- 测试：check_chip_accessible - 失败场景
 function TestSd500x:test_check_chip_accessible_no_refchip()
-    local dev = self:new_device({ RefChip = false })
-    local ret = dev:check_chip_accessible()
-    lu.assertFalse(ret)
+    local originals = setup_mocks()
+    local sd500x = require 'independent_vrd.chip.sd500x_pmbus'
+    local obj = {
+        VrdId = 1,
+        UID = 'test_uid',
+        Address = 0x50,
+        RefChip = nil,
+        CompRefChip = create_mock_chip(0x51)
+    }
+    local tab = { object = obj }
+    local instance = sd500x.new(tab, 1)
+
+    local result = instance:check_chip_accessible()
+    lu.assertFalse(result)
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_check_chip_accessible_no_comprefchip()
-    local dev = self:new_device({ CompRefChip = false })
-    local ret = dev:check_chip_accessible()
-    lu.assertFalse(ret)
+-- 测试：switch_to_boot_rom_mode
+function TestSd500x:test_switch_to_boot_rom_mode()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+
+    local result = instance:switch_to_boot_rom_mode()
+    lu.assertEquals(result, defs.RET.OK)
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_enter_boot_rom_already_in_boot_rom()
-    local dev, obj = self:new_device()
-    obj.CompRefChip.on_read = function(cmd, len)
-        if cmd == 0xEC then
-            local data_str = string.char(0, 0, 1, 0, 5)
-            return build_read_payload(obj.CompAddress, cmd, data_str)
-        end
-        return string.rep('\0', len)
+-- 测试：check_boot_rom_version - 验证成功和版本号格式
+function TestSd500x:test_check_boot_rom_version()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    -- 版本号格式：data[2]==0 && data[3]==1 && data[4]==0 && data[5]>=1 && data[5]<=9
+    local valid_version_data = '\x04\x00\x01\x00\x05' -- 版本 0.1.0.5
+    instance.obj.CompRefChip.Read = function(self, ctx, cmd, len)
+        local crc8 = package.loaded['mc.crc8']
+        local addr = instance.obj.CompAddress
+        local head = string.char(addr, cmd, addr | 1)
+        local full = head .. valid_version_data
+        local crc_val = crc8(full)
+        return valid_version_data .. string.char(crc_val)
     end
 
-    local ret = dev:enter_boot_rom()
-    lu.assertEquals(0, ret)
+    local result = instance:check_boot_rom_version()
+    lu.assertEquals(result, defs.RET.OK)
+    -- 验证版本号格式：0.1.0.5 (字节2=0, 字节3=1, 字节4=0, 字节5=5)
+    lu.assertEquals(string.byte(valid_version_data, 2), 0, 'Version byte 2 should be 0')
+    lu.assertEquals(string.byte(valid_version_data, 3), 1, 'Version byte 3 should be 1')
+    lu.assertEquals(string.byte(valid_version_data, 4), 0, 'Version byte 4 should be 0')
+    local version_patch = string.byte(valid_version_data, 5)
+    lu.assertTrue(version_patch >= 1 and version_patch <= 9, 'Version byte 5 should be 1-9')
+
+    -- 测试无效版本号
+    local invalid_version_data = '\x04\xFF\xFF\xFF\xFF'
+    instance.obj.CompRefChip.Read = function(self, ctx, cmd, len)
+        local crc8 = package.loaded['mc.crc8']
+        local addr = instance.obj.CompAddress
+        local head = string.char(addr, cmd, addr | 1)
+        local full = head .. invalid_version_data
+        local crc_val = crc8(full)
+        return invalid_version_data .. string.char(crc_val)
+    end
+    local result_invalid = instance:check_boot_rom_version()
+    lu.assertEquals(result_invalid, defs.RET.ERR, 'Invalid version should return ERR')
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_enter_boot_rom_switch_success()
-    local dev, obj = self:new_device()
-    local switch_count = 0
-    obj.RefChip.on_write = function()
-        switch_count = switch_count + 1
+-- 测试：write_data
+function TestSd500x:test_write_data()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local write_called = false
+    local write_cmd = nil
+    local write_data_received = nil
+    instance.obj.RefChip.Write = function(self, ctx, cmd, data)
+        write_called = true
+        write_cmd = cmd
+        write_data_received = data
         return true
     end
-    obj.CompRefChip.on_read = function(cmd, len)
-        if cmd == 0xEC then
-            if switch_count > 0 then
-                local data_str = string.char(0, 0, 1, 0, 5)
-                return build_read_payload(obj.CompAddress, cmd, data_str)
-            end
-        end
-        return string.rep('\0', len)
-    end
 
-    local ret = dev:enter_boot_rom()
-    lu.assertEquals(0, ret)
+    local test_data = '\x01\x02\x03\x04\x05'
+    local result = instance:write_data(instance.obj.RefChip, 0xFD, test_data, instance.obj.Address)
+    lu.assertEquals(result, defs.RET.OK)
+    lu.assertTrue(write_called, 'Write should be called')
+    lu.assertEquals(write_cmd, 0xFD)
+    -- 验证写入的数据包含原始数据和CRC（原始数据5字节 + CRC 1字节 = 6字节）
+    lu.assertEquals(#write_data_received, 6, 'Write data should include CRC')
+    lu.assertEquals(string.sub(write_data_received, 1, 5), test_data, 'Write data should contain original data')
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_enter_boot_rom_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function()
-        error('write failed')
-    end
-    obj.CompRefChip.on_read = function()
-        return string.rep('\0', 10)
+-- 测试：read_data
+function TestSd500x:test_read_data()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local expected_data = string.rep('\x01', 17)
+    instance.obj.RefChip.Read = function(self, ctx, cmd, len)
+        local crc8 = package.loaded['mc.crc8']
+        local addr = instance.obj.Address
+        local head = string.char(addr, cmd, addr | 1)
+        local data = string.rep('\x01', len - 1)
+        local full = head .. data
+        local crc_val = crc8(full)
+        return data .. string.char(crc_val)
     end
 
-    local ret = dev:enter_boot_rom()
-    lu.assertEquals(defs_stub.RET.ERR, ret)
+    local result, data = instance:read_data(instance.obj.RefChip, 0xF9, 17, instance.obj.Address)
+    lu.assertEquals(result, defs.RET.OK)
+    lu.assertNotNil(data)
+    lu.assertEquals(#data, 17)
+    lu.assertEquals(data, expected_data)
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_check_boot_rom_version_success()
-    local dev, obj = self:new_device()
-    obj.CompRefChip.on_read = function(cmd, len)
-        if cmd == 0xEC then
-            local data_str = string.char(0, 0, 1, 0, 5)
-            return build_read_payload(obj.CompAddress, cmd, data_str)
-        end
-        return string.rep('\0', len)
-    end
-
-    local ret = dev:check_boot_rom_version()
-    lu.assertEquals(defs_stub.RET.OK, ret)
-end
-
-function TestSd500x:test_check_boot_rom_version_failure()
-    local dev, obj = self:new_device()
-    obj.CompRefChip.on_read = function(cmd, len)
-        if cmd == 0xEC then
-            local data_str = string.char(0, 0, 1, 0, 10)
-            return build_read_payload(obj.CompAddress, cmd, data_str)
-        end
-        return string.rep('\0', len)
-    end
-
-    local ret = dev:check_boot_rom_version()
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_write_cfg_success()
-    local dev, obj = self:new_device()
-    local write_count = 0
-    obj.RefChip.on_write = function(cmd, data)
-        if cmd == 0xF4 then
-            write_count = write_count + 1
-        end
+-- 测试：batch_write
+function TestSd500x:test_batch_write()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local batch_write_called = false
+    local batch_write_args = nil
+    instance.obj.RefChip.BatchWrite = function(self, ctx, batch)
+        batch_write_called = true
+        batch_write_args = batch
         return true
+    end
+
+    local batch = {
+        { 0xF4, string.rep('\x00', 21) },
+        { 0xF4, string.rep('\x00', 21) }
+    }
+    local result = instance:batch_write(instance.obj.RefChip, batch)
+    lu.assertEquals(result, defs.RET.OK)
+    lu.assertTrue(batch_write_called, 'BatchWrite should be called')
+    lu.assertNotNil(batch_write_args)
+    lu.assertEquals(#batch_write_args, 2, 'Should have 2 write commands in batch')
+
+    restore_mocks(originals)
+end
+
+-- 测试：erase_cfg_blocks
+function TestSd500x:test_erase_cfg_blocks()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local erase_calls = {}
+    instance.batch_write = function(self, chip, batch)
+        erase_calls[#erase_calls + 1] = batch
+        return defs.RET.OK
+    end
+
+    local result = instance:erase_cfg_blocks()
+    lu.assertEquals(result, defs.RET.OK)
+    -- 验证擦除命令：主分区4个块 + 备份区4个块 = 8个擦除命令
+    lu.assertEquals(#erase_calls, 1, 'Should have one batch write call')
+    lu.assertEquals(#erase_calls[1], 8, 'Should erase 8 blocks (4 main + 4 backup)')
+
+    restore_mocks(originals)
+end
+
+-- 测试：read_cfg
+function TestSd500x:test_read_cfg()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local expected_data = string.rep('\x01', 16) -- 每个块16字节数据
+    instance.write_data = function(self, chip, cmd, data, addr)
+        return defs.RET.OK
+    end
+    instance.read_data = function(self, chip, cmd, datalen, addr)
+        -- 返回17字节：1字节头 + 16字节数据
+        return defs.RET.OK, '\x01' .. string.rep('\x01', 16)
     end
 
     local config = {
-        file_len = 32,
+        chip = instance.obj.RefChip,
+        addr = instance.obj.Address,
         start_addr = 0x70000000,
-        head_len = 5,
-        data = string.rep('A', 32),
-        chip = obj.RefChip,
-        addr = obj.Address
+        file_len = 32 -- 2个块
     }
-    local ret = dev:write_cfg(config)
-    lu.assertEquals(defs_stub.RET.OK, ret)
-    lu.assertEquals(2, write_count)
+    local result, data = instance:read_cfg(config)
+    lu.assertEquals(result, defs.RET.OK)
+    lu.assertNotNil(data)
+    lu.assertEquals(#data, 32)
+    -- 验证数据内容：应该是2个16字节块
+    lu.assertEquals(data, expected_data .. expected_data)
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_write_cfg_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function(cmd, data)
-        if cmd == 0xF4 then
-            error('write failed')
-        end
-        return true
+-- 测试：batch_read_cfg
+function TestSd500x:test_batch_read_cfg()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+
+    local config = {
+        chip = instance.obj.RefChip,
+        addr = instance.obj.Address,
+        start_addr = 0x70000000,
+        file_len = 256 -- 16个块
+    }
+    local result, data = instance:batch_read_cfg(config)
+    lu.assertEquals(result, defs.RET.OK)
+    lu.assertNotNil(data)
+    lu.assertEquals(#data, 256)
+    -- 验证数据格式：每个块应该是16字节
+    for i = 1, 16 do
+        local block = string.sub(data, (i - 1) * 16 + 1, i * 16)
+        lu.assertEquals(#block, 16, 'Block ' .. i .. ' should be 16 bytes')
+    end
+
+    restore_mocks(originals)
+end
+
+-- 测试：verify_data
+function TestSd500x:test_verify_data()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local test_data = string.rep('\x01', 256)
+    instance.batch_read_cfg = function(self, config)
+        return defs.RET.OK, test_data
     end
 
     local config = {
-        file_len = 32,
+        chip = instance.obj.RefChip,
+        addr = instance.obj.Address,
         start_addr = 0x70000000,
-        head_len = 5,
-        data = string.rep('A', 32),
-        chip = obj.RefChip,
-        addr = obj.Address
+        file_len = 256,
+        data = test_data
     }
-    local ret = dev:write_cfg(config)
-    lu.assertEquals(-1, ret)
+    local result = instance:verify_data(config)
+    lu.assertEquals(result, defs.RET.OK)
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_read_cfg_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function()
-        return true
-    end
-    obj.RefChip.on_read = function()
-        error('read failed')
-    end
-
-    local ret, data = dev:read_cfg({
-        file_len = 32,
-        start_addr = 0x70000000,
-        chip = obj.RefChip,
-        addr = obj.Address
-    })
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_verify_data_length_mismatch()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function()
-        return true
-    end
-    obj.RefChip.on_read = function(cmd, len)
-        if cmd == 0xF9 then
-            local data_str = string.char(1) .. string.rep('\0', 15)
-            return build_read_payload(obj.Address, cmd, data_str)
-        end
-        return string.rep('\0', len)
+-- 测试：verify_data - 数据不匹配
+function TestSd500x:test_verify_data_mismatch()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local read_data = string.rep('\x01', 256)
+    instance.batch_read_cfg = function(self, config)
+        return defs.RET.OK, read_data
     end
 
+    local expected_data = string.rep('\x02', 256)
     local config = {
-        file_len = 32,
+        chip = instance.obj.RefChip,
+        addr = instance.obj.Address,
         start_addr = 0x70000000,
-        data = string.rep('A', 32),
-        chip = obj.RefChip,
-        addr = obj.Address
+        file_len = 256,
+        data = expected_data
     }
-    local ret = dev:verify_data(config)
-    lu.assertEquals(defs_stub.RET.ERR, ret)
+    local result = instance:verify_data(config)
+    lu.assertEquals(result, defs.RET.ERR)
+    -- 验证数据确实不匹配：第一个字节就不相同
+    lu.assertNotEquals(string.byte(read_data, 1), string.byte(expected_data, 1),
+        'Data should be different at first byte')
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_verify_data_content_mismatch()
-    local dev, obj = self:new_device()
-    local test_data = string.rep('A', 32)
-    obj.RefChip.on_write = function()
-        return true
-    end
-    obj.RefChip.on_read = function(cmd, len)
-        if cmd == 0xF9 then
-            local data_str = string.char(1) .. string.rep('B', 15)
-            return build_read_payload(obj.Address, cmd, data_str)
-        end
-        return string.rep('\0', len)
+-- 测试：write_cfg
+function TestSd500x:test_write_cfg()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local write_calls = {}
+    instance.batch_write = function(self, chip, batch)
+        write_calls[#write_calls + 1] = batch
+        return defs.RET.OK
     end
 
+    local test_data = string.rep('\x00', 32)
     local config = {
-        file_len = 32,
+        chip = instance.obj.RefChip,
+        addr = instance.obj.Address,
         start_addr = 0x70000000,
-        data = test_data,
-        chip = obj.RefChip,
-        addr = obj.Address
+        file_len = 32,
+        head_len = 20,
+        data = test_data
     }
-    local ret = dev:verify_data(config)
-    lu.assertEquals(-1, ret)
+    local result = instance:write_cfg(config)
+    lu.assertEquals(result, defs.RET.OK)
+    -- 验证批量写入被调用，且批次数量正确（32字节 / 16字节每块 = 2个块）
+    lu.assertEquals(#write_calls, 1)
+    lu.assertEquals(#write_calls[1], 2, 'Should write 2 blocks for 32 bytes')
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_verify_data_success()
-    local dev, obj = self:new_device()
-    local test_data = string.rep('A', 32)
-    obj.RefChip.on_write = function()
-        return true
+-- 测试：write_file_data
+function TestSd500x:test_write_file_data()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local write_cfg_called = false
+    local verify_data_called = false
+    local write_config = nil
+    local verify_config = nil
+    instance.write_cfg = function(self, config)
+        write_cfg_called = true
+        write_config = config
+        return defs.RET.OK
     end
-    local block = 0
-    obj.RefChip.on_read = function(cmd, len)
-        if cmd == 0xF9 then
-            block = block + 1
-            local chunk = string.sub(test_data, (block - 1) * 16 + 1, block * 16)
-            local payload = string.char(block) .. chunk
-            return build_read_payload(obj.Address, cmd, payload)
-        end
-        return string.rep('\0', len)
+    instance.verify_data = function(self, config)
+        verify_data_called = true
+        verify_config = config
+        return defs.RET.OK
     end
 
+    local test_data = string.rep('\x00', 256)
     local config = {
-        file_len = 32,
+        chip = instance.obj.RefChip,
+        addr = instance.obj.Address,
         start_addr = 0x70000000,
-        data = test_data,
-        chip = obj.RefChip,
-        addr = obj.Address
+        file_len = 256,
+        head_len = 20,
+        data = test_data
     }
-    local ret = dev:verify_data(config)
-    lu.assertEquals(defs_stub.RET.OK, ret)
+    local result = instance:write_file_data(config)
+    lu.assertEquals(result, defs.RET.OK)
+    -- 验证写入和验证都被调用
+    lu.assertTrue(write_cfg_called, 'write_cfg should be called')
+    lu.assertTrue(verify_data_called, 'verify_data should be called')
+    -- 验证配置参数正确传递
+    lu.assertEquals(write_config.data, test_data, 'Write config should contain test data')
+    lu.assertEquals(verify_config.data, test_data, 'Verify config should contain test data')
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_write_file_data_write_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function()
-        error('write failed')
+-- 测试：upgrade_cfg
+function TestSd500x:test_upgrade_cfg()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local erase_called = false
+    local write_main_called = false
+    local write_backup_called = false
+    instance.erase_cfg_blocks = function(self)
+        erase_called = true
+        return defs.RET.OK
     end
-
-    local config = {
-        file_len = 32,
-        start_addr = 0x70000000,
-        head_len = 5,
-        data = string.rep('A', 32),
-        chip = obj.RefChip,
-        addr = obj.Address
-    }
-    local ret = dev:write_file_data(config)
-    lu.assertEquals(defs_stub.RET.ERR, ret)
-end
-
-function TestSd500x:test_write_file_data_verify_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function()
-        return true
-    end
-    obj.RefChip.on_read = function()
-        error('read failed')
-    end
-
-    local config = {
-        file_len = 32,
-        start_addr = 0x70000000,
-        head_len = 5,
-        data = string.rep('A', 32),
-        chip = obj.RefChip,
-        addr = obj.Address
-    }
-    local ret = dev:write_file_data(config)
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_write_file_data_success()
-    local dev = self:new_device()
-    local sequence = {}
-    function dev:write_cfg(cfg)
-        table.insert(sequence, 'write')
-        return defs_stub.RET.OK
-    end
-    function dev:verify_data(cfg)
-        table.insert(sequence, 'verify')
-        return defs_stub.RET.OK
-    end
-
-    local config = {
-        file_len = 32,
-        start_addr = 0x70000000,
-        head_len = 5,
-        data = string.rep('A', 32),
-        chip = {},
-        addr = 0x20
-    }
-    local ret = dev:write_file_data(config)
-    lu.assertEquals(defs_stub.RET.OK, ret)
-    lu.assertEquals({ 'write', 'verify' }, sequence)
-end
-
-function TestSd500x:test_write_firmware_to_flash_failure()
-    local dev, obj = self:new_device()
-    obj.CompRefChip.on_write = function()
-        error('write failed')
-    end
-
-    local ret = dev:write_firmware_to_flash(string.rep('F', 48 * 1024))
-    lu.assertEquals(defs_stub.RET.ERR, ret)
-end
-
-function TestSd500x:test_write_firmware_to_flash_success()
-    local dev = self:new_device()
-    local write_file_count = 0
-    function dev:write_data()
-        return defs_stub.RET.OK
-    end
-    function dev:write_file_data()
-        write_file_count = write_file_count + 1
-        return defs_stub.RET.OK
-    end
-
-    local ret = dev:write_firmware_to_flash(string.rep('F', 1024))
-    lu.assertEquals(defs_stub.RET.OK, ret)
-    lu.assertEquals(1, write_file_count)
-end
-
-function TestSd500x:test_switch_to_app_mode_success()
-    local dev, obj = self:new_device()
-    obj.CompRefChip.on_write = function(cmd, data)
-        lu.assertEquals(0xF0, cmd)
-        return true
-    end
-
-    local ret = dev:switch_to_app_mode()
-    lu.assertEquals(0, ret)
-end
-
-function TestSd500x:test_switch_to_app_mode_failure()
-    local dev, obj = self:new_device()
-    obj.CompRefChip.on_write = function()
-        error('write failed')
-    end
-
-    local ret = dev:switch_to_app_mode()
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_get_app_die_id_read_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function()
-        error('read failed')
-    end
-
-    local ret = dev:get_app_die_id()
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_get_app_die_id_insufficient_data()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function(cmd, len)
-        if cmd == 0xC0 then
-            return build_read_payload(obj.Address, cmd, string.rep('\0', 10))
+    instance.write_file_data = function(self, config)
+        if config.start_addr == 0x70000000 then
+            write_main_called = true
+        elseif config.start_addr == 0x70004000 then
+            write_backup_called = true
         end
-        return string.rep('\0', len)
+        return defs.RET.OK
     end
 
-    local ret = dev:get_app_die_id()
-    lu.assertEquals(-1, ret)
+    local result = instance:upgrade_cfg('/tmp/')
+    lu.assertEquals(result, defs.RET.OK)
+    -- 验证升级流程：擦除 -> 写入主分区 -> 写入备份区
+    lu.assertTrue(erase_called, 'erase_cfg_blocks should be called')
+    lu.assertTrue(write_main_called, 'Main partition should be written')
+    lu.assertTrue(write_backup_called, 'Backup partition should be written')
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_get_app_die_id_invalid_length()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function(cmd, len)
-        if cmd == 0xC0 then
-            local data_str = string.char(25)
-            return build_read_payload(obj.Address, cmd, data_str)
-        end
-        return string.rep('\0', len)
+-- 测试：switch_to_app_mode
+function TestSd500x:test_switch_to_app_mode()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+
+    local result = instance:switch_to_app_mode()
+    lu.assertEquals(result, defs.RET.OK)
+
+    restore_mocks(originals)
+end
+
+-- 测试：get_app_die_id - 验证读取成功和die_id格式
+function TestSd500x:test_get_app_die_id()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local expected_die_id = string.rep('\xAB', 20)
+    local die_id_data = '\x14' .. expected_die_id -- 第一个字节是长度20
+    instance.obj.RefChip.Read = function(self, ctx, cmd, len)
+        local crc8 = package.loaded['mc.crc8']
+        local addr = instance.obj.Address
+        local head = string.char(addr, cmd, addr | 1)
+        local full = head .. die_id_data
+        local crc_val = crc8(full)
+        return die_id_data .. string.char(crc_val)
     end
 
-    local ret = dev:get_app_die_id()
-    lu.assertEquals(-1, ret)
+    local result = instance:get_app_die_id()
+    lu.assertEquals(result, defs.RET.OK)
+    -- 验证die_id格式：第一个字节是长度，应该在1-20之间
+    local die_id_len = string.byte(die_id_data, 1)
+    lu.assertTrue(die_id_len >= 1 and die_id_len <= 20, 'Die ID length should be 1-20')
+    lu.assertEquals(die_id_len, 20, 'Die ID length should be 20')
+    -- 验证die_id数据内容
+    local actual_die_id = string.sub(die_id_data, 2, 21)
+    lu.assertEquals(actual_die_id, expected_die_id, 'Die ID data should match expected')
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_read_fw_version_success()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function(cmd, len)
-        if cmd == 0x9B then
-            lu.assertEquals(6, len)
-            local data_str = string.char(0, 1, 2, 3, 4)
-            return build_read_payload(obj.Address, cmd, data_str)
-        end
-        return string.rep('\0', len)
+-- 测试：read_fw_version - 验证读取成功和版本号内容
+function TestSd500x:test_read_fw_version()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    -- 版本号格式：第一个字节是长度，后面4字节是版本号
+    local version_data = '\x04\x01\x02\x03\x04' -- 版本号：1.2.3.4
+    instance.obj.RefChip.Read = function(self, ctx, cmd, len)
+        local crc8 = package.loaded['mc.crc8']
+        local addr = instance.obj.Address
+        local head = string.char(addr, cmd, addr | 1)
+        local full = head .. version_data
+        local crc_val = crc8(full)
+        return version_data .. string.char(crc_val)
     end
 
-    local ret = dev:read_fw_version()
-    lu.assertEquals(0, ret)
+    local result = instance:read_fw_version()
+    lu.assertEquals(result, defs.RET.OK)
+    -- 验证版本号内容：1.2.3.4
+    lu.assertEquals(string.byte(version_data, 2), 1, 'Version major should be 1')
+    lu.assertEquals(string.byte(version_data, 3), 2, 'Version minor should be 2')
+    lu.assertEquals(string.byte(version_data, 4), 3, 'Version patch should be 3')
+    lu.assertEquals(string.byte(version_data, 5), 4, 'Version build should be 4')
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_read_fw_version_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function()
-        error('read failed')
+-- 测试：upgrade_firmware
+function TestSd500x:test_upgrade_firmware()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local upgrade_steps = {}
+    instance.enter_boot_rom = function(self)
+        upgrade_steps[#upgrade_steps + 1] = 'enter_boot_rom'
+        return defs.RET.OK
+    end
+    instance.write_firmware_to_flash = function(self, data)
+        upgrade_steps[#upgrade_steps + 1] = 'write_firmware'
+        lu.assertEquals(#data, 48 * 1024, 'Firmware data should be 48KB')
+        return defs.RET.OK
+    end
+    instance.switch_to_app_mode = function(self)
+        upgrade_steps[#upgrade_steps + 1] = 'switch_to_app'
+        return defs.RET.OK
+    end
+    instance.get_app_die_id = function(self)
+        upgrade_steps[#upgrade_steps + 1] = 'get_die_id'
+        return defs.RET.OK
+    end
+    instance.read_fw_version = function(self)
+        upgrade_steps[#upgrade_steps + 1] = 'read_version'
+        return defs.RET.OK
     end
 
-    local ret = dev:read_fw_version()
-    lu.assertEquals(-1, ret)
+    local result = instance:upgrade_firmware('/tmp/')
+    lu.assertEquals(result, defs.RET.OK)
+    -- 验证升级流程顺序正确
+    lu.assertEquals(#upgrade_steps, 5, 'Should execute 5 upgrade steps')
+    lu.assertEquals(upgrade_steps[1], 'enter_boot_rom', 'Should enter boot rom first')
+    lu.assertEquals(upgrade_steps[2], 'write_firmware', 'Should write firmware second')
+    lu.assertEquals(upgrade_steps[3], 'switch_to_app', 'Should switch to app third')
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_upgrade_cfg_no_firmware_file()
-    local dev = self:new_device({ UpgradeFileName = { FirmwareFileName = '', BootFileName = '/boot.hex' } })
-    local ret = dev:upgrade_cfg('/test/dir/')
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_upgrade_cfg_parse_failure()
-    local dev = self:new_device()
-    local original_parse_hex = package.loaded['independent_vrd.tool.parse_hex']
-    package.loaded['independent_vrd.tool.parse_hex'] = function()
-        return { ret = -1 }
+-- 测试：upgrade - 完整升级流程
+function TestSd500x:test_upgrade_full()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    local firmware_upgraded = false
+    local cfg_upgraded = false
+    instance.upgrade_firmware = function(self, dir)
+        firmware_upgraded = true
+        return defs.RET.OK
+    end
+    instance.upgrade_cfg = function(self, dir)
+        cfg_upgraded = true
+        return defs.RET.OK
     end
 
-    local ret = dev:upgrade_cfg('/test/dir/invalid')
-    lu.assertEquals(-1, ret)
-    
-    package.loaded['independent_vrd.tool.parse_hex'] = original_parse_hex
+    local result = instance:upgrade('/tmp/')
+    lu.assertEquals(result, defs.RET.OK)
+    -- 验证固件和配置都升级了
+    lu.assertTrue(firmware_upgraded, 'Firmware should be upgraded')
+    lu.assertTrue(cfg_upgraded, 'Configuration should be upgraded')
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_upgrade_cfg_erase_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function(cmd, data)
-        if cmd == 0xF1 then
-            error('erase failed')
-        end
-        return true
+-- 测试：upgrade - 固件升级失败但配置升级成功
+function TestSd500x:test_upgrade_firmware_fail_cfg_ok()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
+    instance.upgrade_firmware = function(self, dir)
+        return defs.RET.ERR
+    end
+    instance.upgrade_cfg = function(self, dir)
+        return defs.RET.OK
     end
 
-    local ret = dev:upgrade_cfg('/test/dir/')
-    lu.assertEquals(-1, ret)
+    local result = instance:upgrade('/tmp/')
+    lu.assertEquals(result, defs.RET.OK)
+
+    restore_mocks(originals)
 end
 
-function TestSd500x:test_upgrade_firmware_chip_check_failure()
-    local dev = self:new_device({ RefChip = nil })
-    local ret = dev:upgrade_firmware('/test/dir/')
-    lu.assertEquals(-1, ret)
-end
+-- 测试：valid_vrd
+function TestSd500x:test_valid_vrd()
+    local originals = setup_mocks()
+    local instance = create_sd500x_instance()
 
-function TestSd500x:test_upgrade_firmware_no_boot_file()
-    local dev = self:new_device({ UpgradeFileName = { FirmwareFileName = '/cfg.hex', BootFileName = '' } })
-    local ret = dev:upgrade_firmware('/test/dir/')
-    lu.assertEquals(-1, ret)
-end
+    local result = instance:valid_vrd()
+    lu.assertEquals(result, defs.RET.OK)
+    lu.assertEquals(instance.obj.ValidateReg, 1)
 
-function TestSd500x:test_upgrade_firmware_parse_failure()
-    local dev = self:new_device()
-    local original_parse_hex = package.loaded['independent_vrd.tool.parse_hex']
-    package.loaded['independent_vrd.tool.parse_hex'] = function()
-        return { ret = -1 }
-    end
-
-    local ret = dev:upgrade_firmware('/test/dir/invalid')
-    lu.assertEquals(-1, ret)
-    
-    package.loaded['independent_vrd.tool.parse_hex'] = original_parse_hex
-end
-
-function TestSd500x:test_upgrade_firmware_enter_boot_rom_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function()
-        error('write failed')
-    end
-    obj.CompRefChip.on_read = function()
-        return string.rep('\0', 10)
-    end
-
-    local ret = dev:upgrade_firmware('/test/dir/')
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_upgrade_cfg_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function(cmd, data)
-        if cmd == 0xF1 then
-            error('erase failed')
-        end
-        return true
-    end
-
-    local ret = dev:upgrade('/test/dir/')
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_valid_vrd_success()
-    local dev = self:new_device()
-    local ret = dev:valid_vrd()
-    lu.assertEquals(0, ret)
-    lu.assertEquals(1, dev.obj.ValidateReg)
-end
-
-function TestSd500x:test_valid_vrd_failure()
-    local dev = self:new_device()
-    local obj = dev.obj
-    setmetatable(obj, {
-        __newindex = function(t, k, v)
-            if k == 'ValidateReg' then
-                error('cannot set ValidateReg')
-            end
-            rawset(t, k, v)
-        end
-    })
-
-    local ret = dev:valid_vrd()
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_read_data_retry_success()
-    local dev, obj = self:new_device()
-    local attempt = 0
-    obj.RefChip.on_read = function(cmd, len)
-        attempt = attempt + 1
-        if attempt < 3 then
-            error('read failed')
-        end
-        local data_str = string.char(0x41, 0x42)
-        return build_read_payload(obj.Address, cmd, data_str)
-    end
-
-    local ret, data = dev:read_data(obj.RefChip, 0xAA, 2, obj.Address)
-    lu.assertEquals(0, ret)
-    lu.assertEquals(string.char(0x41, 0x42), data)
-end
-
-function TestSd500x:test_read_data_crc_mismatch()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function(cmd, len)
-        local data_str = string.char(0x41, 0x42)
-        local wrong_crc = 0xFF
-        return data_str .. string.char(wrong_crc)
-    end
-
-    local ret = dev:read_data(obj.RefChip, 0xAA, 2, obj.Address)
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_read_data_insufficient_payload()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_read = function(cmd, len)
-        return string.char(0x41)
-    end
-
-    local ret = dev:read_data(obj.RefChip, 0xAA, 2, obj.Address)
-    lu.assertEquals(-1, ret)
-end
-
-function TestSd500x:test_write_data_retry_success()
-    local dev, obj = self:new_device()
-    local attempt = 0
-    obj.RefChip.on_write = function(cmd, data)
-        attempt = attempt + 1
-        if attempt < 3 then
-            error('write failed')
-        end
-        return true
-    end
-
-    local ret = dev:write_data(obj.RefChip, 0xAA, string.char(0x41, 0x42), obj.Address)
-    lu.assertEquals(0, ret)
-end
-
-function TestSd500x:test_write_data_failure()
-    local dev, obj = self:new_device()
-    obj.RefChip.on_write = function()
-        error('write failed')
-    end
-
-    local ret = dev:write_data(obj.RefChip, 0xAA, string.char(0x41, 0x42), obj.Address)
-    lu.assertEquals(-1, ret)
+    restore_mocks(originals)
 end

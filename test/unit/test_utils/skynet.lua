@@ -31,5 +31,18 @@ end
 
 function skynet.getenv()
 end
+
+-- Mock pack/unpack功能
+function skynet.packstring(...)
+    local args = {...}
+    return args
+end
+
+function skynet.unpack(data)
+    if type(data) == 'table' then
+        return table.unpack(data)
+    end
+    return data
+end
  
 return skynet

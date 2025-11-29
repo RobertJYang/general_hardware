@@ -367,6 +367,56 @@ function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len)
     return true
 end
 
+local MAX_RETRY = 10
+local PMBUS_READ_HEAD_LEN = 3
+function cmds.pmbus_batch_read(chip, batch_reads)
+    local results = {}
+
+    for i, req in ipairs(batch_reads) do
+        -- 写地址命令：计算CRC并发送
+        local write_head = string.char(req.addr, req.write_cmd)
+        local write_data_with_crc = req.write_data .. string.char(crc8(write_head .. req.write_data))
+
+        local ok = pcall(chip_write, chip, req.write_cmd, write_data_with_crc)
+        if not ok then
+            log:error('[pmbus_batch_read] Write cmd:0x%02X failed at batch index %d', req.write_cmd, i)
+            return false, string.format('write failed at index %d', i)
+        end
+
+        -- 读取数据命令：重试读取并验证CRC
+        local read_head = string.char(req.addr, req.read_cmd, req.addr | 0x01)
+        local read_value = nil
+
+        for retry = 1, MAX_RETRY do
+            local ok2, payload = pcall(chip_read, chip, req.read_cmd, req.read_total_len)
+
+            if ok2 and payload and #payload >= req.read_total_len then
+                -- 验证CRC：head(3字节) + payload数据部分 + PEC(1字节)
+                local full_stream = read_head .. payload
+                local crc_range = string.sub(full_stream, 1, req.data_len + PMBUS_READ_HEAD_LEN)
+                local actual_crc = crc8(crc_range)
+                local expected_crc = string.byte(full_stream, req.data_len + PMBUS_READ_HEAD_LEN + 1)
+
+                if expected_crc == actual_crc then
+                    -- CRC校验成功，保存数据
+                    read_value = string.sub(payload, 1, req.data_len)
+                    break
+                end
+            end
+        end
+
+        if not read_value then
+            log:error('[pmbus_batch_read] Read cmd:0x%02X failed at batch index %d after %d retries',
+                     req.read_cmd, i, MAX_RETRY)
+            return false, string.format('read failed at index %d', i)
+        end
+
+        results[#results + 1] = read_value
+    end
+
+    return true, results
+end
+
 local general_hardware_plugins = class()
 
 function general_hardware_plugins:ctor()

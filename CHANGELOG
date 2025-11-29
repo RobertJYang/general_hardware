@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.23] -2025-11-29
+优化sd500x升级效率
+
 ## [1.90.22] -2025-11-28
 修复SDI卡资产信息的SerialNumber未正常显示的问题
 
