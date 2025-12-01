@@ -18,7 +18,7 @@ local mdb = require 'mc.mdb'
 
 local SINGLE_DATA_MAX_LEN<const> = 1024
 
-local retimer = class()
+local retimer = class(nil, nil, true)
 
 function retimer:ctor(object, bus, pos)
     self.retimer_obj = object

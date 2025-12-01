@@ -9,7 +9,7 @@
 
 -- Description: 升级的通信接口
 local class = require 'mc.class'
-local interface = class()
+local interface = class(nil, nil, true)
 
 function interface:init()
 end

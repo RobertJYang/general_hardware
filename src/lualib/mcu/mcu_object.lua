@@ -23,7 +23,7 @@ local FWINVENTORY_INTERFACE = 'bmc.kepler.UpdateService.FirmwareInventory'
 local FWINFO_INTERFACE = 'bmc.kepler.UpdateService.FirmwareInfo'
 
 --- @class Mcu对象
-local mcu_object = class()
+local mcu_object = class(nil, nil, true)
 
 function mcu_object:ctor(object, position, vrd_info_changed)
     object.Id = "MCU_" .. object.BoardType .. "_" .. position
