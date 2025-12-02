@@ -53,7 +53,7 @@ local CMD_ENUM = {
     PAGE_BLKADDRCFG = 0xFD
 }
 
-local sd500x = class()
+local sd500x = class(nil, nil, true)
 
 function sd500x:ctor(tab, position)
     -- tab.object 是原始的VRDFirmware配置对象

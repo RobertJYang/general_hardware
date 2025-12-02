@@ -57,7 +57,7 @@ local function reverse_bits(x)
     return ((x >> 16) | (x << 16)) & 0xffffffff
 end
 
-local smbus_51632 = class()
+local smbus_51632 = class(nil, nil, true)
 function smbus_51632:ctor(ref_chip)
     self.chip = ref_chip
 end

@@ -22,7 +22,7 @@ local fw_manager = require 'fw_manager'
 local chip_lock_singleton = require 'chip_lock'
 
 ---@class SRUpgrade @自描述文件SR升级
-local sr_upgrade = class()
+local sr_upgrade = class(nil, nil, true)
 
 local FWINVENTORY_PATH <const> = '/bmc/kepler/UpdateService/FirmwareInventory/'
 local FIRMWARE_INFO_INTERFACE <const> = 'bmc.kepler.UpdateService.FirmwareInfo'

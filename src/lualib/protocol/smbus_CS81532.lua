@@ -43,7 +43,7 @@ local REQUEST_CONTEXT<const> = {
     }
 }
 
-local smbus_81532 = class()
+local smbus_81532 = class(nil, nil, true)
 function smbus_81532:ctor(ref_chip)
     self.chip = ref_chip
 end

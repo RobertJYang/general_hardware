@@ -14,7 +14,7 @@ local mdb = require 'mc.mdb'
 
 local FRUCTRL_ITF<const> = 'bmc.kepler.Systems.FruCtrl'
 
-local agent = class()
+local agent = class(nil, nil, true)
 
 -- 从资源树上获取电源状态
 function agent:get_power_status(system_id)

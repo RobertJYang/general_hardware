@@ -19,7 +19,7 @@ local client = require 'general_hardware.client'
 
 ---@class Unit @组件
 ---@field private mds_obj table @MDS组件对象
-local c_unit = class()
+local c_unit = class(nil, nil, true)
 
 local UNAVAILABLE<const> = 'N/A'
 local DEFAULT_INTERFACE<const> = 'bmc.kepler.Systems.Board'

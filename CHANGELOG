@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.24] -2025-12-01
+支持使用数组方式存储常驻对象
+
 ## [1.90.23] -2025-11-29
 优化sd500x升级效率
 

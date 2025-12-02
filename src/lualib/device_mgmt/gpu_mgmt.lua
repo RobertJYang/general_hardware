@@ -21,7 +21,7 @@ local gpu_service = require 'gpu_service.gpu_service'
 local clsmgmt = require 'mc.class_mgnt'
 local cmn = require 'common'
 
-local gpu_mgmt = class()
+local gpu_mgmt = class(nil, nil, true)
 
 -- 设备树对象属性到资源树对象属性的映射
 local PROP_TABLE = {

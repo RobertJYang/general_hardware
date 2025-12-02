@@ -27,7 +27,7 @@ local sr_upg_service = require 'sr_upg_service.sr_upg_service'
 local task_state <const> = task_prop.state
 local task_status <const> = task_prop.status
 
-local maintenance_csr = class()
+local maintenance_csr = class(nil, nil, true)
 local IMPORT_CSR_PATH <const> = "/dev/shm/import/"
 local MAINTENANCE_PATH <const> = '/bmc/kepler/UpdateService/Maintenance/Csr'
 local CONNECTOR_PATH <const> = '/bmc/kepler/Connector/'

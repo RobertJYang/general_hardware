@@ -22,7 +22,7 @@ local class = require 'mc.class'
 local mdb = require 'mc.mdb'
 local log = require 'mc.logging'
 
-local gpu_service = class()
+local gpu_service = class(nil, nil, true)
 
 local HOST_AGENT_APP = 'bmc.kepler.host_agent'
 local GPU_PATH = '/bmc/kepler/Systems/1/Sms/1/ComputerSystem/Systems/1/GPUs'

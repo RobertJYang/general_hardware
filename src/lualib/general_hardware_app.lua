@@ -70,7 +70,7 @@ local DFT_SWITCH<const> = {
     ['DftHwChannel'] = 1
 }
 
-local gen_hw_app = class(c_service)
+local gen_hw_app = class(c_service, nil, true)
 
 function gen_hw_app:ctor()
     self.gen_hw_bus = gen_hw_bus.new(self)

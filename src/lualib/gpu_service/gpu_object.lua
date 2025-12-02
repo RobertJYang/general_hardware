@@ -13,7 +13,7 @@ local libmgmt_protocol = require 'libmgmt_protocol'
 local log = require 'mc.logging'
 
 
-local gpu_object = class()
+local gpu_object = class(nil, nil, true)
 
 local properties = {
     'Capability0',
