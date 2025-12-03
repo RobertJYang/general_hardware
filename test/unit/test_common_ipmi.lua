@@ -42,11 +42,11 @@ function TestCommonIpmi:test_set_device_action()
     local ret = common_ipmi:set_device_action(req, construct_ctx())
     lu.assertEquals(ret.CompletionCode, cc.InvalidFieldRequest)
 
-    local req = { Slot = 0x1 }
-    local ret = common_ipmi:set_device_action(req, construct_ctx())
+    req = { Slot = 0x1 }
+    ret = common_ipmi:set_device_action(req, construct_ctx())
     lu.assertEquals(ret.CompletionCode, cc.Success)
 
-    local um = unit_manager.new()
+    um = unit_manager.new()
     um.npu_boards = {
         {
             set_prop = function()
@@ -61,7 +61,7 @@ function TestCommonIpmi:test_set_device_action()
     ret = common_ipmi:set_device_action(req, construct_ctx())
     lu.assertEquals(ret.CompletionCode, cc.Success)
 
-    local um = unit_manager.new()
+    um = unit_manager.new()
     um.npu_boards = {
         {
             set_prop = function()
@@ -89,11 +89,28 @@ function TestCommonIpmi:test_reset_npuboard()
             end
         }
     }
-    local req = { ComponentId = 0x0 }
+    local req = {
+        GroupId = 0xff, Lun = 0x0,
+        Offset = 0x0, Length = 0x2,
+        ComponentId = 0x1
+    }
     local ret = common_ipmi:reset_npuboard(req, construct_ctx())
     lu.assertEquals(ret.CompletionCode, cc.InvalidFieldRequest)
 
-    req = { ComponentId = 0x1 }
+    req.Length = 0x1
+    ret = common_ipmi:reset_npuboard(req, construct_ctx())
+    lu.assertEquals(ret.CompletionCode, cc.InvalidFieldRequest)
+
+    req.Data = string.char(0xff, 0x01)
+    ret = common_ipmi:reset_npuboard(req, construct_ctx())
+    lu.assertEquals(ret.CompletionCode, cc.InvalidFieldRequest)
+
+    req.ComponentId = 0x0
+    req.Data = string.char(0xff)
+    ret = common_ipmi:reset_npuboard(req, construct_ctx())
+    lu.assertEquals(ret.CompletionCode, cc.InvalidFieldRequest)
+
+    req.ComponentId = 0x1
     ret = common_ipmi:reset_npuboard(req, construct_ctx())
     lu.assertEquals(ret.CompletionCode, cc.InvalidFieldRequest)
 
@@ -107,7 +124,8 @@ function TestCommonIpmi:test_reset_npuboard()
             end
         }
     }
-    req = { ComponentId = 0x2, ResetRegion = 0x0 }
+    req.ComponentId = 0x2
+    req.Data = string.char(0xff)
     ret = common_ipmi:reset_npuboard(req, construct_ctx())
     lu.assertEquals(ret.CompletionCode, cc.DataNotAvailable)
 
@@ -128,7 +146,8 @@ function TestCommonIpmi:test_reset_npuboard()
             end
         }
     }
-    req = { ComponentId = 0x2, ResetRegion = 0x0 }
+    req.ComponentId = 0x2
+    req.Data = string.char(0xff)
     ret = common_ipmi:reset_npuboard(req, construct_ctx())
     lu.assertEquals(ret.CompletionCode, cc.DataNotAvailable)
 
@@ -142,19 +161,18 @@ function TestCommonIpmi:test_reset_npuboard()
             end
         }
     }
-    req = { ComponentId = 0x2, ResetRegion = 0x0 }
-    ret = common_ipmi:reset_npuboard(req, construct_ctx())
-    lu.assertEquals(ret.CompletionCode, cc.Success)
-
-    req = { ComponentId = 0x2, ResetRegion = 0xff }
-    ret = common_ipmi:reset_npuboard(req, construct_ctx())
-    lu.assertEquals(ret.CompletionCode, cc.Success)
-
-    req = { ComponentId = 0x2, ResetRegion = 0x1 }
-    ret = common_ipmi:reset_npuboard(req, construct_ctx())
-    lu.assertEquals(ret.CompletionCode, cc.Success)
-
-    req = { ComponentId = 0x2, ResetRegion = 0x2 }
+    req.ComponentId = 0x2
+    req.Data = string.char(0x0)
     ret = common_ipmi:reset_npuboard(req, construct_ctx())
     lu.assertEquals(ret.CompletionCode, cc.InvalidFieldRequest)
+
+    req.ComponentId = 0x2
+    req.Data = string.char(0xff)
+    ret = common_ipmi:reset_npuboard(req, construct_ctx())
+    lu.assertEquals(ret.CompletionCode, cc.Success)
+
+    req.ComponentId = 0x2
+    req.Data = string.char(0x1)
+    ret = common_ipmi:reset_npuboard(req, construct_ctx())
+    lu.assertEquals(ret.CompletionCode, cc.Success)
 end

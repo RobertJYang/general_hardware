@@ -24,9 +24,8 @@ local UNRESET<const> = 1
 local LOCK_INDEX<const> = 2
 local RESET_UNLOCK<const> = 0
 local REGION_NAME_IDNEX<const> = 3
-local GLOBAL_REGION<const> = 0x00
+local GLOBAL_REGION<const> = 0xff
 local COMPUTINGUNIT_REGION<const> = 0x01
-local DEFAULT_REGION<const> = 0xff
 
 local common_ipmi = {}
 common_ipmi.__index = common_ipmi
@@ -129,9 +128,6 @@ local REGION_PROP <const> = {
     },
     [COMPUTINGUNIT_REGION] = {
         'ComputingUnitReset', 'ComputingUnitResetLocked', 'ComputingUnit'
-    },
-    [DEFAULT_REGION] = {
-        'GlobalReset', 'GlobalResetLocked', 'Global'
     }
 }
 
@@ -200,8 +196,21 @@ function common_ipmi:set_device_action(req, ctx)
     return msg.SetDeviceActionRsp.new(cc.Success, MANUFACTURE_ID)
 end
 
+local expected_req <const> = { GroupId = 0xff, Lun = 0x00, Offset = 0x0000, Length = 0x01 }
 -- 支持按区域复位Npu模组
 function common_ipmi:reset_npuboard(req, ctx)
+    for k, expected_value in pairs(expected_req) do
+        if req[k] ~= expected_value then
+            log:error('[Common IPMI] Reset NPU Board fail, %s (%s) invalid', k, req[k])
+            return msg.ResetNpuBoardRsp.new(cc.InvalidFieldRequest, MANUFACTURE_ID)
+        end
+    end
+
+    if not req.Data or #req.Data ~= expected_req.Length then 
+        log:error('[Common IPMI] Reset NPU Board fail, request data length invalid')
+        return msg.ResetNpuBoardRsp.new(cc.InvalidFieldRequest, MANUFACTURE_ID)
+    end
+
     local slot = req.ComponentId
     local npu_board = unit_manager.get_instance():get_npu_by_slot(slot)
     if not npu_board then
@@ -214,6 +223,6 @@ function common_ipmi:reset_npuboard(req, ctx)
         return msg.ResetNpuBoardRsp.new(cc.InvalidFieldRequest, MANUFACTURE_ID)
     end
 
-    return reset_npuboard_by_region(npu_board, ctx, req.ResetRegion)
+    return reset_npuboard_by_region(npu_board, ctx, string.byte(req.Data))
 end
 return common_ipmi

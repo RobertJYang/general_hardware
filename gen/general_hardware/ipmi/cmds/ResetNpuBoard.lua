@@ -1,4 +1,4 @@
---[[-- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+--[[-- Copyright (c) 2025 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -15,8 +15,12 @@ local ResetNpuBoard = {}
 
 ---@class GeneralHardwareIpmiCmds.ResetNpuBoardReq
 ---@field ManufactureId integer
+---@field GroupId integer
 ---@field ComponentId integer
----@field ResetRegion integer
+---@field Lun integer
+---@field Offset integer
+---@field Length integer
+---@field Data string
 local TResetNpuBoardReq = {}
 TResetNpuBoardReq.__index = TResetNpuBoardReq
 TResetNpuBoardReq.group = {}
@@ -25,18 +29,26 @@ local function TResetNpuBoardReq_from_obj(obj)
     return setmetatable(obj, TResetNpuBoardReq)
 end
 
-function TResetNpuBoardReq.new(ManufactureId, ComponentId, ResetRegion)
+function TResetNpuBoardReq.new(ManufactureId, GroupId, ComponentId, Lun, Offset, Length, Data)
     return TResetNpuBoardReq_from_obj({
         ManufactureId = ManufactureId,
+        GroupId = GroupId,
         ComponentId = ComponentId,
-        ResetRegion = ResetRegion
+        Lun = Lun,
+        Offset = Offset,
+        Length = Length,
+        Data = Data
     })
 end
 ---@param obj GeneralHardwareIpmiCmds.ResetNpuBoardReq
 function TResetNpuBoardReq:init_from_obj(obj)
     self.ManufactureId = obj.ManufactureId
+    self.GroupId = obj.GroupId
     self.ComponentId = obj.ComponentId
-    self.ResetRegion = obj.ResetRegion
+    self.Lun = obj.Lun
+    self.Offset = obj.Offset
+    self.Length = obj.Length
+    self.Data = obj.Data
 end
 
 function TResetNpuBoardReq:remove_error_props(errs, obj)
@@ -45,21 +57,27 @@ end
 
 TResetNpuBoardReq.from_obj = TResetNpuBoardReq_from_obj
 
-TResetNpuBoardReq.proto_property = {'ManufactureId', 'ComponentId', 'ResetRegion'}
+TResetNpuBoardReq.proto_property = {'ManufactureId', 'GroupId', 'ComponentId', 'Lun', 'Offset', 'Length', 'Data'}
 
-TResetNpuBoardReq.default = {0, 0, 0}
+TResetNpuBoardReq.default = {0, 0, 0, 0, 0, 0, ''}
 
 TResetNpuBoardReq.struct = {
-    {name = 'ManufactureId', is_array = false, struct = nil}, {name = 'ComponentId', is_array = false, struct = nil},
-    {name = 'ResetRegion', is_array = false, struct = nil}
+    {name = 'ManufactureId', is_array = false, struct = nil}, {name = 'GroupId', is_array = false, struct = nil},
+    {name = 'ComponentId', is_array = false, struct = nil}, {name = 'Lun', is_array = false, struct = nil},
+    {name = 'Offset', is_array = false, struct = nil}, {name = 'Length', is_array = false, struct = nil},
+    {name = 'Data', is_array = false, struct = nil}
 }
 
 function TResetNpuBoardReq:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
     validate.Optional(prefix .. 'ManufactureId', self.ManufactureId, 'uint32', false, errs, need_convert)
+    validate.Optional(prefix .. 'GroupId', self.GroupId, 'uint8', false, errs, need_convert)
     validate.Optional(prefix .. 'ComponentId', self.ComponentId, 'uint16', false, errs, need_convert)
-    validate.Optional(prefix .. 'ResetRegion', self.ResetRegion, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'Lun', self.Lun, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'Offset', self.Offset, 'uint16', false, errs, need_convert)
+    validate.Optional(prefix .. 'Length', self.Length, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'Data', self.Data, 'string', false, errs, need_convert)
 
     TResetNpuBoardReq:remove_error_props(errs, self)
     validate.CheckUnknowProperty(self, TResetNpuBoardReq.proto_property, errs, need_convert)
@@ -67,7 +85,7 @@ function TResetNpuBoardReq:validate(prefix, errs, need_convert)
 end
 
 function TResetNpuBoardReq:unpack(_)
-    return self.ManufactureId, self.ComponentId, self.ResetRegion
+    return self.ManufactureId, self.GroupId, self.ComponentId, self.Lun, self.Offset, self.Length, self.Data
 end
 
 ResetNpuBoard.ResetNpuBoardReq = TResetNpuBoardReq
