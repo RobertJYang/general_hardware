@@ -1,4 +1,4 @@
---[[-- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+--[[-- Copyright (c) 2025 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -653,10 +653,10 @@ GeneralHardwareIpmiCmds.ResetNpuBoard = {
     privilege = privilege.BasicSetting,
     sensitive = false,
     restricted_channels = {},
-    filters = [=[*,*,*,8f,5c,00,00,80,ff,*,*,00,c0,00,00,00,01]=],
+    filters = [=[*,*,*,8f,5c,00,00,80,*,*,*,00,c0]=],
     decode = [=[<<ManufactureId:3/unit:8, 0x8f:1/unit:8, 0x8000005]=] ..
-        [=[c:4/unit:8, 0xff:1/unit:8, ComponentId:2/unit:8, 0]=] ..
-        [=[xc000:2/unit:8, 0x00:1/unit:8, 0x0000:2/unit:8, 0x]=] .. [=[01:1/unit:8, ResetRegion:1/unit:8>>]=],
+        [=[c:4/unit:8, GroupId:1/unit:8, ComponentId:2/unit:8]=] ..
+        [=[, 0xc000:2/unit:8, Lun:1/unit:8, Offset:2/unit:8, ]=] .. [=[Length:1/unit:8, Data/string>>]=],
     encode = [=[<<CompletionCode:1/unit:8, ManufactureId:3/unit:8>]=] .. [=[>]=],
     req = msg.ResetNpuBoardReq,
     rsp = msg.ResetNpuBoardRsp,
