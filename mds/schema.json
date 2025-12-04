@@ -4373,6 +4373,13 @@
                         }
                     ]
                 },
+                "SubComponentSku": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
                 "Manufacturer": {
                     "allOf": [
                         {
