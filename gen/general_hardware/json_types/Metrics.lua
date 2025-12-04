@@ -443,8 +443,8 @@ Metrics.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.Metrics',
     Outlet1TemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
     PowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, nil},
     ActualPowerWatts = {'q', {'EMIT_CHANGE', 'VOLATILE'}, true, 32768},
-    NetworkAdapterChipTemperatureCelsius = {'n', {}, true, nil},
-    NICSFPMaxTemperatureCelsius = {'n', {}, true, nil}
+    NetworkAdapterChipTemperatureCelsius = {'n', {'EMIT_CHANGE'}, true, nil},
+    NICSFPMaxTemperatureCelsius = {'n', {'EMIT_CHANGE', 'VOLATILE'}, true, nil}
 }, {}, {})
 
 return Metrics
