@@ -101,11 +101,11 @@ function hypercard_obj:alarm_task(reg_val, error_code_list, error_key_id_list)
         if (reg_val & key ~= key) and (self:update_alarm_status(self.obj.DeviceName, value) == 0) then
             local param = { self.obj.SlotID, self.obj.Name, value }
             add_event.generate_error_code('true', error_key_id_list[key], self.obj.DeviceName,
-                DPU_CARD_SUBJECT_TYPE, param)
+                DPU_CARD_SUBJECT_TYPE, param, 'q05')
         elseif (reg_val & key == key) and (self:update_alarm_status(self.obj.DeviceName, value) ~= 0) then
             local param = { self.obj.SlotID, self.obj.Name, value }
             add_event.generate_error_code('false', error_key_id_list[key], self.obj.DeviceName,
-                DPU_CARD_SUBJECT_TYPE, param)
+                DPU_CARD_SUBJECT_TYPE, param, 'q05')
         end
     end
 end
