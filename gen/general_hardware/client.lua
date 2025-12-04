@@ -1452,6 +1452,26 @@ function general_hardware_client:PEthernetInterfacesEthernetInterfacesNetworkFai
     end)
 end
 
+---@param ChassisLanSubNet string
+---@return EthernetInterfaces.SetChassisLanSubNetRsp
+function general_hardware_client:EthernetInterfacesEthernetInterfacesSetChassisLanSubNet(ctx, path_params,
+    ChassisLanSubNet)
+    local req = EthernetInterfaces.SetChassisLanSubNetReq.new(ChassisLanSubNet):validate()
+    local obj = self:GetEthernetInterfacesEthernetInterfacesObject(path_params)
+
+    return EthernetInterfaces.SetChassisLanSubNetRsp.new(obj:SetChassisLanSubNet(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PEthernetInterfacesEthernetInterfacesSetChassisLanSubNet(ctx, path_params,
+    ChassisLanSubNet)
+    return pcall(function()
+        local req = EthernetInterfaces.SetChassisLanSubNetReq.new(ChassisLanSubNet):validate()
+        local obj = self:GetEthernetInterfacesEthernetInterfacesObject(path_params)
+
+        return EthernetInterfaces.SetChassisLanSubNetRsp.new(obj:SetChassisLanSubNet(ctx, req:unpack(true)))
+    end)
+end
+
 ---@return Pmu.ResetRsp
 function general_hardware_client:PmuPmuReset(ctx, path_params)
     local obj = self:GetPmuPmuObject(path_params)

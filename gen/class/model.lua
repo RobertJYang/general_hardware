@@ -1,4 +1,4 @@
--- Copyright (c) 2025 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2024 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -6384,13 +6384,13 @@ local DPUCard = {
             ['NetworkAdapterChipTemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
-                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['validator'] = metrics_intf_types.NetworkAdapterChipTemperatureCelsius
             },
             ['NICSFPMaxTemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
-                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
+                ['options'] = {['emitsChangedSignal'] = 'true', ['volatile'] = true},
                 ['validator'] = metrics_intf_types.NICSFPMaxTemperatureCelsius
             }
         },
