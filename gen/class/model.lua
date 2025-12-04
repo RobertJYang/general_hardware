@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2025 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -4660,6 +4660,12 @@ local LogicFirmware = {
             ['baseType'] = 'String',
             ['validator'] = logic_firmware_class_types.SoftwareId
         },
+        ['SubComponentSku'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['validator'] = logic_firmware_class_types.SubComponentSku
+        },
         ['Manufacturer'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'String',
@@ -4787,6 +4793,7 @@ local LogicFirmware = {
         ['UId'] = logic_firmware_class_types.UId.default[1],
         ['Name'] = logic_firmware_class_types.Name.default[1],
         ['SoftwareId'] = logic_firmware_class_types.SoftwareId.default[1],
+        ['SubComponentSku'] = 255,
         ['Manufacturer'] = logic_firmware_class_types.Manufacturer.default[1],
         ['Version'] = logic_firmware_class_types.Version.default[1],
         ['Location'] = logic_firmware_class_types.Location.default[1],
@@ -6383,7 +6390,7 @@ local DPUCard = {
             ['NICSFPMaxTemperatureCelsius'] = {
                 ['baseType'] = 'S16',
                 ['readOnly'] = true,
-                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
                 ['validator'] = metrics_intf_types.NICSFPMaxTemperatureCelsius
             }
         },

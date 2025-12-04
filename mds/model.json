@@ -2532,6 +2532,13 @@
                 ],
                 "baseType": "String"
             },
+            "SubComponentSku": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 255
+            },
             "Manufacturer": {
                 "usage": [
                     "CSR"

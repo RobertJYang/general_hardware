@@ -23,9 +23,13 @@ local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
 
 local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
-local I2C_WRITE_LEN = 128
+local I2C_WRITE_LEN = 256
 local max_write_len = 0X60000
 local SKU_EF2 = 1
+local NOT_FORWARD_I2C_WRITE_LEN <const> = 6
+local FORWARD_I2C_WRITE_LEN = 128
+local I2C_WRITE_DELAY = 4
+local FORWARD_I2C_WRITE_DELAY = 2 --级联场景数据转接，20ms可以满足要求
 
 local MANUFACTURE <const> = {
     anlu = 1,
@@ -100,11 +104,22 @@ local function erase_flash(chip)
     return true
 end
 
-local function upgrade_cpld_anlu(chip, upg_file_path)
+local function get_delay_and_write_len(position)
+    if #position <= NOT_FORWARD_I2C_WRITE_LEN then
+        -- 非级联场景硬盘背板最大写入量为256
+        return I2C_WRITE_DELAY, I2C_WRITE_LEN
+    else
+        -- 级联场景需要额外header，data长度取128
+        return FORWARD_I2C_WRITE_DELAY, FORWARD_I2C_WRITE_LEN
+    end
+end
+
+local function upgrade_cpld_anlu(chip, upg_file_path, position)
     if not chip then
         log:error('[CPLD]i2c upgrade chip is invailed')
         return defs.RET.ERR
     end
+    local delay, written_len = get_delay_and_write_len(position)
     -- 获取升级文件
     local file, error = file_sec.open_s(upg_file_path, 'rb')
     if not file then
@@ -126,7 +141,7 @@ local function upgrade_cpld_anlu(chip, upg_file_path)
     end
     log:notice('[CPLD]step 3:erase sector successfully')
     ok = skynet.unpack(chip:PluginRequest(context.new(), 'general_hardware', 'iic_upgrade_anlu',
-        skynet.packstring(upg_file_path, max_write_len)))
+        skynet.packstring(upg_file_path, max_write_len, delay, written_len)))
     if not ok then
         return defs.RET.ERR
     end
@@ -256,12 +271,12 @@ local function upgrade_cpld_pango(chip, upg_file_path, system_id, firmware_type,
     return defs.RET.OK
 end
 
-local function i2c_load_cpld(fw, release_path, system_id, firmware_type, parameters)
+function i2c_process.i2c_load_cpld(fw, release_path, system_id, firmware_type, parameters)
     if not fw.smc_chip then
         log:error('[CPLD]no smc chip, can not get upgrade info')
         return defs.RET.ERR
     end
-    local smc_itf = smc_interface.new(fw.smc_chip)
+    local smc_itf = smc_interface.new(fw.smc_chip["bmc.kepler.Chip.BlockIO"])
     local ok, upgrade_info, manufacture, sku_id
     ok, upgrade_info = pcall(function ()
         return smc_itf:get_cpld_upgrade_info()
@@ -273,13 +288,19 @@ local function i2c_load_cpld(fw, release_path, system_id, firmware_type, paramet
     ok, manufacture, sku_id = pcall(function ()
         return smc_itf:get_cpld_manufature()
     end)
+
+    -- 解决老cpld版本兼容性问题，避免cpld不支持get_cpld_manufature获取sku_id能力导致升级失败
+    if fw.sub_component_sku and fw.sub_component_sku ~= 255 then -- SubComponentSku默认值为255
+        sku_id = fw.sub_component_sku
+    end
+
     -- 启动升级
-    log:notice('[CPLD]get cpld obj and start upagrade, cpld%02x.bin', manufacture)
+    log:notice('[CPLD]get cpld obj and start upagrade, cpld%02x.bin, skuid:%s', manufacture, sku_id)
     local upgrade_path = string.format('%scpld%02x.bin', release_path, manufacture)
     if manufacture == MANUFACTURE.anlu then
         --厂商为安陆且sku类型为EF2时，最大写入量限制为0x40000
         max_write_len = (sku_id == SKU_EF2) and 0x40000 or 0x60000
-        return upgrade_cpld_anlu(fw.i2c_upgrade_chip, upgrade_path)
+        return upgrade_cpld_anlu(fw.i2c_upgrade_chip, upgrade_path, fw.position)
     elseif manufacture == MANUFACTURE.pango then
         max_write_len = 0x60000
         return upgrade_cpld_pango(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type, parameters)

@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2025 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -1207,6 +1207,52 @@ function TManufacturer:unpack(_)
 end
 
 MLogicFirmware.Manufacturer = TManufacturer
+
+---@class MLogicFirmware.SubComponentSku
+---@field SubComponentSku integer
+local TSubComponentSku = {}
+TSubComponentSku.__index = TSubComponentSku
+TSubComponentSku.group = {}
+
+local function TSubComponentSku_from_obj(obj)
+    return setmetatable(obj, TSubComponentSku)
+end
+
+function TSubComponentSku.new(SubComponentSku)
+    return TSubComponentSku_from_obj({SubComponentSku = SubComponentSku or 255})
+end
+---@param obj MLogicFirmware.SubComponentSku
+function TSubComponentSku:init_from_obj(obj)
+    self.SubComponentSku = obj.SubComponentSku or 255
+end
+
+function TSubComponentSku:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSubComponentSku.group)
+end
+
+TSubComponentSku.from_obj = TSubComponentSku_from_obj
+
+TSubComponentSku.proto_property = {'SubComponentSku'}
+
+TSubComponentSku.default = {0}
+
+TSubComponentSku.struct = {{name = 'SubComponentSku', is_array = false, struct = nil}}
+
+function TSubComponentSku:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'SubComponentSku', self.SubComponentSku, 'uint8', false, errs, need_convert)
+
+    TSubComponentSku:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSubComponentSku.proto_property, errs, need_convert)
+    return self
+end
+
+function TSubComponentSku:unpack(_)
+    return self.SubComponentSku
+end
+
+MLogicFirmware.SubComponentSku = TSubComponentSku
 
 ---@class MLogicFirmware.SoftwareId
 ---@field SoftwareId string

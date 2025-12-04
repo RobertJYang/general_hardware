@@ -24,7 +24,6 @@ local STD_SMBUS_REQ_COMMAND_CODE <const> = 0x20 -- smbus读/写请求命令码
 local STD_SMBUS_RSP_COMMAND_CODE <const> = 0x21 -- smbus读/写响应命令码
 local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
-local I2C_WRITE_LEN = 128
 
 local request_header_bs <const> = bs.new([[<<
     lun,
@@ -328,7 +327,9 @@ local smc_transfer_file_data = bs.new([[<<
     data/string
 >>]])
 
-function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len)
+function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len, delay, written_len)
+    log:notice('Upgrade start, max_write_len is %s, delay is %s, written_len is %s',
+        max_write_len, delay, written_len)
     local file, error = file_sec.open_s(upg_file_path, 'rb')
     if not file then
         log:error('upg_file not exist, error:%s', error)
@@ -339,7 +340,6 @@ function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len)
     -- 写入之前重新设置SPI模式
     set_spi_mode(chip)
     local offset = 0
-    local written_len = I2C_WRITE_LEN
 
     -- 文件写入为0~0x5ffff,小于则文件有问题
     if file_len < max_write_len then
@@ -357,7 +357,7 @@ function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len)
         }) .. '\x00'
         set_by_pass(chip)
         ok, err = retry_chip_write(3, 3, chip, I2C_UPGRADE_CMD, pack_data)
-        skynet.sleep(2)
+        skynet.sleep(delay)
         if not ok then
             log:error('[CPLD]write flash(%s) failed, error: %s', offset, err)
             return false
