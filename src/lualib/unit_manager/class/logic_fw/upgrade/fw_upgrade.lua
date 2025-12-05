@@ -68,6 +68,9 @@ end
 local function get_prepare_upgrade_version(signal, system_id, index)
     local version = ""
     for _, fw in ipairs(signal.fw_list) do
+        if not string.find(fw.name, "CPLD") then
+            goto continue
+        end
         if fw.system_id ~= system_id then
             goto continue
         end

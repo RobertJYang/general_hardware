@@ -63,6 +63,9 @@ local function get_match_fw_version(fpga_signal)
     local version = ''
     -- 同一个固件包中的所有Firmware可以认为是归一版本，找到匹配的一个fw即可
     for _, fw in ipairs(fpga_signal.fw_list) do
+        if not string.find(fw.name, "FPGA") then
+            goto continue
+        end
         if not fpga_signal.upg_cfg_list[1]:check_fw_uid_exist(fw) then
             goto continue
         end
