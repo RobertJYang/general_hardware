@@ -10,16 +10,16 @@
 -- Description: 执行I2C升级CPLD
 local skynet = require 'skynet'
 local smc_interface = require 'unit_manager.class.logic_fw.upgrade.interface.smc_interface'
-local cmn = require 'common'
-local log = require 'mc.logging'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
+local log = require 'mc.logging'
 local vos = require 'utils.vos'
+local bs = require "mc.bitstring"
 local utils = require 'mc.utils'
 local file_sec = require 'utils.file'
 local context = require 'mc.context'
-local bs = require "mc.bitstring"
-local client = require 'general_hardware.client'
 local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
+local client = require 'general_hardware.client'
+local cmn = require 'common'
 
 local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
@@ -314,7 +314,7 @@ local function check_and_upgrade(fw, release_path, system_id, firmware_type, par
     while lock_time_out > 0 do
         ok, ret_code = fw:i2c_update_chip_lock(require 'mc.context'.new(), 600)
         if ok and ret_code == 0 then
-            local upgrade_ret = i2c_load_cpld(fw, release_path, system_id, firmware_type, parameters)
+            local upgrade_ret = i2c_process.i2c_load_cpld(fw, release_path, system_id, firmware_type, parameters)
             -- 硬件总线解锁
             ok, ret_code = fw:i2c_update_chip_unlock(require 'mc.context'.new())
             if not ok or ret_code ~= 0 then
