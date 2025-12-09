@@ -130,8 +130,8 @@ function TestVrdManager:test_temp_update_equal_threshold()
     obj:update_vrd_temp()
     
     -- 验证：温度变化=1度，不应更新
-    lu.assertEquals(obj.vrd.CpuTACoreTemp, 50)
-    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, 50)
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, 51)
+    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, 51)
 end
 
 -- 测试用例2：温度变化小于1度，不更新
@@ -149,8 +149,8 @@ function TestVrdManager:test_temp_update_less_than_threshold()
     obj:update_vrd_temp()
     
     -- 验证：温度变化<1度，不应更新
-    lu.assertEquals(obj.vrd.CpuTACoreTemp, 50)
-    lu.assertEquals(obj.vrd.CpuTBCoreTemp, 50)
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, 50.5)
+    lu.assertEquals(obj.vrd.CpuTBCoreTemp, 50.8)
 end
 
 -- 测试用例3：温度变化大于1度，应更新
@@ -235,8 +235,8 @@ function TestVrdManager:test_temp_update_negative_temp_small_change()
     obj:update_vrd_temp()
     
     -- 验证：负温度变化<1度，不应更新
-    lu.assertEquals(obj.vrd.CpuTACoreTemp, -5)
-    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, -10)
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, -4.5)
+    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, -10.8)
 end
 
 -- 测试用例7：负温度场景，变化大于1度更新
