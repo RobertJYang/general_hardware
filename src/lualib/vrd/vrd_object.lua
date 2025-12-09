@@ -209,79 +209,30 @@ function vrd_object:update_vrd_voltage()
                                  .NOT_EXIST + 1] or self.vrd.Cpu1v1DDRVddq
 end
 
--- 温度更新辅助函数，只有当温度变化超过阈值时才更新
-local function should_update_temp(new_temp, old_temp)
-    local high_temp_threshold = 120  -- 高温阈值
-    
-    -- 如果没有新温度值，不更新
-    if not new_temp then
-        return false
-    end
-    -- 如果没有旧温度值，直接更新
-    if not old_temp then
-        return true
-    end
-    
-    -- 策略1：新温度达到或超过120度，立即更新（高温告警）
-    if new_temp >= high_temp_threshold then
-        return true
-    end
-    
-    -- 计算温度变化的绝对值（使用abs确保负温度也能正确处理）
-    local temp_diff = math.abs(new_temp - old_temp)
-    
-    -- 策略2：温度变化超过阈值才更新
-    return temp_diff > 1
-end
-
 function vrd_object:update_vrd_temp()
     for type = 0, vrd_enums.POWER_TYPE.HBM do 
         if not self.temperature_info_table[type + 1] then
             self.temperature_info_table[type + 1] = {}
         end
     end
-
-    -- CpuTACoreTemp
-    local new_temp = self.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1]
-    if should_update_temp(new_temp, self.vrd.CpuTACoreTemp) then
-        self.vrd.CpuTACoreTemp = new_temp
-    end
-
-    -- CpuDDRVDDTemp
-    new_temp = self.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1]
-    if should_update_temp(new_temp, self.vrd.CpuDDRVDDTemp) then
-        self.vrd.CpuDDRVDDTemp = new_temp
-    end
-
-    -- CpuTBCoreTemp
-    new_temp = self.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TB + 1]
-    if should_update_temp(new_temp, self.vrd.CpuTBCoreTemp) then
-        self.vrd.CpuTBCoreTemp = new_temp
-    end
-
-    -- CpuUncoreTemp
-    new_temp = self.temperature_info_table[vrd_enums.POWER_TYPE.UNCORE + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1]
-    if should_update_temp(new_temp, self.vrd.CpuUncoreTemp) then
-        self.vrd.CpuUncoreTemp = new_temp
-    end
-
-    -- CpuNADVDDTemp
-    new_temp = self.temperature_info_table[vrd_enums.POWER_TYPE.Nimbus + 1][vrd_enums.POWER_DIEID.NA + 1]
-    if should_update_temp(new_temp, self.vrd.CpuNADVDDTemp) then
-        self.vrd.CpuNADVDDTemp = new_temp
-    end
-
-    -- CpuNBDVDDTemp
-    new_temp = self.temperature_info_table[vrd_enums.POWER_TYPE.Nimbus + 1][vrd_enums.POWER_DIEID.NB + 1]
-    if should_update_temp(new_temp, self.vrd.CpuNBDVDDTemp) then
-        self.vrd.CpuNBDVDDTemp = new_temp
-    end
-
-    -- CpuDDRVddqTemp
-    new_temp = self.temperature_info_table[vrd_enums.POWER_TYPE.VDDQ + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1]
-    if should_update_temp(new_temp, self.vrd.CpuDDRVddqTemp) then
-        self.vrd.CpuDDRVddqTemp = new_temp
-    end
+    -- 未获取到对应类型温度时不更新属性
+    self.vrd.CpuTACoreTemp = self.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID
+                                .TA + 1] or self.vrd.CpuTACoreTemp
+    self.vrd.CpuDDRVDDTemp =
+        self.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] or
+            self.vrd.CpuDDRVDDTemp
+    self.vrd.CpuTBCoreTemp = self.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID
+                                .TB + 1] or self.vrd.CpuTBCoreTemp
+    self.vrd.CpuUncoreTemp =
+        self.temperature_info_table[vrd_enums.POWER_TYPE.UNCORE + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] or
+            self.vrd.CpuUncoreTemp
+    self.vrd.CpuNADVDDTemp = self.temperature_info_table[vrd_enums.POWER_TYPE.Nimbus + 1][vrd_enums.POWER_DIEID
+                                .NA + 1] or self.vrd.CpuNADVDDTemp
+    self.vrd.CpuNBDVDDTemp = self.temperature_info_table[vrd_enums.POWER_TYPE.Nimbus + 1][vrd_enums.POWER_DIEID
+                                .NB + 1] or self.vrd.CpuNBDVDDTemp
+    self.vrd.CpuDDRVddqTemp =
+        self.temperature_info_table[vrd_enums.POWER_TYPE.VDDQ + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] or
+            self.vrd.CpuDDRVddqTemp
 end
 
 
