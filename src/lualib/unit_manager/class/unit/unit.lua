@@ -57,8 +57,8 @@ function c_unit:task_update_logic_version()
                 version_str = logic_version_id_to_version(version_number)
                 self:set_prop('LogicVersion', version_str)
             end
-            cmn.skynet.sleep(100)
-            timeout = timeout - 1
+            cmn.skynet.sleep(500)
+            timeout = timeout - 5
         until version_str or timeout < 0
         if self.mds_obj then
             log:notice("%s%s get LogicVersionID %s, timeout = %s",
@@ -261,7 +261,6 @@ function c_unit:cpld_self_test()
     self:cpld_self_test_process(cpld_test_num, val_read)
 end
 
-
 -- CPLD/MCU运行状态更新任务, 1 - 正常， 0 - 异常
 function c_unit:task_update_running_status()
     cmn.skynet.fork(function()
@@ -281,7 +280,7 @@ function c_unit:task_update_running_status()
             end
 
             -- 电源板通过MCU实现SMC协议，存在SMC但是没有逻辑版本号
-            if self:get_prop('LogicVersion') ~= UNAVAILABLE and self:has_smc() then
+            if self:has_smc() and self:get_prop('LogicVersion') ~= UNAVAILABLE then
                 ok, loigic_ver_number = pcall(function()
                     return self:get_prop('LogicVersionID')
                 end)

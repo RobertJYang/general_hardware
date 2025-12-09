@@ -69,8 +69,8 @@ function c_exp_board:task_update_logic_version()
         repeat
             self:update_logic_version(multi_logic_version)
             self:set_prop('MultiLogicVersion', multi_logic_version)
-            cmn.skynet.sleep(100)
-            timeout = timeout - 1
+            cmn.skynet.sleep(500)
+            timeout = timeout - 5
         until (multi_logic_version.CPLD1 and multi_logic_version.CPLD2 and multi_logic_version.FPGA) or timeout < 0
         if mds_obj then
             log:notice("Get %s%s CPLD1Version = %s, CPLD2Version = %s, FPGAVersion = %s, timeout = %s",
