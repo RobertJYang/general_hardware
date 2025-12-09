@@ -131,6 +131,12 @@ function c_cpu_board:task_update_logic_version()
                 record_get_version_log(self, multi_logic_version.CPLD1,
                 multi_logic_version.CPLD2, multi_logic_version.CPLD3)
             end
+
+            if multi_logic_version.CPLD1 and multi_logic_version.CPLD2
+                and multi_logic_version.CPLD3 then
+                break
+            end
+
             timeout = timeout - 5
         end
     end)
