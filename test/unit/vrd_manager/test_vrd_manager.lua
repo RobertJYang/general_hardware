@@ -103,3 +103,216 @@ function TestVrdManager:test_reset_vrd_info()
     end)
     lu.assertEquals(ok, true)
 end
+
+-- ==================== 温度更新逻辑测试 ====================
+-- 策略1：新温度 >= 120度，立即更新
+-- 策略2：温度变化 > 1度，更新
+-- 策略3：温度变化 <= 1度，不更新
+
+-- 测试用例1：温度变化等于1度，不更新
+function TestVrdManager:test_temp_update_equal_threshold()
+    local obj = vrd_object.new({
+        CpuTACoreTemp = 50,
+        CpuDDRVDDTemp = 50,
+        CpuTBCoreTemp = 50,
+        CpuUncoreTemp = 50,
+        CpuNADVDDTemp = 50,
+        CpuNBDVDDTemp = 50,
+        CpuDDRVddqTemp = 50
+    })
+    
+    -- 设置新温度为51度（变化1度）
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] = 51
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] = 51
+    
+    obj:update_vrd_temp()
+    
+    -- 验证：温度变化=1度，不应更新
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, 50)
+    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, 50)
+end
+
+-- 测试用例2：温度变化小于1度，不更新
+function TestVrdManager:test_temp_update_less_than_threshold()
+    local obj = vrd_object.new({
+        CpuTACoreTemp = 50,
+        CpuTBCoreTemp = 50
+    })
+    
+    -- 设置新温度为50.5度（变化0.5度）
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] = 50.5
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TB + 1] = 50.8
+    
+    obj:update_vrd_temp()
+    
+    -- 验证：温度变化<1度，不应更新
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, 50)
+    lu.assertEquals(obj.vrd.CpuTBCoreTemp, 50)
+end
+
+-- 测试用例3：温度变化大于1度，应更新
+function TestVrdManager:test_temp_update_greater_than_threshold()
+    local obj = vrd_object.new({
+        CpuTACoreTemp = 50,
+        CpuDDRVDDTemp = 50,
+        CpuTBCoreTemp = 50,
+        CpuUncoreTemp = 50
+    })
+    
+    -- 设置新温度变化超过1度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] = 52.5  -- 变化2.5度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TB + 1] = 53    -- 变化3度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] = 47  -- 变化3度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.UNCORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.UNCORE + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] = 55  -- 变化5度
+    
+    obj:update_vrd_temp()
+    
+    -- 验证：温度变化>1度，应该更新
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, 52.5)
+    lu.assertEquals(obj.vrd.CpuTBCoreTemp, 53)
+    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, 47)
+    lu.assertEquals(obj.vrd.CpuUncoreTemp, 55)
+end
+
+-- 测试用例4：新温度达到120度，立即更新（即使变化小于1度）
+function TestVrdManager:test_temp_update_reach_high_temp_threshold()
+    local obj = vrd_object.new({
+        CpuTACoreTemp = 119.5,
+        CpuDDRVDDTemp = 119.8
+    })
+    
+    -- 设置新温度为120度（变化<1度，但达到高温阈值）
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] = 120
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] = 120
+    
+    obj:update_vrd_temp()
+    
+    -- 验证：达到120度高温阈值，应立即更新
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, 120)
+    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, 120)
+end
+
+-- 测试用例5：新温度超过120度，立即更新（即使变化小于1度）
+function TestVrdManager:test_temp_update_exceed_high_temp_threshold()
+    local obj = vrd_object.new({
+        CpuTACoreTemp = 125,
+        CpuTBCoreTemp = 130
+    })
+    
+    -- 设置新温度>120度（变化<1度，但超过高温阈值）
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] = 125.5  -- 变化0.5度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TB + 1] = 130.8  -- 变化0.8度
+    
+    obj:update_vrd_temp()
+    
+    -- 验证：虽然变化<1度，但新温度>120度，应立即更新
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, 125.5)
+    lu.assertEquals(obj.vrd.CpuTBCoreTemp, 130.8)
+end
+
+-- 测试用例6：负温度场景，变化小于1度不更新
+function TestVrdManager:test_temp_update_negative_temp_small_change()
+    local obj = vrd_object.new({
+        CpuTACoreTemp = -5,
+        CpuDDRVDDTemp = -10
+    })
+    
+    -- 设置负温度变化小于1度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] = -4.5  -- 变化0.5度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] = -10.8  -- 变化0.8度
+    
+    obj:update_vrd_temp()
+    
+    -- 验证：负温度变化<1度，不应更新
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, -5)
+    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, -10)
+end
+
+-- 测试用例7：负温度场景，变化大于1度更新
+function TestVrdManager:test_temp_update_negative_temp_large_change()
+    local obj = vrd_object.new({
+        CpuTACoreTemp = -5,
+        CpuDDRVDDTemp = -10,
+        CpuTBCoreTemp = -8
+    })
+    
+    -- 设置负温度变化大于1度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] = -2    -- 变化3度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TB + 1] = -12   -- 变化4度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] = -7  -- 变化3度
+    
+    obj:update_vrd_temp()
+    
+    -- 验证：负温度变化>1度，应该更新
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, -2)
+    lu.assertEquals(obj.vrd.CpuTBCoreTemp, -12)
+    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, -7)
+end
+
+-- 测试用例8：跨越零度的温度变化
+function TestVrdManager:test_temp_update_cross_zero()
+    local obj = vrd_object.new({
+        CpuTACoreTemp = 1,
+        CpuDDRVDDTemp = -1
+    })
+    
+    -- 设置跨越零度的温度变化
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] = -1.5  -- 从1到-1.5，变化2.5度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] = 1.5  -- 从-1到1.5，变化2.5度
+    
+    obj:update_vrd_temp()
+    
+    -- 验证：跨越零度且变化>1度，应该更新
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, -1.5)
+    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, 1.5)
+end
+
+-- 测试用例9：首次赋值（旧温度为nil），应直接更新
+function TestVrdManager:test_temp_update_first_assignment()
+    local obj = vrd_object.new({})
+    
+    -- 首次设置温度
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] = 50
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] = 60
+    
+    obj:update_vrd_temp()
+    
+    -- 验证：首次赋值应直接更新
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, 50)
+    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, 60)
+end
+
+-- 测试用例10：新温度为nil，不更新
+function TestVrdManager:test_temp_update_new_temp_nil()
+    local obj = vrd_object.new({
+        CpuTACoreTemp = 50,
+        CpuDDRVDDTemp = 60
+    })
+    
+    -- temperature_info_table为空，新温度为nil
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1] = {}
+    obj.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1] = {}
+    
+    obj:update_vrd_temp()
+    
+    -- 验证：新温度为nil，不应更新
+    lu.assertEquals(obj.vrd.CpuTACoreTemp, 50)
+    lu.assertEquals(obj.vrd.CpuDDRVDDTemp, 60)
+end
