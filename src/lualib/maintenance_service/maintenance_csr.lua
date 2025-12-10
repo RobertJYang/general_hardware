@@ -234,8 +234,6 @@ local function load_firmware(self, ctx, uid, dir_path, expect_connector)
     log:notice('Start to load csr')
     expect_connector.pcall:Reload(ctx, expect_connector.Bom, uid, expect_connector.AuxId, 2)
     log:notice('load csr successfully')
-
-    utils.remove_file(IMPORT_CSR_PATH)
 end
 
 -- 异常退出，清除数据，还原连接器
@@ -250,11 +248,15 @@ local function clear_data(self, ctx, dir_path, expect_connector)
     if dir_path and #dir_path ~= 0 then
         utils.remove_file(dir_path)
     end
+    if vos.get_file_accessible(IMPORT_CSR_PATH) then
+        utils.remove_file(IMPORT_CSR_PATH)
+    end
 
     -- 还原连接器
     if expect_connector and self.connector_id and #self.connector_id ~= 0 then
-        expect_connector.pcall:Reload(ctx, self.connector_id, expect_connector.AuxId, 3)
+        expect_connector.pcall:Reload(ctx, expect_connector.Bom, self.connector_id, expect_connector.AuxId, 3)
     end
+    log:notice('Clear temp data successfully')
 end
 
 -- 记录失败日志
@@ -284,13 +286,13 @@ local function wait_upgrade_finish(bus, task_id)
 end
 
 -- 查询SR升级对象
-local function wait_srupgrade_object(group_position)
+local function wait_srupgrade_object(group_position, uid)
     local query_count = 0
     -- 2分钟左右
     while query_count < 120 do
         log:debug('get csr object: loop = %d', query_count)
         for _, v in pairs(sr_upg_service.get_instance().sr_upgrade_list) do
-            if v.position == group_position then
+            if v.position == group_position and v.mds_obj.UID == uid then
                 return true
             end
         end
@@ -441,12 +443,13 @@ function maintenance_csr:import_csr_task(ctx, object_name, file_path, file_name)
 
     task_mgmt.update_task_prop(self.task_id, {Progress = 60})
     -- CSR升级
-    ok, rsp = pcall(wait_srupgrade_object, expect_connector.GroupPosition)
+    ok, rsp = pcall(wait_srupgrade_object, expect_connector.GroupPosition, uid)
     if not ok or not rsp then
         log:error('get csr upgrade object failed, error is %s', rsp)
         quit_import(self, ctx, file_name, dir_path, expect_connector, object_name)
         return
     end
+    utils.remove_file(IMPORT_CSR_PATH)
     log:notice('Start to upgrade csr')
     task_mgmt.update_task_prop(self.task_id, {Progress = 100})
     log:operation(ctx:get_initiator(), 'general_hardware',
