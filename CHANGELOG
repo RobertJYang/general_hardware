@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.36] -2025-12-10
+修复导入CSR失败后连接器无法查询的问题
+
 ## [1.90.35] -2025-12-10
 vrd温度变化用例更新
 
