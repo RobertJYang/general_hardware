@@ -612,3 +612,36 @@ function TestUnitManager:test_start_serial_riser_mcu_status_task_error_handling(
         error(test_err)
     end
 end
+
+function TestUnitManager:test_on_add_object_complete()
+    local temp_func = client.PFirmwareInventoryFirmwareInventoryAdd
+    local add_object_flag = false
+    unit_manager.cpu_board_position = {}
+    unit_manager.exp_board_position = {
+        [1] = 'TestPosition2'
+    }
+    unit_manager.logic_fw = {
+        [1] = {
+            position = 'TestPosition2',
+            csr = {
+                Name = 'EXU_CPLD_Test'
+            },
+            get_fw_version = function()
+                return '0.00'
+            end,
+            get_fw_location = function()
+                return 'TestPosition2'
+            end
+        }
+    }
+    unit_manager.npu_boards = {}
+    client.PFirmwareInventoryFirmwareInventoryAdd = function()
+        add_object_flag = true
+        return true
+    end
+
+    unit_manager:on_add_object_complete('TestPosition2')
+    lu.assertEquals(add_object_flag, true)
+
+    client.PFirmwareInventoryFirmwareInventoryAdd = temp_func
+end
