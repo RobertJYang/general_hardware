@@ -312,9 +312,7 @@ local function get_valid_fw(manager, pos, unit_name)
     local result = {}
     local fw_name = "^" .. unit_name .. "_CPLD" -- 逻辑器件名称不为XXX_CPLD时无法匹配时会在on_add_object阶段处理
     for _, v in pairs(manager.logic_fw) do
-        if v.position == pos and (string.find(v.csr.Name, 'CPLD1') or
-            v:get_fw_version(defs.START_RYTRY_TIME) ~= "0.00") and
-            string.match(v.csr.Name, fw_name) then -- on_add_object阶段中匹配用的fw_info.id引用了该Name值
+        if v.position == pos and string.match(v.csr.Name, fw_name) then -- on_add_object阶段中匹配用的fw_info.id引用了该Name值
             table.insert(result, v)
         end
     end
