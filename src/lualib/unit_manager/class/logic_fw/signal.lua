@@ -441,7 +441,7 @@ function signal.active_callback(ctx, system_id, firmware_type)
 
     -- 屏蔽CPLD的访问
     if valid_condition == defs.VALID_CONDITION_STR.RESET_BMC then
-        set_all_smc_accessibility(system_id, signal.fw_list, false, 1800)
+        set_all_smc_accessibility(system_id, signal.fw_list, false, 300)
     end
 
     local ok, err = pcall(function()
