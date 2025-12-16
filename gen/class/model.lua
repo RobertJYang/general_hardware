@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2025 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -1356,7 +1356,7 @@ local NpuBoards = {
                     }
                 },
                 ['rsp'] = {{['baseType'] = 'U8[]', ['param'] = 'FailedList'}},
-                ['privilege'] = {'ConfigureSelf'}
+                ['privilege'] = {'BasicSetting'}
             }
         }
     },
@@ -1366,7 +1366,7 @@ local NpuBoards = {
             ['property_defaults'] = {},
             ['privileges'] = {
                 ['path'] = privilege.ReadOnly,
-                ['methods'] = {['SetNpuPowerCap'] = privilege.ConfigureSelf}
+                ['methods'] = {['SetNpuPowerCap'] = privilege.BasicSetting}
             },
             ['interface_types'] = npu_boards_intf_types
         },

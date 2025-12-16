@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.42] -2025-12-16
+修改设置NPU模组功耗封顶的资源协作接口权限为BasicSetting
+
 ## [1.90.41] -2025-12-16
 修复cpld插件升级过程中出现超时失败及概率性失败问题
 

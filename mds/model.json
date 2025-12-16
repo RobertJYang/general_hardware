@@ -824,7 +824,7 @@
             "bmc.kepler.Systems.Board.NpuBoards": {
                 "methods": {
                     "SetNpuPowerCap": {
-                        "privilege":["ConfigureSelf"],
+                        "privilege":["BasicSetting"],
                         "req": {
                             "PowerCapConfigs": {}
                         },
