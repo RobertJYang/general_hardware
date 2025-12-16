@@ -89,7 +89,7 @@ function comm_fun.get_prop(dev_obj, name)
     if not dev_obj or not name then
         return nil
     end
-    
+
     local ok, rsp_code, val = pcall(function()
         return dev_obj:get_property(name)
     end)

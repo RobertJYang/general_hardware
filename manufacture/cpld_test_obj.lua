@@ -9,7 +9,6 @@
 
 local skynet = require 'skynet'
 local log = require 'mc.logging'
-local context = require 'mc.context'
 local signal = require 'mc.signal'
 local cmn = require 'common'
 
@@ -30,7 +29,7 @@ end
 
 function cpld_test_obj:add_cpld_test(object)
     local retry_times = 10
-    for i = 1, retry_times do
+    for _ = 1, retry_times do
         for _, v in ipairs(cpld_test_obj.logic_fw) do
             v.test_chip_nums = 0
             local refname = string.format('%s', object.RefLogicFirmware)

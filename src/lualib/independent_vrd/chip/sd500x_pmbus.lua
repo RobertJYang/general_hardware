@@ -20,7 +20,6 @@ local parse_hex = require 'independent_vrd.tool.parse_hex'
 local APP_START = 0x00100000   -- PFlash烧录起始地址
 local APP_FILE_LEN = 48 * 1024 -- 48k大小
 local PMBUS_READ_HEAD_LEN = 3
-local PMBUS_WRITE_HEAD_LEN = 2
 local PMBUS_PEC_LEN = 1
 local PAGE_BLKHEAD_LEN = 5
 local PAGE_BLKDATA_LEN = 16

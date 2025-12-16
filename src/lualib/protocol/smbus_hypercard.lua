@@ -356,7 +356,7 @@ function hypercard_chip:CardInfo(obj, property, data)
         return hypercard_cfg[property].handle_func(input)
     elseif operation == 'Write' then
         local ok
-        local write_data = {}
+        local write_data
         for i, _ in ipairs(offset) do
             if not data or not data[i] then
                 error(string.format('chip[%s] write failed, write data is nil', hypercard_cfg[property].chip))

@@ -89,8 +89,8 @@ local function load_cpld_single(obj_fw, upg_file, file_type)
 end
 
 local function get_upg_valid_file_cnt(file_path, file_type)
-    local valid_vme_path = nil
-    local cpld_vme_path = nil
+    local valid_vme_path
+    local cpld_vme_path
     local cnt = 0
     for i = 1, MAX_CPLD_UPDATE_FILE_NUM do
         valid_vme_path = string.format('%svalid%02d.%s', file_path, i, file_type)
@@ -103,12 +103,12 @@ local function get_upg_valid_file_cnt(file_path, file_type)
 end
 
 local function load_cpld_with_chip_id(logic_fw, cpld_info, upg_cfg, file_path, upgrade_list, hot_upgrade)
-    local valid_vme_path = nil
-    local cpld_vme_path = nil
-    local file_id = 0
+    local valid_vme_path
+    local cpld_vme_path
+    local file_id
     local success_times = 0
     local file_num = get_upg_valid_file_cnt(file_path, upg_cfg.file_type)
-    local chip_id = 0
+    local chip_id
     -- bypass偏移使能
     local ok, error = pcall(logic_fw.chip_info.SetBypassMode,
                             logic_fw.chip_info, require'mc.context'.new(), true)
@@ -149,8 +149,8 @@ local function load_cpld_with_chip_id(logic_fw, cpld_info, upg_cfg, file_path, u
 end
 
 local function load_cpld_with_file_nums(logic_fw, cfg, file_path)
-    local valid_vme_path = nil
-    local cpld_vme_path = nil
+    local valid_vme_path
+    local cpld_vme_path
     local success_times = 0
     -- bypass偏移去使能
     local ok, error = pcall(logic_fw.chip_info.SetBypassMode,
@@ -309,7 +309,8 @@ function process:write_file_to_flash(fw, file_path, device_fd)
     if not file_fd then
         error(string.format('[fpga]open fpga upgrade package failed: %s', err))
     end
-    local ok, err = pcall(function()
+    local ok
+    ok, err = pcall(function()
         log:notice('[fpga] start erasing and writing flash')
         mtd_api.erase(device_fd, mtd_prop.FLASH_START_ADDRESS, erase_length)
         file_fd:seek('set', mtd_prop.FLASH_START_ADDRESS)
@@ -387,16 +388,16 @@ function process:upgrade_fpga_by_flash(fpga_signal, file_path)
     local release_path, fw_name = self:extract_upgrade_file(file_path) --加载升级文件
     log:debug('release_path is %s, fw_name is %s', release_path, fw_name)
 
-    local ok, fpga_fw_list = pcall(function() 
+    local ok, fpga_fw_list = pcall(function()
         return process:find_fpga_fw_with_uid(fpga_signal, fw_name)
     end)
     if not ok then
-        return defs.RET.ERR 
+        return defs.RET.ERR
     end
-    
+
     utils.secure_tar_unzip(file_path, release_path, 0x6400000, 1024) -- 解压文件
     for _, fpga_fw in ipairs(fpga_fw_list) do
-        local ok = pcall(function() 
+        ok = pcall(function()
             self:install_spi_driver(fpga_fw) -- cpld mux + spi驱动安装
         end)
         if not ok then
@@ -404,13 +405,13 @@ function process:upgrade_fpga_by_flash(fpga_signal, file_path)
             pcall(function()
                 process:close_remove_driver_and_reset_mux(nil, fpga_fw) -- 失败后卸载
             end)
-            return defs.RET.ERR 
+            return defs.RET.ERR
         end
 
         local device_fd = mtd_api.open(mtd_prop.DEVNAME_MTD, mtd_prop.O_SYNC_RDWR)
         local dst_path = release_path .. 'fpga.bin'
 
-        local write_ok = pcall(function() 
+        local write_ok = pcall(function()
             self:write_file_to_flash(fpga_fw, dst_path, device_fd) -- 将fpga.bin写入flash
         end)
 
@@ -432,14 +433,14 @@ function process:upgrade_fpga_by_flash(fpga_signal, file_path)
             return defs.RET.ERR
         end
     end
-    
-    return defs.RET.OK     
+
+    return defs.RET.OK
 end
 
 function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade)
     -- 输入路径/dev/shm/upgrade/Firmware
     local release_path, fw_name = self:extract_upgrade_file(file_path) --加载升级文件
-    local one_fw_ret = defs.RET.OK
+    local one_fw_ret
     local final_ret = defs.RET.OK
     local is_need_valid = false
     for _, cfg in ipairs(cfg_list) do

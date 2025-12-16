@@ -202,12 +202,8 @@ local function upgrade_task(upg_vrd_obj, valid_path, system_id, firmware_type)
     -- 解压固件
     utils.secure_tar_unzip(upgrade_path, valid_path, 0x6400000, 1024)  -- 最大解压限制100M
     local valid_details = {
-        upgraded_cnt = 0,
-        upgrade_list = {},
-        upgrade_list_cnt = #upgrade_list,
-        valid_path = valid_path,
-        upgrade_ret_code = defs.RET.OK,
-        firmware_type = firmware_type,
+        upgraded_cnt = 0, upgrade_list = {}, upgrade_list_cnt = #upgrade_list,
+        valid_path = valid_path, upgrade_ret_code = defs.RET.OK, firmware_type = firmware_type,
         ever_send_file_success = 0
     }
     for fw_index, fw_obj in pairs(upgrade_list) do

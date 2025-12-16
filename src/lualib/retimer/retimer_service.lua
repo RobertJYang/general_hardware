@@ -39,7 +39,7 @@ function retimer_service:on_add_object(class_name, object, position)
                     obj:register_firmware_info()
                     self.retimer_collection[object.name] = obj
                     log:notice('add object, class: %s, name: %s, position: %s', class_name, object.name, position)
-                    return 
+                    return
                 end
                 log:error("Failed to obtain %s ChipType: %s", object.name, object.ChipType)
             end)

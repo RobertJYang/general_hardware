@@ -134,7 +134,7 @@ function gpu_mgmt:synchronize_property(bus, device_path, resource_obj)
         comm_defs.MDB_INTERFACE, 'GetObject',
         'a{ss}sas', ctx.get_context_or_default(),
         device_path,
-        { comm_defs.PCIE_DEVICE_INTERFACE, comm_defs.PCIE_CARD_INTERFACE, comm_defs.PROCESSOR_INTERFACE, 
+        { comm_defs.PCIE_DEVICE_INTERFACE, comm_defs.PCIE_CARD_INTERFACE, comm_defs.PROCESSOR_INTERFACE,
         comm_defs.GPU_INTERFACE, comm_defs.GPU_POWER_INTERFACE, comm_defs.GPU_STATUS_INTERFACE,
         comm_defs.MEMORY_INTERFACE })
     if not ret then
@@ -230,7 +230,7 @@ function gpu_mgmt:init_obj(device_path)
     pcall(function()
         if self.objects[device_path] then
             log:notice('[device_mgmt]init_obj already exist, device_path is %s', device_path)
-            return 
+            return
         end
         local resource_obj, position = self:create_resource_obj(self.bus, device_path)
         if resource_obj then
@@ -263,9 +263,9 @@ end
 
 function gpu_mgmt:del_obj(device_path)
     pcall(function()
-        if not self.objects[device_path] then 
+        if not self.objects[device_path] then
             log:notice('[device_mgmt]del_obj not exist, device_path is %s', device_path)
-            return 
+            return
         end
 
         local resource_obj = self.objects[device_path]

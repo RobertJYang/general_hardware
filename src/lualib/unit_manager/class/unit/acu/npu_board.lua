@@ -9,22 +9,22 @@
 
 
 local class = require 'mc.class'
-local c_acu = require 'unit_manager.class.unit.acu.acu'
 local log = require 'mc.logging'
+local bs = require 'mc.bitstring'
+local utils = require 'mc.utils'
+local c_tasks = require 'mc.orm.tasks'
+local mdb = require 'mc.mdb'
+local context = require 'mc.context'
+local c_acu = require 'unit_manager.class.unit.acu.acu'
 local smc = require 'protocol.smc'
 local i3c = require 'protocol.i3c'
-local bs = require 'mc.bitstring'
 local file_sec = require 'utils.file'
 local cmn = require 'common'
-local utils = require 'mc.utils'
 local utils_core = require 'utils.core'
 local vos = require 'utils.vos'
 local cjson = require 'cjson'
 local event = require 'infrastructure.event'
 local skynet = require 'skynet'
-local c_tasks = require 'mc.orm.tasks'
-local mdb = require 'mc.mdb'
-local context = require 'mc.context'
 local npu_enums = require 'unit_manager.class.unit.acu.npu_enums'
 
 ---@class NpuBoard: ACU @NPU板
@@ -277,29 +277,7 @@ function c_npu_board:on_dump_mcu_log_cb()
     vos.system_s("/bin/cp", "-r", log_path, socboard_path)
 end
 
-
-function c_npu_board:init_npu_board_health()
-    local ok
-    local alarm_list
-    local access_success = false
-    for i = 1, 10, 1 do
-        ok, alarm_list = event.get_latest_alarm_list(self.bus)
-        -- 第一次访问成功后在sleep 60s确保所有的告警上树
-        if ok and access_success then
-            log:notice('Get latest alarm list successfully, name: %s', self.mds_obj.DeviceName)
-            break
-        end
-        if ok then
-            skynet.sleep(5000)
-            access_success = true
-        end
-        skynet.sleep(1000)
-    end
-
-    if not ok then
-        log:error('Init npu board health failed, name: %s err: %s', self.mds_obj.DeviceName, alarm_list)
-        return ok
-    end
+function c_npu_board:generate_fault_code(alarm_list)
     self.health = 0
     self.assert = 0
     self.fault_code = ''
@@ -337,6 +315,31 @@ function c_npu_board:init_npu_board_health()
     end
     log:notice('Init %s health: %s, assert: %s, fault code: %s',
         self.mds_obj.DeviceName, self.health, self.assert, self.fault_code)
+end
+
+function c_npu_board:init_npu_board_health()
+    local ok
+    local alarm_list
+    local access_success = false
+    for i = 1, 10, 1 do
+        ok, alarm_list = event.get_latest_alarm_list(self.bus)
+        -- 第一次访问成功后在sleep 60s确保所有的告警上树
+        if ok and access_success then
+            log:notice('Get latest alarm list successfully, name: %s', self.mds_obj.DeviceName)
+            break
+        end
+        if ok then
+            skynet.sleep(5000)
+            access_success = true
+        end
+        skynet.sleep(1000)
+    end
+
+    if not ok then
+        log:error('Init npu board health failed, name: %s err: %s', self.mds_obj.DeviceName, alarm_list)
+        return ok
+    end
+    self:generate_fault_code(alarm_list)
     return true
 end
 

@@ -81,7 +81,7 @@ return function(file, buf_len)
     end
     local data_table = {}
     local ch
-    local ret = HEX_FILE_PARSE_CONTINUE
+    local ret
 
     while true do
         while true do
@@ -97,7 +97,7 @@ return function(file, buf_len)
     end
 
     -- 将表转换为二进制字符串
-    local buffer_str = ''
+    local buffer_str
     local byte_array = {}
     for i = 0, #data_table do
         table.insert(byte_array, string.char(data_table[i]))

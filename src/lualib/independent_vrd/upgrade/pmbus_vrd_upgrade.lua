@@ -558,8 +558,8 @@ local function wait_vrd_objects_complete(self)
         for position, vrd_manager in pairs(self.vrd_manager_collection) do
             if not vrd_manager:is_objects_complete() then
                 all_complete = false
-                log:debug('[PMBus_Vrd] Waiting for objects to complete, position: %s, UID: %s', position, vrd_manager
-                .UID)
+                log:debug('[PMBus_Vrd] Waiting for objects to complete, position: %s, UID: %s',
+                    position, vrd_manager.UID)
                 break
             end
         end
@@ -613,7 +613,7 @@ function pmbus_vrd_upgrade:on_active_process(_, system_id, firmware_type)
     -- 更新生效状态为Apply
     update_active_status(firmware_type, firmware_type, 'Apply')
 
-    local ret_code = defs.RET.OK
+    local ret_code
     local cache_dir = defs.FW_VALID_FILE_DIR[defs.FIRMWARE_TYPE.UPGRADE]
 
     -- 查找缓存的升级文件

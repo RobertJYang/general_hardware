@@ -15,8 +15,8 @@ local security_object = class()
 
 local function copy_properties(dest_table, src_table)
     dest_table.Health = src_table.Health
-    log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, 
-        'Set security module self test result to (%s) successfully', 
+    log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK,
+        'Set security module self test result to (%s) successfully',
         (src_table.Health == 1) and "pass" or "fail")
     dest_table.Protocol = src_table.Protocol
     log:running(log.RLOG_INFO, 'Set security module specification type to (%s) successfully',
