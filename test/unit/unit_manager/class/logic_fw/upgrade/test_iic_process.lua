@@ -33,6 +33,45 @@ local fw_anlu_1 = {
     position = "123456"
 }
 
+
+local function get_filedata()
+    local len = 0x38800 + 1024
+    local data = string.rep("a", len)
+    return data
+end
+
+local fw_pango = {
+    smc_chip = {["bmc.kepler.Chip.BlockIO"] = {
+            Read = function()
+                return '\x03\x00\x02\x01' -- i2c模式+pango
+            end
+        }
+    },
+    i2c_upgrade_chip = {
+        PluginRequest=mock_plug,
+        Write = function() end
+    },
+    position = "123456"
+}
+
+local fw_pango_1 = {
+    smc_chip = {["bmc.kepler.Chip.BlockIO"] = {
+            Read = function()
+                return '\x03\x00\x02\x01' -- i2c模式+pango
+            end
+        }
+    },
+    i2c_upgrade_chip = {
+        PluginRequest=mock_plug,
+        Write = function()
+            if cmd == 0x20 then
+                error("write fail")
+            end
+        end
+    },
+    position = "123456"
+}
+
 function TestIICProcess:setupClass()
     ori_open_s = file_sec.open_s
     ori_close = mc_utils.close
@@ -53,6 +92,18 @@ end
 
 function TestIICProcess:test_iic_upgrade_cpld_anlu()
     local ret = iic_process.i2c_load_cpld(fw_anlu_1, '/tmp', _, _, _)
+    lu.assertEquals(ret, 0)
+end
+
+function TestIICProcess:test_iic_upgrade_cpld_pango()
+    mc_utils.close = get_filedata
+    local ret = iic_process.i2c_load_cpld(fw_pango, '/tmp', _, _, _)
+    lu.assertEquals(ret, 0)
+end
+
+function TestIICProcess:test_iic_upgrade_cpld_pango_1()
+    mc_utils.close = get_filedata
+    local ret = iic_process.i2c_load_cpld(fw_pango_1, '/tmp', _, _, _)
     lu.assertEquals(ret, 0)
 end
 

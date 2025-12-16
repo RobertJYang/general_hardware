@@ -8,18 +8,18 @@
 -- See the Mulan PSL v2 for more details.
 
 -- Description: 执行I2C升级CPLD
-local skynet = require 'skynet'
 local smc_interface = require 'unit_manager.class.logic_fw.upgrade.interface.smc_interface'
-local defs = require 'unit_manager.class.logic_fw.comm_defs'
+local skynet = require 'skynet'
+local context = require 'mc.context'
 local log = require 'mc.logging'
 local vos = require 'utils.vos'
-local bs = require "mc.bitstring"
-local utils = require 'mc.utils'
-local file_sec = require 'utils.file'
-local context = require 'mc.context'
-local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
-local client = require 'general_hardware.client'
 local cmn = require 'common'
+local utils = require 'mc.utils'
+local bs = require "mc.bitstring"
+local file_sec = require 'utils.file'
+local client = require 'general_hardware.client'
+local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
+local defs = require 'unit_manager.class.logic_fw.comm_defs'
 
 local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
@@ -140,7 +140,9 @@ local function upgrade_cpld_anlu(chip, upg_file_path, position)
         return defs.RET.ERR
     end
     log:notice('[CPLD]step 3:erase sector successfully')
-    ok = skynet.unpack(chip:PluginRequest(context.new(), 'general_hardware', 'iic_upgrade_anlu',
+    local ctx = context.new()
+    ctx.Timeout = 300 --plug超时时间设置为5分钟
+    ok = skynet.unpack(chip:PluginRequest(ctx, 'general_hardware', 'iic_upgrade_anlu',
         skynet.packstring(upg_file_path, max_write_len, delay, written_len)))
     if not ok then
         return defs.RET.ERR
