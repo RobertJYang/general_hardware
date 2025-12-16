@@ -2740,6 +2740,12 @@ local RiserCard = {
         },
         ['Container'] = {['usage'] = {'CSR'}, ['baseType'] = 'String', ['validator'] = riser_card_class_types.Container},
         ['Count'] = {['baseType'] = 'U8', ['default'] = 0, ['validator'] = riser_card_class_types.Count},
+        ['CpldTestReg'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U32',
+            ['default'] = 4294967295,
+            ['validator'] = riser_card_class_types.CpldTestReg
+        },
         ['CpldTestNum'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U8',
@@ -2754,6 +2760,7 @@ local RiserCard = {
         ['RefSMCChip'] = riser_card_class_types.RefSMCChip.default[1],
         ['Container'] = riser_card_class_types.Container.default[1],
         ['Count'] = 0,
+        ['CpldTestReg'] = 4294967295,
         ['CpldTestNum'] = 1
     },
     ['mdb_prop_configs'] = {

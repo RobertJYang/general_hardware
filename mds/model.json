@@ -1876,6 +1876,13 @@
                 "baseType": "U8",
                 "default": 0
             },
+            "CpldTestReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32",
+                "default": 4294967295
+            },
             "CpldTestNum": {
                 "usage": [
                     "CSR"

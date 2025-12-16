@@ -45,7 +45,9 @@ function TestUnit:test_cpld_self_test_reg()
         end
     }
     unit.fail_count_list = {1}
-
+    unit.mds_obj.remote_ref_props = {
+        ['CpldTestReg'] = true
+    }
     local ok = pcall(function ()
         return unit:cpld_self_test()        
     end)
