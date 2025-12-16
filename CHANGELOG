@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.43] -2025-12-16
+修复当uid长度不是20时，csr导入失败
+
 ## [1.90.42] -2025-12-16
 修改设置NPU模组功耗封顶的资源协作接口权限为BasicSetting
 
