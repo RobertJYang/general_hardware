@@ -171,28 +171,16 @@ function dpu_object.new(obj, position)
     end
     init_inventory(obj)
     return setmetatable({
-        dpucard = obj[DPUCARD_INTF],
-        dpucard_metrics = obj[DPUCARD_METRICS_INTF],
-        dpucard_fault = obj[DPUCARD_FAULT_INTF],
-        dpucard_processor = obj[DPUCARD_PROCESSOR_INTF],
-        dpucard_system = obj[DPUCARD_SYSTEM_INTF],
-        dpucard_inventory = obj[DPUCARD_INVENTORY_INTF],
-        heartbeat_debounce = 0,
-        mcu_reset_time = 10,
-        power_read_fail_timestamp = 0,
-        pciecard = obj[PCIECARD_INTF],
-        ref_chip = obj['RefChip'],
-        lock_chip = obj['LockChip'],
-        ref_id_chip = obj['RefIdChip'],
-        ref_dpu_frudata = obj['RefFrudata'],
-        inner = obj,
-        std_smbus = get_std_smbus(obj['RefChip']),
-        dpu_position = position,
-        mcu_fw_id = string.format('MCU_DPU_%s', position),
-        cpld_fw_id = string.format('CPLD_DPU_%s', position),
-        cpld1_fw_id = string.format('CPLD1_DPU_%s', position),
-        cpld2_fw_id = string.format('CPLD2_DPU_%s', position),
-        vrd_fw_id = string.format('DPU_VRD_%s', position),
+        dpucard = obj[DPUCARD_INTF], dpucard_metrics = obj[DPUCARD_METRICS_INTF],
+        dpucard_fault = obj[DPUCARD_FAULT_INTF], dpucard_processor = obj[DPUCARD_PROCESSOR_INTF],
+        dpucard_system = obj[DPUCARD_SYSTEM_INTF], dpucard_inventory = obj[DPUCARD_INVENTORY_INTF],
+        heartbeat_debounce = 0, mcu_reset_time = 10, power_read_fail_timestamp = 0,
+        pciecard = obj[PCIECARD_INTF], ref_chip = obj['RefChip'], lock_chip = obj['LockChip'],
+        ref_id_chip = obj['RefIdChip'], ref_dpu_frudata = obj['RefFrudata'],
+        inner = obj, std_smbus = get_std_smbus(obj['RefChip']),
+        dpu_position = position, mcu_fw_id = string.format('MCU_DPU_%s', position),
+        cpld_fw_id = string.format('CPLD_DPU_%s', position), cpld1_fw_id = string.format('CPLD1_DPU_%s', position),
+        cpld2_fw_id = string.format('CPLD2_DPU_%s', position), vrd_fw_id = string.format('DPU_VRD_%s', position),
         -- "-"为占位符，通过厂商ID替换
         mcu_fw_raw = {
             f1 = 'mcu_-.bin', -- 大于等于6.0
@@ -206,13 +194,8 @@ function dpu_object.new(obj, position)
         vrd_fw_raw = {
             f1 = 'vrd_00.hex', -- 只有一个厂商，固定名称
             f2 = string.format('vrd_%x.hex', obj['BoardID'])},
-        mcu_err_list = {},
-        component_dpucard = nil,
-        uid = obj['UID'],
-        firmware_name = '',
-        exact_conn = {},
-        mutex_conn = {},
-        dpu_type = ''
+        mcu_err_list = {}, component_dpucard = nil, uid = obj['UID'],
+        firmware_name = '', exact_conn = {}, mutex_conn = {}, dpu_type = ''
     }, dpu_object)
 end
 

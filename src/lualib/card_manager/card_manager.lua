@@ -56,7 +56,7 @@ end
 -- 关联对应的MCU升级对象
 function card_manager:task_set_ref_mcu_obj(obj)
     cmn.skynet.fork(function ()
-        local mcu_obj = nil
+        local mcu_obj
         local time_out = 60
         local mcu_service
         repeat

@@ -10,7 +10,6 @@
 local skynet = require 'skynet'
 local log = require 'mc.logging'
 local context = require 'mc.context'
-local mdb = require 'mc.mdb'
 local vos = require 'utils.vos'
 local ipmi = require 'ipmi'
 local comp_code = ipmi.types.Cc
@@ -97,7 +96,7 @@ local function get_cpld_check_result(logic_fw, test_obj, chip_index, case_index)
         local gpio_drv = gpio.new()
         ok, result = pcall(gpio.init, gpio_drv, test_obj.RefBusIndex, 0)
         if ok then
-            ok, result = pcall(gpio.read, gpio_drv, test_obj.RefBusIndex, 0)
+            _, result = pcall(gpio.read, gpio_drv, test_obj.RefBusIndex, 0)
         end
         ok, _ = pcall(gpio.close, gpio_drv)
         if not ok then
@@ -183,9 +182,9 @@ end
 local function load_test_cpld_process(logic_fw, test_obj, file_path, file_type)
     local index = test_obj.CpldIndex
     drivers:set_upg_cpld_chip(logic_fw.chip_info, index - 1)
-    local ret = 0
+    local ret
     local check_flag = true
-    local check_result = true
+    local check_result
     for k, v in ipairs(test_obj.TestFirmwares) do
         local cpld_case_path = string.format('%s%s', file_path, v)
         ret = load_test_case_single(logic_fw, cpld_case_path, file_type)
@@ -372,7 +371,7 @@ end
 
 function cpld_space_test.load_test_cpld_with_lock(logic_fw, cfg, release_path, fw_list)
     local lock_time = 600
-    local ret = defs.RET.OK
+    local ret
     if #logic_fw.test_object == 0 then
         log:error('get space test object list empty, fw id = %s.', logic_fw.id)
         cpld_space_test.save_cplds_test_result(logic_fw, logic_fw.test_chip_nums, cpld_space_test.STATUS.FAIL)

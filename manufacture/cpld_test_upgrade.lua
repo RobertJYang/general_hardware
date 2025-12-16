@@ -40,7 +40,7 @@ end
 local function set_power_state_for_test(bus, operate_type, reason)
     set_powerctrl_type(bus, operate_type, reason)
     local power_state
-    for i = 1, 30 do
+    for _ = 1, 30 do
         if fructl.is_multihost_type(bus) then
             power_state = fructl.get_chassis_power_status(bus, 1)
         else
@@ -98,7 +98,7 @@ end
 
 function cpld_test_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, parameters)
     local version = ""
-    local ret = defs.RET.OK
+    local ret
 
     -- 检测是否FPAG或者cpld正在升级
     if defs.UPGRADING_FPGA == 1 or defs.UPGRADING_CPLD == 1 then

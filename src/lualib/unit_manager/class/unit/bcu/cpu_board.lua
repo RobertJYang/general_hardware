@@ -10,8 +10,8 @@
 
 local skynet = require 'skynet'
 local class = require 'mc.class'
-local c_bcu = require 'unit_manager.class.unit.bcu.bcu'
 local log = require 'mc.logging'
+local c_bcu = require 'unit_manager.class.unit.bcu.bcu'
 local cmn = require 'common'
 
 ---@class CpuBoard: BCU @CPU板
@@ -132,8 +132,8 @@ function c_cpu_board:task_update_logic_version()
                 multi_logic_version.CPLD2, multi_logic_version.CPLD3)
             end
 
-            if multi_logic_version.CPLD1 and multi_logic_version.CPLD2
-                and multi_logic_version.CPLD3 then
+            if multi_logic_version.CPLD1 and multi_logic_version.CPLD2 and
+                multi_logic_version.CPLD3 then
                 break
             end
 

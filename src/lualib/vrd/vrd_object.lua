@@ -12,8 +12,8 @@ local bs = require 'mc.bitstring'
 local log = require 'mc.logging'
 local enums = require 'ipmi.enums'
 local vrd_enums = require 'vrd.enum.vrd_enums'
-local client = require 'general_hardware.client'
 local vrd_mgmt = require 'vrd.vrd_mgmt_obj'
+local client = require 'general_hardware.client'
 
 local channel_type = enums.ChannelType
 local comp_code = ipmi.types.Cc
@@ -192,12 +192,15 @@ function vrd_object:update_vrd_voltage()
         end
     end
     -- 未获取到对应类型电压时不更新属性
-    self.vrd.Cpu0v9TACore = self.voltage_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID
-                                .TA + 1] or self.vrd.Cpu0v9TACore
-    self.vrd.Cpu0v75DDRVDD = self.voltage_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID
-                                 .NOT_EXIST + 1] or self.vrd.Cpu0v75DDRVDD
-    self.vrd.Cpu0v9TBCore = self.voltage_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID
-                                .TB + 1] or self.vrd.Cpu0v9TBCore
+    self.vrd.Cpu0v9TACore =
+        self.voltage_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] or
+            self.vrd.Cpu0v9TACore
+    self.vrd.Cpu0v75DDRVDD =
+        self.voltage_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] or
+            self.vrd.Cpu0v75DDRVDD
+    self.vrd.Cpu0v9TBCore =
+        self.voltage_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TB + 1] or
+            self.vrd.Cpu0v9TBCore
     self.vrd.Cpu0v9Uncore =
     self.voltage_info_table[vrd_enums.POWER_TYPE.UNCORE + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] or
         self.vrd.Cpu0v9Uncore
@@ -205,8 +208,9 @@ function vrd_object:update_vrd_voltage()
         self.voltage_info_table[vrd_enums.POWER_TYPE.Nimbus + 1][vrd_enums.POWER_DIEID.NA + 1] or self.vrd.Cpu0v8NADVDD
     self.vrd.Cpu0v8NBDVDD =
         self.voltage_info_table[vrd_enums.POWER_TYPE.Nimbus + 1][vrd_enums.POWER_DIEID.NB + 1] or self.vrd.Cpu0v8NBDVDD
-    self.vrd.Cpu1v1DDRVddq = self.voltage_info_table[vrd_enums.POWER_TYPE.VDDQ + 1][vrd_enums.POWER_DIEID
-                                 .NOT_EXIST + 1] or self.vrd.Cpu1v1DDRVddq
+    self.vrd.Cpu1v1DDRVddq =
+        self.voltage_info_table[vrd_enums.POWER_TYPE.VDDQ + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] or
+            self.vrd.Cpu1v1DDRVddq
 end
 
 function vrd_object:update_vrd_temp()
@@ -216,20 +220,24 @@ function vrd_object:update_vrd_temp()
         end
     end
     -- 未获取到对应类型温度时不更新属性
-    self.vrd.CpuTACoreTemp = self.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID
-                                .TA + 1] or self.vrd.CpuTACoreTemp
+    self.vrd.CpuTACoreTemp =
+        self.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TA + 1] or
+            self.vrd.CpuTACoreTemp
     self.vrd.CpuDDRVDDTemp =
         self.temperature_info_table[vrd_enums.POWER_TYPE.DDR + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] or
             self.vrd.CpuDDRVDDTemp
-    self.vrd.CpuTBCoreTemp = self.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID
-                                .TB + 1] or self.vrd.CpuTBCoreTemp
+    self.vrd.CpuTBCoreTemp =
+        self.temperature_info_table[vrd_enums.POWER_TYPE.CORE + 1][vrd_enums.POWER_DIEID.TB + 1] or
+            self.vrd.CpuTBCoreTemp
     self.vrd.CpuUncoreTemp =
         self.temperature_info_table[vrd_enums.POWER_TYPE.UNCORE + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] or
             self.vrd.CpuUncoreTemp
-    self.vrd.CpuNADVDDTemp = self.temperature_info_table[vrd_enums.POWER_TYPE.Nimbus + 1][vrd_enums.POWER_DIEID
-                                .NA + 1] or self.vrd.CpuNADVDDTemp
-    self.vrd.CpuNBDVDDTemp = self.temperature_info_table[vrd_enums.POWER_TYPE.Nimbus + 1][vrd_enums.POWER_DIEID
-                                .NB + 1] or self.vrd.CpuNBDVDDTemp
+    self.vrd.CpuNADVDDTemp =
+        self.temperature_info_table[vrd_enums.POWER_TYPE.Nimbus + 1][vrd_enums.POWER_DIEID.NA + 1] or
+            self.vrd.CpuNADVDDTemp
+    self.vrd.CpuNBDVDDTemp =
+        self.temperature_info_table[vrd_enums.POWER_TYPE.Nimbus + 1][vrd_enums.POWER_DIEID.NB + 1] or
+            self.vrd.CpuNBDVDDTemp
     self.vrd.CpuDDRVddqTemp =
         self.temperature_info_table[vrd_enums.POWER_TYPE.VDDQ + 1][vrd_enums.POWER_DIEID.NOT_EXIST + 1] or
             self.vrd.CpuDDRVddqTemp

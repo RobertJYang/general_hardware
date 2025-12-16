@@ -123,9 +123,9 @@ function mcu_service:listen_vrd_abnormal(obj)
     end
 end
 
-function mcu_service:get_vrd_info()	
-    for _, mcu in pairs(self.bcu_mcu_collection) do	
-        local ok, vrd_info = pcall(function ()	
+function mcu_service:get_vrd_info()
+    for _, mcu in pairs(self.bcu_mcu_collection) do
+        local ok, vrd_info = pcall(function ()
            return mcu:get_vrd_info()
         end)
         if ok and vrd_info then

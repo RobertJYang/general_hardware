@@ -401,9 +401,9 @@ dpu_enums.pxe_option_table_r = {
 
 dpu_enums.pxe_option_log_table = {
     ["UefiIpv4"] = "UEFI PXE(IPV4)",
-    ["HttpsIpv4"] = "https PXE(IPV4)",        
-    ["HttpsIpv4AndIpv6"] = "https PXE(IPV4 & IPV6)", 
-    ["HttpsIpv6"] = "https PXE(IPV6)",         
+    ["HttpsIpv4"] = "https PXE(IPV4)",
+    ["HttpsIpv4AndIpv6"] = "https PXE(IPV4 & IPV6)",
+    ["HttpsIpv6"] = "https PXE(IPV6)",
     ["UefiIpv6"] = "UEFI PXE(IPV6)",
     ["UefiIpv4AndIpv6"] = "UEFI PXE(IPV4 & IPV6)"
 }

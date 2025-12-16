@@ -149,7 +149,7 @@ function mcu_object:update_version_by_mcu(bus)
 end
 
 function mcu_object:repeat_get_version()
-    local version = ''
+    local version
     local timeout = 30
     repeat
         version = self:get_mcu_version()

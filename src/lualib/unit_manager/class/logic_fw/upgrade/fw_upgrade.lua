@@ -109,7 +109,7 @@ end
 function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, parameters)
     local version = ""
     local ret = defs.RET.OK
-    local index = 1
+    local index
 
     -- 检测是否FPAG正在升级
     if defs.UPGRADING_FPGA == 1 then

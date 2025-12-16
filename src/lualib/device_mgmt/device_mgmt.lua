@@ -26,7 +26,7 @@ function m:init()
     end)
     if not ok then
         log:notice('[device_mgmt] error %s', ret)
-    end 
+    end
 end
 
 return singleton(m)

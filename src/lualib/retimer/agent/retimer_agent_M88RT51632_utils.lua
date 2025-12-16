@@ -28,16 +28,16 @@ local function get_retimer_temp(protocol, args)
             return false, nil
         end
     end
-    local args = {addr = args.sts_reg, use_pec = args.use_pec}
+    local args_local = {addr = args.sts_reg, use_pec = args.use_pec}
     -- 参考SDK手册，直到第16位为1，即读温度成功
-    local ok, msg = protocol:retimer_loop_read(args, function(msg)
+    local ok, msg = protocol:retimer_loop_read(args_local, function(msg)
         return ((msg >> 16) & 0x1) == 1
     end)
     if not ok then
         log:error('fail to read retimer temperature, retimer_loop_read fail: %s', msg)
         return false, nil
     end
-    ok, msg = protocol:retimer_read(args)
+    ok, msg = protocol:retimer_read(args_local)
     if not ok then
         log:error('fail to read retimer temperature, final retimer read fail: %s', msg)
         return false, nil

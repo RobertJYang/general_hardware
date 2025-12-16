@@ -10,19 +10,19 @@
 -- Description: 升级对象
 local skynet = require 'skynet'
 local log = require 'mc.logging'
-local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 local utils = require 'mc.utils'
+local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 local utils_core = require 'utils.core'
-local cmn = require 'common'
 local file_sec = require 'utils.file'
+local cmn = require 'common'
 local chip_lock_singleton = require 'chip_lock'
 local defs = require 'mcu.upgrade.defs'
 
-local RET_OK = 0
-local RET_ERR = -1
 local ROOT_USER_GID = 0 -- root用户组id 0
 local OPERATOR_GID = 200 -- 操作者用户组id 200
 local MCU_UPGRADE_TRY_COUNT = 3
+local RET_OK = 0
+local RET_ERR = -1
 
 local upgrade_object = {}
 upgrade_object.__index = upgrade_object

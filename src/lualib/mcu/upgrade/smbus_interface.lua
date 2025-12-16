@@ -196,7 +196,7 @@ function smbus_interface:send_mcu_req(type, data, process_callback)
     local length = #tostring(data)
     local lun = 0
     local offset = 0
-    local written_len = 0
+    local written_len
     local write_data_batch = {}
     local str, req
     while offset < length do
@@ -243,7 +243,6 @@ function smbus_interface:send_mcu_req(type, data, process_callback)
             log:error('smbus send data to mcu failed, err: %s', err)
             return false
         end
-        write_data_batch = {}
     end
 
     return true
