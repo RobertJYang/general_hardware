@@ -3143,6 +3143,13 @@
                         }
                     ]
                 },
+                "CpldTestReg": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        }
+                    ]
+                },
                 "CpldTestNum": {
                     "allOf": [
                         {

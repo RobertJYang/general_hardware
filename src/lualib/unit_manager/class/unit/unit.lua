@@ -245,7 +245,7 @@ function c_unit:cpld_self_test()
     local ok, val_read = pcall(function()
         return self:get_prop('CpldTestReg')
     end)
-    if not ok or val_read == nil then
+    if not ok or val_read == nil or not self.mds_obj.remote_ref_props['CpldTestReg'] then
         return
     end
     local ret = self.mds_obj:get_property('CpldTestReg')

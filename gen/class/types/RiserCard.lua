@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2025 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -57,6 +57,52 @@ function TCpldTestNum:unpack(_)
 end
 
 MRiserCard.CpldTestNum = TCpldTestNum
+
+---@class MRiserCard.CpldTestReg
+---@field CpldTestReg integer
+local TCpldTestReg = {}
+TCpldTestReg.__index = TCpldTestReg
+TCpldTestReg.group = {}
+
+local function TCpldTestReg_from_obj(obj)
+    return setmetatable(obj, TCpldTestReg)
+end
+
+function TCpldTestReg.new(CpldTestReg)
+    return TCpldTestReg_from_obj({CpldTestReg = CpldTestReg or 4294967295})
+end
+---@param obj MRiserCard.CpldTestReg
+function TCpldTestReg:init_from_obj(obj)
+    self.CpldTestReg = obj.CpldTestReg or 4294967295
+end
+
+function TCpldTestReg:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TCpldTestReg.group)
+end
+
+TCpldTestReg.from_obj = TCpldTestReg_from_obj
+
+TCpldTestReg.proto_property = {'CpldTestReg'}
+
+TCpldTestReg.default = {0}
+
+TCpldTestReg.struct = {{name = 'CpldTestReg', is_array = false, struct = nil}}
+
+function TCpldTestReg:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'CpldTestReg', self.CpldTestReg, 'uint32', false, errs, need_convert)
+
+    TCpldTestReg:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TCpldTestReg.proto_property, errs, need_convert)
+    return self
+end
+
+function TCpldTestReg:unpack(_)
+    return self.CpldTestReg
+end
+
+MRiserCard.CpldTestReg = TCpldTestReg
 
 ---@class MRiserCard.Count
 ---@field Count integer

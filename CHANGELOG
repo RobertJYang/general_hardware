@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.39] -2025-12-16
+支持Riser卡CPLD自检
+
 ## [1.90.38] -2025-12-15
 cpld升级过程中屏蔽访问，超时时间下调为5分钟
 
