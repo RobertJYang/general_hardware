@@ -66,6 +66,17 @@ function maintenance_csr:init()
     self.tracer = trace.get_tracer('general_hardware')
 end
 
+-- 获取的文件长度为需要升级的CSR的UID长度
+local function get_file_size(file_path)
+    local file_obj = file_sec.open_s(file_path, "r")
+    if not file_obj then
+        log:error('Open file failed!')
+        return 0
+    end
+    local file_size = file_obj:seek("end")
+    file_obj:close()
+    return file_size
+end
 function maintenance_csr:enrich_start_span(name, attribute, span_ctx)
     if not self.tracer then
         return nil
@@ -135,14 +146,16 @@ local function process_package_info(file_path)
         1024
     )
 
-    local tmp_uid_path = '/dev/shm/uid'
+    local tmp_uid_path = '/dev/shm/tmp/uid'
     ret = vos.system_s('/bin/sh', '-c', 'ls ' .. dir_path .. '| grep .bin &> ' .. tmp_uid_path)
     if ret ~= 0 then
         log:error('excute cmd failed')
         return
     end
 
-    local uid = file_sec.read_file_s(tmp_uid_path, 20)
+    local uid, tmp_uid_path_content
+    tmp_uid_path_content = file_sec.read_file_s(tmp_uid_path, get_file_size(tmp_uid_path))
+    uid = string.match(tmp_uid_path_content, "(%w+)%.bin")
     utils.remove_file(tmp_uid_path)
     log:notice('upgrade file uid = %s', uid)
     return dir_path, uid
