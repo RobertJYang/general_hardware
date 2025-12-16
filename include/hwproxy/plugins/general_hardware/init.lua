@@ -320,6 +320,23 @@ local function set_by_pass(chip)
     return retry_chip_write(10, 10, chip, I2C_UPGRADE_CMD, data)
 end
 
+local function retry_chip_write_by_pass(wait, retries, chip, cmd, data)
+    local ok = false
+    local rsp
+    for _ = 1, retries do
+        ok, rsp = pcall(function ()
+            return chip_write(chip, cmd, data)
+        end)
+        if ok then
+            return ok, rsp
+        end
+        skynet.sleep(wait)
+        log:error('[CPLD]write data faild, error: %s', rsp)
+        set_by_pass(chip) --写失败后需要添加写使能，否则后续重试会写入失败
+    end
+    return ok, rsp
+end
+
 -- I2C文件传输数据域格式
 local smc_transfer_file_data = bs.new([[<<
     flag:8,
@@ -356,7 +373,7 @@ function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len, delay, writte
             data = str
         }) .. '\x00'
         set_by_pass(chip)
-        ok, err = retry_chip_write(3, 3, chip, I2C_UPGRADE_CMD, pack_data)
+        ok, err = retry_chip_write_by_pass(3, 3, chip, I2C_UPGRADE_CMD, pack_data)
         skynet.sleep(delay)
         if not ok then
             log:error('[CPLD]write flash(%s) failed, error: %s', offset, err)
