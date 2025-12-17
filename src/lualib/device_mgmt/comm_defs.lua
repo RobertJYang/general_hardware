@@ -31,7 +31,7 @@ comm_defs.OBJECT_PROPERTIES_INTERFACE = 'bmc.kepler.Object.Properties'
 comm_defs.ORG_PROPERTIES_INTERFACE = 'org.freedesktop.DBus.Properties'
 
 comm_defs.PCIE_GPU_CARD_DEVICE_PATH_PATTERN = '/bmc/dev/Systems/1/PCIeGpuCard'
-comm_defs.GPU_SUFFIX = '/Gpu/1'
+comm_defs.GPU_SUFFIX = '/GraphicsController/1'
 comm_defs.MEMORY_SUFFIX = '/Memory/1'
 
 return comm_defs

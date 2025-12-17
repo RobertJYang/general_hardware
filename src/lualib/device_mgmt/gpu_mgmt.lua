@@ -70,8 +70,8 @@ local PROP_TABLE = {
         ['InfoRomVersion'] = 'InfoRomVersion',
         ['BuildDate'] = 'BuildDate',
         ['UUID'] = 'UUID',
-        ['GPUUtilization'] = 'Utilization',
-        ['PrimaryGPUTemperatureCelsius'] = 'TemperatureCelsius'
+        ['Utilization'] = 'GPUUtilization',
+        ['TemperatureCelsius'] = 'PrimaryGPUTemperatureCelsius'
     },
     ["bmc.dev.Gpu.Power"] = {
         ['PowerWatts'] = 'PowerWatts',
