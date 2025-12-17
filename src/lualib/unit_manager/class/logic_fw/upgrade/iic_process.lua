@@ -358,7 +358,7 @@ function i2c_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_i
         local component_fw_list = get_applicable_component_fw(system_id, cfg, fw_list)
         if #component_fw_list == 0 then
             log:error('no match component: firmware uid = %s', cfg.uid)
-            return defs.RET.ERR, is_need_valid
+            return defs.RET.MATCH_FAIL, is_need_valid
         end
         -- uid适用情况下，解压在与Firmware同级文件夹
         utils.secure_tar_unzip(
