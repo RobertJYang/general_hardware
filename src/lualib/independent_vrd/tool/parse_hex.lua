@@ -95,6 +95,7 @@ return function(file, buf_len)
             break
         end
     end
+    fp:close()
 
     -- 将表转换为二进制字符串
     local buffer_str

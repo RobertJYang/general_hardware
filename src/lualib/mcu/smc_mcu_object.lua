@@ -7,16 +7,16 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
+local skynet = require 'skynet'
 local class = require 'mc.class'
 local log = require 'mc.logging'
+local utils = require 'mc.utils'
 local mcu_object_base = require 'mcu.mcu_object'
 local subcomp = require 'mcu.upgrade.sub_component'
 local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 local cmn = require 'common'
-local file_sec = require 'utils.file'
-local utils = require 'mc.utils'
 local json = require 'cjson'
-local skynet = require 'skynet'
+local file_sec = require 'utils.file'
 local utils_core = require 'utils.core'
 local vos = require 'utils.vos'
 local fructl = require 'mcu.upgrade.fructl_handler'

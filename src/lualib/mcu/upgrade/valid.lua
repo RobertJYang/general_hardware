@@ -8,18 +8,18 @@
 -- See the Mulan PSL v2 for more details.
 
 -- Description: 定义VRD升级的生效过程
-local log = require 'mc.logging'
 local skynet = require 'skynet'
+local log = require 'mc.logging'
 local context = require 'mc.context'
-local defs = require 'mcu.upgrade.defs'
-local vos = require 'utils.vos'
 local utils = require 'mc.utils'
+local vos = require 'utils.vos'
 local utils_core = require 'utils.core'
 local client = require 'general_hardware.client'
 local cmn = require 'common'
-local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
+local defs = require 'mcu.upgrade.defs'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local MCU_ENUMS = require 'mcu.enum.mcu_enums'
+local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
 
 local valid = {
     valid_list = {}
