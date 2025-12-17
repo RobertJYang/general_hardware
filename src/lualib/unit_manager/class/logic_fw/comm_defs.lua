@@ -65,7 +65,8 @@ defs.RET = {
     OK = 0,
     ERR = (-1),
     OTHERS_UPGRADING = 248,
-    IN_UPGRADING = 36
+    IN_UPGRADING = 36,
+    MATCH_FAIL = 38
 }
 
 defs.CPLD_SUPPLIER_MODE = {

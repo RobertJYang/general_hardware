@@ -12,6 +12,8 @@ local iic_process = require 'unit_manager.class.logic_fw.upgrade.iic_process'
 local mc_utils = require 'mc.utils'
 local file_sec = require 'utils.file'
 local skynet = require 'skynet'
+local vos = require 'utils.vos'
+local defs = require 'unit_manager.class.logic_fw.comm_defs'
 
 TestIICProcess = {}
 
@@ -75,6 +77,7 @@ local fw_pango_1 = {
 function TestIICProcess:setupClass()
     ori_open_s = file_sec.open_s
     ori_close = mc_utils.close
+    ori_get_file_accessible = vos.get_file_accessible
 
     file_sec.open_s = function ()
         return {read=function () return 0 end}
@@ -82,12 +85,21 @@ function TestIICProcess:setupClass()
     mc_utils.close = function ()
         return 'test'
     end
+    vos.get_file_accessible = function(file_path)
+        if file_path == '/dev/shm/upgrade/Firmware' then
+            return true
+        end
+        return false
+    end
 end
 
 function TestIICProcess:teardownClass()
     --recover function
     file_sec.open_s = ori_open_s
     mc_utils.close = ori_close
+    if ori_get_file_accessible then
+        vos.get_file_accessible = ori_get_file_accessible
+    end
 end
 
 function TestIICProcess:test_iic_upgrade_cpld_anlu()
@@ -105,6 +117,35 @@ function TestIICProcess:test_iic_upgrade_cpld_pango_1()
     mc_utils.close = get_filedata
     local ret = iic_process.i2c_load_cpld(fw_pango_1, '/tmp', _, _, _)
     lu.assertEquals(ret, 0)
+end
+
+-- 测试iic_upgrade_cpld函数，当没有匹配的组件时返回MATCH_FAIL (覆盖line 361)
+function TestIICProcess:test_iic_upgrade_cpld_no_match_component()
+    local db = {}
+    local fw_list = {
+        {
+            system_id = 1,
+            uid = 100,
+            name = 'test_fw'
+        }
+    }
+    local cfg_list = {
+        {
+            name = 'Firmware',
+            uid = 200,  -- 不匹配的UID
+            check_fw_uid_exist = function(fw)
+                return false  -- 返回false，导致没有匹配的组件
+            end
+        }
+    }
+    local file_path = '/dev/shm/upgrade/Firmware'
+    local system_id = 1
+    local firmware_type = 0
+    local parameters = {}
+
+    local ret, is_need_valid = iic_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_id, firmware_type, parameters)
+    lu.assertEquals(ret, defs.RET.MATCH_FAIL)
+    lu.assertEquals(is_need_valid, false)
 end
 
 return TestIICProcess

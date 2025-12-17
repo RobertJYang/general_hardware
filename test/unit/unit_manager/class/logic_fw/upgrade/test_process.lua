@@ -418,3 +418,44 @@ function TestProcess:test_find_fpga_fw_with_uid_no_complist()
     lu.assertEquals(ok, false)
 end
 
+-- 测试upgrade_component_cpld函数，当没有匹配的组件时返回MATCH_FAIL (覆盖line 455)
+function TestProcess:test_upgrade_component_cpld_no_match_component()
+    local db = {}
+    local system_id = 1
+    local fw_list = {
+        {
+            system_id = 1,
+            uid = 100,
+            name = 'test_fw',
+            csr = {
+                Name = 'CPLD'
+            },
+            switch_to_firmware_route = function() end,
+            switch_to_default_route = function() end,
+            update_chip_lock = function() return true, 0 end,
+            update_chip_unlock = function() return true, 0 end,
+            chip_info = {
+                SetBypassMode = function() end
+            }
+        }
+    }
+    local cfg_list = {
+        {
+            name = 'Firmware1',
+            uid = 200,  -- 不匹配的UID
+            check_fw_uid_exist = function(fw)
+                return false  -- 返回false，导致没有匹配的组件
+            end,
+            file_type = 'vme',
+            chip_num = 1
+        }
+    }
+    local file_path = '/dev/shm/upgrade/Firmware1'
+    local upgrade_list = {1}
+    local hot_upgrade = false
+
+    local ret, is_need_valid = process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade)
+    lu.assertEquals(ret, defs.RET.MATCH_FAIL)
+    lu.assertEquals(is_need_valid, false)
+end
+
