@@ -10,9 +10,9 @@
 -- Description: 升级服务
 local singleton = require 'mc.singleton'
 local log = require 'mc.logging'
+local context = require 'mc.context'
 local fw_mgmt = require 'general_hardware.client'
 local defs = require 'mcu.upgrade.defs'
-local context = require 'mc.context'
 local upgrade_service_object = require 'mcu.upgrade.upgrade_service.upgrade_service_object'
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 

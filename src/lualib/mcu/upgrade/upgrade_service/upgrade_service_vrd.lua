@@ -10,18 +10,19 @@
 -- Description: vrd升级
 local skynet = require 'skynet'
 local utils = require 'mc.utils'
-local utils_core = require 'utils.core'
 local log = require 'mc.logging'
 local context = require 'mc.context'
+local utils_core = require 'utils.core'
 local vos = require 'utils.vos'
 local fw_mgmt = require 'general_hardware.client'
 local parser_cfg = require 'mcu.upgrade.parser_cfg'
 local defs = require 'mcu.upgrade.defs'
-local cmn = require 'common'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local fw_vrd_valid = require 'mcu.upgrade.valid'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
 local MCU_ENUMS = require 'mcu.enum.mcu_enums'
+local cmn = require 'common'
+
 
 local upgrade_service_vrd = {}
 upgrade_service_vrd.__index = upgrade_service_vrd
