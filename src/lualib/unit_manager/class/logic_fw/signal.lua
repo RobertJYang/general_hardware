@@ -12,14 +12,14 @@ local skynet = require 'skynet'
 local utils = require 'mc.utils'
 local log = require 'mc.logging'
 local context = require 'mc.context'
+local defs = require 'unit_manager.class.logic_fw.comm_defs'
+local fw_upgrade = require 'unit_manager.class.logic_fw.upgrade.fw_upgrade'
+local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
+local fpga_signal = require 'unit_manager.class.logic_fw.fpga.fpga_signal'
+local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 local fw_mgmt_client = require 'general_hardware.client'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local cmn = require 'common'
-local defs = require 'unit_manager.class.logic_fw.comm_defs'
-local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
-local fpga_signal = require 'unit_manager.class.logic_fw.fpga.fpga_signal'
-local fw_upgrade = require 'unit_manager.class.logic_fw.upgrade.fw_upgrade'
-local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 
 local ret_ok <const> = 0
 local ret_err <const> = -1
@@ -63,6 +63,7 @@ local function get_active_condition(db, fw)
 
     local customize_sign = db.CustomizeSign({Id = 'customsize_sign'})
     if customize_sign then
+        log:notice('[CPLD]get customize ActiveCondition from db, value = %s', customize_sign.ActiveCondition)
         return customize_sign.ActiveCondition
     end
 
