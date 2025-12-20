@@ -86,7 +86,8 @@ local function send_register_active_action(active_condition, active_mode, active
     local param = {}
     param[#param+1] = {Key = 'FirmwareId', Value = 'CPLD'}
     param[#param+1] = {Key = 'FirmwareType', Value = 'CPLD'}
-    param[#param+1] = {Key = 'ActiveCondition', Value = active_condition}
+    -- ActiveCondition如果获取为nil，需要默认值
+    param[#param+1] = {Key = 'ActiveCondition', Value = active_condition or defs.VALID_CONDITION_STR.POWER_OFF}
     param[#param+1] = {Key = 'ActiveMode', Value = active_mode}
     param[#param+1] = {Key = 'ActiveStatus', Value = active_status}
     local ok, err = pcall(function()
