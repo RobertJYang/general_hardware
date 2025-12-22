@@ -38,14 +38,14 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
     <tr>
         <td>2025/7/16</td>
         <td>1.0</td>
-        <td>支持Tianchi_Arch的独立VRD管理和升级（mp2882文件）</td>
+        <td>支持SMC协议流程的独立VRD管理和升级（mp2882文件）</td>
         <td>mao_0v0</td>
         <td>/</td>
     </tr>
     <tr>
         <td>2025/10/22</td>
         <td>2.0</td>
-        <td>新增Non-Tianchi_Arch支持，基于PMBus协议实现VRD直接管理和升级</td>
+        <td>新增PMBus协议流程支持，基于PMBus协议实现VRD直接管理和升级</td>
         <td>mao_0v0</td>
         <td>/</td>
     </tr>
@@ -79,16 +79,6 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
         <td>Power Management Bus</td>
         <td>电源管理总线协议</td>
     </tr>
-    <tr>
-        <td>Tianchi_Arch</td>
-        <td>Tianchi Architecture</td>
-        <td>天池架构，通过SMC协议与CPLD通信的VRD管理</td>
-    </tr>
-    <tr>
-        <td>Non-Tianchi_Arch</td>
-        <td>Non-Tianchi Architecture</td>
-        <td>非天池架构，通过PMBus协议直接与VRD芯片通信管理<</td>
-    </tr>
 </table>
 
 [TOC]
@@ -108,7 +98,7 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
 <!-- 描述该需求交付的整体功能，主要实现XXX功能，解决XXX问题，明确方案如何实现 -->
 本功能主要实现VRD固件的独立升级管理，支持两种架构下的VRD管理和升级：
 
-### 1.2.1 Tianchi_Arch VRD管理
+### 1.2.1 SMC协议流程 VRD管理
 
 1. **通信链路**：
    - BMC通过I2C链路连接CPLD
@@ -119,29 +109,34 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
    - CPLD控制VRD芯片升级
    - 完整的生命周期管理（准备、执行、验证、生效）
 3. **多芯片支持**：
-   - 已支持Tianchi_Arch的VRD芯片升级
+   - 已支持SMC协议流程的VRD芯片升级
    - 基于CPLD的统一访问接口
 4. **升级状态监控**：
    - 通过SMC协议获取状态反馈
    - 实时监控升级进度
    - 错误检测和处理
 
-### 1.2.2 Non-Tianchi_Arch VRD管理
+### 1.2.2 PMBus协议流程 VRD管理
 1. **通信链路**：
    - BMC通过I2C链路直接与VRD芯片通信
    - 当前仅支持PMBus协议（预留其他协议扩展接口）
    - 无需中间控制器（如CPLD）
-2. **芯片自发现配置数量**：
-   - 直接扫描升级对象个数确定升级数量
-   - 使用PMBus协议交互
-   - 支持配置PMBus通信地址
+2. **芯片管理机制**：
+   - 通过ind_vrd_manager按position和UID分组管理多个VRD芯片
+   - 使用VrdId区分同一管理器内的不同芯片（从1开始递增）
+   - 使用PMBus协议交互，支持配置PMBus通信地址
+   - 版本信息通过拼接所有芯片版本号生成
 3. **独立升级流程**：
-   - 针对不同芯片不同地址进行升级
-   - 通过PMBus协议直接进行固件烧录和验证
-   - 提供专用的hex文件解析
+   - **公共框架**：ind_vrd_manager统一管理多个芯片，依次调用每个芯片的upgrade方法
+   - **芯片特定实现**：每个PMBus芯片实现自己的升级流程，当前sd500x实现了固件升级+配置升级
+   - 通过PMBus协议直接进行固件烧录和验证（芯片特定）
+   - 提供专用的hex文件解析工具（芯片可复用）
+   - 支持批量升级多个芯片，公共框架依次执行
 4. **状态监控和保护**：
    - 通过PMBus协议直接与VR芯片交互
-   - PMBus通信异常保护，重试
+   - PMBus通信异常保护，支持重试机制（MAX_RETRY=10）
+   - 支持上电锁保护，防止升级过程中系统上电
+   - 支持上电状态缓存升级包，下电后自动生效
 
 ## 1.3 功能场景
 <!-- 描述该需求的业务使用场景，内容包括：
@@ -160,13 +155,13 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
 
 ### 1.3.3 主要场景及子场景
 
-#### 场景1：Tianchi_Arch VRD固件升级
+#### 场景1：SMC协议流程 VRD固件升级
 - 单个VRD芯片升级
 - 通过SMC协议与CPLD通信
 - CPLD控制VRD芯片升级
-- 支持Tianchi_Arch下的VRD管理
+- 支持SMC协议流程下的VRD管理
 
-#### 场景2：Non-Tianchi_Arch VRD固件升级
+#### 场景2：PMBus协议流程 VRD固件升级
 - 通过PMBus协议直接升级
 - 预留不同芯片自行扩展接口
 
@@ -174,12 +169,12 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
 <!-- 描述该需求交付的功能列表，内容包括：列出功能详细描述，标题、描述。 -->
 | 功能编号 | 功能标题 | 功能描述 | 适用架构 |
 | ------- | ------- | -------- | -------- |
-| 1 | VRD固件版本查询 | 支持查询系统中所有VRD芯片的当前固件版本信息，包括版本号、发布日期、兼容性信息等 | Tianchi_Arch/Non-Tianchi_Arch |
-| 2 | VRD固件独立升级 | 支持独立VRD芯片的独立升级，包括升级准备、执行、验证和生效 | Tianchi_Arch/Non-Tianchi_Arch |
-| 3 | VRD固件升级状态监控 | 提供升级过程的实时状态监控，包括进度显示、错误处理和结果反馈 | Tianchi_Arch/Non-Tianchi_Arch |
-| 4 | VRD固件升级历史管理 | 记录和管理VRD固件升级的历史信息，包括升级时间、版本变更、操作人员等 | Tianchi_Arch/Non-Tianchi_Arch |
-| 5 | PMBus通信管理 | 实现通过PMBus协议与VRD芯片的直接通信，包括地址扫描、协议解析等（预留其他协议扩展） | Non-Tianchi_Arch |
-| 6 | VRD芯片对象动态配置 | 配置单个VRD芯片升级对象 | Non-Tianchi_Arch |
+| 1 | VRD固件版本查询 | 支持查询系统中所有VRD芯片的当前固件版本信息，包括版本号、发布日期、兼容性信息等 | SMC协议流程/PMBus协议流程 |
+| 2 | VRD固件独立升级 | 支持独立VRD芯片的独立升级，包括升级准备、执行、验证和生效 | SMC协议流程/PMBus协议流程 |
+| 3 | VRD固件升级状态监控 | 提供升级过程的实时状态监控，包括进度显示、错误处理和结果反馈 | SMC协议流程/PMBus协议流程 |
+| 4 | VRD固件升级历史管理 | 记录和管理VRD固件升级的历史信息，包括升级时间、版本变更、操作人员等 | SMC协议流程/PMBus协议流程 |
+| 5 | PMBus通信管理 | 实现通过PMBus协议与VRD芯片的直接通信，包括地址扫描、协议解析等（预留其他协议扩展） | PMBus协议流程 |
+| 6 | VRD芯片对象动态配置 | 配置单个VRD芯片升级对象 | PMBus协议流程 |
 
 # 2.功能设计
 ## 2.1 总体方案分析
@@ -192,10 +187,32 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
 ```mermaid
 classDiagram
     %% 服务类
-    class independent_vrd_service {
+    class ind_vrd_service {
+        <<singleton>>
+        -smc_ind_vrd_collection: table[]
+        -pmbus_vrd_manager_collection: table[]
         +init()
         +on_add_object()
-        +init_chip_by_type()
+        +on_add_object_complete()
+        +on_delete_object()
+        +parse_firmware_type()
+    }
+
+    %% PMBus架构管理器
+    class ind_vrd_manager {
+        +UID: string
+        +BoardType: string
+        +SoftwareId: string
+        -vrd_chips: table[]
+        -objects_complete: boolean
+        +new()
+        +add_chip()
+        +get_chip_count()
+        +get_all_version()
+        +register_firmware_info()
+        +update_firmware_version()
+        +vrd_upgrade()
+        +set_vrd_valid_flag()
     }
 
     %% 基础类
@@ -203,6 +220,7 @@ classDiagram
         <<abstract>>
         +register_firmware_inventory()
         +init()
+        +insert_subcomp_detail()
     }
 
     %% 基础对象
@@ -218,31 +236,64 @@ classDiagram
         +new()
     }
 
+    %% SMC架构扩展基类
+    class smc_vrd_chip_base {
+        <<abstract>>
+        +register_firmware_inventory()
+        +init()
+    }
+
+    %% PMBus架构扩展基类
+    class pmbus_vrd_chip_base {
+        <<abstract>>
+        +get_version()
+        +upgrade()
+        +valid_vrd()
+        +check_chip_accessible()
+    }
+
     %% 芯片实现类
-    class Non-Tianchi_Arch {
+    class mp2882_smc {
+        +register_firmware_inventory()
+        +init()
+    }
+
+    class sd500x_pmbus {
         +VrdId: U8
         +CpuId: U8
         +RefChip: U8[]
         +CompRefChip: U8[]
         +Address: U32
         +CompAddress: U32
+        +get_version()
+        +upgrade()
+        +valid_vrd()
+    }
+
+    %% 扩展芯片类（示例）
+    class other_smc_vrd_chip {
+        <<extension>>
+        +register_firmware_inventory()
         +init()
     }
 
-    class Tianchi_Arch {
-        +init()
-    }
-
-    class other_vrd_chip {
-        +init()
+    class other_pmbus_vrd_chip {
+        <<extension>>
+        +get_version()
+        +upgrade()
+        +valid_vrd()
     }
 
     %% 关系定义
-    independent_vrd_service ..> Non-Tianchi_Arch : loads
-    independent_vrd_service ..> Tianchi_Arch : loads
-    independent_vrd_service ..> other_vrd_chip : loads
+    ind_vrd_service "1" o-- "*" smc_vrd_chip_base : manages SMC
+    ind_vrd_service "1" o-- "*" ind_vrd_manager : manages PMBus
+    ind_vrd_manager "1" o-- "*" pmbus_vrd_chip_base : manages chips
     smc_mcu_object --|> mcu_object_base : extends
-    Tianchi_Arch --|> smc_mcu_object : extends
+    smc_vrd_chip_base --|> smc_mcu_object : extends
+    mp2882_smc --|> smc_vrd_chip_base : extends
+    other_smc_vrd_chip --|> smc_vrd_chip_base : extends
+    sd500x_pmbus ..|> pmbus_vrd_chip_base : implements
+    other_pmbus_vrd_chip ..|> pmbus_vrd_chip_base : implements
     smc_mcu_object "1" o-- "*" sub_component : manages
 ```
 
@@ -253,88 +304,99 @@ classDiagram
     class upgrade_subject {
         <<singleton>>
         -upgrade_observers: table
+        -active_observers: table
+        -firmware_parsers: table
         +on_upgrade_prepare()
         +on_upgrade_process()
         +on_upgrade_finish()
+        +on_active_process()
         +register_upgrade_observer()
         +register_active_observer()
-        +notify_observers()
+        +register_firmware_parser()
     }
-
-    %% 关系定义
-    independent_vrd_service --|> upgrade_subject : implements
-    upgrade_subject --> Non-Tianchi_Arch : notifies
-    upgrade_subject --> Tianchi_Arch : notifies
-    upgrade_subject --> other_vrd_chip : notifies
-    Tianchi_Arch --|> vrd_upgrade : implements
 
     %% 独立VRD服务框架
-    class independent_vrd_service {
-        -ind_vrd_collection: table[]
+    class ind_vrd_service {
+        <<singleton>>
+        -smc_ind_vrd_collection: table[]
+        -pmbus_vrd_manager_collection: table[]
+        -smc_vrd_upgrade_obj: smc_vrd_upgrade
+        -pmbus_vrd_upgrade_obj: pmbus_vrd_upgrade
         +init()
-        +new()
-        +get_vrd_count()
-        +create_vrd_firmware()
     }
 
-    %% 芯片实现类
-    class Non-Tianchi_Arch {
-        +prepare_upgrade()
-        +process_upgrade()
-        +finish_upgrade()
-    }
-
-    class Tianchi_Arch {
-        +on_upgrade_prepare()
-        +on_upgrade_process()
-        +on_upgrade_finish()
-    }
-
-    class other_vrd_chip {
-        <<extension>>
-        +on_upgrade_prepare()
-        +on_upgrade_process()
-        +on_upgrade_finish()
-        +new()
-    }
-
-    %% Non-Tianchi_Arch的工具类
-    class hex_parser {
-        +parse_file()
-        +validate_format()
-    }
-
-    class chip_communicator {
-        +check_existence()
-        +switch_mode()
-        +write_flash()
-        +read_die_id()
-        +read_version()
-    }
-
-    %% 关系定义
-    Non-Tianchi_Arch ..> hex_parser : uses
-    Non-Tianchi_Arch ..> chip_communicator : uses
-    
-    %% 升级管理层
-    class vrd_upgrade {
+    %% SMC架构升级处理
+    class smc_vrd_upgrade {
+        -bus: table
+        -db: table
+        -is_activing: boolean
         -vrd_collection: table[]
+        -_upgrade_service: upgrade_service_vrd
         +on_upgrade_prepare()
         +on_upgrade_process()
         +on_upgrade_finish()
-        +new()
+        +on_active_process()
+        +is_upgrading_or_activing()
     }
-    
+
+    %% PMBus架构升级处理
+    class pmbus_vrd_upgrade {
+        -bus: table
+        -db: table
+        -is_activing: boolean
+        -is_upgrading: boolean
+        -vrd_manager_collection: table[]
+        -upgrade_vrd_manager: ind_vrd_manager
+        +on_upgrade_prepare()
+        +on_upgrade_process()
+        +on_upgrade_finish()
+        +on_active_process()
+        +is_upgrading_or_activing()
+    }
+
+    %% PMBus架构管理器
+    class ind_vrd_manager {
+        -vrd_chips: table[]
+        +vrd_upgrade()
+        +update_firmware_version()
+        +set_vrd_valid_flag()
+    }
+
+    %% SMC架构升级服务
     class upgrade_service_vrd {
         +on_upgrade_prepare()
         +on_upgrade_process()
         +on_upgrade_finish()
-        +new()
+        +get_vrd_load()
     }
-    
-    %% 组合关系
-    vrd_upgrade "1" *-- "1" upgrade_service_vrd : delegates
-    
+
+    %% 芯片实现类
+    class mp2882_smc {
+        +register_firmware_inventory()
+    }
+
+    class sd500x_pmbus {
+        +upgrade()
+        +get_version()
+        +valid_vrd()
+        +upgrade_firmware()
+        +upgrade_cfg()
+    }
+
+    %% 工具类
+    class parse_hex {
+        +parse_file()
+    }
+
+    %% 关系定义
+    upgrade_subject --> smc_vrd_upgrade : notifies
+    upgrade_subject --> pmbus_vrd_upgrade : notifies
+    ind_vrd_service ..> upgrade_subject : uses singleton
+    smc_vrd_upgrade "1" *-- "1" upgrade_service_vrd : delegates
+    pmbus_vrd_upgrade "1" o-- "*" ind_vrd_manager : manages
+    ind_vrd_manager "1" o-- "*" sd500x_pmbus : manages chips
+    sd500x_pmbus ..> parse_hex : uses
+    smc_vrd_upgrade o-- "*" mp2882_smc : manages
 ```
 
 #### 2.1.1.2 开发视图
@@ -361,21 +423,21 @@ graph TB
     
     subgraph "general_hardware组件"
         subgraph "主要服务"
-            A[independent_vrd_service]
-            VU[vrd_upgrade]
+            A[ind_vrd_service]
+            SVU[smc_vrd_upgrade]
+            PVU[pmbus_vrd_upgrade]
             USV[upgrade_service_vrd]
+            IVM[ind_vrd_manager]
         end
         
         subgraph "芯片实现"
-            B[Tianchi_Arch]
-            C[other_vrd_chip]
+            B[mp2882_smc]
+            SD[sd500x_pmbus]
             D[smc_mcu_object]
-            SD[Non-Tianchi_Arch]
         end
         
         subgraph "工具类"
-            HP[hex_parser]
-            CC[chip_communicator]
+            HP[parse_hex]
         end
         
         subgraph "子组件"
@@ -384,18 +446,20 @@ graph TB
         
         %% 服务层关系
         A -.-> E
-        E --> B
-        E --> C
-        E --> SD
+        E --> SVU
+        E --> PVU
+        SVU --> USV
+        PVU --> IVM
+        IVM --> SD
         
         %% 芯片层关系
         B --> D
         D --> SC
         SD --> HP
-        SD --> CC
         
         %% 升级管理关系
-        VU --> USV
+        A --> SVU
+        A --> PVU
     end
     
     F --> E
@@ -404,7 +468,7 @@ graph TB
 #### 2.1.1.3 运行视图
 <!-- 运行视图面向系统运行，描述系统启动过程、运行期交互的视图，主要解决系统运行期交互，描述各可执行交付件在运行期的交互关系 -->
 
-##### 2.1.1.3.1 Tianchi_Arch架构运行视图
+##### 2.1.1.3.1 SMC协议流程运行视图
 ```mermaid
 sequenceDiagram
     participant App as 应用层
@@ -428,44 +492,45 @@ sequenceDiagram
     Service-->>App: 上报升级结果
 ```
 
-##### 2.1.1.3.2 Non-Tianchi_Arch架构运行视图
+##### 2.1.1.3.2 PMBus协议流程运行视图
 ```mermaid
 sequenceDiagram
     participant App as 应用层
-    participant Service as VRD Service
-    participant PMBus as PMBus协议层
-    participant I2C as I2C总线
+    participant Service as ind_vrd_service
+    participant Upgrade as pmbus_vrd_upgrade
+    participant Manager as ind_vrd_manager
+    participant Chip as sd500x_pmbus
     participant VRD as VRD芯片
 
     Note over App,VRD: 系统初始化阶段
     App->>Service: 初始化VRD服务
-    Service->>PMBus: 初始化PMBus协议栈
-    PMBus->>I2C: 配置I2C总线
-    PMBus->>VRD: 扫描并识别VRD芯片
+    Service->>Manager: 创建VRD管理器并加载芯片对象
+    Manager->>VRD: 通过PMBus协议识别VRD芯片
 
     Note over App,VRD: 运行时交互
     App->>Service: 发起升级请求
-    Service->>PMBus: 调用PMBus命令
-    PMBus->>I2C: 转换为I2C传输
-    I2C->>VRD: 执行PMBus命令
-    VRD-->>I2C: 返回状态
-    I2C-->>PMBus: 解析响应
-    PMBus-->>Service: 返回结果
-    Service-->>App: 上报升级结果
+    Service->>Upgrade: 解析固件类型
+    Upgrade->>Manager: 查找匹配的VRD管理器
+    Manager->>Chip: 依次升级每个芯片
+    Chip->>VRD: 通过PMBus协议执行升级命令
+    VRD-->>Chip: 返回升级结果
+    Chip-->>Manager: 更新版本信息
+    Manager-->>Upgrade: 返回升级结果
+    Upgrade-->>App: 上报升级结果
 ```
 
-两种架构的主要运行时差异：
+两种协议流程的主要运行时差异：
 1. **通信路径**
-   - Tianchi_Arch：openUBMC -> SMC协议 -> CPLD -> I2C总线 -> VRD芯片
-   - Non-Tianchi_Arch：openUBMC -> PMBus协议 -> I2C总线 -> VRD芯片
+   - SMC协议流程：openUBMC -> SMC协议 -> CPLD -> I2C总线 -> VRD芯片
+   - PMBus协议流程：openUBMC -> PMBus协议 -> I2C总线 -> VRD芯片
 
 2. **协议层次**
-   - Tianchi_Arch：使用SMC协议与CPLD通信，CPLD负责与VRD芯片的具体交互
-   - Non-Tianchi_Arch：直接使用PMBus协议，通过I2C总线与VRD芯片交互
+   - SMC协议流程：使用SMC协议与CPLD通信，CPLD负责与VRD芯片的具体交互
+   - PMBus协议流程：直接使用PMBus协议，通过I2C总线与VRD芯片交互
 
 3. **运行时特点**
-   - Tianchi_Arch：CPLD作为中间控制器，提供统一的访问接口
-   - Non-Tianchi_Arch：PMBus协议直接控制，无需中间控制器
+   - SMC协议流程：CPLD作为中间控制器，提供统一的访问接口
+   - PMBus协议流程：PMBus协议直接控制，无需中间控制器
 
 ### 2.1.2 内部依赖分析
 <!-- 是否涉及与其他组件接口依赖，如果涉及需要确认当前是否已完成，是否匹配当前需求开发诉求 -->
@@ -474,7 +539,7 @@ sequenceDiagram
 ### 2.1.3 外部依赖分析
 <!-- 是否涉及与平台SDK的依赖关系 -->
 
-#### 2.1.3.1 Tianchi_Arch依赖
+#### 2.1.3.1 SMC协议流程依赖
 1. **通信链路依赖**
    - BMC到CPLD的I2C链路可用
    - CPLD到VRD芯片的通信链路可用
@@ -485,12 +550,12 @@ sequenceDiagram
    - CPLD支持VRD芯片通信协议
 
 3. **功能依赖**
-   - CPLD需为Tianchi_Arch
+   - CPLD需支持SMC协议流程
    - CPLD支持VRD信息获取
    - CPLD支持VRD升级控制
    - VRD芯片支持通过CPLD升级
 
-#### 2.1.3.2 Non-Tianchi_Arch依赖
+#### 2.1.3.2 PMBus协议流程依赖
 1. **通信链路依赖**
    - BMC到VRD芯片的I2C链路可用
    - I2C总线驱动支持多设备访问
@@ -540,7 +605,7 @@ sequenceDiagram
 ### 2.1.11 用例场景分析
 <!-- 以表格的形式输出该需求涉及的用例场景 -->
 
-#### 2.1.11.1 Tianchi_Arch用例场景
+#### 2.1.11.1 SMC协议流程用例场景
 | 用例编号 | 用例名称 | 用例描述 | 前置条件 | 执行步骤 | 预期结果 |
 | ------- | ------- | ------- | ------- | ------- | ------- |
 | 1 | VRD固件版本查询 | 查询系统中所有VRD芯片的当前固件版本 | 系统正常运行 | 1. 调用版本查询接口<br>2. 解析返回结果 | 返回所有VRD芯片的版本信息 |
@@ -548,11 +613,11 @@ sequenceDiagram
 | 3 | VRD固件升级失败处理 | 处理VRD固件升级失败的情况 | 升级过程中发生错误 | 1. 检测升级失败<br>2. 记录错误信息 | 升级报错 |
 | 4 | VRD在os上电升级下电生效 | os上电升级返回成功但是实际下电才生效 | os上电| 1. os上电升级VRD固件<br>2. 执行os下电<br>3. VRD生效 | VRD生效成功 |
 
-#### 2.1.11.2 Non-Tianchi_Arch用例场景
+#### 2.1.11.2 PMBus协议流程用例场景
 | 用例编号 | 用例名称 | 用例描述 | 前置条件 | 执行步骤 | 预期结果 |
 | ------- | ------- | ------- | ------- | ------- | ------- |
 | 1 | VRD芯片自动发现 | 自动扫描并识别系统中的VRD芯片 | I2C总线可用 | 1. 扫描I2C地址<br>2. PMBus协议识别<br>3. 配置芯片信息 | 成功识别所有VRD芯片 |
-| 2 | Non-Tianchi_Arch芯片升级 | 通过I2C直接升级Non-Tianchi_Arch芯片固件 | 芯片已识别且可访问 | 1. 解析hex文件<br>2. 进入Boot ROM模式<br>3. 烧录固件<br>4. 切换APP模式<br>5. 验证升级 | 芯片固件升级成功 |
+| 2 | PMBus协议流程芯片升级 | 通过I2C直接升级PMBus协议流程芯片固件 | 芯片已识别且可访问 | 1. 解析hex文件<br>2. 进入Boot ROM模式<br>3. 烧录固件<br>4. 切换APP模式<br>5. 验证升级 | 芯片固件升级成功 |
 | 3 | 通信异常处理 | 处理I2C通信异常情况 | 通信过程中出现错误 | 1. 检测通信错误<br>2. 重试机制<br>3. 超时保护 | 错误被正确处理或报告 |
 | 4 | VRD在os下电升级 | 对指定的VRD芯片进行固件升级 | 升级包已上传且验证通过 | 1. 选择目标VRD芯片<br>2. 执行升级操作<br>3. 监控升级进度<br>4. 验证升级结果 | VRD芯片升级成功，版本更新 |
 | 5 | VRD在os上电升级下电生效 | os上电升级返回成功但是实际下电才生效 | os上电| 1. os上电升级VRD固件<br>2. 执行os下电<br>3. VRD生效 | VRD生效成功 |
@@ -565,12 +630,14 @@ sequenceDiagram
 本设计采用模块化和可扩展的架构，具有良好的扩展性：
 
 1. **芯片类型扩展**：
-   - 基于`smc_mcu_object`抽象基类的继承体系，天池添加新VRD芯片只需继承该基类并实现自己的方法
-   - 通过`ChipType`配置字段自动加载对应的芯片实现类，支持运行时动态扩展
-   - 芯片实现类遵循统一的接口规范，降低集成复杂度
+   - **SMC架构**：基于`smc_mcu_object`抽象基类的继承体系，添加新VRD芯片只需继承该基类并实现自己的方法
+   - **PMBus架构**：通过`ChipType`配置字段自动加载对应的芯片实现类（格式：`{chiptype}_pmbus.lua`），支持运行时动态扩展
+   - PMBus芯片实现类遵循统一的接口规范（升级方法、版本读取方法、生效方法等），降低集成复杂度
+   - **芯片特定实现**：每个PMBus芯片可以有自己的升级流程，当前sd500x实现了固件升级+配置升级，其他芯片可以实现不同的升级步骤
 
 2. **升级策略扩展**：
-   - 采用委托模式，`vrd_upgrade`类委托给`upgrade_service_vrd`处理具体升级逻辑
+   - **SMC架构**：采用委托模式，`smc_vrd_upgrade`类委托给`upgrade_service_vrd`处理具体升级逻辑
+   - **PMBus架构**：公共框架（`pmbus_vrd_upgrade`、`ind_vrd_manager`）只负责升级生命周期管理和批量升级调度，具体升级流程由各芯片实现类自行定义
    - 升级服务可以独立演进，不影响上层接口
 
 3. **接口扩展**：
@@ -582,6 +649,7 @@ sequenceDiagram
    - 通过观察者模式，可以灵活添加新的升级事件处理逻辑而不修改核心代码
    - 子组件管理机制支持复杂的固件结构扩展
    - 配置驱动的设计，通过修改配置即可支持新的硬件平台
+   - **PMBus芯片扩展**：添加新的PMBus芯片只需实现对应的芯片类文件，实现升级方法等功能，公共框架会自动调用
 
 ### 2.2.2 重用性分析
 <!-- 是否为通用处理方式、接口，如果是得考虑重用性 -->
@@ -607,8 +675,8 @@ sequenceDiagram
 
 #### 2.2.3.1 测试覆盖
 1. **功能覆盖**
-   - Tianchi_Arch的SMC协议通信
-   - Non-Tianchi_Arch的PMBus通信
+   - SMC协议流程的SMC协议通信
+   - PMBus协议流程的PMBus通信
    - 升级包解析和验证
    - 芯片模式切换和固件烧录
    - 版本信息读取和验证
@@ -644,22 +712,24 @@ sequenceDiagram
 
 ### 2.2.6 可靠性分析
 
-#### 2.2.6.1 Tianchi_Arch可靠性分析
+#### 2.2.6.1 SMC协议流程可靠性分析
 | 编号 | 场景 | 问题描述 | 可靠性影响 | 问题级别 | 建议解决方案/需求 | 讨论结果 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 1 | DC场景 | os下电升级过程中尝试给os上电影响os | 中等 | 中 | 实现上电锁禁止os上电 | 已实现 | |
 | 2 | AC场景 | VRD上电升级完成后直接AC | 中等 | 中 | 上电升级缓存升级包，以及数据库。AC后下电触发生效 | 已实现 | |
 | 3 | 数据获取异常状态 | 硬件通信异常导致升级失败 | 高 | 高 | 实现重试机制和超时处理 | 已实现 | |
 
-#### 2.2.6.2 Non-Tianchi_Arch可靠性分析
+#### 2.2.6.2 PMBus协议流程可靠性分析
 | 编号 | 场景 | 问题描述 | 可靠性影响 | 问题级别 | 建议解决方案/需求 | 讨论结果 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | I2C通信 | I2C总线通信异常导致升级失败 | 高 | 高 | 1. 通信超时保护<br>2. 多次重试机制 | 需实现 | |
-| 2 | 芯片模式切换 | Boot ROM模式切换失败 | 高 | 高 | 1. 模式切换验证<br>2. 失败恢复机制<br>3. 多次重试机制 | 需实现 | |
-| 3 | 固件烧录 | 烧录过程中断电或复位 | 高 | 高 | 1. 备份原始固件<br>2. 分段烧录验证<br>3. 重启后重试升级 | 已实现 | |
-| 4 | PMBus协议 | 协议解析错误导致通信失败 | 中等 | 中 | 1. 协议格式校验<br>2. 错误包处理<br>3. 通信重试 | 需实现 | |
-| 5 | DC场景 | os下电升级过程中尝试给os上电影响os | 中等 | 中 | 实现上电锁禁止os上电 | 需实现 | |
-| 6 | AC场景 | VRD上电升级完成后直接AC | 中等 | 中 | 上电升级缓存升级包，以及数据库。AC后下电触发生效 | 需实现 | |
+| 1 | I2C通信 | I2C总线通信异常导致升级失败 | 高 | 高 | 1. 通信超时保护<br>2. 多次重试机制(MAX_RETRY=10) | 已实现 | |
+| 2 | 芯片模式切换 | Boot ROM模式切换失败 | 高 | 高 | 1. 模式切换验证(Boot ROM版本检查)<br>2. 多次重试机制(MAX_RETRY=10) | 已实现 | |
+| 3 | 固件烧录 | 烧录过程中断电或复位 | 高 | 高 | 1. 分段烧录验证(批量写入+回读验证)<br>2. 多次重试机制(MAX_RETRY=10) | 已实现 | |
+| 4 | PMBus协议 | 协议解析错误导致通信失败 | 中等 | 中 | 1. CRC校验(PEC校验)<br>2. 错误包处理<br>3. 通信重试 | 已实现 | |
+| 5 | DC场景 | os下电升级过程中尝试给os上电影响os | 中等 | 中 | 实现上电锁禁止os上电(LOCK_FOREVER) | 已实现 | |
+| 6 | AC场景 | VRD上电升级完成后直接AC | 中等 | 中 | 上电升级缓存升级包，以及数据库。AC后下电触发生效 | 已实现 | |
+| 7 | 配置升级 | 配置升级失败影响系统稳定性 | 高 | 高 | 1. 主分区和备份区双重保护<br>2. 写入后回读验证 | 已实现 | |
+| 8 | 批量升级 | 多个芯片升级时的进度管理 | 中等 | 中 | 1. 进度统计对象(prog_stats)<br>2. 按芯片索引更新进度 | 已实现 | |
 
 ### 2.2.7 安全性分析
 | 安全合规项 | 是否涉及 | 现有的防护措施 |
@@ -690,122 +760,201 @@ sequenceDiagram
 新增类，用于独立VRD管理
 ```json
 "VRDFirmware_xxx": {
-    "UID":"String",                     // 说明属于哪个单板
-    "BoardType": "String",              // 天池架构使用，说明属于哪个单板
+    "UID":"String",                     // 说明属于哪个单板，相同UID和position的VRD由同一个ind_vrd_manager管理
+    "BoardType": "String",              // 板卡类型，用于生成固件清单ID
     "SoftwareId": "String",             // 固定格式用于展示
-    "RefChip": "U8[]",                  // 升级关联第一个芯片
+    "RefChip": "U8[]",                  // 第一个芯片对象引用，用于配置管理和版本读取
     "Address": "U32",                   // 第一个芯片的I2C地址
-    "CompRefChip": "U8[]",              // 升级关联第二个芯片
-    "CompAddress": "U32",               // 第二个芯片的I2C地址(非天池使用)
-    "ChipType": "String",               // 芯片类型，指定加载升级步骤
-    "CpuId": "U8",                      // 该芯片关联的CpuId(非天池使用)
-    "VrdId": "U8",                      // VRD index，从1开始递增，用于声明VR芯片数量(仅非天池需要，天池通过CPLD获取)
-    "Protocol": "String"                // 通信协议类型，如"SMC"、"PMBus"等
+    "CompRefChip": "U8[]",              // 第二个芯片对象引用，用于固件烧录(仅PMBus架构需要)
+    "CompAddress": "U32",               // 第二个芯片的I2C地址(仅PMBus架构需要)
+    "ChipType": "String",               // 芯片类型，用于动态加载对应的芯片实现类(如"mp2882"、"sd500x")
+    "CpuId": "U8",                      // 该芯片关联的CpuId(仅PMBus架构使用)
+    "VrdId": "U8",                      // VRD index，从1开始递增，用于区分同一管理器内的不同芯片(仅PMBus架构需要)
+    "Protocol": "String",               // 通信协议类型，"SMC"或"PMBus"
+    "UpgradeFileName": {                // 升级文件名配置(仅PMBus架构需要)
+        "BootFileName": "String",       // 固件升级文件名(hex格式，48KB)
+        "FirmwareFileName": "String"    // 配置升级文件名(hex格式，32KB)
+    },
+    "ValidateReg": "U8"                 // 生效寄存器(可选，用于立即生效)
 }
 ```
 
+**配置对象使用说明**：
+- **SMC架构**：通过CPLD自动获取VRD信息，无需配置VrdId，每个VRD对象独立管理
+- **PMBus架构**：通过VrdId显式声明VRD数量，相同UID和position的VRD由ind_vrd_manager统一管理
+- **芯片加载**：根据ChipType和Protocol动态加载对应的芯片实现类（格式：`{chiptype}_{protocol}.lua`）
+- **版本管理**：PMBus架构通过ind_vrd_manager拼接所有芯片版本号（格式：version1.version2.version3...）
+
 ##### 3.1.2.2.2 类设计说明
-1. **independent_vrd_service**
-   - 独立VRD服务的入口类
+1. **ind_vrd_service**
+   - 独立VRD服务的入口类（单例模式）
    - 负责加载和初始化对应的芯片类
-   - 实现upgrade_subject接口，处理升级事件分发
-   - 管理VRD固件对象的生命周期
+   - 通过upgrade_subject单例注册升级观察者
+   - 管理SMC架构和PMBus架构的VRD对象集合
+   - SMC架构：直接管理芯片对象集合（smc_ind_vrd_collection）
+   - PMBus架构：通过ind_vrd_manager管理芯片（pmbus_vrd_manager_collection）
 
 2. **upgrade_subject**
    - 单例模式的升级框架基类
    - 提供统一的升级观察者注册机制
-   - 定义标准的升级生命周期事件
+   - 定义标准的升级生命周期事件（prepare、process、finish、active）
    - 负责通知相关观察者处理升级事件
+   - 支持固件类型解析器注册
 
-3. **Tianchi_Arch**（mp2882实现）
+3. **mp2882_smc**（SMC协议流程实现）
    - 继承smc_mcu_object类
    - 实现通过CPLD管理VRD的功能
    - 处理SMC协议通信
-   - 实现具体的升级流程
+   - 重写固件清单注册方法处理VRD特有逻辑
+   - 通过CPLD获取VRD信息并注册到固件清单
 
-4. **Non-Tianchi_Arch**
-   - 实现PMBus直接通信的VRD管理
-   - 处理双芯片的协同工作
-   - 实现独立的升级流程
-   - 提供芯片自动发现功能
+4. **sd500x_pmbus**（PMBus协议流程实现 - sd500x芯片特定）
+   - 独立的芯片实现类（不继承基类）
+   - 实现sd500x芯片的PMBus直接通信VRD管理
+   - 处理sd500x双芯片的协同工作（RefChip和CompRefChip）
+   - 实现sd500x芯片特定的升级流程（固件升级+配置升级）
+   - 提供sd500x芯片的版本读取、芯片检测、模式切换等功能
+   - **注意**：此实现是sd500x芯片特定的，其他PMBus芯片需要实现自己的升级流程
 
-5. **vrd_upgrade**
-   - 升级管理基类
-   - 定义标准的升级接口
-   - 提供基础的升级流程框架
-   - 支持不同芯片类型的扩展
+5. **ind_vrd_manager**（PMBus架构管理器 - 公共框架）
+   - 管理同一UID下的多个VRD芯片（通过VrdId区分）
+   - 按position分组管理VRD芯片
+   - 提供统一的版本管理（拼接所有芯片版本）
+   - 实现批量升级功能（依次调用每个芯片的升级方法）
+   - 管理固件清单注册和版本更新
+   - **注意**：这是公共框架，不关心具体芯片的升级实现细节
 
-6. **upgrade_service_vrd**
-   - 具体的升级服务实现
+6. **smc_vrd_upgrade**（SMC架构升级处理）
+   - SMC架构的升级处理类
+   - 委托给upgrade_service_vrd处理具体升级逻辑
+   - 实现升级生命周期接口（prepare、process、finish、active）
+   - 管理升级状态和生效流程
+
+7. **pmbus_vrd_upgrade**（PMBus架构升级处理 - 公共框架）
+   - PMBus架构的升级处理类（公共框架）
+   - 实现升级生命周期接口（prepare、process、finish、active）
+   - 处理上电锁、升级包缓存等公共逻辑
+   - 管理升级进度和状态
+   - 支持上电状态缓存、下电生效的场景
+   - 委托给ind_vrd_manager执行具体升级，不关心芯片特定的升级流程
+
+8. **upgrade_service_vrd**（SMC架构升级服务）
+   - SMC架构的具体升级服务实现
    - 处理升级包解析和验证
    - 管理升级状态和进度
    - 提供升级结果反馈
 
 ##### 3.1.2.2.3 VRD信息获取设计
 
-##### 3.1.2.2.3.1 Tianchi_Arch VRD信息获取
+##### 3.1.2.2.3.1 SMC协议流程 VRD信息获取
 1. **通过CPLD获取VRD信息**
    - 使用SMC协议从CPLD获取VRD数量
-   - 获取每个VRD的厂商信息
-   - 自动识别VRD芯片类型
-   - 支持运行时信息更新
+   - 获取每个VRD的详细信息
+   - 自动识别VRD芯片类型和版本信息
+   - 通过sub_component管理VRD子组件
+   - 调用register_vrd_firmware_info注册到固件清单
+   - 支持运行时信息更新（通过vrd_info_changed信号）
 
-##### 3.1.2.2.3.2 Non-Tianchi_Arch VRD配置
+##### 3.1.2.2.3.2 PMBus协议流程 VRD配置
 1. **基于配置文件管理VRD**
-   - 通过VrdId显式声明VRD数量
-   - 配置文件指定每个VRD的芯片信息
+   - 通过VrdId显式声明VRD数量（从1开始递增）
+   - 配置文件指定每个VRD的芯片信息（ChipType用于加载对应的芯片实现类）
    - 支持CpuId关联配置
    - 通过配置区分不同VRD芯片
+   - 相同UID和position的VRD芯片由同一个ind_vrd_manager管理（公共框架）
 
 2. **VRDFirmware对象属性扩展**
-   - VrdId：VRD实例唯一标识符，从1开始递增（仅Non-Tianchi_Arch需要，用于声明VR芯片数量）
-   - CpuId：该芯片关联的CpuId（仅Non-Tianchi_Arch需要）
+   - VrdId：VRD实例唯一标识符，从1开始递增（仅PMBus协议流程需要，用于区分同一管理器内的不同芯片）
+   - CpuId：该芯片关联的CpuId（仅PMBus协议流程需要）
    - Protocol：支持多种通信协议（如SMC、PMBus等）
-   - RefChip/Address：第一个芯片及其I2C地址
-   - CompRefChip/CompAddress：第二个芯片及其I2C地址（仅Non-Tianchi_Arch需要）
+   - ChipType：芯片类型，用于动态加载对应的芯片实现类（如"sd500x"会加载`sd500x_pmbus.lua`）
+   - RefChip/Address：第一个芯片及其I2C地址（芯片特定，sd500x用于配置管理和版本读取）
+   - CompRefChip/CompAddress：第二个芯片及其I2C地址（芯片特定，sd500x用于固件烧录）
+   - UpgradeFileName：升级文件名配置（芯片特定，sd500x需要BootFileName和FirmwareFileName）
 
 3. **配置管理机制**
-   - 自动根据VRD数量创建配置对象
-   - 支持通过配置加载不同芯片
+   - ind_vrd_service根据position和UID创建或查找ind_vrd_manager（公共框架）
+   - 根据ChipType和Protocol动态加载芯片实现类（格式：`{chiptype}_{protocol}.lua`）
+   - 每个ind_vrd_manager管理同一position下的多个VRD芯片（通过VrdId区分）
+   - 芯片对象添加到管理器中
+   - 所有芯片对象添加完成后，注册固件清单信息
+   - 版本信息通过拼接所有芯片版本号生成（格式：version1.version2.version3...）
+   - **芯片特定配置**：不同芯片可能需要不同的配置字段，当前sd500x需要双芯片配置和升级文件名配置
 
-#### 3.1.2.2 非天池升级流程设计
+#### 3.1.2.2 PMBus协议流程升级流程设计
 
-##### 3.1.2.2.1 非天池升级流程概述
-每个VRD独立升级，互不影响。每个VRD具有自己的关联芯片（RefChip）和地址（CompRefChip），升级过程需要严格按照以下步骤执行：
+##### 3.1.2.2.1 PMBus协议流程升级流程概述
 
+**公共升级框架**：
+PMBus架构的VRD升级由ind_vrd_manager统一管理（公共框架），每个管理器内的VRD芯片依次独立升级，互不影响。框架通过调用每个芯片对象的升级方法执行升级，不关心具体芯片的升级实现细节。
+
+**芯片特定升级流程**：
+不同PMBus芯片需要实现自己的升级流程。当前实现的是**sd500x芯片的升级流程**，其他芯片需要根据自身特性实现相应的升级方法。以下描述的是sd500x芯片的升级流程，包括固件升级和配置升级两部分：
+
+**sd500x固件升级流程**：
 1. **芯片检测阶段**
    - 检查RefChip是否存在且可访问
-   - 检查CompRefChip是否存在且可访问（如果配置了）
+   - 检查CompRefChip是否存在且可访问
    - 任一芯片地址检测失败则终止升级
 
 2. **升级包解析阶段**
-   - 解析升级包中的hex文件
-   - 验证hex文件格式和内容的合法性
+   - 解析升级包中的BootFileName（hex文件）
+   - 验证hex文件格式和内容的合法性（48KB大小）
    - 解析失败则终止升级
 
 3. **Boot ROM阶段**
-   - 将芯片切换至Boot ROM模式
-   - 验证Boot ROM状态
+   - 将RefChip切换至Boot ROM模式
+   - 验证Boot ROM版本（格式：0x0001000n）
    - 切换失败则终止升级
 
 4. **固件烧录阶段**
-   - 烧录固件到pflash指定地址
+   - 擦除PFlash
+   - 烧录固件到pflash指定地址（0x00100000）
    - 验证烧录数据的完整性
    - 烧录失败则终止升级
 
 5. **应用程序阶段**
-   - 切换至APP模式
+   - 切换CompRefChip至APP模式
    - 等待芯片启动完成
    - 切换失败则终止升级
 
 6. **验证阶段**
    - 获取芯片DieId进行身份验证
-   - 读取并验证新版本号
+   - 读取并验证新版本号（MFREVERSION命令）
    - 验证失败则标记升级失败
+
+**sd500x配置升级流程**：
+1. **配置文件解析阶段**
+   - 解析升级包中的FirmwareFileName（hex文件）
+   - 验证hex文件格式和内容的合法性（32KB大小）
+   - 解析失败则终止升级
+
+2. **擦除配置块阶段**
+   - 擦除主分区配置块（0x70000000-0x70003FFF，4个块）
+   - 擦除备份区配置块（0x70004000-0x70007FFF，4个块）
+
+3. **主分区写入和验证阶段**
+   - 写入前16KB到主分区
+   - 回读验证数据完整性
+
+4. **备份区写入和验证阶段**
+   - 写入后16KB到备份区
+   - 回读验证数据完整性
+
+**sd500x升级执行顺序**：
+- 先执行固件升级（失败会记录日志但不中断）
+- 然后强制执行配置升级（失败则返回错误）
+
+**其他PMBus芯片扩展**：
+- 其他PMBus芯片需要实现自己的升级方法
+- 可以有不同的升级流程（如单芯片、不同的升级步骤等）
+- 需要实现版本读取功能
+- 需要实现生效功能（可选）
+- 公共框架（ind_vrd_manager、pmbus_vrd_upgrade）会自动调用这些方法
 
 ##### 3.1.2.2.2 升级流程顺序图
 
-###### 3.1.2.2.2.1 Tianchi_Arch升级流程
+###### 3.1.2.2.2.1 SMC协议流程升级流程
 ```mermaid
 sequenceDiagram
     participant BMC as BMC
@@ -871,89 +1020,105 @@ sequenceDiagram
     SMC-->>BMC: 返回验证结果
 ```
 
-###### 3.1.2.2.2.2 Non-Tianchi_Arch升级流程
+###### 3.1.2.2.2.2 PMBus协议流程升级流程
 ```mermaid
 sequenceDiagram
     participant BMC as BMC
-    participant VRD as VRD Service
-    participant HEX as HEX Parser
-    participant PMBUS as PMBus
-    participant CHIP as VRD Chip
+    participant Upgrade as pmbus_vrd_upgrade
+    participant Manager as ind_vrd_manager
+    participant Chip as sd500x_pmbus
+    participant HEX as parse_hex
+    participant PMBUS as PMBus协议
+    participant RefChip as RefChip
+    participant CompChip as CompRefChip
 
-    Note over BMC,CHIP: 1. 芯片检测阶段
-    VRD->>PMBUS: 扫描I2C地址
-    PMBUS->>CHIP: PMBus协议识别
-    alt 芯片识别成功
-        CHIP-->>PMBUS: 返回芯片信息
-        PMBUS-->>VRD: 返回成功
-    else 识别失败
-        CHIP-->>PMBUS: 无响应/协议错误
-        PMBUS-->>VRD: 返回失败
-        VRD-->>BMC: 终止升级
+    Note over BMC,CompChip: 升级准备阶段
+    BMC->>Upgrade: on_upgrade_prepare
+    Upgrade->>Upgrade: 解析配置文件获取UID
+    Upgrade->>Manager: 查找匹配的VRD管理器
+    Upgrade->>Upgrade: 更新电源状态并加上电锁
+
+    Note over BMC,CompChip: 升级处理阶段 - 管理器级别
+    BMC->>Upgrade: on_upgrade_process
+    Upgrade->>Upgrade: 解压固件包
+    Upgrade->>Upgrade: 检查是否需要缓存(上电状态)
+    alt 上电状态
+        Upgrade->>Upgrade: 缓存升级包，等待下电生效
+        Upgrade-->>BMC: 返回成功(已缓存)
+    else 下电状态
+        Upgrade->>Manager: 执行批量升级(依次升级每个芯片)
     end
 
-    Note over BMC,CHIP: 2. 升级包解析阶段
-    VRD->>HEX: 解析升级包hex文件
-    alt 解析成功
-        HEX-->>VRD: 返回解析结果
-    else 解析失败
-        HEX-->>VRD: 返回错误
-        VRD-->>BMC: 终止升级
+    Note over BMC,CompChip: 芯片升级流程 - sd500x固件升级部分
+    Note over Manager,Chip: 公共框架调用芯片的upgrade方法
+    loop 每个芯片(VrdId)
+        Manager->>Chip: 调用升级方法
+        Note over Chip,CompChip: sd500x实现: 固件升级流程
+        Note over Chip,CompChip: 1. 芯片检测
+        Chip->>RefChip: 检查可访问性
+        Chip->>CompChip: 检查可访问性
+        
+        Note over Chip,CompChip: 2. 升级包解析
+        Chip->>HEX: 解析BootFileName(48KB)
+        HEX-->>Chip: 返回解析结果
+        
+        Note over Chip,CompChip: 3. Boot ROM阶段
+        Chip->>RefChip: 切换至Boot ROM模式
+        RefChip-->>Chip: 返回成功
+        Chip->>RefChip: 验证Boot ROM版本
+        
+        Note over Chip,CompChip: 4. 固件烧录阶段
+        Chip->>CompChip: 擦除PFlash
+        Chip->>CompChip: 写入固件到0x00100000
+        Chip->>CompChip: 验证写入数据
+        
+        Note over Chip,CompChip: 5. APP模式阶段
+        Chip->>CompChip: 切换至APP模式
+        CompChip-->>Chip: 返回成功
+        
+        Note over Chip,CompChip: 6. 验证阶段
+        Chip->>RefChip: 读取DieId
+        Chip->>RefChip: 读取版本号(MFREVERSION)
+        Chip-->>Manager: 返回升级结果
     end
 
-    Note over BMC,CHIP: 3. Boot ROM阶段
-    VRD->>PMBUS: 发送模式切换命令
-    PMBUS->>CHIP: 切换至Boot ROM
-    alt 切换成功
-        CHIP-->>PMBUS: 返回成功
-        PMBUS-->>VRD: 返回成功
-    else 切换失败
-        CHIP-->>PMBUS: 返回失败
-        PMBUS-->>VRD: 返回失败
-        VRD-->>BMC: 终止升级
+    Note over BMC,CompChip: 芯片升级流程 - sd500x配置升级部分
+    Note over Manager,Chip: sd500x继续执行配置升级流程
+    loop 每个芯片(VrdId)
+        Note over Chip,CompChip: sd500x实现: 配置升级流程
+        Note over Chip,CompChip: 1. 配置文件解析
+        Chip->>HEX: 解析FirmwareFileName(32KB)
+        HEX-->>Chip: 返回解析结果
+        
+        Note over Chip,CompChip: 2. 擦除配置块
+        Chip->>RefChip: 擦除主分区(4个块)
+        Chip->>RefChip: 擦除备份区(4个块)
+        
+        Note over Chip,CompChip: 3. 主分区写入和验证
+        Chip->>RefChip: 写入前16KB到主分区
+        Chip->>RefChip: 回读验证
+        
+        Note over Chip,CompChip: 4. 备份区写入和验证
+        Chip->>RefChip: 写入后16KB到备份区
+        Chip->>RefChip: 回读验证
+        Chip-->>Manager: 返回升级结果
     end
 
-    Note over BMC,CHIP: 4. 固件烧录阶段
-    VRD->>PMBUS: 发送固件数据
-    PMBUS->>CHIP: 写入Flash
-    alt 烧录成功
-        CHIP-->>PMBUS: 返回成功
-        PMBUS-->>VRD: 返回成功
-    else 烧录失败
-        CHIP-->>PMBUS: 返回失败
-        PMBUS-->>VRD: 返回失败
-        VRD-->>BMC: 终止升级
-    end
+    Manager->>Manager: 更新固件版本信息
+    Manager-->>Upgrade: 返回升级结果
+    Upgrade-->>BMC: 返回升级结果
 
-    Note over BMC,CHIP: 5. APP模式阶段
-    VRD->>PMBUS: 发送模式切换命令
-    PMBUS->>CHIP: 切换至APP模式
-    alt 切换成功
-        CHIP-->>PMBUS: 返回成功
-        PMBUS-->>VRD: 返回成功
-    else 切换失败
-        CHIP-->>PMBUS: 返回失败
-        PMBUS-->>VRD: 返回失败
-        VRD-->>BMC: 终止升级
-    end
-
-    Note over BMC,CHIP: 6. 验证阶段
-    VRD->>PMBUS: 读取芯片信息
-    PMBUS->>CHIP: 获取版本号
-    alt 验证成功
-        CHIP-->>PMBUS: 返回版本信息
-        PMBUS-->>VRD: 返回成功
-        VRD-->>BMC: 升级完成
-    else 验证失败
-        CHIP-->>PMBUS: 返回失败
-        PMBUS-->>VRD: 返回失败
-        VRD-->>BMC: 升级失败
-    end
+    Note over BMC,CompChip: 升级完成阶段
+    BMC->>Upgrade: on_upgrade_finish
+    Upgrade->>Upgrade: 注册生效策略
+    Upgrade->>Upgrade: 保存cfg到数据库
+    Upgrade->>Upgrade: 解除上电锁
+    Upgrade-->>BMC: 返回完成结果
 ```
 
 ##### 3.1.2.2.3 升级失败处理
 
-###### 3.1.2.2.3.1 Tianchi_Arch错误处理
+###### 3.1.2.2.3.1 SMC协议流程错误处理
 1. **芯片检测失败**
    - 通过SMC记录芯片通信状态
    - 记录CPLD返回的错误码
@@ -979,7 +1144,7 @@ sequenceDiagram
    - 记录CPLD读取结果
    - 返回错误，记录错误日志
 
-###### 3.1.2.2.3.2 Non-Tianchi_Arch错误处理
+###### 3.1.2.2.3.2 PMBus协议流程错误处理
 1. **芯片地址检测失败**
    - 检查RefChip地址访问失败
    - 检查CompRefChip地址访问失败
@@ -1034,21 +1199,7 @@ flowchart TD
 
 #### 3.1.3.1 单元测试
 
-##### 3.1.3.1.1 测试目录结构
-```
-test/unit/vrd/
-├── init.lua
-├── independent_vrd/                    # 已支持Tianchi_Arch架构测试用例
-│   ├── chip/
-│   │   ├── test_mp2882.lua  # 新增Non-Tianchi_Arch架构测试
-│   │   └── test_vrd_upgrade.lua       # 通用升级框架测试
-│   └── test_ind_vrd_service.lua       # 服务层测试
-└── vrd/
-    └── chip/
-        └── test_vrd_chip_service.lua   # 芯片服务测试
-```
-
-##### 3.1.3.1.2 Tianchi_Arch测试用例
+##### 3.1.3.1.1 SMC协议流程测试用例
 | 组件名 | 用例类型 | 测试用例描述 | 用例名称 | 预置条件 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- | --- | --- | --- |
 | general_hardware | UT | 固件清单注册：验证 register_firmware_inventory 功能 | test_register_vrd_inventory | 接口可用 | 1. 获取升级数量<br/>2. 注册固件清单<br/>3. 验证子组件列表 | 成功注册固件清单，子组件列表正确 |
@@ -1057,7 +1208,7 @@ test/unit/vrd/
 | general_hardware | UT | 零计数处理：验证零升级计数场景 | test_handle_zero_vrd_count | 接口可用 | 1. 设置升级计数为0<br/>2. 注册固件清单<br/>3. 验证结果 | 正确处理零计数情况 |
 | general_hardware | UT | 组件创建：验证组件创建与引用配置 | test_create_component_reference | 接口可用 | 1. 创建组件<br/>2. 设置引用<br/>3. 验证组件状态 | 组件创建成功且引用正确 |
 
-##### 3.1.3.1.3 升级框架测试用例
+##### 3.1.3.1.2 升级框架测试用例
 | 组件名 | 用例类型 | 测试用例描述 | 用例名称 | 预置条件 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- | --- | --- | --- |
 | general_hardware | UT | 服务创建：验证升级服务初始化 | test_upgrade_service_init | 环境就绪 | 1. 创建升级服务<br/>2. 验证服务属性<br/>3. 检查初始化状态 | 服务创建成功且属性正确 |
@@ -1068,7 +1219,7 @@ test/unit/vrd/
 | general_hardware | UT | 文件处理：验证升级文件处理逻辑 | test_upgrade_file_handling | 文件可访问 | 1. 处理升级文件<br/>2. 验证文件路径<br/>3. 检查处理结果 | 文件处理成功完成 |
 | general_hardware | UT | 异常处理：验证文件不可访问场景 | test_upgrade_file_error_handling | 文件不可访问 | 1. 尝试处理文件<br/>2. 验证错误处理<br/>3. 检查错误响应 | 正确处理文件访问异常 |
 
-##### 3.1.3.1.4 Non-Tianchi_Arch测试用例
+##### 3.1.3.1.3 PMBus协议流程测试用例
 | 组件名 | 用例类型 | 测试用例描述 | 用例名称 | 预置条件 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- | --- | --- | --- |
 | general_hardware | UT | 配置初始化：验证 VRDFirmware 配置对象初始化 | test_vrd_config_initialization | 系统正常运行 | 1. 设置 VrdId 和 CpuId<br/>2. 配置 RefChip 和 CompRefChip<br/>3. 设置地址信息<br/>4. 验证配置生效 | 配置对象初始化成功 |
@@ -1092,5 +1243,5 @@ test/unit/vrd/
 PCST，是指PC上的服务集成测试，测试对象是功能需求。PCST测试设计，要覆盖正常功能、异常功能和交叉功能，采用灰盒 -->
 | 组件名 | 用例类型 | 测试用例描述 | 用例名称 | 预置条件 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- | --- | --- | --- |
-| general_hardware | IT | 独立 VRD 对象分发：验证 Tianchi_Arch 初始化 | test_independent_vrd_tianchi_init | 独立 VRD 对象已配置 | 配置天池架构独立 VRD 对象 | 查看对应芯片对象已初始化 |
-| general_hardware | IT | 独立 VRD 对象分发：验证 Non-Tianchi_Arch 初始化 | test_independent_vrd_non_tianchi_init | 独立 VRD 对象已配置 | 配置非天池架构独立 VRD 对象 | 查看对应芯片对象已初始化 |
+| general_hardware | IT | 独立 VRD 对象分发：验证 SMC协议流程 初始化 | test_independent_vrd_smc_init | 独立 VRD 对象已配置 | 配置SMC协议流程独立 VRD 对象 | 查看对应芯片对象已初始化 |
+| general_hardware | IT | 独立 VRD 对象分发：验证 PMBus协议流程 初始化 | test_independent_vrd_pmbus_init | 独立 VRD 对象已配置 | 配置PMBus协议流程独立 VRD 对象 | 查看对应芯片对象已初始化 |
