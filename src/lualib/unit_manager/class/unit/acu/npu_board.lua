@@ -37,6 +37,8 @@ local SMC_MCU_DUMP_DATA_LEN <const> = 244 -- 每帧由4字节的偏移和240字�
 local GET_DUMP_LEN_CMD <const> = 0x00004100
 local SET_DUMP_ADDRESS_CMD <const> = 0x00004600
 local GET_DUMP_DATA_CMD <const> = 0x00004900
+local GET_BOARD_ID_CMD<const> = 0x500
+local GET_BOARD_ID_LENGTH<const> = 2
 
 local I3C_BUS_TYPE = 2
 local I3C_MCU_DUMP_FILE_LEN<const> = 0x7f4  -- I3C每次获取2k-12的数据
@@ -110,6 +112,24 @@ function c_npu_board:update_npuboard_time()
     if not ok then
         log:error('Write (update npuboard time) failed. res: %s', res)
         return
+    end
+end
+
+-- NPU模组SMC通信检测任务，记录维护日志
+function c_npu_board:check_mcu_i2c_communication()
+    local chip = self:get_prop('RefSMCChip')
+    local position = self:get_prop('Position')
+    local device_name = self:get_prop('DeviceName')
+    local ok = pcall(smc.chip_blkread, chip, GET_BOARD_ID_CMD, GET_BOARD_ID_LENGTH)
+    local debounce_val = ok and 0 or 1
+    if self.i2c_error and self.i2c_debounce:get_debounced_val(debounce_val) == 0 then
+        -- i2c访问恢复
+        log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, 'Successfully to access I2C MCU on %s(%s).', position, device_name)
+        self.i2c_error = false
+    elseif not self.i2c_error and self.i2c_debounce:get_debounced_val(debounce_val) == 1 then
+        -- i2c访问异常
+        log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, 'Failed to access I2C MCU on %s(%s).', position, device_name)
+        self.i2c_error = true
     end
 end
 

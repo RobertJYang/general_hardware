@@ -109,6 +109,13 @@ function unit_manager:add_npuboard_obj_cb(object, position)
     cmn.skynet.fork(function()
         obj:update_npuboard_health()
     end)
+    -- NPU模组SMC通信检测任务，记录维护日志
+    cmn.skynet.fork(function()
+        while true do
+            obj:check_mcu_i2c_communication()
+            cmn.skynet.sleep(1000)  -- 100 扫描周期10s
+        end
+    end)
 end
 
 function unit_manager:delete_npuboard_obj_cb(object, position)

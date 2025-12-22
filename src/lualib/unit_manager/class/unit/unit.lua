@@ -16,6 +16,7 @@ local smc = require 'protocol.smc'
 local utils = require 'mc.utils'
 local utils_core = require 'utils.core'
 local client = require 'general_hardware.client'
+local debounce = require 'mc.debounce.debounce'
 
 ---@class Unit @组件
 ---@field private mds_obj table @MDS组件对象
@@ -396,6 +397,8 @@ function c_unit:ctor(bus, mds_obj, position, db)
         return
     end
     self.system_id = sys_id
+    self.i2c_error = false
+    self.i2c_debounce = debounce[debounce.DEBOUNCED_CONT].new(10, 0)
 end
 
 function c_unit:init()

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.50] -2025-12-22
+NPU模组通信失败增加维护日志
+
 ## [1.90.48] -2025-12-20
 更新vrd独立升级详细设计说明书
 
