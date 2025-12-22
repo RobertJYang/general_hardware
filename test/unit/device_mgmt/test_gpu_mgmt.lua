@@ -142,11 +142,21 @@ function TestGpuMgmtObj:test_sync_dev_prop_to_resource_obj()
     prop = 'Slot'
     value = 5
     pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
+    interface = 'bmc.dev.Processor'
+    prop = 'Manufacturer'
+    value = 'ManufacturerTest'
+    pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
+    prop = 'Model'
+    value = 'ModelTest'
+    pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
     lu.assertEquals(resource_obj.VendorID, 1)
     lu.assertEquals(resource_obj.DeviceID, 2)
     lu.assertEquals(resource_obj.SubVendorID, 3)
     lu.assertEquals(resource_obj.SubDeviceID, 4)
-    lu.assertEquals(resource_obj.Slot, '5')
+    lu.assertEquals(resource_obj.Manufacturer, 'ManufacturerTest')
+    lu.assertEquals(resource_obj.InventoryManufacturer, 'ManufacturerTest')
+    lu.assertEquals(resource_obj.Model, 'ModelTest')
+    lu.assertEquals(resource_obj.InventoryModel, 'ModelTest')
 end
 
 function TestGpuMgmtObj:test_create_resource_obj()

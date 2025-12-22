@@ -57,9 +57,17 @@ local PROP_TABLE = {
         ['Presence'] = 'Presence',
         ['InstructionSet'] = 'InstructionSet',
         ['Architecture'] = 'Architecture',
-        ['Manufacturer'] = 'Manufacturer',
+        ['Manufacturer'] = function(resource_obj, v)
+            resource_obj["Manufacturer"] = v
+            resource_obj["InventoryManufacturer"] = v
+            return resource_obj["Manufacturer"]  == v and resource_obj["InventoryManufacturer"]  == v
+        end,
         ['Family'] = 'Family',
-        ['Model'] = 'Model',
+        ['Model'] = function(resource_obj, v)
+            resource_obj["Model"] = v
+            resource_obj["InventoryModel"] = v
+            return resource_obj["Model"]  == v and resource_obj["InventoryModel"]  == v
+        end,
         ['PartNumber'] = 'PartNumber',
         ['SerialNumber'] = 'SN',
         ['FirmwareVersion'] = 'FirmwareVersion',
