@@ -189,6 +189,7 @@ function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path,
     end
     -- 升级失败清CPLD升级标记
     if ret ~= defs.RET.OK then
+        fw_upgrade.hot_upgrade = false
         defs.UPGRADING_CPLD = 0
     end
     -- 如果至少有一个cpld升级成功，说明需要生效，process阶段不能返回失败，否则无法进入finish阶段的生效流程
