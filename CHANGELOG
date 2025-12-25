@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.52] -2025-12-22
+修复cpld升级在process阶段异常退出时热升级标志未清除的问题
+
 ## [1.90.51] -2025-12-22
 修复一键收集hardware_inventory.json中GPU部分信息为NA
 
