@@ -177,9 +177,9 @@ function std_smbus:send_and_receive(head, read_len)
     return self:send_and_receive_custom_retry(head, read_len, 3)
 end
 
-function std_smbus:_send_and_receive_request_in_frames(head, read_len)
+function std_smbus:_send_and_receive_request_in_frames(head, read_len, skip_capability_check)
     local data = ''
-    if not self.capability[head.opcode] then
+    if not self.capability[head.opcode] and not skip_capability_check then
         log:debug('not support opcode = 0x%x', head.opcode)
         return data
     end
@@ -866,7 +866,7 @@ function std_smbus:WriteProtext(command)
         offset = 0x00,
         length =  #req,
         data = req
-    }, 0)
+    }, 0, true)
     return val
 end
 
