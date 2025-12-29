@@ -66,3 +66,16 @@ function TestStdSmbus:test_UpgradeFirmware()
     mc_utils.close = ori_close
     skynet = ori_skynet
 end
+
+function TestStdSmbus:test_WriteProtext()
+    local std_smbus_obj = std_smbus.new({}, 0)
+    std_smbus_obj.send_and_receive = function()
+        local recv_data = {}
+        recv_data.length = 2
+        recv_data.data = '\x01\x02'
+        recv_data.total_length = 2
+        return recv_data
+    end
+    local ret = std_smbus_obj:WriteProtext(0)
+    lu.assertEquals(ret, "\x01\x02")
+end
