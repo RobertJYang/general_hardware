@@ -361,7 +361,7 @@ function TestLogicalFwUpgrade:test_mutli_hot_valid_hpm()
     local mock_handle = mock_mutli_hot_valid()
 
     -- 执行测试
-    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_hot_path, {})
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_hot_path, {FirmwareIndex = 'Firmware1'})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path, {})
     fw_upgrade.finish_upgrade(signal, SYSTEM_ID, _)
 

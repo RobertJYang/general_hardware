@@ -101,7 +101,7 @@ end
 -- 根据多固件支持情况和参数确定固件索引
 local function get_firmware_index(signal, parameters)
     if signal.support_multifirmware and parameters.FirmwareIndex then
-        return tonumber(string.match(parameters.FirmwareIndex, 'Firmware(%d)')) or 1
+        return tonumber(string.match(parameters.FirmwareIndex, 'Firmware(%d+)')) or 1
     end
     return 1
 end
