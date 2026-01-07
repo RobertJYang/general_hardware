@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.54] -2026-01-07
+修复当firmware index为10以上时无法正常获取的问题
+
 ## [1.90.53] -2025-12-29
 修复sdi卡csr升级失败的问题
 
