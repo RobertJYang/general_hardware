@@ -24,6 +24,7 @@ local STD_SMBUS_REQ_COMMAND_CODE <const> = 0x20 -- smbus读/写请求命令码
 local STD_SMBUS_RSP_COMMAND_CODE <const> = 0x21 -- smbus读/写响应命令码
 local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
+local I2C_WRITE_LEN = 256
 
 local request_header_bs <const> = bs.new([[<<
     lun,
@@ -344,6 +345,12 @@ local smc_transfer_file_data = bs.new([[<<
     data/string
 >>]])
 
+-- 紫光I2C文件传输数据域格式
+local pango_transfer_file_data = bs.new([[<<
+    offset:24/big,
+    data/string
+>>]])
+
 function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len, delay, written_len)
     log:notice('Upgrade start, max_write_len is %s, delay is %s, written_len is %s',
         max_write_len, delay, written_len)
@@ -380,6 +387,50 @@ function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len, delay, writte
             return false
         end
         offset = offset + written_len
+    end
+    return true
+end
+
+local START_WRITE_ADRESS <const> = 0x38800 --黄金区为0~0x38799，不允许写入
+local START_WRITE_CMD <const> = 0x040000 -- 活动区开始的堆页地址
+function cmds.iic_upgrade_pango(chip, upg_file_path, delay, written_len)
+    -- 写入区域，每次写入256字节,堆地址为[18:17],页地址为[16:8]，每个堆452个页
+    log:notice('Upgrade start, delay is %s, written_len is %s', delay, written_len)
+    local offset = START_WRITE_ADRESS
+    local cmd = 0x20
+    local page_index = 0
+    local heap_index = 0
+    -- 写入区域从0x040000开始，写入891次
+    local str, pack_data, write_adress, ok, err
+    -- 获取升级文件
+    local file, error = file_sec.open_s(upg_file_path, 'rb')
+    if not file then
+        log:error('upg_file not exist, error:%s', error)
+        return false
+    end
+    local data = utils.close(file, pcall(file.read, file, '*a'))
+    local file_len = #data
+    while offset < file_len do
+        str = string.sub(data, offset + 1, offset + written_len)
+        write_adress = START_WRITE_CMD + (page_index << 8) + (heap_index << 17)
+        pack_data = pango_transfer_file_data:pack({
+            offset = write_adress,
+            data = str
+        })
+        ok, err = retry_chip_write(10, 10, chip, cmd, pack_data)
+        if not ok then
+            log:error('[CPLD]write flash(%s) failed, error: %s', offset, err)
+            return false
+        end
+        skynet.sleep(delay)
+        log:info('offect:%s, page_index:%s, heap_index:%s', offset, page_index, heap_index)
+        offset = offset + written_len
+        if page_index + 1 == 452 then
+            page_index = 0
+            heap_index = heap_index + 1
+        else
+            page_index = page_index + 1
+        end
     end
     return true
 end
