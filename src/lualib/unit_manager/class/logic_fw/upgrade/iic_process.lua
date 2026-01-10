@@ -17,7 +17,6 @@ local cmn = require 'common'
 local utils = require 'mc.utils'
 local bs = require "mc.bitstring"
 local file_sec = require 'utils.file'
-local client = require 'general_hardware.client'
 local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
 
@@ -165,12 +164,6 @@ local function set_flash_state(chip, index)
     return retry_chip_write(10, 10, chip, cmd, data)
 end
 
--- 紫光I2C文件传输数据域格式
-local pango_transfer_file_data = bs.new([[<<
-    offset:24/big,
-    data/string
->>]])
-
 local function read_state(chip)
     local data = '\xa3\x00\x00\x00'
     local ok, rsp = pcall(function ()
@@ -183,54 +176,7 @@ local function read_state(chip)
     return wake, busy
 end
 
-
-local START_WRITE_ADRESS <const> = 0x38800 --黄金区为0~0x38799，不允许写入
-local START_WRITE_CMD <const> = 0x040000 -- 活动区开始的堆页地址
-local function transfer_data(chip, data, length, system_id, firmware_type, parameters)
-    -- 写入区域，每次写入256字节,堆地址为[18:17],页地址为[16:8]，每个堆452个页
-    local offset = START_WRITE_ADRESS
-    local cmd = 0x20
-    local page_index = 0
-    local heap_index = 0
-    local written_len = I2C_WRITE_LEN
-    -- 写入区域从0x040000开始，写入891次
-    local str, pack_data, write_adress, ok, err, progress, new_progress
-    -- 开始升级后进度从40%开始变化
-    progress = 40
-    while offset < length do
-        str = string.sub(data, offset + 1, offset + written_len)
-        write_adress = START_WRITE_CMD + (page_index << 8) + (heap_index << 17)
-        pack_data = pango_transfer_file_data:pack({
-            offset = write_adress,
-            data = str
-        })
-        ok, err = retry_chip_write(10, 10, chip, cmd, pack_data)
-        if not ok then
-            log:error('[CPLD]write flash(%s) failed, error: %s', offset, err)
-            return false
-        end
-        log:notice('offect:%s, page_index:%s, heap_index:%s', offset, page_index, heap_index)
-        new_progress = 40 + 55 * (offset - START_WRITE_ADRESS) // (length - START_WRITE_ADRESS)
-        -- 进度每增加5%更新一次
-        if new_progress > progress + 5 then
-            progress = new_progress
-            cmn.skynet.fork(function ()
-                client:UpdateServiceUpdateServiceUpdateUpgradeStatus(
-                    context.new(), system_id, firmware_type, 0, progress, 'Running', parameters)
-            end)
-        end
-        offset = offset + written_len
-        if page_index + 1 == 452 then
-            page_index = 0
-            heap_index = heap_index + 1
-        else
-            page_index = page_index + 1
-        end
-    end
-    return true
-end
-
-local function upgrade_cpld_pango(chip, upg_file_path, system_id, firmware_type, parameters)
+local function upgrade_cpld_pango(chip, upg_file_path)
     if not chip then
         log:error('[CPLD]i2c upgrade chip is invailed')
         return defs.RET.ERR
@@ -257,7 +203,10 @@ local function upgrade_cpld_pango(chip, upg_file_path, system_id, firmware_type,
 
     log:notice('[CPLD]step 3:start flash write')
     -- 判断状态开始写入
-    local ok = transfer_data(chip, data, file_len, system_id, firmware_type, parameters)
+    local ctx = context.new()
+    ctx.Timeout = 300 --plug超时时间设置为5分钟
+    local ok = skynet.unpack(chip:PluginRequest(ctx, 'general_hardware', 'iic_upgrade_pango',
+        skynet.packstring(upg_file_path, I2C_WRITE_DELAY, I2C_WRITE_LEN)))
     if not ok then
         log:error('[CPLD] write flash failed')
         set_flash_state(chip, 0)
@@ -305,7 +254,7 @@ function i2c_process.i2c_load_cpld(fw, release_path, system_id, firmware_type, p
         return upgrade_cpld_anlu(fw.i2c_upgrade_chip, upgrade_path, fw.position)
     elseif manufacture == MANUFACTURE.pango then
         max_write_len = 0x60000
-        return upgrade_cpld_pango(fw.i2c_upgrade_chip, upgrade_path, system_id, firmware_type, parameters)
+        return upgrade_cpld_pango(fw.i2c_upgrade_chip, upgrade_path)
     end
     return defs.RET.ERR
 end
