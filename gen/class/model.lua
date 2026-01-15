@@ -1,4 +1,4 @@
--- Copyright (c) 2025 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -6287,21 +6287,29 @@ local DPUCard = {
             ['LinkWidthAbility'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['default'] = 'N/A',
                 ['validator'] = pc_ie_card_intf_types.LinkWidthAbility
-            },
-            ['LinkWidth'] = {
-                ['baseType'] = 'String',
-                ['readOnly'] = true,
-                ['validator'] = pc_ie_card_intf_types.LinkWidth
             },
             ['LinkSpeedCapability'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['default'] = 'N/A',
                 ['validator'] = pc_ie_card_intf_types.LinkSpeedCapability
+            },
+            ['LinkWidth'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['default'] = 'N/A',
+                ['validator'] = pc_ie_card_intf_types.LinkWidth
             },
             ['LinkSpeed'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['default'] = 'N/A',
                 ['validator'] = pc_ie_card_intf_types.LinkSpeed
             },
             ['RefComponent'] = {
@@ -6705,10 +6713,10 @@ local DPUCard = {
                 ['PartNumber'] = pc_ie_card_intf_types.PartNumber.default[1],
                 ['Health'] = pc_ie_card_intf_types.Health.default[1],
                 ['SerialNumber'] = pc_ie_card_intf_types.SerialNumber.default[1],
-                ['LinkWidthAbility'] = pc_ie_card_intf_types.LinkWidthAbility.default[1],
-                ['LinkWidth'] = pc_ie_card_intf_types.LinkWidth.default[1],
-                ['LinkSpeedCapability'] = pc_ie_card_intf_types.LinkSpeedCapability.default[1],
-                ['LinkSpeed'] = pc_ie_card_intf_types.LinkSpeed.default[1],
+                ['LinkWidthAbility'] = 'N/A',
+                ['LinkSpeedCapability'] = 'N/A',
+                ['LinkWidth'] = 'N/A',
+                ['LinkSpeed'] = 'N/A',
                 ['RefComponent'] = pc_ie_card_intf_types.RefComponent.default[1],
                 ['NodeID'] = pc_ie_card_intf_types.NodeID.default[1],
                 ['Presence'] = pc_ie_card_intf_types.Presence.default[1],
