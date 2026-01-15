@@ -25,6 +25,9 @@ local STD_SMBUS_RSP_COMMAND_CODE <const> = 0x21 -- smbus读/写响应命令码
 local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
 local I2C_WRITE_LEN = 256
+local FORWARD_I2C_WRITE_LEN = 128
+local I2C_WRITE_DELAY = 4
+local FORWARD_I2C_WRITE_DELAY = 2 --级联场景数据转接，20ms可以满足要求
 
 local request_header_bs <const> = bs.new([[<<
     lun,
@@ -351,9 +354,21 @@ local pango_transfer_file_data = bs.new([[<<
     data/string
 >>]])
 
-function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len, delay, written_len)
-    log:notice('Upgrade start, max_write_len is %s, delay is %s, written_len is %s',
-        max_write_len, delay, written_len)
+-- 通过chip有没有父chip判断是否级联smc
+function cmds.get_delay_and_write_len(l_chip)
+    if l_chip then
+        -- 级联场景需要额外header，data长度取128
+        return FORWARD_I2C_WRITE_DELAY, FORWARD_I2C_WRITE_LEN
+    else
+        -- 非级联场景硬盘背板最大写入量为256
+        return I2C_WRITE_DELAY, I2C_WRITE_LEN
+    end
+end
+
+function cmds.iic_upgrade_anlu(chip, upg_file_path, max_write_len)
+    log:notice('Upgrade start, max_write_len is %s', max_write_len)
+    local delay, written_len = cmds.get_delay_and_write_len(chip.l_chip)
+    log:notice('Upgrade get delay: %s, written_len: %s', delay, written_len)
     local file, error = file_sec.open_s(upg_file_path, 'rb')
     if not file then
         log:error('upg_file not exist, error:%s', error)
