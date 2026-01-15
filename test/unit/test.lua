@@ -35,6 +35,7 @@ require 'gpu_service'
 require 'npu_service'
 require 'test_security_module.test_security_object'
 require "dpu_service.test_dpu_object"
+require "dpu_service.test_bluefield_object"
 require "dpu_service.test_dpu_service"
 require 'retimer.agent.test_retimer_agent_CS81532_utils'
 require 'protocol.test_smbus_CS81532'

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.56] -2026-01-12
+BF卡增加DPU对象
+
 ## [1.90.55] -2026-01-08
 pango iic cpld升级速率优化
 

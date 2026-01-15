@@ -3609,6 +3609,30 @@
                         "usage": [
                             "CSR"
                         ]
+                    },
+                    "LinkWidthAbility": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": "N/A"
+                    },
+                    "LinkSpeedCapability": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": "N/A"
+                    },
+                    "LinkWidth": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": "N/A"
+                    },
+                    "LinkSpeed": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": "N/A"
                     }
                 }
             },

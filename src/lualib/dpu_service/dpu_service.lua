@@ -766,7 +766,9 @@ end
 
 -- DPU的Model与带外管理文件的对应关系，未匹配时使用默认的dpu_object文件
 local hardware_config_model<const> = {
-    ['HyperCard4.0'] = 'hypercard_object'
+    ['HyperCard4.0'] = 'hypercard_object',
+    ['BF2'] = 'bluefield_object',
+    ['BF3'] = 'bluefield_object'
 }
 function dpu_service:on_add_object(class_name, object, position)
     local switch = {
@@ -808,6 +810,7 @@ function dpu_service:on_delete_object(class_name, object, position)
         self.dpu_count = self.dpu_count - 1
         if self.dpu_objects_with_model[position] and self.dpu_objects_with_model[position].stop then
             self.dpu_objects_with_model[position]:stop()
+            self.dpu_objects_with_model[position] = nil
         end
     end
 end
@@ -991,8 +994,8 @@ function dpu_service:set_serial_direction(obj, context, direction)
     local device_name = 'PCIeCard'
 
     local dpu = self:get_dpu_obj_by_path(obj.path)
-    if not dpu then
-        log:error('get DPU Object by path(%s) failed', obj.path)
+    if not dpu or not dpu.set_dpu_serial_direction then
+        log:error('get DPU Object by path(%s) failed or set serial direction is not supported', obj.path)
         log:operation(context:get_initiator(), 'general_hardware', "Set %s serial direction failed", device_name)
         error(custom_messages.OperationFailed())
     end
@@ -1015,8 +1018,8 @@ function dpu_service:reset_dpu_rpc(obj, context)
         error(custom_messages.OperationFailed())
     end
     local dpu = self:get_dpu_obj_by_path(obj.path)
-    if not dpu then
-        log:error('get DPU Object by path(%s) failed', obj.path)
+    if not dpu or not dpu.reset_sdi_card then
+        log:error('get DPU Object by path(%s) failed or reset DPU is not supported', obj.path)
         error(custom_messages.OperationFailed())
     end
 
@@ -1047,8 +1050,8 @@ function dpu_service:set_dpu_boot_option_rpc(obj, context, mode, enabled)
         error(custom_messages.OperationFailed())
     end
     local dpu = self:get_dpu_obj_by_path(obj.path)
-    if not dpu then
-        log:error('get DPU Object by path(%s) failed', obj.path)
+    if not dpu or not dpu.set_dpu_boot_option then
+        log:error('get DPU Object by path(%s) failed or set boot option is not supported', obj.path)
         error(custom_messages.OperationFailed())
     end
 
@@ -1076,8 +1079,8 @@ function dpu_service:set_power_state(obj, context, power_state)
         error(custom_messages.PropertyValueError('PowerState'))
     end
     local dpu = self:get_dpu_obj_by_path(obj.path)
-    if not dpu then
-        log:error('get DPU Object by path(%s) failed', obj.path)
+    if not dpu or not dpu.set_dpu_power_state then
+        log:error('get DPU Object by path(%s) failed or set power state is not supported', obj.path)
         error(custom_messages.OperationFailed())
     end
 
@@ -1652,8 +1655,8 @@ function dpu_service:import_public_key(obj, context, type, content)
         error(custom_messages.PropertyValueError('Type'))
     end
     local dpu = self:get_dpu_obj_by_path(obj.path)
-    if not dpu then
-        log:error("get DPU Object by path(%s) failed", obj.path)
+    if not dpu or not dpu.import_public_key then
+        log:error("get DPU Object by path(%s) failed or import public key is not supported", obj.path)
         log:operation(context:get_initiator(), "general_hardware", "Import public certificate failed")
         error(custom_messages.OperationFailed())
     end
@@ -1681,8 +1684,8 @@ function dpu_service:set_LLDP_status(obj, context, port_id, status)
         error(custom_messages.OperationFailed())
     end
     local dpu = self:get_dpu_obj_by_path(obj.path)
-    if not dpu then
-        log:error("get dpu object by path(%s) failed", obj.path)
+    if not dpu or not dpu.set_dpu_LLDP_status or not dpu.get_dpu_LLDP_status then
+        log:error("get dpu object by path(%s) failed or get/set lldp status is not supported", obj.path)
         error(custom_messages.OperationFailed())
     end
 
@@ -1720,7 +1723,7 @@ function dpu_service:get_LLDP_status(obj, context, port_id)
         log:error("get dpu object by path(%s) failed", obj.path)
         error(custom_messages.OperationFailed())
     end
-    cur_status = dpu.LLDP_status
+    cur_status = dpu.LLDP_status or 255
     -- port4返回bit0的值，port5返回bit1的值
     return (cur_status >> (port_id - COMPUTING_BOARD_PORT_OFFSET)) & 1
 end

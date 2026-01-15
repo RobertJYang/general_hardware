@@ -5802,6 +5802,34 @@
                         }
                     ]
                 },
+                "LinkWidthAbility": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "LinkSpeedCapability": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "LinkWidth": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "LinkSpeed": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
                 "HeartBeatLoss": {
                     "allOf": [
                         {
@@ -6083,8 +6111,8 @@
                     "Health",
                     "SerialNumber",
                     "LinkWidthAbility",
-                    "LinkWidth",
                     "LinkSpeedCapability",
+                    "LinkWidth",
                     "LinkSpeed",
                     "RefComponent",
                     "NodeID",

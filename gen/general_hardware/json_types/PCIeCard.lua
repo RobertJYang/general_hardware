@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -300,11 +300,11 @@ local function TLinkSpeed_from_obj(obj)
 end
 
 function TLinkSpeed.new(LinkSpeed)
-    return TLinkSpeed_from_obj({LinkSpeed = LinkSpeed})
+    return TLinkSpeed_from_obj({LinkSpeed = LinkSpeed or [=[N/A]=]})
 end
 ---@param obj PCIeCard.LinkSpeed
 function TLinkSpeed:init_from_obj(obj)
-    self.LinkSpeed = obj.LinkSpeed
+    self.LinkSpeed = obj.LinkSpeed or [=[N/A]=]
 end
 
 function TLinkSpeed:remove_error_props(errs, obj)
@@ -335,52 +335,6 @@ end
 
 PCIeCard.LinkSpeed = TLinkSpeed
 
----@class PCIeCard.LinkSpeedCapability
----@field LinkSpeedCapability string
-local TLinkSpeedCapability = {}
-TLinkSpeedCapability.__index = TLinkSpeedCapability
-TLinkSpeedCapability.group = {}
-
-local function TLinkSpeedCapability_from_obj(obj)
-    return setmetatable(obj, TLinkSpeedCapability)
-end
-
-function TLinkSpeedCapability.new(LinkSpeedCapability)
-    return TLinkSpeedCapability_from_obj({LinkSpeedCapability = LinkSpeedCapability})
-end
----@param obj PCIeCard.LinkSpeedCapability
-function TLinkSpeedCapability:init_from_obj(obj)
-    self.LinkSpeedCapability = obj.LinkSpeedCapability
-end
-
-function TLinkSpeedCapability:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TLinkSpeedCapability.group)
-end
-
-TLinkSpeedCapability.from_obj = TLinkSpeedCapability_from_obj
-
-TLinkSpeedCapability.proto_property = {'LinkSpeedCapability'}
-
-TLinkSpeedCapability.default = {''}
-
-TLinkSpeedCapability.struct = {{name = 'LinkSpeedCapability', is_array = false, struct = nil}}
-
-function TLinkSpeedCapability:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.Optional(prefix .. 'LinkSpeedCapability', self.LinkSpeedCapability, 'string', true, errs, need_convert)
-
-    TLinkSpeedCapability:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TLinkSpeedCapability.proto_property, errs, need_convert)
-    return self
-end
-
-function TLinkSpeedCapability:unpack(_)
-    return self.LinkSpeedCapability
-end
-
-PCIeCard.LinkSpeedCapability = TLinkSpeedCapability
-
 ---@class PCIeCard.LinkWidth
 ---@field LinkWidth string
 local TLinkWidth = {}
@@ -392,11 +346,11 @@ local function TLinkWidth_from_obj(obj)
 end
 
 function TLinkWidth.new(LinkWidth)
-    return TLinkWidth_from_obj({LinkWidth = LinkWidth})
+    return TLinkWidth_from_obj({LinkWidth = LinkWidth or [=[N/A]=]})
 end
 ---@param obj PCIeCard.LinkWidth
 function TLinkWidth:init_from_obj(obj)
-    self.LinkWidth = obj.LinkWidth
+    self.LinkWidth = obj.LinkWidth or [=[N/A]=]
 end
 
 function TLinkWidth:remove_error_props(errs, obj)
@@ -427,6 +381,52 @@ end
 
 PCIeCard.LinkWidth = TLinkWidth
 
+---@class PCIeCard.LinkSpeedCapability
+---@field LinkSpeedCapability string
+local TLinkSpeedCapability = {}
+TLinkSpeedCapability.__index = TLinkSpeedCapability
+TLinkSpeedCapability.group = {}
+
+local function TLinkSpeedCapability_from_obj(obj)
+    return setmetatable(obj, TLinkSpeedCapability)
+end
+
+function TLinkSpeedCapability.new(LinkSpeedCapability)
+    return TLinkSpeedCapability_from_obj({LinkSpeedCapability = LinkSpeedCapability or [=[N/A]=]})
+end
+---@param obj PCIeCard.LinkSpeedCapability
+function TLinkSpeedCapability:init_from_obj(obj)
+    self.LinkSpeedCapability = obj.LinkSpeedCapability or [=[N/A]=]
+end
+
+function TLinkSpeedCapability:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TLinkSpeedCapability.group)
+end
+
+TLinkSpeedCapability.from_obj = TLinkSpeedCapability_from_obj
+
+TLinkSpeedCapability.proto_property = {'LinkSpeedCapability'}
+
+TLinkSpeedCapability.default = {''}
+
+TLinkSpeedCapability.struct = {{name = 'LinkSpeedCapability', is_array = false, struct = nil}}
+
+function TLinkSpeedCapability:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'LinkSpeedCapability', self.LinkSpeedCapability, 'string', true, errs, need_convert)
+
+    TLinkSpeedCapability:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TLinkSpeedCapability.proto_property, errs, need_convert)
+    return self
+end
+
+function TLinkSpeedCapability:unpack(_)
+    return self.LinkSpeedCapability
+end
+
+PCIeCard.LinkSpeedCapability = TLinkSpeedCapability
+
 ---@class PCIeCard.LinkWidthAbility
 ---@field LinkWidthAbility string
 local TLinkWidthAbility = {}
@@ -438,11 +438,11 @@ local function TLinkWidthAbility_from_obj(obj)
 end
 
 function TLinkWidthAbility.new(LinkWidthAbility)
-    return TLinkWidthAbility_from_obj({LinkWidthAbility = LinkWidthAbility})
+    return TLinkWidthAbility_from_obj({LinkWidthAbility = LinkWidthAbility or [=[N/A]=]})
 end
 ---@param obj PCIeCard.LinkWidthAbility
 function TLinkWidthAbility:init_from_obj(obj)
-    self.LinkWidthAbility = obj.LinkWidthAbility
+    self.LinkWidthAbility = obj.LinkWidthAbility or [=[N/A]=]
 end
 
 function TLinkWidthAbility:remove_error_props(errs, obj)
@@ -1414,10 +1414,10 @@ PCIeCard.interface = mdb.register_interface('bmc.kepler.Systems.PCIeDevices.PCIe
     PartNumber = {'s', nil, true, nil},
     Health = {'y', nil, true, nil},
     SerialNumber = {'s', nil, true, nil},
-    LinkWidthAbility = {'s', nil, true, nil},
-    LinkWidth = {'s', nil, true, nil},
-    LinkSpeedCapability = {'s', nil, true, nil},
-    LinkSpeed = {'s', nil, true, nil},
+    LinkWidthAbility = {'s', nil, true, 'N/A'},
+    LinkSpeedCapability = {'s', nil, true, 'N/A'},
+    LinkWidth = {'s', nil, true, 'N/A'},
+    LinkSpeed = {'s', nil, true, 'N/A'},
     RefComponent = {'s', nil, true, nil},
     NodeID = {'s', nil, true, nil},
     Presence = {'y', nil, true, nil},

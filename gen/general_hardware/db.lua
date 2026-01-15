@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -90,8 +90,8 @@ local def_types = require 'class.types.types'
 ---@field Health FieldBase
 ---@field SerialNumber FieldBase
 ---@field LinkWidthAbility FieldBase
----@field LinkWidth FieldBase
 ---@field LinkSpeedCapability FieldBase
+---@field LinkWidth FieldBase
 ---@field LinkSpeed FieldBase
 ---@field RefComponent FieldBase
 ---@field NodeID FieldBase
@@ -255,10 +255,10 @@ function General_hardwareDBDatabase.new(path, datas)
         PartNumber = Col.TextField():cid(45):null(),
         Health = Col.IntegerField():cid(46):null():max_length(8),
         SerialNumber = Col.TextField():cid(47):null(),
-        LinkWidthAbility = Col.TextField():cid(48):null(),
-        LinkWidth = Col.TextField():cid(49):null(),
-        LinkSpeedCapability = Col.TextField():cid(50):null(),
-        LinkSpeed = Col.TextField():cid(51):null(),
+        LinkWidthAbility = Col.TextField():cid(48):null():default('\'N/A\''),
+        LinkSpeedCapability = Col.TextField():cid(49):null():default('\'N/A\''),
+        LinkWidth = Col.TextField():cid(50):null():default('\'N/A\''),
+        LinkSpeed = Col.TextField():cid(51):null():default('\'N/A\''),
         RefComponent = Col.TextField():cid(52):null(),
         NodeID = Col.TextField():cid(53):null(),
         Presence = Col.IntegerField():cid(54):null():max_length(8),
