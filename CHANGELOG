@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.58] -2026-01-16
+删除GPU卡重复任务
+
 ## [1.90.57] -2026-01-15
 修复背板CPLD升级失败
 

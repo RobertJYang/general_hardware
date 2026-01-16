@@ -96,7 +96,9 @@ function TestVastaiGpu:test_start_action_task()
     vastai_gpu_object.change_vastai_info = function ()
         return
     end
+    vastai_gpu_object.action_task = false
     vastai_gpu_object.start_action_task(vastai_gpu_object)
+    lu.assertEquals(vastai_gpu_object.action_task, true)
 end
 
 function TestVastaiGpu:test_change_vastai_info_sn_failed()

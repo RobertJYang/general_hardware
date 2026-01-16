@@ -6,7 +6,7 @@
 -- EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
- 
+
 local class = require 'mc.class'
 local c_gpu = require 'gpu_service.gpu_object'
 local skynet = require 'skynet'
@@ -14,17 +14,17 @@ local log = require 'mc.logging'
 local context = require 'mc.context'
 local utils = require 'mc.utils'
 local bs = require 'mc.bitstring'
- 
+
 ---@class VastaiGPUCard: GPU @瀚博GPU卡
 local c_vastai_gpu = class(c_gpu)
- 
+
 local GET_SN_OFFSET <const> = 0x01
 local GET_SN_LEN <const> = 0x11
 local GET_POWER_OFFSET <const> = 0x30
 local GET_POWER_LEN <const> = 0x05
 local SENSOR_NA_READING <const> = 0x4000            -- 不在位或者读不到值时，属性设为0x4000
 local SENSOR_INVALID_READING <const> = 0x8000       -- 读取失败时，属性设为0x8000
- 
+
 local function retry_chip_read(wait, retries, chip, cmd, len)
     local ok = false
     local rsp
@@ -39,7 +39,7 @@ local function retry_chip_read(wait, retries, chip, cmd, len)
     end
     return ok, rsp
 end
- 
+
 local function vastai_verify_data(data)
     local sum = 0
     for i = 1, #data do
@@ -51,7 +51,7 @@ local function vastai_verify_data(data)
     end
     return false
 end
- 
+
 function c_vastai_gpu:get_vastai_sn(chip)
     local ok, data = retry_chip_read(10, 10, chip, GET_SN_OFFSET, GET_SN_LEN)
     if not ok then
@@ -65,7 +65,7 @@ function c_vastai_gpu:get_vastai_sn(chip)
     -- 第一位为校验位,SN从第二位开始
     return string.sub(data, 2)
 end
- 
+
 function c_vastai_gpu:get_vastai_power(chip)
     local ok, data = retry_chip_read(10, 10, chip, GET_POWER_OFFSET, GET_POWER_LEN)
     if not ok then
@@ -83,14 +83,14 @@ function c_vastai_gpu:get_vastai_power(chip)
     end
     return power_data
 end
- 
+
 function c_vastai_gpu:stop_action_task()
     if not self.action_task then
         return
     end
     self.action_task = false
 end
- 
+
 function c_vastai_gpu:change_vastai_info()
     local sn, power
     self.init_fork_vastai_info = true
@@ -106,9 +106,9 @@ function c_vastai_gpu:change_vastai_info()
         skynet.sleep(1000)
     end
 end
- 
+
 function c_vastai_gpu:start_action_task()
-    if self.action_task then
+    if self.action_task or self.from_device then
         return
     end
     self.action_task = true
@@ -118,5 +118,5 @@ function c_vastai_gpu:start_action_task()
         end)
     end
 end
- 
+
 return c_vastai_gpu

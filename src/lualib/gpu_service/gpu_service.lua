@@ -40,10 +40,10 @@ end
 function gpu_service:init()
 end
 
-function gpu_service:on_add_object(class_name, object, position)
+function gpu_service:on_add_object(class_name, object, position, from_device)
     local switch = {
         ['GPU'] = function ()
-            self:add_object(object, position)
+            self:add_object(object, position, from_device)
             object.property_changed:on(function(prop, value)
                 if prop == 'PowerWatts' then
                     self.queue(function()
@@ -66,12 +66,12 @@ end
 
 local last_power_status = 'ON'
 
-function gpu_service:add_object(obj, position)
+function gpu_service:add_object(obj, position, from_device)
     local gpu
     if obj.Manufacturer == VASTAI_MANU then
-        gpu = vastai_gpu_object.new(obj)
+        gpu = vastai_gpu_object.new(obj, from_device)
     else
-        gpu = gpu_object.new(obj)
+        gpu = gpu_object.new(obj, from_device)
     end
 
     table.insert(self.gpu_collection, gpu)
