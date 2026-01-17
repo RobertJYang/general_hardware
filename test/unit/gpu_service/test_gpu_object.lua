@@ -51,3 +51,11 @@ function TestGpu:test_set_prop()
     lu.assertEquals(gpu_object.gpu.InventoryFirmwareVersion, '1.2.3')
     lu.assertEquals(gpu_object.gpu.PartNumber, 'Unknown')
 end
+
+function TestGpu:test_start_action_task()
+    local gpu_obj = gpu_object.new(obj)
+    gpu_obj.action_task = false
+    gpu_obj.from_device = true
+    gpu_obj:start_action_task()
+    lu.assertEquals(gpu_obj.action_task, false)
+end

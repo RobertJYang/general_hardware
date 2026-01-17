@@ -37,7 +37,7 @@ local properties = {
     'ResetRequired'
 }
 
-function gpu_object:ctor(obj)
+function gpu_object:ctor(obj, from_device)
     obj.Family = "N/A"
     obj.AssetType = "PCIe GPU Card"
     obj.InventorySerialNumber = obj.SerialNumber
@@ -55,6 +55,7 @@ function gpu_object:ctor(obj)
     self.gpu = obj
     self.smbus_postbox_confg_obj = {}
     self.schedulers = {}
+    self.from_device = from_device
 end
 
 function gpu_object:init_gpu_property()
@@ -105,7 +106,6 @@ function gpu_object:stop_action_task()
     self.schedulers = {}
 
     self:stop_nvlink_info()
-    
 end
 
 function gpu_object:init_nvlink_info(nvlink_num)
@@ -172,7 +172,7 @@ function gpu_object:init_smbus_postbox()
 end
 
 function gpu_object:start_action_task()
-    if self.action_task then
+    if self.action_task or self.from_device then
         return
     end
     self.action_task = true
