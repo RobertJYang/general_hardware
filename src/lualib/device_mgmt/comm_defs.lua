@@ -34,4 +34,14 @@ comm_defs.PCIE_GPU_CARD_DEVICE_PATH_PATTERN = '/bmc/dev/Systems/1/PCIeGpuCard'
 comm_defs.GPU_SUFFIX = '/GraphicsController/1'
 comm_defs.MEMORY_SUFFIX = '/Memory/1'
 
+-- 用代理对象设置属性和调方法，依赖register_interface的时候把属性、方法注册好。设备树对象需要注册属性和方法
+comm_defs.INTERFACE_REGISTER_TABLE = {
+    [comm_defs.GPU_INTERFACE] = {
+        Utilization = {'q', nil, false, nil, false}
+    },
+    [comm_defs.MEMORY_INTERFACE] = {
+        Utilization = {'q', nil, false, nil, false}
+    }
+}
+
 return comm_defs
