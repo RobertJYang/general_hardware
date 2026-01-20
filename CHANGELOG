@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.59] -2026-01-20
+支持某机型适配VRD升级
+
 ## [1.90.58] -2026-01-16
 删除GPU卡重复任务
 
