@@ -176,7 +176,7 @@ function upgrade_object:get_send_params(vendor, board_type, fw_type)
         send_params_list.delay = 50
         send_params_list.subsection_size = 2304
     end
-    if vendor and vendor == 2 and fw_type == 2 and board_type == 'BCU' then
+    if vendor and (vendor == 2 or vendor == 50) and fw_type == 2 and board_type == 'BCU' then
         -- SD5005写入flash为等待400ms, 硬件建议每2304B等待
         send_params_list.delay = 40
         send_params_list.subsection_size = 2304
