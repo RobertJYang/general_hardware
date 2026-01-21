@@ -23,7 +23,13 @@ local obj = {
     FirmwareVersion = '1.0.0',
     InventorySerialNumber = '1111111111111111',
     InventoryFirmwareVersion = '1.0.0',
-    PartNumber = '1.0.0'
+    PartNumber = '1.0.0',
+    ObjectName = 'GPU',
+    property_changed = {
+        on = function (_, func)
+            func('Slot')
+        end
+    }
 }
 
 function TestGpu:testinit()

@@ -11,6 +11,7 @@ local skynet = require 'skynet'
 local class = require 'mc.class'
 local libmgmt_protocol = require 'libmgmt_protocol'
 local log = require 'mc.logging'
+local mc_signal = require 'mc.signal'
 
 
 local gpu_object = class(nil, nil, true)
@@ -56,6 +57,7 @@ function gpu_object:ctor(obj, from_device)
     self.smbus_postbox_confg_obj = {}
     self.schedulers = {}
     self.from_device = from_device
+    self.dev_prop_changed = mc_signal.new()
 end
 
 function gpu_object:init_gpu_property()
@@ -68,6 +70,15 @@ function gpu_object:init()
     skynet.fork(function()
         self:init_gpu_property()
     end)
+
+    -- 属性发生变化通知设备树对象管理
+    self.gpu.property_changed:on(function(name, value, sender)
+        self:check_dev_prop_emit(name)
+    end)
+end
+
+function gpu_object:check_dev_prop_emit(prop)
+    self.dev_prop_changed:emit(self:get_prop('ObjectName'), prop, self:get_prop(prop))
 end
 
 function gpu_object:get_processor_info()
@@ -191,6 +202,13 @@ function gpu_object:start_action_task()
             self:init_smbus_postbox()
         end
     end
+end
+
+function gpu_object:get_prop(prop)
+    if not self.gpu or not prop then
+        return
+    end
+    return self.gpu[prop]
 end
 
 function gpu_object:set_prop(prop, val)

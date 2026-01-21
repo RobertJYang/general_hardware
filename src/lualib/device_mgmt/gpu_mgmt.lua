@@ -46,6 +46,9 @@ local PROP_TABLE = {
             resource_obj["SubDeviceID"] = tonumber(v)
             return resource_obj["SubDeviceID"] == tonumber(v)
         end,
+        ['DevBus'] = 'DevBus',
+        ['DevDevice'] = 'DevDevice',
+        ['DevFunction'] = 'DevFunction'
     },
     ["bmc.dev.PCIeCard"] = {
         ['PartNumber'] = 'BoardPartNumber'
@@ -78,7 +81,6 @@ local PROP_TABLE = {
         ['InfoRomVersion'] = 'InfoRomVersion',
         ['BuildDate'] = 'BuildDate',
         ['UUID'] = 'UUID',
-        ['Utilization'] = 'GPUUtilization',
         ['TemperatureCelsius'] = 'PrimaryGPUTemperatureCelsius'
     },
     ["bmc.dev.Gpu.Power"] = {
@@ -95,9 +97,22 @@ local PROP_TABLE = {
     ["bmc.dev.Memory"] = {
         ['Manufacturer'] = 'MemoryVendor',
         ['PartNumber'] = 'MemoryPartNumber',
-        ['Utilization'] = 'MemoryUtilization',
         ['DoubleBitErrorPageCount'] = 'DoubleBitErrorPageCount',
         ['SingleBitErrorPageCount'] = 'SingleBitErrorPageCount'
+    }
+}
+
+-- 资源树对象属性到设备树属性的映射
+local RESOURCE_PROP_TABLE = {
+    ["GPUUtilization"] = {
+        ['Interface'] = comm_defs.GPU_INTERFACE,
+        ['ExtraPath'] = comm_defs.GPU_SUFFIX,
+        ['Value'] = 'Utilization'
+    },
+    ["MemoryUtilization"] = {
+        ['Interface'] = comm_defs.MEMORY_INTERFACE,
+        ['ExtraPath'] = comm_defs.MEMORY_SUFFIX,
+        ['Value'] = 'Utilization'
     }
 }
 
@@ -152,7 +167,7 @@ function gpu_mgmt:synchronize_property(bus, device_path, resource_obj)
     local sync_ok, sync_ret
     for service_name, interfaces in pairs(ret) do
         for _, interface in pairs(interfaces) do
-            mdb.register_interface(interface)
+            mdb.register_interface(interface, comm_defs.INTERFACE_REGISTER_TABLE[interface] or {}, {}, {})
             device_obj = mdb.get_object(bus, device_path, interface)
             props = bus:call(service_name, device_path, comm_defs.ORG_PROPERTIES_INTERFACE, 'GetAll', 's', interface)
             for prop in pairs(props) do
@@ -181,7 +196,7 @@ function gpu_mgmt:get_object_name_by_device_path(bus, device_path)
     for ret_key, interfaces in pairs(ret) do
         for _, interface in pairs(interfaces) do
             log:info('[device_mgmt]get_object_name_by_device_path ret_key=%s interface=%s', ret_key, interface)
-            mdb.register_interface(interface)
+            mdb.register_interface(interface, comm_defs.INTERFACE_REGISTER_TABLE[interface] or {}, {}, {})
             device_obj = mdb.get_object(bus, device_path, interface)
             goto continue
         end
@@ -240,6 +255,9 @@ function gpu_mgmt:init_obj(device_path)
             log:notice('[device_mgmt]init_obj already exist, device_path is %s', device_path)
             return
         end
+        -- 记录设备树对象的ObjectName
+        local dev_obj = comm_fun.get_device_obj_by_path(self.bus, device_path, {comm_defs.OBJECT_PROPERTIES_INTERFACE})
+        self.dev_obj_name_paths[device_path] = comm_fun.get_prop(dev_obj, 'ObjectName')
         local resource_obj, position = self:create_resource_obj(self.bus, device_path)
         if resource_obj then
             self.objects[device_path] = resource_obj
@@ -257,6 +275,8 @@ function gpu_mgmt:init_obj(device_path)
             self:synchronize_property(self.bus, device_path, resource_obj)
             self:synchronize_property(self.bus, device_path .. comm_defs.GPU_SUFFIX, resource_obj)
             self:synchronize_property(self.bus, device_path .. comm_defs.MEMORY_SUFFIX, resource_obj)
+            -- 同步资源树对象属性到设备树对象属性
+            self:sync_all_resource_prop_to_dev_obj(resource_obj, device_path)
         end
     end)
 end
@@ -275,6 +295,7 @@ function gpu_mgmt:del_obj(device_path)
             log:notice('[device_mgmt]del_obj not exist, device_path is %s', device_path)
             return
         end
+        self.dev_obj_name_paths[device_path] = nil
 
         local resource_obj = self.objects[device_path]
         local position = resource_obj.ObjectIdentifier[comm_defs.POSITION_INDEX]
@@ -289,11 +310,77 @@ function gpu_mgmt:del_obj(device_path)
     end)
 end
 
+function gpu_mgmt:sync_all_resource_prop_to_dev_obj(resource_obj, dev_path)
+    local ok, ret = pcall(function()
+        local dev_obj
+        for res_prop, res_value in pairs(RESOURCE_PROP_TABLE) do
+            dev_obj = comm_fun.get_device_obj_by_path(self.bus, dev_path .. res_value['ExtraPath'], {res_value['Interface']})
+            self:pcall_sync_resource_prop_to_dev_obj(dev_obj, res_prop, resource_obj[res_prop])
+        end
+    end)
+    if not ok then
+        log:error('[device_mgmt]sync_all_resource_prop_to_dev_obj err=%s', ret)
+    end
+end
+
+-- 同步资源树属性到设备树对象
+function gpu_mgmt:sync_resource_prop_to_dev_obj(dev_obj, prop, value)
+    if RESOURCE_PROP_TABLE[prop] then
+        local ok
+        local retries = 0
+        repeat
+            log:info('[device_mgmt] sync_resource_prop_to_dev_obj prop=%s value=%s', prop, value)
+            dev_obj[RESOURCE_PROP_TABLE[prop]['Value']] = value
+            ok = dev_obj[RESOURCE_PROP_TABLE[prop]['Value']] == value
+            if not ok then
+                cmn.skynet.sleep(1)
+                retries = retries + 1
+            end
+        until ok or retries > 100
+        if not ok then
+            log:notice('[device_mgmt] Synchronization failed. prop=%s value=%s', prop, value)
+        end
+    end
+end
+
+-- 同步单个属性到设备树对象
+function gpu_mgmt:pcall_sync_resource_prop_to_dev_obj(dev_obj, prop, value)
+    local ok, ret = pcall(function()
+        -- 设置设备树对象属性
+        self:sync_resource_prop_to_dev_obj(dev_obj, prop, value)
+    end)
+    if not ok then
+        log:error('[device_mgmt]sync_resource_prop_to_dev_obj err=%s', ret)
+    end
+end
+
+-- GPU对象变化，设置回设备树对象
+function gpu_mgmt:on_dev_prop_changed()
+    gpu_service.get_instance().dev_prop_changed:on(function (object_name, prop, value)
+        if not RESOURCE_PROP_TABLE[prop] then
+            log:debug('[device_mgmt]on_dev_prop_changed not include, prop=%s', prop)
+            return
+        end
+        local res_position = comm_fun.get_position_by_object_name(object_name) -- 资源树对象 position
+        local dev_obj
+        for dev_path, dev_obj_name in pairs(self.dev_obj_name_paths) do
+            if comm_fun.get_position_by_object_name(dev_obj_name) == res_position then
+                -- 匹配到对应的设备树对象，获取设备树对象
+                dev_obj = comm_fun.get_device_obj_by_path(self.bus, dev_path .. RESOURCE_PROP_TABLE[prop]['ExtraPath'],
+                    {RESOURCE_PROP_TABLE[prop]['Interface']})
+                self:pcall_sync_resource_prop_to_dev_obj(dev_obj, prop, value)
+                break
+            end
+        end
+    end)
+end
+
 function gpu_mgmt:ctor(app)
     self.app = app
     self.bus = app.bus
     self.objects = {}  -- GPU卡设备树对象和资源树对象的映射关系
     self.sig_slot = {} -- 存放设备树对象相关信号
+    self.dev_obj_name_paths = {} -- 设备树对象路径对应ObjectName
 end
 
 function gpu_mgmt:init()
@@ -309,6 +396,8 @@ function gpu_mgmt:init()
             log:notice('[device_mgmt]get device_path: %s', device_path)
             self:init_obj(device_path)
         end
+        -- 监听所有GPU卡对象属性变化
+        self:on_dev_prop_changed()
     end)
     if not ok then
         log:error('[device_mgmt]gpu_mgmt init err=%s', ret)

@@ -21,6 +21,7 @@ local vastai_gpu_object = require 'gpu_service.vastai_gpu_object'
 local class = require 'mc.class'
 local mdb = require 'mc.mdb'
 local log = require 'mc.logging'
+local mc_signal = require 'mc.signal'
 
 local gpu_service = class(nil, nil, true)
 
@@ -35,6 +36,7 @@ function gpu_service:ctor(bus)
     self.gpu_metrics = nil
     self.queue = skynet_queue()
     self.smbus_postbox_task_start = false
+    self.dev_prop_changed = mc_signal.new()
 end
 
 function gpu_service:init()
@@ -64,6 +66,13 @@ function gpu_service:on_add_object(class_name, object, position, from_device)
     end
 end
 
+-- 注册GPU对象属性变化监听，用来设置设备树对象属性。
+function gpu_service:register_dev_prop_changed(gpu_obj, position)
+    gpu_obj.dev_prop_changed:on(function (object_name, prop, value)
+        self.dev_prop_changed:emit(object_name, prop, value)
+    end)
+end
+
 local last_power_status = 'ON'
 
 function gpu_service:add_object(obj, position, from_device)
@@ -72,6 +81,10 @@ function gpu_service:add_object(obj, position, from_device)
         gpu = vastai_gpu_object.new(obj, from_device)
     else
         gpu = gpu_object.new(obj, from_device)
+    end
+
+    if from_device then
+        self:register_dev_prop_changed(gpu, position)
     end
 
     table.insert(self.gpu_collection, gpu)
@@ -92,8 +105,9 @@ function gpu_service:add_object(obj, position, from_device)
     self.smbus_postbox_task_start = true
     local power_status
     skynet.fork_loop({count = 0}, function()
-        local sysid = gpu.gpu.SystemId
+        local sysid
         while true do
+            sysid = gpu.gpu.SystemId
             power_status = fructl.get_power_status(self.bus, sysid)
             if power_status == "ON" and
                 last_power_status ~= power_status then

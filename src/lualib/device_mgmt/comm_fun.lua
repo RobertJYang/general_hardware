@@ -31,7 +31,7 @@ function comm_fun.get_parent_path(bus, device_path)
     local device_obj
     for _, interfaces in pairs(ret) do
         for _, interface in pairs(interfaces) do
-            mdb.register_interface(interface)
+            mdb.register_interface(interface, comm_defs.INTERFACE_REGISTER_TABLE[interface] or {}, {}, {})
             device_obj = mdb.get_object(bus, device_path, interface)
             goto continue
         end
@@ -99,6 +99,28 @@ function comm_fun.get_prop(dev_obj, name)
     else
         return val
     end
+end
+
+-- 根据路径获取设备树对象
+function comm_fun.get_device_obj_by_path(bus, device_path, intf_tbl)
+    local ret = bus:call(comm_defs.MACA_SERVICE, comm_defs.MDB_PATH, comm_defs.MDB_INTERFACE, 'GetObject', 'a{ss}sas',
+        ctx.get_context_or_default(), device_path, intf_tbl)
+    local _, interfaces = next(ret)
+    if not interfaces then
+        return
+    end
+    local _, interface = next(interfaces)
+    if not interface then
+        return
+    end
+    log:notice('[device_mgmt]get_device_obj_by_path device_path=%s, interface=%s', device_path, interface)
+    mdb.register_interface(interface, comm_defs.INTERFACE_REGISTER_TABLE[interface] or {}, {}, {})
+    local device_obj = mdb.get_object(bus, device_path, interface)
+    if not device_obj then
+        log:notice('[device_mgmt]get_device_obj_by_path failed, device_path is %s', device_path)
+        return
+    end
+    return device_obj
 end
 
 return comm_fun

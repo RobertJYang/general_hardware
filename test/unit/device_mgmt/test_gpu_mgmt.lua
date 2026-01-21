@@ -15,6 +15,7 @@ local org_freedesktop_dbus = require 'sd_bus.org_freedesktop_dbus'
 local match_rule = org_freedesktop_dbus.MatchRule
 local mdb = require 'mc.mdb'
 local comm_fun = require 'device_mgmt.comm_fun'
+local gpu_service = require 'gpu_service.gpu_service'
 
 TestGpuMgmtObj = {}
 
@@ -215,4 +216,119 @@ function TestGpuMgmtObj:test_on_del_device_obj()
     gpu_mgmt:on_del_device_obj()
     lu.assertEquals(#gpu_mgmt.objects['device_path'], 0)
     comm_fun.set_interface_del_signal = del_signal_bak
+end
+
+function TestGpuMgmtObj:test_sync_all_resource_prop_to_dev_obj()
+    local gpu_obj = {
+        Utilization = 0
+    }
+    local memory_obj = {
+        Utilization = 0
+    }
+    local get_device_obj_by_path_mock = comm_fun.get_device_obj_by_path
+    comm_fun.get_device_obj_by_path = function(_, path, interfaces)
+        local _, interface = next(interfaces)
+
+        if interface == 'bmc.dev.Gpu' then
+            return gpu_obj
+        elseif interface == 'bmc.dev.Memory' then
+            return memory_obj
+        end
+    end
+
+    local resource_obj = {
+        MemoryUtilization = 5,
+        GPUUtilization = 6
+    }
+
+    gpu_mgmt:sync_all_resource_prop_to_dev_obj(resource_obj, '')
+
+    lu.assertEquals(gpu_obj.Utilization, 6)
+    lu.assertEquals(memory_obj.Utilization, 5)
+
+    comm_fun.get_device_obj_by_path = get_device_obj_by_path_mock
+end
+
+function TestGpuMgmtObj:test_on_dev_prop_changed()
+    local gpu_obj = {
+        Utilization = 0
+    }
+    local memory_obj = {
+        Utilization = 0
+    }
+    local get_device_obj_by_path_mock = comm_fun.get_device_obj_by_path
+    comm_fun.get_device_obj_by_path = function(_, path, interfaces)
+        local _, interface = next(interfaces)
+
+        if interface == 'bmc.dev.Gpu' then
+            return gpu_obj
+        elseif interface == 'bmc.dev.Memory' then
+            return memory_obj
+        end
+    end
+
+    gpu_mgmt.dev_obj_name_paths = {
+        ['/bmc/dev/'] = 'PCIeGpuCard_1_0101'
+    }
+
+    gpu_mgmt:on_dev_prop_changed()
+    gpu_service.get_instance().dev_prop_changed:emit('PCIeGpuCard_1_0101', 'aaa', 3)
+    lu.assertEquals(gpu_obj.Utilization, 0)
+    lu.assertEquals(memory_obj.Utilization, 0)
+
+    gpu_service.get_instance().dev_prop_changed:emit('PCIeGpuCard_1_0101', 'GPUUtilization', 3)
+    lu.assertEquals(gpu_obj.Utilization, 3)
+
+    gpu_service.get_instance().dev_prop_changed:emit('PCIeGpuCard_1_0101', 'MemoryUtilization', 2)
+    lu.assertEquals(memory_obj.Utilization, 2)
+
+    comm_fun.get_device_obj_by_path = get_device_obj_by_path_mock
+end
+
+function TestGpuMgmtObj:test_get_device_obj_by_path()
+    local register_interface_mock = mdb.register_interface
+    mdb.register_interface = function ()
+    end
+    local get_object_mock = mdb.get_object
+    mdb.get_object = function (_, device_path, interface)
+        if interface == 'bmc.dev.Gpu' then
+            return {'aaa'}
+        elseif interface == 'bmc.dev.Memory' then
+            return {'bbb'}
+        end
+    end
+    local bus = {
+        call = function ()
+            return {}
+        end
+    }
+    local dev_obj = comm_fun.get_device_obj_by_path(bus, '', {})
+
+    lu.assertEquals(dev_obj, nil)
+    bus = {
+        call = function ()
+            return {{}}
+        end
+    }
+    dev_obj = comm_fun.get_device_obj_by_path(bus, '', {})
+    lu.assertEquals(dev_obj, nil)
+
+    bus = {
+        call = function ()
+            return {{'bmc.dev.Gpu'}}
+        end
+    }
+    dev_obj = comm_fun.get_device_obj_by_path(bus, '', {})
+    lu.assertEquals(dev_obj, {'aaa'})
+
+    bus = {
+        call = function ()
+            return {{'bmc.dev.Memory'}}
+        end
+    }
+    dev_obj = comm_fun.get_device_obj_by_path(bus, '', {})
+    lu.assertEquals(dev_obj, {'bbb'})
+
+    mdb.register_interface = register_interface_mock
+    mdb.get_object = get_object_mock
 end
