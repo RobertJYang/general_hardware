@@ -4794,6 +4794,12 @@ local LogicFirmware = {
             ['baseType'] = 'U32',
             ['default'] = 0,
             ['validator'] = logic_firmware_class_types.FlashSizeKiB
+        },
+        ['PllHotSwitchValue'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['validator'] = logic_firmware_class_types.PllHotSwitchValue
         }
     },
     ['default_props'] = {
@@ -4826,7 +4832,8 @@ local LogicFirmware = {
         ['FpgaTestRegW'] = logic_firmware_class_types.FpgaTestRegW.default[1],
         ['FpgaCount'] = 0,
         ['UpgradeType'] = 'JTAG',
-        ['FlashSizeKiB'] = 0
+        ['FlashSizeKiB'] = 0,
+        ['PllHotSwitchValue'] = 255
     }
 }
 

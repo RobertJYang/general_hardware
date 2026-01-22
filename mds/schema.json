@@ -4565,6 +4565,13 @@
                             "$ref": "base.json#/U32"
                         }
                     ]
+                },
+                "PllHotSwitchValue": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
                 }
             },
             "type": "object",

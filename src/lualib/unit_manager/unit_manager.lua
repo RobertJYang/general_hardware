@@ -255,6 +255,7 @@ function unit_manager:on_add_object(class_name, object, position)
                 local obj = c_logic_fw.new(object, position, self.bus, device_name)
                 table.insert(self.logic_fw, obj)
                 obj:register_logic_fw_info()
+                obj:start_pll_hot_switch_listen(object)
             end)
         end,
         ['CpldReset'] = function ()

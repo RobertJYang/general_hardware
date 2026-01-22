@@ -2717,6 +2717,13 @@
                 ],
                 "baseType": "U32",
                 "default": 0
+            },
+            "PllHotSwitchValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 255
             }
         }
     },

@@ -242,6 +242,34 @@ function fw_info:update_chip_unlock(ctx)
     end)
 end
 
+function fw_info:start_pll_hot_switch_listen(object)
+    -- 255为CPLD未拉起时的初始值
+    local old_value = 255
+    local count = 0
+    object.property_changed:on(function(name, value)
+        if name ~= "PllHotSwitchValue" then
+            return
+        end
+        -- PLL异常切换时Value从正常值0变为非255的值
+        if old_value == 0 then
+            log:maintenance(log.MLOG_ERROR, log.FC__PUBLIC_OK, 'PLL status from %s changes to %s', old_value, value)
+            old_value = value
+        -- PLL异常切换后会在不同的PLL对应的value变化，防止刷屏最多记录5条日志
+        elseif old_value ~= 0 and old_value ~= 255 and value ~= 0 and count < 5 then
+            log:maintenance(log.MLOG_ERROR, log.FC__PUBLIC_OK, 'PLL status from %s changes to %s', old_value, value)
+            old_value = value
+            count = count + 1
+        -- 从初始值变为有效值，不记录日志
+        elseif old_value == 255 then
+            old_value = value
+        -- 从异常值变为正常值，不记录日志
+        elseif value == 0 then
+            old_value = value
+            count = 0
+        end
+    end)
+end
+
 function fw_info.new(csr, pos, bus, device_name)
     local idx = string.match(csr.Name, 'CPLD(%d)') or ''
     local cpld_type = string.match(csr.Name, 'FPGA') and ' FPGA' or ' CPLD'
