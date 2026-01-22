@@ -18,18 +18,33 @@ local agent = require 'retimer.agent'
 local chip_lock_singleton = require 'chip_lock'
 
 local RETIMER_CMD_CODE_RW_REQ<const> = 0x20
+local RETIMER_CMD_CODE_RW_RSP<const> = 0x21
 local RETIMER_CMD_CODE_GETSTAT<const> = 0x22
 
 local STD_SMBUS_NOT_LAST_FRAME<const> = 0x00 -- 非最后一帧请求数据
 local STD_SMBUS_LAST_FRAME<const> = 0x80 -- 最后一帧请求数据
 local CDR5902_SINGLE_DATA_MAX_LEN<const> = 240
 
+local RETIMER_CMD_GET_TEMP<const> = 0x3
 local RETIMER_CMD_GET_FW_VER<const> = 0x5
+local RETIMER_CMD_GET_LOG<const> = 0xC
 local RETIMER_CMD_UPG_TRANS_FW<const> = 0x18
 local RETIMER_CMD_UPG_CTRL<const> = 0x19
 local RETIMER_CMD_UPG_GET_RES<const> = 0x1A
+local RETIMER_CMD_SYNC_TIME<const> = 0x21
+local RETIMER_CMD_REG_WRITE<const> = 0x2A
+local RETIMER_CMD_REG_READ<const> = 0x2B
+local RETIMER_CMD_FLASH_CHECK<const> = 0x900
+local RETIMER_CMD_GET_HEART_BT<const> = 0x901
+local RETIMER_CMD_INVALID<const> = 0x902
+local RETIMER_CMD_GET_SERDES_MAIN_INFO<const> = 0xA0A
+local RETIMER_CMD_POWER_OPT<const> = 0xA0E
+local RETIMER_CMD_GET_PCIE_STATUS<const> = 0xB01
+local RETIMER_CMD_GET_PCIE_LTSSM<const> = 0xB04
+local RETIMER_CMD_GET_PCIE_TRACE<const> = 0xB06
 
 local RETIMER_STAT_IDLE<const> = 0x10
+local RETIMER_STAT_BUSY<const> = 0x11
 
 local RW_DELAY_MS<const> = 1
 
@@ -54,7 +69,12 @@ local bs_req = bs.new([[<<
 >>]])
 
 local BS_RESP_LEN<const> = 12
-
+local bs_resp = bs.new([[<<
+    error_code:16,
+    op_code:16,
+    total_length:32,
+    length:32
+>>]])
 local RETIMER_5902_INNER_ERR_INDEX<const> = BS_RESP_LEN + 2
 local RETIMER_5902_IN_UPG_STATE_INDEX<const> = RETIMER_5902_INNER_ERR_INDEX + 1
 local RETIMER_5902_RECV_DATA_LEN_INDEX<const> = RETIMER_5902_IN_UPG_STATE_INDEX + 1
@@ -101,17 +121,24 @@ local REQ_DATA_HEAD = {
     end,
 }
 
-function retimer.new(object)
+function retimer.new(object, bus, position)
     local obj = setmetatable({retimer_obj = object}, retimer)
     obj.name = object.name
+    obj.bus = bus
+    obj.position = position
     obj.upgrade_status = RETIMER_CONSTANTS.UPGRADE_STATUS.IDLE
     obj:notify_upgrading(RETIMER_CONSTANTS.NOTIFY_STATUS.IDLE)
     -- 创建代理，启动代理任务，定时刷新属性
-    obj.agent = agent.new(obj.retimer_obj.ChipType, obj)
+    obj.agent = agent.new(obj.retimer_obj.ChipType, obj, bus)
+    obj.fw_id = obj:get_fw_id(obj.retimer_obj.ChipName)
     if obj.agent then
         obj.agent:start()
     end
     return obj
+end
+
+function retimer:get_position()
+    return self.position
 end
 
 function retimer:cleanup()
@@ -301,20 +328,51 @@ function retimer:trans_to_5902_by_single_frame(data)
     return true
 end
 
+--- @function 生成FirmwareInventory对象的id，如输入ExpBoard6 Retimer1，输出EXU_Retimer1_0101
+function retimer:get_fw_id(name)
+    local switch = {
+        ExpBoard = "EXU",
+        RetimerCard = "IEU"
+    }
+
+    local board = string.match(name, "(%a*)%d+%a*")
+    local unit = switch[board]
+    if not unit then
+        return string.gsub(name, "%s+", "") .. "_" .. self.position
+    end
+    local retimer = string.match(name, "Retimer%d+")
+    retimer = retimer and retimer or "Retimer"
+    return unit .. "_" .. retimer .. "_" .. self.position
+end
+
+function retimer:get_manufacturer()
+    local manufacturer = {
+        [RETIMER_CONSTANTS.CHIP_TYPE.TYPE_JBOG_RETIMER_TMP] = 'HUADA',
+        [RETIMER_CONSTANTS.CHIP_TYPE.TYPE_JBOG_RETIMER] = 'HUADA'
+    }
+
+    local retimer_manufacturer = manufacturer[self.retimer_obj.ChipType] -- 根据ChipType匹配厂商
+    if not retimer_manufacturer then
+        retimer_manufacturer = 'Huawei' -- 默认厂商为Huawei
+    end
+
+    return retimer_manufacturer
+end
+
 --- @function 向FirmwareInventory注册
-function retimer:register_firmware_info()
+function retimer:register_firmware_info(bus)
     cmn.skynet.fork(function()
         log:info('[Retimer] register retimer version to firmware inventory')
 
         local param = {
-            Id = self.name,
-            Name = self.name,
+            Id = self.fw_id,
+            Name = self.retimer_obj.ChipName,
             Version = '',
             BuildNum = '',
             ReleaseDate = '',
             LowestSupportedVersion = '',
             SoftwareId = '',
-            Manufacturer = 'Huawei',
+            Manufacturer = self:get_manufacturer(),
             Location = '',
             State = 'Enabled',
             Severity = 'Informational',
@@ -344,6 +402,20 @@ function retimer:chip_unlock(ctx)
     return pcall(function (...)
         return chip_lock_singleton.get_instance():unlock(self.retimer_obj.LockChip, ctx)
     end)
+end
+
+--- @function 更新FirmwareInventory的Version属性
+function retimer:update_firmware_version()
+    local path = '/bmc/kepler/UpdateService/FirmwareInventory/' .. self.fw_id
+    local obj = intf_client:GetFirmwareInfoObjects()[path]
+    if not obj then
+        return
+    end
+    local version = self.retimer_obj.FirmwareVersion
+    if version ~= obj.Version then
+        log:notice('update retimer firmware version from %s to %s, id: %s', obj.Version, version, self.name)
+        obj.Version = version
+    end
 end
 
 return retimer

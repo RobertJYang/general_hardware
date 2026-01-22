@@ -38,7 +38,7 @@ function add_event.generate_mcu_error_code(bus, err_code, assert, slot_id, name,
     end
 end
 
-function add_event.generate_error_code(assert, event_key_id, com_name, fru_type, args, led_fault_code)
+function add_event.generate_error_code(assert, event_key_id, com_name, fru_type, args, led_fault_code, additional_info)
     local param = {}
     param[#param + 1] = { 'ComponentName', com_name }
     param[#param + 1] = { 'State', assert }
@@ -52,12 +52,17 @@ function add_event.generate_error_code(assert, event_key_id, com_name, fru_type,
     if led_fault_code then
         param[#param + 1] = { 'LedFaultCode', led_fault_code }
     end
+    if additional_info then
+        param[#param + 1] = { 'AdditionalInfo', additional_info }
+    end
 
     local ok, ret = pcall(event.generate_event, param)
     if ok then
         log:notice('add event successfully')
+        return true
     else
         log:error('add event failed, %s', ret)
+        return false
     end
 end
 

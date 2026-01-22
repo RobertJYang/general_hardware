@@ -14,8 +14,10 @@ local _, skynet = pcall(require, 'skynet')
 local retimer_upgrade_service = require 'retimer.upgrade.retimer_upg_service'
 local retimer_map = {
     [0] = require 'retimer.retimer',
+    [3] = require 'retimer.retimer',
     [6] = require 'retimer.retimer_M88RT51632',
-    [7] = require 'retimer.retimer_CS81532'
+    [7] = require 'retimer.retimer_CS81532',
+    [8] = require 'retimer.retimer'
 }
 
 local retimer_service = {}
