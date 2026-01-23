@@ -12,6 +12,7 @@ local fw_init = require 'unit_manager.class.logic_fw.fw_init'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
 local client = require 'general_hardware.client'
 local skynet = require 'skynet'
+local log = require 'mc.logging'
 
 local function get_system_id()
     return 1
@@ -107,4 +108,38 @@ function TestLogicalFwInit:test_check_update_ver()
     self.fw_info:check_update_ver()
     lu.assertEquals(self.fw_info.version, "0.02")
     lu.assertEquals(obj.Version, "0.02")
+end
+
+function TestLogicalFwInit:test_start_pll_hot_switch_listen()
+    local object = {
+        name = 'PllHotSwitchValuexxx',
+        PllHotSwitchValue = 0,
+        property_changed = {
+            on = function(self, cb)
+                cb('PllHotSwitchValue', 255)
+                cb('PllHotSwitchValue', 0)
+                cb('PllHotSwitchValue', 1)
+                cb('PllHotSwitchValue', 2)
+                cb('PllHotSwitchValue', 0)
+            end
+        }
+    }
+    local c_maintenance = log.maintenance
+    local c_MLOG_ERROR = log.MLOG_ERROR
+    local c_FC__PUBLIC_OK = log.FC__PUBLIC_OK
+    log.maintenance = function ()
+    end
+    log.MLOG_ERROR = function ()
+    end
+    log.FC__PUBLIC_OK = function ()
+    end
+    
+    local ok = pcall(function()
+        return fw_init:start_pll_hot_switch_listen(object)
+    end)
+    lu.assertEquals(ok, true)
+
+    log.maintenance = c_maintenance
+    log.MLOG_ERROR = c_MLOG_ERROR
+    log.FC__PUBLIC_OK = c_FC__PUBLIC_OK
 end

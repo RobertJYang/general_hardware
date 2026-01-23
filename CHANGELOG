@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.61] -2026-01-22
+记录pll热切换维护日志
+
 ## [1.90.60] -2026-01-20
 南向驱动GPU卡支持BMA信息查询
 

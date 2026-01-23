@@ -1,4 +1,4 @@
--- Copyright (c) 2025 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -11,6 +11,52 @@ local validate = require 'mc.validate'
 local utils = require 'mc.utils'
 
 local MLogicFirmware = {}
+
+---@class MLogicFirmware.PllHotSwitchValue
+---@field PllHotSwitchValue integer
+local TPllHotSwitchValue = {}
+TPllHotSwitchValue.__index = TPllHotSwitchValue
+TPllHotSwitchValue.group = {}
+
+local function TPllHotSwitchValue_from_obj(obj)
+    return setmetatable(obj, TPllHotSwitchValue)
+end
+
+function TPllHotSwitchValue.new(PllHotSwitchValue)
+    return TPllHotSwitchValue_from_obj({PllHotSwitchValue = PllHotSwitchValue or 255})
+end
+---@param obj MLogicFirmware.PllHotSwitchValue
+function TPllHotSwitchValue:init_from_obj(obj)
+    self.PllHotSwitchValue = obj.PllHotSwitchValue or 255
+end
+
+function TPllHotSwitchValue:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TPllHotSwitchValue.group)
+end
+
+TPllHotSwitchValue.from_obj = TPllHotSwitchValue_from_obj
+
+TPllHotSwitchValue.proto_property = {'PllHotSwitchValue'}
+
+TPllHotSwitchValue.default = {0}
+
+TPllHotSwitchValue.struct = {{name = 'PllHotSwitchValue', is_array = false, struct = nil}}
+
+function TPllHotSwitchValue:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'PllHotSwitchValue', self.PllHotSwitchValue, 'uint8', false, errs, need_convert)
+
+    TPllHotSwitchValue:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TPllHotSwitchValue.proto_property, errs, need_convert)
+    return self
+end
+
+function TPllHotSwitchValue:unpack(_)
+    return self.PllHotSwitchValue
+end
+
+MLogicFirmware.PllHotSwitchValue = TPllHotSwitchValue
 
 ---@class MLogicFirmware.FlashSizeKiB
 ---@field FlashSizeKiB integer
