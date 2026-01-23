@@ -21,6 +21,8 @@ local gpu_service = require 'gpu_service.gpu_service'
 local clsmgmt = require 'mc.class_mgnt'
 local cmn = require 'common'
 
+local RETRY_TIMES <const> = 5
+
 local gpu_mgmt = class(nil, nil, true)
 
 -- 设备树对象属性到资源树对象属性的映射
@@ -120,6 +122,7 @@ local RESOURCE_PROP_TABLE = {
 function gpu_mgmt:sync_dev_prop_to_resource_obj(resource_obj, interface, prop, value)
     if PROP_TABLE[interface] and PROP_TABLE[interface][prop] then
         local ok
+        local retry_cnt = RETRY_TIMES
         repeat
             log:info('[device_mgmt] sync_dev_prop_to_resource_obj intf=%s prop=%s value=%s', interface, prop, value)
             if type(PROP_TABLE[interface][prop]) == 'string' then
@@ -128,7 +131,8 @@ function gpu_mgmt:sync_dev_prop_to_resource_obj(resource_obj, interface, prop, v
             else
                 ok = PROP_TABLE[interface][prop](resource_obj, value)
             end
-        until ok
+            retry_cnt = retry_cnt - 1
+        until ok or retry_cnt < 0
     end
 end
 
