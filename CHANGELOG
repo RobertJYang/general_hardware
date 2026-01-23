@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.90.61] -2026-01-22
+修复  设备树同步属性到资源树失败时，陷入无限循环的 场景
+
+## [1.90.61] -2026-01-22
 记录pll热切换维护日志
 
 ## [1.90.60] -2026-01-20
