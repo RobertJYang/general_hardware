@@ -358,7 +358,7 @@ function smc_mcu_object:register_firmware_inventory(bus)
             if component.Type ~= MCU_ENUMS.SUB_COMPONENT_TYPE.T_MCU and
                 component.Type ~= MCU_ENUMS.SUB_COMPONENT_TYPE.T_VRD and
                 MCU_ENUMS.SUB_COMPONENT_TYPE_TABLE[component.Type] then
-                component:register_component_firmware_info(bus)
+                component:register_component_firmware_info(self, bus)
             end
 
             ::continue::

@@ -645,3 +645,24 @@ function TestUnitManager:test_on_add_object_complete()
 
     client.PFirmwareInventoryFirmwareInventoryAdd = temp_func
 end
+
+function TestUnitManager:test_get_node_id()
+    local node_id
+
+    unit_manager.unit_collection = {}
+    unit_manager.unit_collection['TestPosition1'] = {
+        get_prop = function()
+            return nil
+        end
+    }
+    node_id = unit_manager:get_node_id('TestPosition1')
+    lu.assertEquals(node_id, nil)
+
+    unit_manager.unit_collection['TestPosition1'] = {
+        get_prop = function()
+            return 'TestNodeId'
+        end
+    }
+    node_id = unit_manager:get_node_id('TestPosition1')
+    lu.assertEquals(node_id, 'TestNodeId')
+end

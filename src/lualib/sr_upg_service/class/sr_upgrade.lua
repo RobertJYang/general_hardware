@@ -58,7 +58,9 @@ function sr_upgrade:register_firmware_info()
             Manufacturer = 'Huawei',
             Location = '',
             State = 'Enabled',
-            Severity = 'Informational'
+            Severity = 'Informational',
+            StageSupported = 'false',
+            FirmwareType = 'HWSR'
         }
         local retries = 0
         local ok

@@ -48,4 +48,26 @@ function fw_manager:get_device_name_by_position(fw_type, position)
     return device_name
 end
 
+function fw_manager:get_node_id_by_position(fw_type, position)
+    local node_id
+    for _, v in pairs(unit_types) do
+        if fw_type == v then
+            node_id = unit_manager.get_instance():get_node_id(position)
+            break
+        end
+    end
+    log:info('[FW_Manager]get node id by %s and %s : %s', fw_type, position, node_id)
+    return node_id
+end
+
+function fw_manager:generate_related_item_path(node_id)
+    return node_id and '/redfish/v1/Chassis/1/Boards/' .. node_id or ''
+end
+
+function fw_manager:get_related_item_by_position(fw_type, position)
+    local node_id
+    node_id = fw_manager:get_node_id_by_position(fw_type, position)
+    return fw_manager:generate_related_item_path(node_id)
+end
+
 return fw_manager

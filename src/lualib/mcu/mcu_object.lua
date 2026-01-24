@@ -34,6 +34,7 @@ function mcu_object:ctor(object, position, vrd_info_changed)
 
     self.system_id = 1
     self.device_name = fw_manager:get_device_name_by_position(object.BoardType, position)
+    self.board_type = object.BoardType
     self.name = self.device_name .. ' MCU'
     local ok, sys_id = pcall(object.get_system_id, object)
     if not ok then
@@ -50,6 +51,7 @@ function mcu_object:ctor(object, position, vrd_info_changed)
     end
     self.vrd_load = false
     self.vrd_info_changed = vrd_info_changed
+    self.active_mode = self.interface:query_active_mode()
 end
 
 function mcu_object:init()
@@ -174,6 +176,7 @@ function mcu_object:register_mcu_firmware_inventory(bus)
     end
 
     local version = self:repeat_get_version()
+    local stage_supported = (self.active_mode == MCU_ENUMS.RESETAC) and 'true' or 'false'
 
     local param = {
         Id = self.mcu.Id,
@@ -186,7 +189,13 @@ function mcu_object:register_mcu_firmware_inventory(bus)
         Manufacturer = 'Huawei',
         Location = '',
         State = 'Enabled',
-        Severity = 'Informational'
+        Severity = 'Informational',
+        StageSupported = stage_supported,
+        RelatedItem = fw_manager:get_related_item_by_position(self.mcu.BoardType, self.position),
+        ComponentID = '255', -- 255(0xff)，默认注册值
+        SubComponentID = '4294967295', -- 4294967295(0xffffffff)，默认注册值
+        TargetUIDs = self.mcu.UID,
+        FirmwareType = 'MCU'
     }
     obj:Add(context.new(), param, true, 1, 10)  -- MCU固件升级包最大为10MB
     log:notice('[McuUpgrade] register MCU version to FirmwareInventory done, %s', self.mcu.Id)

@@ -65,6 +65,12 @@ function TestIndVrdManager:setUp()
     package.loaded['fw_manager'] = {
         get_device_name_by_position = function(self, board_type, position)
             return 'TestDevice'
+        end,
+        get_node_id_by_position = function(self, board_type, position)
+            return 'TestNodeId'
+        end,
+        get_related_item_by_position = function(self, board_type, position)
+            return 'TestRelatedItem'
         end
     }
 

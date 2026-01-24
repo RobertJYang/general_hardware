@@ -38,12 +38,19 @@ local function stub_mcu_subcomp_info(software_id)
     end
 end
 
+local test_mcu_obj = {
+    active_mode = 1,
+    mcu = {
+        UID = 'test_uid'
+    }
+}
+
 -- 测试注册固件信息里SoftwareId为有效值
 function TestMcuUpgrade:test_register_mcu_software_id_val()
     local stub_software_id = 6
     stub_mcu_subcomp_info(stub_software_id)
     local ok = pcall(function()
-        return subcomp:register_component_firmware_info(bus)
+        return subcomp:register_component_firmware_info(test_mcu_obj, bus)
     end)
 
     lu.assertEquals(ok, true)
@@ -56,7 +63,7 @@ function TestMcuUpgrade:test_register_mcu_software_id_nil()
     local stub_software_id = nil
     stub_mcu_subcomp_info(stub_software_id)
     local ok = pcall(function()
-        return subcomp:register_component_firmware_info(bus)
+        return subcomp:register_component_firmware_info(test_mcu_obj, bus)
     end)
 
     lu.assertEquals(ok, true)

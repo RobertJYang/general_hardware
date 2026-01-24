@@ -115,10 +115,16 @@ local function get_version_list(mcu_object)
     return version_list
 end
 
-local function register_process(bus, id, name, version, software_id)
+local function register_process(bus, id, name, version, software_id, object)
     cmn.skynet.fork(function()
         local ok, obj = pcall(mdb.get_object, bus, FWINVENTORY_PATH, FWINVENTORY_INTERFACE)
         local times = 120 -- 重试120s, 防止资源树未加载
+
+        -- 如果name包含VRD/VDM，说明是VRD/VDM的注册流程走到这里，固定返回true
+        -- 如果name不包含VRD，说明是MCU的注册流程走到这里，根据active_mode的值决定返回true或者false
+        local stage_supported = (string.match(name, 'VRD') and 'true') or 
+                                (string.match(name, 'VDM') and 'true') or 
+                                ((object.active_mode == MCU_ENUMS.RESETAC) and 'true' or 'false')
         while not ok and times > 0 do
             ok, obj = pcall(mdb.get_object, bus, FWINVENTORY_PATH, FWINVENTORY_INTERFACE)
             cmn.skynet.sleep(100)
@@ -141,17 +147,23 @@ local function register_process(bus, id, name, version, software_id)
             Manufacturer = 'Huawei',
             Location = '',
             State = 'Enabled',
-            Severity = 'Informational'
+            Severity = 'Informational',
+            StageSupported = stage_supported,
+            RelatedItem = fw_manager:get_related_item_by_position(object.board_type, object.position),
+            ComponentID = '23', -- VRD的ComponentID，临时写死
+            SubComponentID = '125', -- VRD的ComponentIDEx，临时写死
+            TargetUIDs = object.mcu.UID,
+            FirmwareType = string.match(name, '([^_]+)') -- name形如type_no，获取type字段
         }
         obj:Add(context.new(), param, true, 1, 90)
     end)
 end
 
-function sub_comp_object:register_component_firmware_info(bus)
+function sub_comp_object:register_component_firmware_info(mcu_object, bus)
     local id = string.format('%s_%u', MCU_ENUMS.SUB_COMPONENT_TYPE_TABLE[self.Type], self.No)
     local name = string.format('%s_%u', MCU_ENUMS.SUB_COMPONENT_TYPE_TABLE[self.Type], self.No)
     local version = self:get_component_version()
-    register_process(bus, id, name, version, self.RefMcu and self.RefMcu.SoftwareId)
+    register_process(bus, id, name, version, self.RefMcu and self.RefMcu.SoftwareId, mcu_object)
 end
 
 function sub_comp_object.register_vrd_firmware_info(mcu_object, bus)
@@ -164,7 +176,7 @@ function sub_comp_object.register_vrd_firmware_info(mcu_object, bus)
     local version = table.concat(component_version_list, '.')
     -- 取MCU的SoftwareId的board_name部分组成VRD的SoftwareId
     local software_id = mcu_object.mcu.SoftwareId and 'VRD-' .. string.sub(mcu_object.mcu.SoftwareId, 5) or ''
-    register_process(bus, id, name, version, software_id)
+    register_process(bus, id, name, version, software_id, mcu_object)
 end
 
 local function update_process(bus, firmware_path, firmware_version)
