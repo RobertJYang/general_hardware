@@ -437,12 +437,13 @@ function process:upgrade_fpga_by_flash(fpga_signal, file_path)
     return defs.RET.OK
 end
 
-function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade)
+function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade, parameters)
     -- 输入路径/dev/shm/upgrade/Firmware
     local release_path, fw_name = self:extract_upgrade_file(file_path) --加载升级文件
     local one_fw_ret
     local final_ret = defs.RET.OK
     local is_need_valid = false
+    local upgrade_flag = false
     for _, cfg in ipairs(cfg_list) do
         if cfg.name ~= fw_name then
             goto continue
@@ -463,6 +464,12 @@ function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_p
         )
         log:notice('[cpld]get cpld packages successful')
         for _, fw in ipairs(component_fw_list) do
+            if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == fw.version then
+                -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
+                log:warn('fw %s version is already %s', fw.name, fw.version)
+                goto upgrade_continue
+            end
+            upgrade_flag = true
             fw:switch_to_firmware_route()
             -- 启动升级
             g_success_list = {}
@@ -477,10 +484,15 @@ function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_p
                 is_need_valid = true
             end
             fw:switch_to_default_route()
+            ::upgrade_continue::
         end
         -- 目前框架一次只发一个Firmware，使用完就可以退出了
         break
         ::continue::
+    end
+    if not upgrade_flag then
+        -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
+        final_ret = defs.RET.SAME_VERSION
     end
     return final_ret, is_need_valid
 end

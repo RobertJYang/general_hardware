@@ -459,3 +459,42 @@ function TestProcess:test_upgrade_component_cpld_no_match_component()
     lu.assertEquals(is_need_valid, false)
 end
 
+-- 测试upgrade_component_cpld函数，待升级固件版本与当前版本一致，返回失败
+function TestProcess:test_upgrade_component_cpld_same_version()
+    local db = {}
+    local system_id = 1
+    local fw_list = {
+        {
+            system_id = 1,
+            uid = 100,
+            name = 'test_fw',
+            csr = {
+                Name = 'CPLD'
+            },
+            version = '1',
+            switch_to_firmware_route = function() end,
+            switch_to_default_route = function() end,
+            update_chip_lock = function() return true, 0 end,
+            update_chip_unlock = function() return true, 0 end
+        }
+    }
+    local cfg_list = {
+        {
+            name = 'Firmware1',
+            uid = 100,
+            check_fw_uid_exist = function(fw)
+                return true
+            end,
+            file_type = 'vme',
+            chip_num = 1
+        }
+    }
+    local file_path = '/dev/shm/upgrade/Firmware1'
+    local upgrade_list = {1}
+    local hot_upgrade = false
+
+    local ret, _ = process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade,
+        {ForceUpdate = 'false', Version = '1'})
+    lu.assertEquals(ret, defs.RET.SAME_VERSION)
+end
+

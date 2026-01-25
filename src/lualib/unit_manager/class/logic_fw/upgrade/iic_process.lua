@@ -284,6 +284,7 @@ function i2c_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_i
     local one_fw_ret = defs.RET.OK
     local final_ret = defs.RET.OK
     local is_need_valid = false
+    local upgrade_flag = false
     for _, cfg in ipairs(cfg_list) do
         -- 找到与文件名匹配cfg的节点
         if cfg.name ~= fw_name then
@@ -304,6 +305,12 @@ function i2c_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_i
         )
         log:notice('[cpld]get cpld packages successful')
         for _, fw in ipairs(component_fw_list) do
+            if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == fw.version then
+                -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
+                log:warn('fw %s version is already %s', fw.name, fw.version)
+                goto upgrade_continue
+            end
+            upgrade_flag = true
             one_fw_ret = check_and_upgrade(fw, release_path, system_id, firmware_type, parameters)
             -- 设置生效标志
             if one_fw_ret == defs.RET.OK then
@@ -315,10 +322,15 @@ function i2c_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_i
                 log:running(log.RLOG_ERROR, 'Upgrade %s Firmware failed', fw.name)
                 final_ret = one_fw_ret
             end
+            ::upgrade_continue::
         end
         -- 目前框架一次只发一个Firmware，使用完就可以退出了
         break
         ::continue::
+    end
+    if not upgrade_flag then
+        -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
+        final_ret = defs.RET.SAME_VERSION
     end
     return final_ret, is_need_valid
 end

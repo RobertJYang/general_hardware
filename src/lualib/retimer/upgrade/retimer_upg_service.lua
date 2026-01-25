@@ -23,6 +23,7 @@ retimer_upg_service.__index = retimer_upg_service
 
 local RET_OK<const> = 0
 local RET_ERR<const> = -1
+local RET_SAME_VERSION<const> = 71
 
 -- 升级主任务
 --- @param system_id number 系统id
@@ -39,6 +40,7 @@ function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path, p
     -- 没有可升级的资源树对象标志位
     local no_upgrade_target = true
     local dir = parser_cfg.parse_dir(file_path)
+    local upgrade_flag = false
     -- 遍历解析hpm包update.cfg得到的固件配置self.cfgs,示例：firmware_name：Firmware1到Firmware5
     for firmware_name, cfg in pairs(self.cfgs) do
         -- 判断固件属于哪种芯片
@@ -75,18 +77,30 @@ function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path, p
         
         -- 遍历升级列表，匹配二进制文件
         for _, retimer in pairs(self.retimer_upgrade_list) do
+            if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == retimer.retimer_obj.FirmwareVersion then
+                -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
+                log:warn('fw %s version is already %s', retimer.retimer_obj.ChipName, retimer.retimer_obj.FirmwareVersion)
+                goto upgrade_continue
+            end
+            upgrade_flag = true
             local ok = chip_callback.upgrade_single_retimer_func(retimer, dir, firmware_chip_type)
             if not ok then
                 log:error('[RetimerUpgrade] upgrade retimer %s failed.', retimer.name)
                 upgrade_status = RET_ERR
             end
             chip_callback.upgrade_single_retimer_finish_func(self, retimer)
+            ::upgrade_continue::
         end
 
         -- 固件升级结束回调
         chip_callback.upgrade_finish_func(self)
 
         ::continue::
+    end
+
+    if not upgrade_flag then
+        -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
+        upgrade_status = RET_SAME_VERSION
     end
 
     if no_upgrade_target then

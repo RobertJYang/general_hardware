@@ -13,9 +13,10 @@ local ind_vrd_defs = {}
 
 -- 返回值定义
 ind_vrd_defs.RET = {
-    OK = 0,                -- 成功
-    ERR = -1,              -- 通用错误
-    OTHERS_UPGRADING = 248 -- 其他组件正在升级
+    OK = 0,                 -- 成功
+    ERR = -1,               -- 通用错误
+    OTHERS_UPGRADING = 248, -- 其他组件正在升级
+    SAME_VERSION = 71       -- 待升级的固件版本和当前版本一致
 }
 
 -- 独立VRD类型常量定义

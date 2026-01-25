@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.64] -2026-01-25
+固件升级支持版本号检测
+
 ## [1.90.63] -2026-01-23
 支持业务侧下电和重启生效的固件在注册固件清单时携带相关信息
 

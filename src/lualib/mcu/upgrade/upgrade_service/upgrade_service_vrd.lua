@@ -255,6 +255,7 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
     log:notice("[Vrd] paraller upgrade vrd start")
     local ok, ret_code
     local upg_obj_info, upg_obj, upg_index
+    local upgrade_flag = false
     while true do
         -- 获取当前要处理的升级对象
         upg_obj_info, upg_obj, upg_index = upgrade_service_comm.get_cur_upgrade_obj_info(upgrade_details)
@@ -262,6 +263,14 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
             log:debug("[Vrd] dont upgrade obj info to upgrade")
             goto continue
         end
+
+        if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == tostring(upg_obj_info.fw_obj:get_ref_subcomp().MajorVersion) then
+            -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
+            log:warn('fw %s version is already %s', upg_obj_info.fw_obj.name, tostring(upg_obj_info.fw_obj:get_ref_subcomp().MajorVersion))
+            upgrade_details.upgraded_cnt = upgrade_details.upgraded_cnt + 1 -- 从这里跳出时cnt要加1
+            goto upgrade_continue
+        end
+        upgrade_flag = true
 
         log:debug("[Vrd] get upgrade obj info to upgrade, upgrade index:%s", upg_index)
         -- VRD缓存并更新升级详细信息
@@ -290,6 +299,8 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
         fw_mgmt:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(), upgrade_details.system_id,
             upgrade_details.firmware_type, 0, upgrade_details.prog_stats_i:get_current_progress(), 'Running',
             parameters)
+        
+        ::upgrade_continue::
 
         -- 所有升级对象处理完成
         if upgrade_service_comm.is_upgrade_obj_proc_finish(upgrade_details) then
@@ -297,20 +308,38 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
         end
     end
     log:notice("[Vrd] paraller upgrade vrd end")
+
+    if not upgrade_flag then
+        -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
+        upgrade_details.upgrade_ret_code = defs.RET.SAME_VERSION
+    end
 end
 
 local function serial_upgrade_fw(self, upgrade_details, parameters)
     log:notice("[Vrd] serial upgrade vrd")
+    local upgrade_flag = false
     -- 更新串行升级任务进度
     upgrade_service_comm.update_serial_upgrade_progress(upgrade_details, parameters)
 
     for _, upg_obj_info in pairs(upgrade_details.upgrade_list) do
+        if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == tostring(upg_obj_info.fw_obj:get_ref_subcomp().MajorVersion) then
+            -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
+            log:warn('fw %s version is already %s', upg_obj_info.fw_obj.name, tostring(upg_obj_info.fw_obj:get_ref_subcomp().MajorVersion))
+            goto upgrade_continue
+        end
+        upgrade_flag = true
         -- VRD固件所在host非下电状态，则不升级并缓存升级包
         if cache_vrd(upg_obj_info.fw_obj, self.is_vrd_cached, self.hpm_path, upgrade_details.firmware_type)  then
             vrd_cache_update_upg_details(upg_obj_info.fw_index, upgrade_details)
         else
             upgrade_service_comm.upgrade_one_fw(self.bus, upg_obj_info, upgrade_details)
         end
+        ::upgrade_continue::
+    end
+
+    if not upgrade_flag then
+        -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
+        upgrade_details.upgrade_ret_code = defs.RET.SAME_VERSION
     end
 end
 
