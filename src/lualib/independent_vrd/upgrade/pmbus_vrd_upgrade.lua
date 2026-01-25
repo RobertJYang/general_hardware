@@ -244,7 +244,7 @@ local function save_upgrade_context(self, cfg_path, hpm_path, system_id)
 end
 
 -- 升级准备阶段
-local function pmbus_vrd_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm_path)
+local function pmbus_vrd_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm_path, parameters)
     log:notice('[PMBus_Vrd] Prepare upgrade start, firmware_type:%s, system_id:%s', firmware_type, system_id)
 
     -- 解析配置文件获取UID
@@ -256,6 +256,12 @@ local function pmbus_vrd_upgrade_prepare(self, system_id, firmware_type, cfg_pat
     -- 查找并设置待升级的VRD管理器
     if not find_and_set_upgrade_manager(self, uid) then
         return defs.RET.ERR, ''
+    end
+
+    if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == self.upgrade_vrd_manager:get_all_version() then
+        -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
+        log:warn('fw uid %s version is already %s', self.upgrade_vrd_manager.UID, self.upgrade_vrd_manager:get_all_version())
+        return defs.RET.SAME_VERSION, self.upgrade_vrd_manager:get_all_version()
     end
 
     -- 保存升级上下文信息
@@ -417,7 +423,7 @@ function pmbus_vrd_upgrade:on_upgrade_prepare(_, system_id, firmware_type, cfg_p
 
     cmn.skynet.fork_once(function()
         local ok, ret_code, version_str = pcall(function()
-            return pmbus_vrd_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm_path)
+            return pmbus_vrd_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm_path, parameters)
         end)
 
         if not ok then

@@ -12,6 +12,7 @@ local lu = require 'luaunit'
 local c_sr_upgrade = require 'sr_upg_service.class.sr_upgrade'
 local sr_upg_service = require 'sr_upg_service.sr_upg_service'
 local client = require 'general_hardware.client'
+local vos = require 'utils.vos'
 
 TestSrUpgrade = {}
 
@@ -108,4 +109,37 @@ function TestSrUpgrade:test_sr_active_mode_reset_bmc()
     lu.assertEquals('None', ps.ActiveCondition)
     lu.assertEquals('DelayResetBMC', ps.ActiveMode)
     lu.assertEquals('Ready', ps.ActiveStatus)
+end
+
+-- 升级SR文件，升级版本号和当前版本号一致，返回失败
+function TestSrUpgrade:test_sr_upgrade_task_same_version()
+    local SAME_VERSION = 71
+    local upgrade_ret
+    
+    client.UpdateServiceUpdateServiceUpdateUpgradeStatus = function()
+        return
+    end
+    client.UpdateServiceUpdateServiceProcessReply = function(client, ctx, system_id, firmware_type, ret, parameters)
+        upgrade_ret = ret
+    end
+    sr_upg_service.sr_upgrade_list = {
+        ['1'] = {
+            mds_obj = {
+                UID = '1'
+            },
+            fw_obj = {
+                Version = '1'
+            }
+        }
+    }
+    sr_upg_service.cfgs = {
+        ['Firmware1'] = {}
+    }
+    local temp_func = vos.get_file_accessible
+    vos.get_file_accessible = function()
+        return true
+    end
+    sr_upg_service:upgrade_task(1, 'HWSR', "/dev/shm/upgrade/Firmware1", {ForceUpdate = 'false', Version = '1'})
+    vos.get_file_accessible = temp_func
+    lu.assertEquals(upgrade_ret, SAME_VERSION)
 end

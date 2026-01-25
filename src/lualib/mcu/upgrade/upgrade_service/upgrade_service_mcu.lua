@@ -114,6 +114,7 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
     log:notice("[Mcu] paraller upgrade mcu start")
     local ok, ret_code
     local upg_obj_info, upg_obj, upg_index
+    local upgrade_flag = false
     while true do
         -- 获取当前要处理的升级对象
         upg_obj_info, upg_obj, upg_index = upgrade_service_comm.get_cur_upgrade_obj_info(upgrade_details)
@@ -122,6 +123,14 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
             goto continue
         end
         log:debug("[Mcu] get upgrade obj info to upgrade, upgrade index:%s", upg_index)
+
+        if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == upg_obj_info.fw_obj:get_ref_mcu():get_mcu_version() then
+            -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
+            log:warn('fw %s version is already %s', upg_obj_info.fw_obj.name, upg_obj_info.fw_obj:get_ref_mcu():get_mcu_version())
+            upgrade_details.upgraded_cnt = upgrade_details.upgraded_cnt + 1 -- 从这里跳出时cnt要加1
+            goto upgrade_continue
+        end
+        upgrade_flag = true
 
         -- 升级加锁处理
         ok, ret_code = upg_obj:chip_lock(require 'mc.context'.new(), 1800)
@@ -144,21 +153,41 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
             upgrade_details.firmware_type, 0, upgrade_details.prog_stats_i:get_current_progress(), 'Running',
             parameters)
 
+        ::upgrade_continue::
+
         -- 所有升级对象处理完成
         if upgrade_service_comm.is_upgrade_obj_proc_finish(upgrade_details) then
             break
         end
     end
     log:notice("[Mcu] paraller upgrade mcu end")
+
+    if not upgrade_flag then
+        -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
+        upgrade_details.upgrade_ret_code = defs.RET.SAME_VERSION
+    end
 end
 
 local function serial_upgrade_fw(self, upgrade_details, parameters)
     log:notice("[Mcu] serial upgrade mcu")
+    local upgrade_flag = false
     -- 更新串行升级任务进度
     upgrade_service_comm.update_serial_upgrade_progress(upgrade_details, parameters)
 
     for _, upg_obj_info in pairs(upgrade_details.upgrade_list) do
+        if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == upg_obj_info.fw_obj:get_ref_mcu():get_mcu_version() then
+            -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
+            log:warn('fw %s version is already %s', upg_obj_info.fw_obj.name, upg_obj_info.fw_obj:get_ref_mcu():get_mcu_version())
+            goto upgrade_continue
+        end
+        upgrade_flag = true
         upgrade_service_comm.upgrade_one_fw(self.bus, upg_obj_info, upgrade_details)
+        ::upgrade_continue::
+    end
+
+    if not upgrade_flag then
+        -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
+        upgrade_details.upgrade_ret_code = defs.RET.SAME_VERSION
     end
 end
 

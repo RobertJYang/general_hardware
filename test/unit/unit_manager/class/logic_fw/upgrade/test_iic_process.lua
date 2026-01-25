@@ -148,4 +148,33 @@ function TestIICProcess:test_iic_upgrade_cpld_no_match_component()
     lu.assertEquals(is_need_valid, false)
 end
 
+-- 测试upgrade_component_cpld函数，待升级固件版本与当前版本一致，返回失败
+function TestIICProcess:test_iic_upgrade_cpld_same_version()
+    local db = {}
+    local system_id = 1
+    local fw_list = {
+        {
+            system_id = 1,
+            uid = 100,
+            name = 'test_fw',
+            version = '1'
+        }
+    }
+    local cfg_list = {
+        {
+            name = 'Firmware',
+            uid = 100,
+            check_fw_uid_exist = function(fw)
+                return true
+            end
+        }
+    }
+    local file_path = '/dev/shm/upgrade/Firmware'
+    local firmware_type = 0
+
+    local ret, _ = iic_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_id, firmware_type,
+        {ForceUpdate = 'false', Version = '1'})
+    lu.assertEquals(ret, defs.RET.SAME_VERSION)
+end
+
 return TestIICProcess

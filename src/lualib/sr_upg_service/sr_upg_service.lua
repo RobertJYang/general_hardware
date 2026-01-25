@@ -27,6 +27,7 @@ sr_upg_service.__index = sr_upg_service
 
 local RET_OK <const> = 0
 local RET_ERR <const> = -1
+local RET_SAME_VERSION <const> = 71
 
 local component_id_ex <const> = {['SR'] = 127}
 
@@ -106,6 +107,7 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parame
     local s, e = string.find(file_path, "/.+/")
     local dir = string.sub(file_path, s, e)
     local name = string.sub(file_path, e + 1, -1)
+    local upgrade_flag = false
     if not self.cfgs[name] then
         log:error('[SRUpgrade] file is not in upgrade configs, file path: %s', file_path)
         goto EXIT
@@ -126,6 +128,12 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parame
         local bin_path = dir .. file_name
         local old_version = sr_upgrade.fw_obj and sr_upgrade.fw_obj.Version or ''
         if vos.get_file_accessible(bin_path) then
+            if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == old_version then
+                -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
+                log:warn('fw %s version is already %s', sr_upgrade.name, old_version)
+                goto upgrade_continue
+            end
+            upgrade_flag = true
             ret = RET_OK
             if not sr_upgrade:upgrade(bin_path) then
                 ret = RET_ERR
@@ -138,8 +146,13 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parame
         else
             log:error('[SRUpgrade] upgrade path can not get file, file_name:%s', file_name)
         end
+        ::upgrade_continue::
     end
     ::EXIT::
+    if not upgrade_flag then
+        -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
+        ret = RET_SAME_VERSION
+    end
     client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, ret, parameters)
 end
 

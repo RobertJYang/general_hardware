@@ -19,7 +19,8 @@ defs.RET = {
     ERR = (-1),
     MCU_UPGRADE_FAIL = 34,
     OTHERS_UPGRADING = 248,
-    IN_UPGRADING = 36
+    IN_UPGRADING = 36,
+    SAME_VERSION = 71
 }
 
 defs.convert_component = {
