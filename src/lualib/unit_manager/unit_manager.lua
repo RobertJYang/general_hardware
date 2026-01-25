@@ -252,7 +252,8 @@ function unit_manager:on_add_object(class_name, object, position)
         ['LogicFirmware'] = function ()
             cmn.skynet.fork(function ()
                 local device_name = self:get_device_name(position)
-                local obj = c_logic_fw.new(object, position, self.bus, device_name)
+                local node_id = self:get_node_id(position)
+                local obj = c_logic_fw.new(object, position, self.bus, device_name, node_id)
                 table.insert(self.logic_fw, obj)
                 obj:register_logic_fw_info()
                 obj:start_pll_hot_switch_listen(object)
@@ -495,6 +496,26 @@ function unit_manager:get_device_name(position)
         log:error('get device_name failed. position: %s, retry: %s', position, retries)
     end
     return device_name
+end
+
+function unit_manager:get_node_id(position)
+    if not position then
+        return
+    end
+    local node_id
+    local retries = 0
+    repeat
+        if not self.unit_collection[position]:get_prop('NodeId') then
+            retries = retries + 1
+            cmn.skynet.sleep(300)
+        else
+            node_id = self.unit_collection[position]:get_prop('NodeId')
+        end
+    until node_id or retries > 30 -- 防止固件加载比板卡快导致获取不到信息
+    if not node_id then
+        log:error('get node_id failed. position: %s, retry: %s', position, retries)
+    end
+    return node_id
 end
 
 function unit_manager:update_npu_logs()

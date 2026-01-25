@@ -123,7 +123,13 @@ function ind_vrd_manager:register_firmware_info(bus)
             Manufacturer = 'Huawei',
             Location = '',
             State = 'Enabled',
-            Severity = 'Informational'
+            Severity = 'Informational',
+            StageSupported = 'true',
+            RelatedItem = fw_manager:get_related_item_by_position(self.BoardType, self.position),
+            ComponentID = '255', -- 255(0xff)，默认注册值
+            SubComponentID = '4294967295', -- 4294967295(0xffffffff)，默认注册值
+            TargetUIDs = self.UID,
+            FirmwareType = 'INDEPENDENT_VRD'
         }
         obj:Add(context.new(), param, true, 1, 90)
 

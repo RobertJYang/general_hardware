@@ -46,11 +46,15 @@ function fw_info:register_logic_fw_info()
         end
 
         self.version = self:get_fw_version(defs.START_RYTRY_TIME)
+        local cpld_stage_supported = (self.valid_condition == defs.VALID_CONDITION.RESET_BMC) and 'false' or 'true'
         obj:Add(ctx.new(),
             {Id = self.id, Name = self.name, Version = self.version, BuildNum = self.build_num,
             ReleaseDate = self.release_date, LowestSupportedVersion = self.lowest_supported_ver,
             SoftwareId = self.software_id, Manufacturer = self.manufacturer, Location = self:get_fw_location(),
-            State = 'Enabled', Severity = 'Informational'},
+            State = 'Enabled', Severity = 'Informational', StageSupported = cpld_stage_supported,
+            RelatedItem = self.node_id and '/redfish/v1/Chassis/1/Boards/' .. self.node_id or '',
+            ComponentID = tostring(self.component_id), SubComponentID = tostring(self.component_id_ex), TargetUIDs = self.uid,
+            FirmwareType = 'CPLD'},
             self.updateable, self.capability, 10)   -- CPLD固件包当前最大不超过10MB
 
         log:notice("register %s version to FirmwareInventory finish, version: %s, location: %s",
@@ -61,12 +65,16 @@ end
 local function retry_add_logicfirmware(obj)
     local times = 120 -- 重试120s, 防止资源树未加载
     local ok = false
+    local cpld_stage_supported = (obj.valid_condition == defs.VALID_CONDITION.RESET_BMC) and 'false' or 'true'
     while not ok and times > 0 do
         ok, _ = client:PFirmwareInventoryFirmwareInventoryAdd(ctx.new(),
             {Id = obj.id, Name = obj.name, Version = obj.version, BuildNum = obj.build_num,
             ReleaseDate = obj.release_date, LowestSupportedVersion = obj.lowest_supported_ver,
             SoftwareId = obj.software_id, Manufacturer = obj.manufacturer, Location = obj:get_fw_location(),
-            State = 'Enabled', Severity = 'Informational'},
+            State = 'Enabled', Severity = 'Informational', StageSupported = cpld_stage_supported,
+            RelatedItem = obj.node_id and '/redfish/v1/Chassis/1/Boards/' .. obj.node_id or '',
+            ComponentID = tostring(obj.component_id), SubComponentID = tostring(obj.component_id_ex), TargetUIDs = obj.uid,
+            FirmwareType = 'CPLD'},
             obj.updateable, obj.capability, 10)
         skynet.sleep(100)
         times = times - 1
@@ -270,7 +278,7 @@ function fw_info:start_pll_hot_switch_listen(object)
     end)
 end
 
-function fw_info.new(csr, pos, bus, device_name)
+function fw_info.new(csr, pos, bus, device_name, node_id)
     local idx = string.match(csr.Name, 'CPLD(%d)') or ''
     local cpld_type = string.match(csr.Name, 'FPGA') and ' FPGA' or ' CPLD'
     local ok, sys_id = pcall(csr.get_system_id, csr)
@@ -285,6 +293,7 @@ function fw_info.new(csr, pos, bus, device_name)
         system_id = sys_id,
         id = csr.Name .. "_" .. pos,
         name = device_name and device_name .. cpld_type .. idx,
+        node_id = node_id,
         manufacturer = csr.Manufacturer,
         uid = csr.UId,
         smc_chip = csr.SmcChip,

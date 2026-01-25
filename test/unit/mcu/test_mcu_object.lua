@@ -15,6 +15,8 @@ local smc_mcu_object = require 'mcu.smc_mcu_object'
 local json = require 'cjson'
 local file_sec = require 'utils.file'
 local utils = require 'mc.utils'
+local mdb = require 'mc.mdb'
+local mcu_object = require 'mcu.mcu_object'
 
 local mcu_obj = {
     mcu = {
@@ -27,6 +29,7 @@ local mcu_obj = {
     name = 'mcu1'
 }
 local new_upgrade_object = upgrade_object.new(mcu_obj, 1, 'OFF')
+local g_reg_param = {}
 
 TestMcuObject = {}
 
@@ -158,4 +161,22 @@ function TestMcuObject:test_get_vrd_dump_info()
     smc_mcu_object.mcu = i
     file_sec.open_s = f
     utils.close = c
+end
+
+function TestMcuObject:test_register_mcu_firmware_inventory()
+    mdb.get_object = function()
+        local obj = {}
+        obj.Add = function(_, _, param, _, _, _)
+            g_reg_param = param
+        end
+        return obj
+    end
+
+    mcu_object.mcu = {
+        UID = 'TestUId',
+        BoardType = 'TestBoardType'
+    }
+    local ok = pcall(mcu_object.register_mcu_firmware_inventory, mcu_object, nil)
+
+    lu.assertEquals(ok, true)
 end

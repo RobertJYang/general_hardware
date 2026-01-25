@@ -894,7 +894,9 @@ function dpu_object:register_cpld_firmware_info(bus)
                 Manufacturer = 'Huawei',
                 Location = '',
                 State = 'Enabled',
-                Severity = 'Informational'
+                Severity = 'Informational',
+                StageSupported = 'false',
+                FirmwareType = 'CPLD'
             }
     
             local ok, rsp = utils.retry_func(100, 6, client.PFirmwareInventoryFirmwareInventoryAdd,
@@ -924,7 +926,9 @@ function dpu_object:register_mcu_firmware_info(bus)
             Manufacturer = 'Huawei',
             Location = '',
             State = 'Enabled',
-            Severity = 'Informational'
+            Severity = 'Informational',
+            StageSupported = 'false',
+            FirmwareType = 'MCU'
         }
         local ok, rsp = utils.retry_func(100, 6, client.PFirmwareInventoryFirmwareInventoryAdd,
             client, ctx.new(), params, true, 1, 10)     -- DPU MCU的升级包需要tmp目录10MB空间
@@ -952,7 +956,9 @@ function dpu_object:register_vrd_firmware_info(bus)
             Manufacturer = 'Huawei',
             Location = '',
             State = 'Enabled',
-            Severity = 'Informational'
+            Severity = 'Informational',
+            StageSupported = 'false',
+            FirmwareType = 'VRD'
         }
         local ok, rsp = utils.retry_func(100, 6, client.PFirmwareInventoryFirmwareInventoryAdd,
             client, ctx.new(), params, true, 1, 10)     -- DPU MCU的升级包需要tmp目录10MB空间
