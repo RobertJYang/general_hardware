@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.90.67",
+    "version": "1.90.68",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -111,7 +111,8 @@
             "path": "/bmc/kepler/Managers/:Id/EthernetInterfaces",
             "interface": "bmc.kepler.Managers.EthernetInterfaces",
             "properties": {
-                "VLANId": ["subscribe"]
+                "VLANId": ["subscribe"],
+                "Mac": ["subscribe"]
             }
         },
         {

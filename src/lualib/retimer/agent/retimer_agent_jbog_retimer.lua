@@ -16,12 +16,17 @@ local add_event = require 'add_event'
 local factory = require 'factory'
 local event = require 'infrastructure.event'
 local signal_monitor = require 'signal_monitor'
+local common_interface = require 'common_interface'
+local retimer_utils = require 'retimer.agent.retimer_agent_jbog_retimer_utils'
 
 local agent = class()
 
-local RISER_CARD_SUBJECT_TYPE<const> = 0x0F
-local EVENT_I2C_ACCESS_FAILED_KEY_ID<const> = 'BMC.BMCAccessI2CDeviceFailure'
-local EVENT_I2C_ACCESS_FAILED_NAME<const> = 'BMCAccessI2CDeviceFailure'
+local RISER_CARD_SUBJECT_TYPE <const> = 0x0F
+local EVENT_I2C_ACCESS_FAILED_KEY_ID <const> = 'BMC.BMCAccessI2CDeviceFailure'
+local EVENT_I2C_ACCESS_FAILED_NAME <const> = 'BMCAccessI2CDeviceFailure'
+local SET_RETRY_TIMES <const> = 60
+local DEFAULT_MANAGER_ID = 1
+local DEFAULT_SYSTEM_ID = 1
 
 local BOX_I2C_ACCESS_STATE = {
     NORMAL = 0,
@@ -35,6 +40,11 @@ local BOX_I2C_ACCESS_STATE_DESC = {
     [BOX_I2C_ACCESS_STATE.NOT_RESPOND] = 'box not respond',
     [BOX_I2C_ACCESS_STATE.I2C_BUS_ERROR] = 'I2C bus error',
     [BOX_I2C_ACCESS_STATE.UNKNOWN_ERROR] = 'unknown error'
+}
+
+local BOX_SLOT_ID_MAPPING = {
+    [1] = 0,
+    [2] = 1,
 }
 
 local function get_retimer_prop(chip, param, obj_name, prop_name)
@@ -57,7 +67,7 @@ end
 local parameters <const> = {
     -- 获取版本号，func=0x21, command=0xA, ms=0, rw=1, param=0, length=4
     -- 版本号格式: aa.bb.cc.dd
-    ['FirmwareVersion'] = {args = {cmd = 0x84002900, length = 4}, callback = parse_version},
+    ['FirmwareVersion'] = { args = { cmd = 0x84002900, length = 4 }, callback = parse_version },
 }
 
 local function update_retimer_info(obj)
@@ -83,7 +93,7 @@ end
 
 local function general_box_i2c_access_failure_event(obj, assert)
     -- 查询box ipv4地址，func=0x21, command=0x3, ms=0, rw=1, param=0, length=4
-    local ok, msg = get_retimer_prop(obj.retimer.retimer_obj.RefChip, {cmd = 0x84000D00, length = 4},
+    local ok, msg = get_retimer_prop(obj.retimer.retimer_obj.RefChip, { cmd = 0x84000D00, length = 4 },
         obj.name, 'boxIpv4Address')
 
     local ipv4_address = ''
@@ -92,14 +102,14 @@ local function general_box_i2c_access_failure_event(obj, assert)
     end
 
     -- 告警描述参数: %1: JBOG-JbogIP, %2: CPLD
-    local param = {'JBOG-'..ipv4_address, 'CPLD'}
+    local param = { 'JBOG-' .. ipv4_address, 'CPLD' }
     return add_event.generate_error_code(assert, EVENT_I2C_ACCESS_FAILED_KEY_ID, obj.device_name, RISER_CARD_SUBJECT_TYPE,
         param, nil, '1,2')
 end
 
 local function box_i2c_access_monitor_task(obj, times)
     -- 查询box链路告警，func=0x21, command=0xB, ms=0, rw=1, param=0, length=1
-    local ok, msg = get_retimer_prop(obj.retimer.retimer_obj.RefChip, {cmd = 0x84002D00, length = 1},
+    local ok, msg = get_retimer_prop(obj.retimer.retimer_obj.RefChip, { cmd = 0x84002D00, length = 1 },
         obj.name, 'BoxLinkStatus')
     if not ok then
         return times
@@ -122,11 +132,11 @@ local function box_i2c_access_monitor_task(obj, times)
     if (state == BOX_I2C_ACCESS_STATE.NORMAL and not alarm_exist) or
         (state ~= BOX_I2C_ACCESS_STATE.NORMAL and alarm_exist) then
         return 0
-    end 
+    end
 
     -- 如果读取的结果与当前告警状态不一致，就告警防抖，连续5次
     if ((state == BOX_I2C_ACCESS_STATE.NORMAL and alarm_exist) or
-        (state ~= BOX_I2C_ACCESS_STATE.NORMAL and not alarm_exist)) and times ~= 4 then
+            (state ~= BOX_I2C_ACCESS_STATE.NORMAL and not alarm_exist)) and times ~= 4 then
         return times + 1
     end
 
@@ -145,7 +155,7 @@ local function box_i2c_access_monitor_task(obj, times)
     return 0
 end
 
-local FirmwareLoadStatus<const> = {
+local FirmwareLoadStatus <const> = {
     [0] = 'the MCU is not accessible',
     [1] = 'all loaded',
     [2] = 'all unloaded',
@@ -157,7 +167,7 @@ function agent:get_retimer_firmware_load_status()
     local retry_times = 3
     local ok, msg
     for i = 1, retry_times do
-        ok, msg = get_retimer_prop(self.retimer.retimer_obj.RefChip, {cmd = 0x84004500, length = 1},
+        ok, msg = get_retimer_prop(self.retimer.retimer_obj.RefChip, { cmd = 0x84004500, length = 1 },
             self.name, 'RetimerFirmwareLoadStatus')
         if ok then
             return msg:byte()
@@ -207,13 +217,131 @@ function agent:update_box_i2c_access_failure_alarm()
     return true, false
 end
 
+function agent:set_bmc_ipv4_to_box(manager_id, ip_addr)
+    if manager_id ~= DEFAULT_MANAGER_ID then
+        log:notice('set bmc ipv4 addr to box failed, manager_id: %s not match', manager_id)
+        return
+    end
+    local retry_times = 1
+    while retry_times < SET_RETRY_TIMES do
+        local ok = self.retimer_utils:set_box_bmc_ipv4(ip_addr)
+        if ok then
+            log:notice('set bmc ipv4 addr %s to box success', ip_addr)
+            return true
+        end
+        retry_times = retry_times + 1
+        skynet.sleep(5000)
+    end
+    log:error('set bmc ipv4 addr to box failed after %s times retry', DEFAULT_MANAGER_ID)
+    return false
+end
+
+function agent:set_bmc_ipv6_to_box(manager_id, ip_addr)
+    if manager_id ~= DEFAULT_MANAGER_ID then
+        log:notice('set bmc ipv6 addr to box failed, manager_id: %s not match', manager_id)
+        return
+    end
+    local retry_times = 1
+    while retry_times < SET_RETRY_TIMES do
+        local ok = self.retimer_utils:set_box_bmc_ipv6(ip_addr)
+        if ok then
+            log:notice('set bmc ipv6 addr %s to box success', ip_addr)
+            return true
+        end
+        retry_times = retry_times + 1
+        skynet.sleep(5000)
+    end
+    log:error('set bmc ipv6 addr to box failed after %s times retry', DEFAULT_MANAGER_ID)
+    return false
+end
+
+function agent:set_bmc_mac_to_box(manager_id, mac_addr)
+    if manager_id ~= DEFAULT_MANAGER_ID then
+        log:notice('set bmc mac to box failed, manager_id: %s not match', manager_id)
+        return
+    end
+    local retry_times = 1
+    while retry_times < SET_RETRY_TIMES do
+        local ok = self.retimer_utils:set_box_bmc_mac(mac_addr)
+        if ok then
+            log:notice('set bmc mac %s to box success', mac_addr)
+            return true
+        end
+        retry_times = retry_times + 1
+        skynet.sleep(5000)
+    end
+    log:error('set bmc mac to box failed after %s times retry', DEFAULT_MANAGER_ID)
+    return false
+end
+
+function agent:set_bmc_sn_to_box(system_id, sn)
+    if system_id ~= DEFAULT_SYSTEM_ID then
+        log:notice('set bmc sn to box failed, system_id: %s not match', system_id)
+        return
+    end
+    local retry_times = 1
+    while retry_times < SET_RETRY_TIMES do
+        local ok = self.retimer_utils:set_box_bmc_sn(sn)
+        if ok then
+            log:notice('set bmc sn %s to box success', sn)
+            return true
+        end
+        retry_times = retry_times + 1
+        skynet.sleep(5000)
+    end
+    log:error('set bmc sn to box failed after %s times retry', DEFAULT_MANAGER_ID)
+end
+
+function agent:set_bmc_id_to_box(id)
+    local retry_times = 1
+    while retry_times < SET_RETRY_TIMES do
+        local ok = self.retimer_utils:set_box_bmc_id(id)
+        if ok then
+            log:notice('set bmc id %s to box success', id)
+            return true
+        end
+        retry_times = retry_times + 1
+        skynet.sleep(5000)
+    end
+    log:error('set bmc id to box failed after %s times retry', DEFAULT_MANAGER_ID)
+    return false
+end
+
+function agent:register_jbog_callback_to_common_interface()
+    local instance = common_interface.get_instance()
+    instance:register_callback(self.set_bmc_ipv4_to_box, self, 'ipv4', 'jbog_retimer_ipv4')
+    instance:register_callback(self.set_bmc_ipv6_to_box, self, 'ipv6', 'jbog_retimer_ipv6')
+    instance:register_callback(self.set_bmc_mac_to_box, self, 'mac', 'jbog_retimer_mac')
+    instance:register_callback(self.set_bmc_sn_to_box, self, 'sn', 'jbog_retimer_sn')
+end
+
+function agent:start_monitor_bmc_properties()
+    if self.box_id == 0 then
+        log:notice('start monitor bmc properties failed, box_id: %s', self.box_id)
+        return
+    end
+    self:register_jbog_callback_to_common_interface()
+    common_interface.get_instance():register_bmc_listening()
+end
+
+function agent:start_set_box_id_to_box()
+    local unit_manager = factory.get_obj("unit_manager")
+    -- 关联的component对象为retimer所在的riser卡
+    local riser_obj = unit_manager:get_board_obj_by_position(self.retimer.position)
+    self.box_id = riser_obj and riser_obj.mds_obj and riser_obj.mds_obj.Slot and
+        BOX_SLOT_ID_MAPPING[riser_obj.mds_obj.Slot] or 0
+    log:notice('start set box id to box, box_id: %s, slot: %s', self.box_id,
+        riser_obj and riser_obj.mds_obj and riser_obj.mds_obj.Slot or -1)
+    self:set_bmc_id_to_box(self.box_id)
+end
+
 function agent:start()
     if not self.monitor_task then
-        self.monitor_task = skynet.fork_loop({count = 0}, function(obj)
+        self.monitor_task = skynet.fork_loop({ count = 0 }, function(obj)
             while true do
                 -- 执行监控任务
                 retimer_monitor_task(obj)
-    
+
                 -- 30秒执行一次
                 skynet.sleep(3000)
             end
@@ -222,7 +350,7 @@ function agent:start()
 
     local times = 0
     if not self.box_i2c_access_moitor_task then
-        self.box_i2c_access_moitor_task = skynet.fork_loop({count = 0}, function(obj)
+        self.box_i2c_access_moitor_task = skynet.fork_loop({ count = 0 }, function(obj)
             while true do
                 -- 执行告警监控
                 times = box_i2c_access_monitor_task(obj, times)
@@ -233,7 +361,12 @@ function agent:start()
         end, self)
     end
 
-    signal_monitor.get_instance().on_os_state_changed:on(function (power_on)
+    skynet.fork(function()
+        self:start_set_box_id_to_box()
+        self:start_monitor_bmc_properties()
+    end)
+
+    signal_monitor.get_instance().on_os_state_changed:on(function(power_on)
         if not power_on then
             return
         end
@@ -266,6 +399,9 @@ function agent:ctor(retimer, bus)
     self.retimer = retimer
     self.bus = bus
     self.log_list = {}
+    self.common_interface = common_interface.new(self.bus)
+    self.retimer_utils = retimer_utils.new(self.retimer.retimer_obj.RefChip)
+    self.box_id = 0
 end
 
 agent.box_i2c_access_monitor_task = box_i2c_access_monitor_task

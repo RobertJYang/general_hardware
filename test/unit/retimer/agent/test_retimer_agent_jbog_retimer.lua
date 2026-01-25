@@ -5,6 +5,7 @@ local signal_monitor = require 'signal_monitor'
 local event = require 'infrastructure.event'
 local factory = require 'factory'
 local smc = require 'protocol.smc'
+local common_interface = require 'common_interface'
 
 TestRetimerAgentJbogRetimer = {}
 
@@ -28,6 +29,14 @@ function TestRetimerAgentJbogRetimer:test_start()
     retimer_agent.get_retimer_firmware_load_status = function()
         return 0x01
     end
+    local origin_start_set_box_id_to_box = retimer_agent.start_set_box_id_to_box
+    local origin_start_monitor_bmc_properties = retimer_agent.start_monitor_bmc_properties
+    retimer_agent.start_set_box_id_to_box = function()
+        return 0
+    end
+    retimer_agent.start_monitor_bmc_properties = function()
+        return 0
+    end
     local ret = retimer_agent:start()
     lu.assertEquals(ret, nil)
     retimer_agent.get_retimer_firmware_load_status = function()
@@ -37,6 +46,8 @@ function TestRetimerAgentJbogRetimer:test_start()
     lu.assertEquals(ret, nil)
     signal_monitor.get_instance = orig_get_instance
     retimer_agent.get_retimer_firmware_load_status = orig_get_retimer_firmware_load_status
+    retimer_agent.start_set_box_id_to_box  = origin_start_set_box_id_to_box
+    retimer_agent.start_monitor_bmc_properties  = origin_start_monitor_bmc_properties
 end
 
 function TestRetimerAgentJbogRetimer:test_stop()
@@ -188,4 +199,157 @@ function TestRetimerAgentJbogRetimer:test_box_i2c_access_monitor_task()
 
     smc.chip_blkread = orig_chip_blkread
     retimer_agent.update_box_i2c_access_failure_alarm = orig_update_box_i2c_access_failure_alarm
+end
+
+function TestRetimerAgentJbogRetimer:test_set_bmc_ipv4_to_box()
+    local SET_RETRY_TIMES <const> = 60
+    local DEFAULT_MANAGER_ID = 1
+    local orig_set_box_bmc_ipv4 = retimer_agent.retimer_utils.set_box_bmc_ipv4
+    skynet.sleep = function() end  -- 禁用 sleep
+
+    -- 场景1: manager_id 不匹配 → 返回 nil
+    local ret = retimer_agent:set_bmc_ipv4_to_box(999, "192.168.1.1")
+    lu.assertIsNil(ret)
+
+    -- 场景2: 设置成功（第一次调用即成功）
+    retimer_agent.retimer_utils.set_box_bmc_ipv4 = function(_, ip)
+        lu.assertEquals(ip, "192.168.1.1")
+        return true
+    end
+    ret = retimer_agent:set_bmc_ipv4_to_box(DEFAULT_MANAGER_ID, "192.168.1.1")
+    lu.assertEquals(ret, true)
+
+    -- 场景3: 重试后仍失败 → 返回 false
+    local call_count = 0
+    retimer_agent.retimer_utils.set_box_bmc_ipv4 = function()
+        call_count = call_count + 1
+        return false
+    end
+    ret = retimer_agent:set_bmc_ipv4_to_box(DEFAULT_MANAGER_ID, "192.168.1.1")
+    lu.assertEquals(ret, false)
+    lu.assertEquals(call_count, SET_RETRY_TIMES - 1)  -- retry_times < SET_RETRY_TIMES
+
+    -- 恢复
+    retimer_agent.retimer_utils.set_box_bmc_ipv4 = orig_set_box_bmc_ipv4
+end
+
+function TestRetimerAgentJbogRetimer:test_set_bmc_ipv6_to_box()
+    local orig_set_box_bmc_ipv6 = retimer_agent.retimer_utils.set_box_bmc_ipv6
+    skynet.sleep = function() end
+
+    -- manager_id 不匹配 → 返回 nil
+    local ret = retimer_agent:set_bmc_ipv6_to_box(999, "::1")
+    lu.assertIsNil(ret)
+
+    -- 恢复
+    retimer_agent.retimer_utils.set_box_bmc_ipv6 = orig_set_box_bmc_ipv6
+end
+
+function TestRetimerAgentJbogRetimer:test_set_bmc_mac_to_box()
+    local orig_set_box_bmc_mac = retimer_agent.retimer_utils.set_box_bmc_mac
+    skynet.sleep = function() end
+
+    -- manager_id 不匹配 → 返回 nil
+    local ret = retimer_agent:set_bmc_mac_to_box(999, "AA:BB:CC:DD:EE:FF")
+    lu.assertIsNil(ret)
+
+    -- 恢复
+    retimer_agent.retimer_utils.set_box_bmc_mac = orig_set_box_bmc_mac
+end
+
+function TestRetimerAgentJbogRetimer:test_set_bmc_sn_to_box()
+    local orig_set_box_bmc_sn = retimer_agent.retimer_utils.set_box_bmc_sn
+    skynet.sleep = function() end
+
+    -- system_id 不匹配 → 返回 nil
+    local ret = retimer_agent:set_bmc_sn_to_box(999, "SN123456")
+    lu.assertIsNil(ret)
+
+    -- 恢复
+    retimer_agent.retimer_utils.set_box_bmc_sn = orig_set_box_bmc_sn
+end
+
+function TestRetimerAgentJbogRetimer:test_set_bmc_id_to_box()
+    local orig_set_box_bmc_id = retimer_agent.retimer_utils.set_box_bmc_id
+    skynet.sleep = function() end
+
+    retimer_agent.retimer_utils.set_box_bmc_id = function(retimer_obj, bmc_id)
+        -- 第一个参数是 self.retimer（表）
+        lu.assertTrue(type(retimer_obj) == "table")
+        -- 第二个参数 bmc_id
+        lu.assertEquals(bmc_id, 5)
+        return true
+    end
+
+    local ret = retimer_agent:set_bmc_id_to_box(5)
+    lu.assertEquals(ret, true)
+
+    -- 失败场景
+    retimer_agent.retimer_utils.set_box_bmc_id = function(retimer_obj, bmc_id)
+        lu.assertEquals(bmc_id, 10)
+        return false
+    end
+    ret = retimer_agent:set_bmc_id_to_box(10)
+    lu.assertEquals(ret, false)
+
+    -- 恢复
+    retimer_agent.retimer_utils.set_box_bmc_id = orig_set_box_bmc_id
+end
+
+function TestRetimerAgentJbogRetimer:test_register_jbog_callback_to_common_interface()
+    local orig_get_instance = common_interface.get_instance
+    local registered = {}
+
+    common_interface.get_instance = function()
+        return {
+            register_callback = function(_, func, self_obj, key, name)
+                table.insert(registered, {func = func, self_obj = self_obj, key = key, name = name})
+            end
+        }
+    end
+
+    if not retimer_agent.retimer_utils then
+        retimer_agent.retimer_utils = {}
+    end
+
+    retimer_agent:register_jbog_callback_to_common_interface()
+
+    lu.assertEquals(#registered, 4)
+    lu.assertEquals(registered[1].key, 'ipv4')
+    lu.assertEquals(registered[2].key, 'ipv6')
+    lu.assertEquals(registered[3].key, 'mac')
+    lu.assertEquals(registered[4].key, 'sn')
+
+    common_interface.get_instance = orig_get_instance
+end
+
+function TestRetimerAgentJbogRetimer:test_start_set_box_id_to_box()
+
+    local orig_get_obj = factory.get_obj
+    local orig_set_bmc_id_to_box = retimer_agent.set_bmc_id_to_box
+
+    factory.get_obj = function(name)
+        if name == "unit_manager" then
+            return {
+                get_board_obj_by_position = function(_, pos)
+                    lu.assertEquals(pos, retimer_agent.retimer.position)
+                    return { mds_obj = { Slot = 2 } }
+                end
+            }
+        end
+    end
+
+    local called_with = nil
+    retimer_agent.set_bmc_id_to_box = function(_, id)
+        called_with = id
+        return true
+    end
+
+    retimer_agent:start_set_box_id_to_box()
+
+    lu.assertEquals(called_with, 1)
+
+    -- 恢复
+    factory.get_obj = orig_get_obj
+    retimer_agent.set_bmc_id_to_box = orig_set_bmc_id_to_box
 end
