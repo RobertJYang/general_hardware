@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.66] -2026-01-26
+判断是否支持暂存的逻辑优化
+
 ## [1.90.65] -2026-01-26
 添加retimer卡升级
 
