@@ -25,6 +25,14 @@ local fw_info = {}
 
 fw_info.__index = fw_info
 
+local function get_stage_supported(obj)
+    -- 是否支持暂存的判断方式：生效条件不为复位BMC，且component_id为有效值，则支持暂存
+    local cpld_stage_supported = (obj.valid_condition ~= defs.VALID_CONDITION.RESET_BMC) and
+                                 (obj.component_id ~= 0xff) and -- 0xff：未配置该属性时的默认无效值
+                                 'true' or 'false'
+    return cpld_stage_supported
+end
+
 function fw_info:register_logic_fw_info()
     -- BCU的CPLD对象在分发时，暂不注册，对象分发完毕之后统一注册
     if string.match(self.id, "^BCU_CPLD") or string.match(self.id, "^EXU_CPLD") then
@@ -46,7 +54,7 @@ function fw_info:register_logic_fw_info()
         end
 
         self.version = self:get_fw_version(defs.START_RYTRY_TIME)
-        local cpld_stage_supported = (self.valid_condition == defs.VALID_CONDITION.RESET_BMC) and 'false' or 'true'
+        local cpld_stage_supported = get_stage_supported(self)
         obj:Add(ctx.new(),
             {Id = self.id, Name = self.name, Version = self.version, BuildNum = self.build_num,
             ReleaseDate = self.release_date, LowestSupportedVersion = self.lowest_supported_ver,
@@ -65,7 +73,7 @@ end
 local function retry_add_logicfirmware(obj)
     local times = 120 -- 重试120s, 防止资源树未加载
     local ok = false
-    local cpld_stage_supported = (obj.valid_condition == defs.VALID_CONDITION.RESET_BMC) and 'false' or 'true'
+    local cpld_stage_supported = get_stage_supported(obj)
     while not ok and times > 0 do
         ok, _ = client:PFirmwareInventoryFirmwareInventoryAdd(ctx.new(),
             {Id = obj.id, Name = obj.name, Version = obj.version, BuildNum = obj.build_num,
