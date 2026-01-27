@@ -1,5 +1,7 @@
 local lu = require 'luaunit'
 local base = require 'retimer.retimer_base'
+local retimer = require 'retimer.retimer'
+local intf_client = require 'general_hardware.client'
 
 TestBaseTest = {}
 
@@ -36,3 +38,28 @@ function TestBaseTest:test_trans_fw_to_ref_eeprom()
     local res = base:trans_fw_to_ref_eeprom("12345678")
     lu.assertEquals(res, true)
 end
+
+function TestBaseTest:test_update_firmware_version()
+    local orig_intf_fun = intf_client.GetFirmwareInfoObjects
+    intf_client.GetFirmwareInfoObjects = function()
+        return {}
+    end
+    retimer.fw_id = 'fw_id'
+    retimer.retimer_obj = {
+        FirmwareVersion = 'FirmwareVersion'
+    }
+    local ret = retimer:update_firmware_version()
+    lu.assertEquals(ret, nil)
+    intf_client.GetFirmwareInfoObjects = function()
+        return {
+            ['/bmc/kepler/UpdateService/FirmwareInventory/fw_id'] = {
+                Version = 'Version'
+            }
+        }
+    end
+    local ret = retimer:update_firmware_version()
+    lu.assertEquals(ret, nil)
+
+    intf_client.GetFirmwareInfoObjects = orig_intf_fun
+end
+

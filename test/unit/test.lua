@@ -38,10 +38,12 @@ require "dpu_service.test_dpu_object"
 require "dpu_service.test_bluefield_object"
 require "dpu_service.test_dpu_service"
 require 'retimer.agent.test_retimer_agent_CS81532_utils'
+require 'retimer.agent.test_retimer_agent_jbog_retimer'
 require 'protocol.test_smbus_CS81532'
 require 'retimer.test_retimer_upg_service'
 require 'retimer.test_retimer_upg_base'
 require 'retimer.test_retimer_base'
+require 'retimer.test_retimer_upg_jbog_retimer'
 require "device_mgmt"
 require 'vrd'
 require 'metric_collect'

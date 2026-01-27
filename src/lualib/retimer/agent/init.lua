@@ -10,8 +10,10 @@
 -- Description: 用于刷新属性
 local agent_map = {
     [0] = require 'retimer.agent.retimer_agent_5902l',
+    [3] = require 'retimer.agent.retimer_agent_jbog_retimer',
     [6] = require 'retimer.agent.retimer_agent_M88RT51632',
-    [7] = require 'retimer.agent.retimer_agent_CS81532'
+    [7] = require 'retimer.agent.retimer_agent_CS81532',
+    [8] = require 'retimer.agent.retimer_agent_jbog_retimer'
 }
 
 local agent = {}

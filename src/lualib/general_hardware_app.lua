@@ -55,6 +55,7 @@ local utils_core = require 'utils.core'
 local log_collector = require 'log_collector'
 local import_export = require 'import_export'
 local factory = require 'factory'
+local signal_monitor = require 'signal_monitor'
 
 local DFT_SWITCH<const> = {
     ['DftMemoryVolt'] = 1,
@@ -96,6 +97,7 @@ function gen_hw_app:ctor()
     self.dpu_ipmi = dpu_ipmi.new(self.dpu_service)
     self.maintenance_service = maintenance_service.new(self.bus)
     self.vrd_chip_service = vrd_chip_service.new()
+    self.signal_monitor = signal_monitor.new(self.bus)
 end
 
 function gen_hw_app:check_dependencies()
@@ -251,6 +253,7 @@ local function register_object_mgmt(self)
 end
 
 local function register_listen_task(self)
+    self.signal_monitor:init()
     self:register_listen_cb(1)
     skynet.fork_loop({count = 0}, function()
         self.vrd_manager:start_monitor_vrd(self.bus)

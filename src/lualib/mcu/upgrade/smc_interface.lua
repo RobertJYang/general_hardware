@@ -612,6 +612,34 @@ function smc_interface:start_reset_mcu()
     return ok
 end
 
+--- @function SMC查询retimer升级状态
+--- @return any 升级结果
+function smc_interface:query_retimer_upgrade_status()
+    -- func=21h, command=0x0F, ms=0, rw=1, param=0
+    local cmd = 0x84003d00
+    local rsp = self:smc_debounce(cmd, SMC_SUBCOMP_UPGRADE_QUERY_RESP_DATA_LEN, MAX_RETRY_TIMES)
+    if not rsp then
+        log:error("SMC read (query retimer upgrade state) fail")
+        return nil
+    end
+
+    return rsp:byte()
+end
+
+--- @function SMC查询retimer升级进度
+--- @return any 升级进度
+function smc_interface:query_retimer_upgrade_proportion()
+    -- func=21h, command=0x10, ms=0, rw=1, param=0
+    local cmd = 0x84004100
+    local ok, rsp = self:blkread(cmd, 1)
+    if not ok or not rsp then
+        log:error("SMC read (query retimer upgrade proportion) fail, rsp = %s", rsp)
+        return nil
+    end
+
+    return rsp:byte()
+end
+
 --- @funciton h获取MCU是否支持日志收集和可收集的日志类型
 --- @return any 是否支持日志收集
 --- @return any 可收集的日志类型

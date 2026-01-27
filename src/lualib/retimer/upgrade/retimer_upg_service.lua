@@ -17,6 +17,8 @@ local parser_cfg = require 'retimer.upgrade.parser_cfg'
 local RETIMER_CONSTANTS = require 'retimer.retimer_constants'
 local utils = require 'mc.utils'
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
+local utils_fun = require 'utils'
+local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
 
 local retimer_upg_service = {}
 retimer_upg_service.__index = retimer_upg_service
@@ -75,6 +77,11 @@ function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path, p
             goto continue
         end
         
+        local upgrade_details = upgrade_service_comm.upgrade_fill_details(system_id, firmware_type, dir,
+            self.retimer_upgrade_list)
+        local upgrade_list_cnt = #self.retimer_upgrade_list
+        local actuator = utils_fun.Actuator.new(RET_OK, RET_ERR)
+        local upgrade_process = utils_fun.UpgradeProcess.new(system_id, firmware_type, 20, 85, parameters) -- 20到85为Retimer实际升级进度
         -- 遍历升级列表，匹配二进制文件
         for _, retimer in pairs(self.retimer_upgrade_list) do
             if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == retimer.retimer_obj.FirmwareVersion then
@@ -83,7 +90,21 @@ function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path, p
                 goto upgrade_continue
             end
             upgrade_flag = true
-            local ok = chip_callback.upgrade_single_retimer_func(retimer, dir, firmware_chip_type)
+            local cur_proportion = 0
+            local ok = chip_callback.upgrade_single_retimer_func(retimer, dir, firmware_chip_type, self.bus,
+                upgrade_details, {
+                process = function (percentage)
+                    if cur_proportion >= percentage then
+                        -- 防止进度回退
+                        return
+                    end
+                    upgrade_process:process((percentage - cur_proportion) / upgrade_list_cnt)
+                    cur_proportion = percentage
+                end,
+                concurrent_run = function(cb)
+                    actuator:concurrent_run(cb)
+                end
+            })
             if not ok then
                 log:error('[RetimerUpgrade] upgrade retimer %s failed.', retimer.name)
                 upgrade_status = RET_ERR
@@ -91,6 +112,7 @@ function retimer_upg_service:upgrade_task(system_id, firmware_type, file_path, p
             chip_callback.upgrade_single_retimer_finish_func(self, retimer)
             ::upgrade_continue::
         end
+        actuator:waitting()
 
         -- 固件升级结束回调
         chip_callback.upgrade_finish_func(self)
@@ -184,11 +206,14 @@ function retimer_upg_service:init(bus, retimer_collection)
         [RETIMER_CONSTANTS.FW_TYPE.FW_M88RT51632_X4X4X4X4] = require 'retimer.upgrade.retimer_upg_M88RT51632',
         [RETIMER_CONSTANTS.FW_TYPE.FW_CS81532_X16] = require 'retimer.upgrade.retimer_upg_CS81532',
         [RETIMER_CONSTANTS.FW_TYPE.FW_CS81532_X8X8] = require 'retimer.upgrade.retimer_upg_CS81532',
-        [RETIMER_CONSTANTS.FW_TYPE.FW_CS81532_X4X4X4X4] = require 'retimer.upgrade.retimer_upg_CS81532'
+        [RETIMER_CONSTANTS.FW_TYPE.FW_CS81532_X4X4X4X4] = require 'retimer.upgrade.retimer_upg_CS81532',
+        [RETIMER_CONSTANTS.FW_TYPE.FW_JBOG_RETIMER_TMP] = require 'retimer.upgrade.retimer_upg_jbog_retimer',
+        [RETIMER_CONSTANTS.FW_TYPE.FW_JBOG_RETIMER] = require 'retimer.upgrade.retimer_upg_jbog_retimer'
     }
 
     -- 注册固件升级监测
     upgrade_subject.get_instance():register_upgrade_observer(self, 'Retimer')
+    upgrade_subject.get_instance():register_upgrade_observer(self, 'JBOGRetimer')
 end
 
 return singleton(retimer_upg_service)

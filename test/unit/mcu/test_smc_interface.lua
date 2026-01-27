@@ -129,3 +129,41 @@ function TestSmcInterface:test_send_upgrade_file_not_busy_after_first_frame()
     smc_interace.get_next_frame_offset = orig_next_frame
     smc_interace.query_upgrade_status = orig_query_status
 end
+
+function TestSmcInterface:test_query_retimer_upgrade_status()
+    local orig_smc_debounce = smc_interace.smc_debounce
+    smc_interace.smc_debounce = function(self, cmd, len, times)
+        return false
+    end
+    local ret = smc_interace:query_retimer_upgrade_status()
+    lu.assertEquals(ret, nil)
+    smc_interace.smc_debounce = function(self, cmd, len, times)
+        return {
+            byte = function()
+                return true
+            end
+        }
+    end
+    local ret = smc_interace:query_retimer_upgrade_status()
+    lu.assertEquals(ret, true)
+    smc_interace.smc_debounce = orig_smc_debounce
+end
+
+function TestSmcInterface:test_query_retimer_upgrade_proportion()
+    local blkread = smc_interace.blkread
+    smc_interace.blkread = function()
+        return false
+    end
+    local ret = smc_interace:query_retimer_upgrade_proportion()
+    lu.assertEquals(ret, nil)
+    smc_interace.blkread = function()
+        return true, {
+            byte = function()
+                return true
+            end
+        }
+    end
+    local ret = smc_interace:query_retimer_upgrade_proportion()
+    lu.assertEquals(ret, true)
+    smc_interace.blkread = blkread
+end
