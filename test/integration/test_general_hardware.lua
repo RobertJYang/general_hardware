@@ -257,7 +257,7 @@ skynet.start(function()
     skynet.uniqueservice('hwproxy/service/main')
     skynet.uniqueservice('compute/service/main')
     skynet.uniqueservice('main')
-    skynet.sleep(1500) -- 自发现对象分发速度变慢，容易导致集成测试开始跑的时候对象还没分发完
+    skynet.sleep(3000) -- 自发现对象分发速度变慢，容易导致集成测试开始跑的时候对象还没分发完
     skynet.fork(function()
         local ok, err = pcall(main)
         skynet.timeout(100, function()
