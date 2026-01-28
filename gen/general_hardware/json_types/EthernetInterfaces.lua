@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -1098,7 +1098,8 @@ EthernetInterfaces.interface = mdb.register_interface('bmc.kepler.Managers.Ether
     DefaultFactoryIpv6Mode = {'s', nil, true, 'DHCPv6'},
     DefaultFactoryIpv6Addr = {'s', nil, true, nil},
     DefaultFactoryIpVersion = {'s', nil, true, 'IPv4AndIPv6'},
-    Ipv6DynamicRouteRAPreferred = {'b', {['emitsChangedSignal'] = 'false'}, false, false}
+    Ipv6DynamicRouteRAPreferred = {'b', {['emitsChangedSignal'] = 'false'}, false, false},
+    MTUSize = {'q', {['emitsChangedSignal'] = 'false'}, false, 1500}
 }, {
     GetAllPort = {'a{ss}', 'a(yyyyssbss)', TGetAllPortReq, TGetAllPortRsp},
     SetNetworkConfig = {'a{ss}sybq', '', TSetNetworkConfigReq, TSetNetworkConfigRsp},
