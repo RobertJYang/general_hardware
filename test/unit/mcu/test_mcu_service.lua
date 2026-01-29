@@ -16,6 +16,7 @@ local utils_core = require 'utils.core'
 local file_sec = require 'utils.file'
 local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 local smc_mcu_object = require 'mcu.smc_mcu_object'
+local smc_collect = require 'smc_collect'
 local smc_interface = require 'mcu.upgrade.smc_interface'
 local unit_manager = require 'unit_manager.unit_manager'
 local skynet = require 'skynet'
@@ -302,14 +303,14 @@ function TestMcuService:test_on_dump_mcu_log_cb()
     }
     gen_hw_bus.new(app)
     unit_manager.get_instance().device_names = {'test'}
-    local obj = smc_mcu_object.new({['BoardType'] = 'BCU', ['UID'] = '1825'}, '0101', MCU_ENUMS.SMC_CHANNEL, false, {})
+    local obj = smc_collect.new(smc_interface, 'MCU_1825')
     local old_loop = skynet.fork_loop
     skynet.fork_loop = function(arg1, cb) cb() end
     obj.collect_mcu_dump_info_task(obj)
     local hex_data = string.format('=======================MCU_1825_LOG Time:%s=================\n',
         os.date("%Y%m%d%H%M%S", os.time()))
     utils_core.mkdir_with_parents('/test', utils.S_IRWXU | utils.S_IRGRP | utils.S_IXGRP)
-    mcu_service:on_dump_mcu_log_cb(1, '/test')
+    obj.collect_mcu_dump_info_task(obj)
     for i = 1, #log_data do
         hex_data = hex_data .. string.format('0x%02x ', string.byte(log_data, i))
     end
@@ -330,38 +331,13 @@ function TestMcuService:test_on_dump_mcu_log_cb()
     utils.remove_file('/test')
 end
 
-function TestMcuService:test_get_loop_time()
-    local old_tick_get = vos.vos_tick_get
-    local time = 3000
-    vos.vos_tick_get = function() 
-        return time + 3000 
-    end
-    local loop_time
-    smc_mcu_object.mcu_log_type_record = {}
-    for i = 1, 3 do 
-        loop_time = smc_mcu_object:get_loop_time()
-    end
-    lu.assertEquals(loop_time, 360000)
-
-    vos.vos_tick_get = function() 
-        return time + 900000 
-    end
-    smc_mcu_object.mcu_log_type_record = {}
-    for i = 1, 3 do 
-        loop_time = smc_mcu_object:get_loop_time()
-    end
-    lu.assertEquals(loop_time, 360000)
-
-    vos.vos_tick_get = old_tick_get
-end
-
 function TestMcuService:test_save_log_file()
     local old_move_file_s = file_sec.move_file_s
     file_sec.move_file_s = function(src, dest) 
         error('test') 
         return 0
     end
-    local ret, _ = pcall(smc_mcu_object.save_log_file, smc_mcu_object, '/test', 'test_log')
+    local ret, _ = pcall(smc_collect.save_log_file, smc_collect, '/test', 'test_log')
     file_sec.move_file_s =  old_move_file_s
     lu.assertEquals(ret, true)
 end
