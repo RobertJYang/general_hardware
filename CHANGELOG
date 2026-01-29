@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.71] -2026-01-29
+支持MCU日志收集
+
 ## [1.90.70] -2026-01-29
 修复DPU卡的部分MCU接口命令未生效的问题
 
