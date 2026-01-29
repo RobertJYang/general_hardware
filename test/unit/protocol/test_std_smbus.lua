@@ -79,3 +79,22 @@ function TestStdSmbus:test_WriteProtext()
     local ret = std_smbus_obj:WriteProtext(0)
     lu.assertEquals(ret, "\x01\x02")
 end
+
+function TestStdSmbus:test_GetBiosLogLevel()
+    std_smbus.buffer_len = LENGTH
+    std_smbus._send_and_receive_request_in_frames = function()
+        return '\x01'
+    end
+    local ret = std_smbus:GetBiosLogLevel('\x01')
+    lu.assertNotEquals(ret, nil)
+    lu.assertEquals(ret.level, 1)
+end
+
+function TestStdSmbus:test_GetPxeOption()
+    std_smbus._send_and_receive_request_in_frames = function()
+        return '\x04\x06'
+    end
+    local ret = std_smbus:GetPxeOption()
+    lu.assertNotEquals(ret, nil)
+    lu.assertEquals(ret.pxe_option, 6)
+end

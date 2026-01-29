@@ -303,7 +303,7 @@ function std_smbus:GetBiosLogLevel(data)
         offset = 0x00,
         length = #data,
         data = data
-    }, self.buffer_len - HEADER_LEN)
+    }, self.buffer_len - HEADER_LEN, true)
     return bs.new([[<<level:8>>]]):unpack(recv_data, true)
 end
 
@@ -419,7 +419,7 @@ function std_smbus:GetPxeOption()
         offset = 0x00,
         length = 1,
         data = '\x04'
-    }, 2)
+    }, 2, true)
 
     return bs.new([[<<type,pxe_option>>]]):unpack(recv_data, true)
 end
@@ -437,7 +437,7 @@ function std_smbus:SetPxeOption(pxe_option)
         offset = 0x00,
         length = #req,
         data = req
-    }, 0)
+    }, 0, true)
 end
 
 function std_smbus:GetUUID()
@@ -775,7 +775,7 @@ function std_smbus:SetResetLinkage(data)
         offset = 0x00,
         length = #data,
         data = data
-    }, 0)
+    }, 0, true)
 end
 
 function std_smbus:GetResetLinkage()
