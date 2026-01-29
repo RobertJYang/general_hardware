@@ -23,6 +23,7 @@ local c_m2_transform_card = require 'unit_manager.class.unit.seu.m2_transform_ca
 local cmn = require 'common'
 local file_sec = require 'utils.file'
 local utils = require 'mc.utils'
+local initiator = require 'mc.initiator'
 local utils_core = require 'utils.core'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local log_collector = require 'log_collector'
@@ -218,6 +219,14 @@ function unit_manager:delete_m2_transform_card_obj_cb(object, position)
     self.unit_collection[position] = nil
 end
 
+-- 需要记录插拔操作日志的板卡类别
+local operation_log_classes = {
+    ['CpuBoard'] = true,
+    ['HddBackplane'] = true,
+    ['FanBoard'] = true,
+    ['RiserCard'] = true
+}
+
 function unit_manager:on_add_object(class_name, object, position)
     local switch = {
         ['ExpBoard'] = function ()
@@ -267,9 +276,26 @@ function unit_manager:on_add_object(class_name, object, position)
         end
     }
 
+    -- 插拔操作日志记录函数
+    local function log_plug_in_operation(position)
+        log:operation(initiator.new('N/A', 'N/A', '127.0.0.1'), 'general_hardware',
+            '%s plug in successfully', self.device_names[position])
+    end
+
     if switch[class_name] then
         switch[class_name]()
         log:notice('[UnitManager] Add object, class: %s, position: %s', class_name, position)
+    end
+
+    -- 匹配板卡是否满足记录插拔操作日志的条件
+    for _, v in ipairs(self.boards_absent) do
+        if v == position then
+            if operation_log_classes[class_name] then
+                log_plug_in_operation(position)
+            end
+            cmn.remove_ele_by_value(self.boards_absent, position)
+            return
+        end
     end
 end
 
@@ -313,6 +339,17 @@ function unit_manager:on_delete_object(class_name, object, position)
             self.cpld_reset = nil
         end
     }
+
+    -- 插拔操作日志记录函数
+    local function log_plug_out_operation(position)
+        log:operation(initiator.new('N/A', 'N/A', '127.0.0.1'), 'general_hardware',
+            '%s plug out successfully', self.device_names[position])
+    end
+    -- 记录拔出板卡的操作日志
+    table.insert(self.boards_absent, position)
+    if operation_log_classes[class_name] then
+        log_plug_out_operation(position)
+    end
 
     if switch[class_name] then
         switch[class_name]()
@@ -635,6 +672,7 @@ function unit_manager:init(bus, db)
     self.psr_position = nil
     self.exp_board_position = {}
     self.cpu_board_position = {}
+    self.boards_absent = {}
     self.npu_vrd_monitor_task = false
     self.npu_log_dump_mcu_error_task_flag = false
     -- 存储所有天池组件对象句柄，key:position - vlaue:object

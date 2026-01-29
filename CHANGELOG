@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.69] -2026-01-29
+支持Riser卡、基础板、硬盘背板、风扇板插入拔出时记录信息
+
 ## [1.90.68] -2026-01-28
 适配jbog，完成向jbog设定host bmc的ip、mac、sn、id
 
