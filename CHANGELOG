@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.72] -2026-01-30
+修复SDI写保护功能插件失效
+
 ## [1.90.71] -2026-01-29
 支持MCU日志收集
 

@@ -84,10 +84,35 @@ local function chip_read(chip, cmd, len)
     return chip:read(input)
 end
 
+local function chip_write_wp(chip, access, cmd, data)
+    local t_driver = chip.driver
+    local input = object_pool.new('input', access.address or t_driver.address, t_driver.addr_width,
+        t_driver.offset_width, cmd, 4, DEFAULT_MASK, BLOCK_ACCESS_TYPE, data, access.protocol_flag,
+        chip.name, access.is_trace or chip.ismonitored, access.requestor or '')
+    chip.driver:write(input)
+    object_pool.recycle('input', input)
+end
+
+local function chip_read_wp(chip, access, cmd, len)
+    local t_driver = chip.driver
+    local input = object_pool.new('input', access.address or t_driver.address, t_driver.addr_width,
+        t_driver.offset_width, cmd, len, DEFAULT_MASK, BLOCK_ACCESS_TYPE, access.data_in,
+        access.protocol_flag, chip.name, access.is_trace or chip.ismonitored, access.requestor or '')
+    local ret = chip.driver:read(input)
+    object_pool.recycle('input', input)
+    return ret
+end
+
 local function combo_write_read(chip, write_cmd, indata, read_cmd, read_len)
     chip_write(chip, write_cmd, indata)
     return chip_read(chip, read_cmd, read_len)
 end
+
+local function combo_write_read_wp(chip, access, write_cmd, indata, read_cmd, read_len)
+    chip_write_wp(chip, access, write_cmd, indata)
+    return chip_read_wp(chip, access, read_cmd, read_len)
+end
+
 
 local function chip_write_read(chip, addr, write_cmd, data, read_cmd, read_len)
     -- write read data
@@ -109,14 +134,53 @@ local function chip_write_read(chip, addr, write_cmd, data, read_cmd, read_len)
     return value
 end
 
+local function chip_write_read_wp(chip, access, addr, write_cmd, data, read_cmd, read_len)
+    -- write read data
+    local check_buf = table.concat({ string.char(addr), string.char(write_cmd), data })
+    local crc = crc8(check_buf)
+
+    local ok, value = pcall(combo_write_read_wp, chip, access, write_cmd, data .. string.pack('B', crc), read_cmd, read_len)
+    if not ok or not value then
+        log:error("combo_write_read error: %s", value)
+        error(table.concat({ '[smbus]read commad(0x', string.format('%02x', read_cmd), ') failed' }))
+    end
+
+    -- check_data
+    check_buf = table.concat({ string.char(addr), string.char(read_cmd), string.char(addr | 0x01),
+        value:sub(1, #value - 1) })
+    if not value or not check_data(value:sub(#value, #value):byte(), check_buf) then
+        error(table.concat({ '[smbus]read commad(0x', string.format('%02x', read_cmd), ') failed' }))
+    end
+    return value
+end
+
 local function chip_blkwrite_read(chip, addr, write_cmd, data, read_cmd, read_len)
     local value = chip_write_read(chip, addr, write_cmd, string.pack('B', #data) .. data, read_cmd, read_len + 2)
+    return value:sub(2, #value - 1)
+end
+
+local function chip_blkwrite_read_wp(chip, access, addr, write_cmd, data, read_cmd, read_len)
+    local value = chip_write_read_wp(chip, access, addr, write_cmd, string.pack('B', #data) .. data, read_cmd, read_len + 2)
     return value:sub(2, #value - 1)
 end
 
 local function send_and_receive(chip, head, read_len, slave_address)
     local ok, recv_data = pcall(function()
         local recv_data = response_data_bs:unpack(chip_blkwrite_read(chip, slave_address,
+            STD_SMBUS_REQ_COMMAND_CODE, request_header_bs:pack(head), STD_SMBUS_RSP_COMMAND_CODE,
+             read_len + HEADER_LEN))
+        return recv_data
+    end)
+    if not ok then
+        log:error("send and receive fail: %s", recv_data)
+        return false
+    end
+    return recv_data
+end
+
+local function send_and_receive_wp(chip, access, head, read_len, slave_address)
+    local ok, recv_data = pcall(function()
+        local recv_data = response_data_bs:unpack(chip_blkwrite_read_wp(chip, access, slave_address,
             STD_SMBUS_REQ_COMMAND_CODE, request_header_bs:pack(head), STD_SMBUS_RSP_COMMAND_CODE,
              read_len + HEADER_LEN))
         return recv_data
@@ -216,13 +280,12 @@ function cmds.upgrade(chip, fw_path, firmware_type, buffer_len, slave_address, o
     return true
 end
 
-local function change_Wp(self_chip, obj)
-    if not obj.value then
-        obj.fetch.result = false
-        obj.fetch.cb()
+local function change_Wp(self_chip, access, buffer)
+    if not buffer then
+        log:error('Parameter error, buffer is nil')
         return
     end
-    local wp = obj.value:sub(1,1):byte()
+    local wp = buffer:sub(1,1):byte()
     local data =  '\x03' .. string.char(wp)
     local req = {
         lun = 0x80,
@@ -235,18 +298,15 @@ local function change_Wp(self_chip, obj)
     local retry_times = 5
     local recv_data
     for _ = 1, retry_times do
-        recv_data = send_and_receive(self_chip, req, 20, 0xD4)
+        recv_data = send_and_receive_wp(self_chip, access, req, 20, 0xD4)
         if not recv_data or recv_data.error_code ~= success_code then
             log:error('[DPU] change write protect failed, value :%s', wp)
-            obj.fetch.result = false
             skynet.sleep(100)
         else
             log:notice('[DPU]change write protect to %s successfully', wp)
-            obj.fetch.result = true
             break
         end
     end
-    obj.fetch.cb()
 end
 
 function cmds.rewrite_protect_chip(chip)
@@ -254,7 +314,7 @@ function cmds.rewrite_protect_chip(chip)
     local tmp = chip.driver.address
     chip.driver.address = chip.read_retry_times
     chip.read_retry_times = tmp
-    chip.write_once = change_Wp
+    chip.write = change_Wp
     log:notice('[DPU]init write protect chip successfully')
 end
 
