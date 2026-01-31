@@ -218,19 +218,27 @@ end
 -- 更新升级固件版本
 function fw_info:check_update_ver()
     skynet.fork(function()
-        -- 防护措施，cpld无感升级之后，等待100ms，再查版本
-        skynet.sleep(10)
-        local cur_ver = self:get_fw_version(defs.RYTRY_TIME)
-        if self.version ~= cur_ver then
-            log:notice('update FirmwareInfo(%s) version from %s to %s', self.id, self.version, cur_ver)
-            client:ForeachFirmwareInfoObjects(function (obj)
-                if obj.Id == self.id then
-                    obj.Version = cur_ver
-                    self.version = cur_ver
-                    return
-                end
-            end)
+        -- fpga升级完成后，需要一定延时才能获取到新版本号。此处用循环方式持续一分钟获取版本号
+        local cur_ver
+        for i = 1, 60 do
+            skynet.sleep(100)
+            cur_ver = self:get_fw_version(defs.RYTRY_TIME)
+            if self.version ~= cur_ver then
+                log:notice('update FirmwareInfo(%s) version from %s to %s', self.id, self.version, cur_ver)
+                client:ForeachFirmwareInfoObjects(function (obj)
+                    if obj.Id == self.id then
+                        obj.Version = cur_ver
+                        self.version = cur_ver
+                        return
+                    end
+                end)
+                return
+            end
         end
+        
+        -- 持续1分钟未获取到新版本号，说明是同版本升级
+        log:notice('same version: update FirmwareInfo(%s) version from %s to %s', self.id, self.version, cur_ver)
+        return
     end)
 end
 
