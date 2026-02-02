@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.76] -2026-02-05
+支持i2c链路的资源全检
+
 ## [1.90.75] -2026-02-05
 支持一键收集时触发计算域日志收集
 
