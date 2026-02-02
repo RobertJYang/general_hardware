@@ -7,6 +7,7 @@
 -- MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
 -- See the Mulan PSL v2 for more details.
 
+local skynet = require 'skynet'
 local msg = require 'general_hardware.ipmi.ipmi_message'
 local log = require 'mc.logging'
 local ipmi = require 'ipmi'
@@ -26,6 +27,11 @@ local RESET_UNLOCK<const> = 0
 local REGION_NAME_IDNEX<const> = 3
 local GLOBAL_REGION<const> = 0xff
 local COMPUTINGUNIT_REGION<const> = 0x01
+
+local NPUBOARD_RESET_MAGIC<const> = {
+    ENABLED = 0X5A,
+    DISABLED = 0
+}
 
 local common_ipmi = {}
 common_ipmi.__index = common_ipmi
@@ -134,6 +140,7 @@ local REGION_PROP <const> = {
 local function post_reset(npu_board, prop)
     local ok, res = pcall(function()
         npu_board:set_prop(prop[RESET_INDEX], UNRESET)
+        npu_board:set_prop('ResetEnabled', NPUBOARD_RESET_MAGIC.DISABLED)
     end)
     if not ok then
         log:error('[Common IPMI] unreset npuboard fail, err is %s', res)
@@ -149,6 +156,7 @@ local function reset_npuboard_by_region(npu_board, ctx, region_id)
     end
 
     local ok, res = pcall(function()
+        npu_board:set_prop('ResetEnabled', NPUBOARD_RESET_MAGIC.ENABLED)
         npu_board:set_prop(prop[LOCK_INDEX], RESET_UNLOCK)
         npu_board:set_prop(prop[RESET_INDEX], RESET)
     end)
@@ -156,10 +164,12 @@ local function reset_npuboard_by_region(npu_board, ctx, region_id)
         log:error('[Common IPMI] Reset NPU Board (Domain id %s) fail, err is %s', region_id, res)
         ipmi.ipmi_operation_log(ctx, 'general_hardware',
             'Reset NPU Board (Domain id %s) fail', prop[REGION_NAME_IDNEX])
+        skynet.sleep(10)
         post_reset(npu_board, prop)
         return msg.ResetNpuBoardRsp.new(cc.DataNotAvailable, MANUFACTURE_ID)
     end
-
+    -- 解复位之前等待CPLD写入结束
+    skynet.sleep(10)
     ok = post_reset(npu_board, prop)
     if not ok then
         ipmi.ipmi_operation_log(ctx, 'general_hardware',

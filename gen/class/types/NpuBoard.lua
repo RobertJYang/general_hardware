@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -11,6 +11,52 @@ local validate = require 'mc.validate'
 local utils = require 'mc.utils'
 
 local MNpuBoard = {}
+
+---@class MNpuBoard.ResetEnabled
+---@field ResetEnabled integer
+local TResetEnabled = {}
+TResetEnabled.__index = TResetEnabled
+TResetEnabled.group = {}
+
+local function TResetEnabled_from_obj(obj)
+    return setmetatable(obj, TResetEnabled)
+end
+
+function TResetEnabled.new(ResetEnabled)
+    return TResetEnabled_from_obj({ResetEnabled = ResetEnabled or 0})
+end
+---@param obj MNpuBoard.ResetEnabled
+function TResetEnabled:init_from_obj(obj)
+    self.ResetEnabled = obj.ResetEnabled or 0
+end
+
+function TResetEnabled:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TResetEnabled.group)
+end
+
+TResetEnabled.from_obj = TResetEnabled_from_obj
+
+TResetEnabled.proto_property = {'ResetEnabled'}
+
+TResetEnabled.default = {0}
+
+TResetEnabled.struct = {{name = 'ResetEnabled', is_array = false, struct = nil}}
+
+function TResetEnabled:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ResetEnabled', self.ResetEnabled, 'uint8', false, errs, need_convert)
+
+    TResetEnabled:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TResetEnabled.proto_property, errs, need_convert)
+    return self
+end
+
+function TResetEnabled:unpack(_)
+    return self.ResetEnabled
+end
+
+MNpuBoard.ResetEnabled = TResetEnabled
 
 ---@class MNpuBoard.PowerCapReduce
 ---@field PowerCapReduce integer

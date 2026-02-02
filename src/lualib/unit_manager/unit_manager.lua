@@ -50,6 +50,11 @@ local NPUBOARD_METRIC_NAME<const> = {
     NPUBOARD_POWERWATTS
 }
 
+local NPUBOARD_RESET_MAGIC<const> = {
+    ENABLED = 0X5A,
+    DISABLED = 0
+}
+
 local unit_manager = {}
 unit_manager.__index = unit_manager
 
@@ -867,6 +872,7 @@ local REGION_PROP<const> = {
 function unit_manager:post_reset(npu_board, prop)
     local ok, res = pcall(function()
         npu_board:set_prop(prop[RESET_INDEX], UNRESET)
+        npu_board:set_prop('ResetEnabled', NPUBOARD_RESET_MAGIC.DISABLED)
     end)
     if not ok then
         log:error('[unit_manager]unreset npu board fail, err %s', res)
@@ -881,16 +887,20 @@ function unit_manager:reset_npu_region(npu_board, context, region_id)
         error(base_messages.PropertyValueNotInList(region_id, 'DomainId'))
     end
     local ok, res = pcall(function()
+        npu_board:set_prop('ResetEnabled', NPUBOARD_RESET_MAGIC.ENABLED)
         npu_board:set_prop(prop[LOCK_INDEX], RESET_UNLOCK)
         npu_board:set_prop(prop[RESET_INDEX], RESET)
     end)
     if not ok then
         log:error('[unit_manager]reset npu device(doamin:%s) fail, err is %s', region_id, res)
+        skynet.sleep(10)
         self:post_reset(npu_board, prop)
         log:operation(context:get_initiator(), 'general_hardware',
             'Reset NPU Board %s Domain failed', prop[REGION_NAME_IDNEX])
         error(base_messages.InternalError())
     else
+        -- 解复位之前等待CPLD写入结束
+        skynet.sleep(10)
         ok = self:post_reset(npu_board, prop)
         if not ok then
             log:operation(context:get_initiator(), 'general_hardware',

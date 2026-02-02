@@ -129,13 +129,14 @@ function TestCommonIpmi:test_reset_npuboard()
     ret = common_ipmi:reset_npuboard(req, construct_ctx())
     lu.assertEquals(ret.CompletionCode, cc.DataNotAvailable)
 
+    -- 测试post_reset错误
     um.npu_boards = {
         {
             set_prop = (function()
                 local cnt = 0
                 return function()
                     cnt = cnt + 1
-                    if cnt == 3 then
+                    if cnt == 5 then
                         error('set fail')
                     end
                     return true
