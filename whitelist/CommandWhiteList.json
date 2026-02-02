@@ -1,0 +1,12 @@
+{
+    "static_commands": [
+        "/bin/sh -c mkdir -p /dev/shm/tmp"
+    ],
+    "dynamic_patterns":[
+        "mkdir -p [a-zA-Z0-9._/]+",
+        "/bin/sh -c ls [a-zA-Z0-9._/]+\\| grep \\.bin &> /dev/shm/tmp/uid",
+        "/bin/cp -r /data/var/log/general_hardware/\\. [a-zA-Z0-9._/]+",
+        "/bin/cp -r /data/var/log/socboard/[a-zA-Z0-9._/]+ /dev/shm/dump_info_tmp/dump_info/LogDump/socboard"
+    ],
+    "safe_chars": "a-z A-Z 0-9 . / - _ : \\0 ^"
+}
