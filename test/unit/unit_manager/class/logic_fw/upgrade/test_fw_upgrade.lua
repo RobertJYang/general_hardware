@@ -957,3 +957,90 @@ function TestLogicalFwUpgrade:test_process_fail()
     local ret = fw_upgrade.process_upgrade(tab, SYSTEM_ID, _, file_path, {})
     lu.assertEquals(ret, -1)
 end
+
+local function mock_mutli_full_hot_valid()
+    local old_get_obj = factory.get_obj
+    factory.get_obj = function()
+        return {
+            cpu_boards = {},
+            exp_boards = {}
+        }
+    end
+
+    -- Mock the configuration loading for hot upgrade
+    local cfg = require 'unit_manager.class.logic_fw.upgrade.fw_cfgs'
+    local old_get_cfg_list = cfg.get_cfg_list
+    cfg.get_cfg_list = function()
+        return {
+            {
+                name = "Firmware1",
+                check_fw_uid_exist = function(fw)
+                    return true
+                end,
+                supplier_mode = 2,    -- 多厂商模式
+                cold_valid_list = {}, -- 空冷升级列表
+                hot_valid_list = { 1 }, -- 热升级列表
+                chip_num = 2,
+                full_hot_valid = true
+            }
+        }
+    end
+
+    return {
+        restore = function()
+            factory.get_obj = old_get_obj
+            cfg.get_cfg_list = old_get_cfg_list
+        end
+    }
+end
+
+local function mock_mutli_valid()
+    local old_get_obj = factory.get_obj
+    factory.get_obj = function()
+        return {
+            cpu_boards = {},
+            exp_boards = {}
+        }
+    end
+
+    -- Mock the configuration loading for hot upgrade
+    local cfg = require 'unit_manager.class.logic_fw.upgrade.fw_cfgs'
+    local old_get_cfg_list = cfg.get_cfg_list
+    cfg.get_cfg_list = function()
+        return {
+            {
+                name = "Firmware1",
+                check_fw_uid_exist = function(fw)
+                    return true
+                end,
+                supplier_mode = 2,    -- 多厂商模式
+                cold_valid_list = {}, -- 空冷升级列表
+                hot_valid_list = {}, -- 热升级列表
+                chip_num = 2
+            }
+        }
+    end
+
+    return {
+        restore = function()
+            factory.get_obj = old_get_obj
+            cfg.get_cfg_list = old_get_cfg_list
+        end
+    }
+end
+
+function TestLogicalFwUpgrade:test_hot_prepare_upgrade()
+    defs.UPGRADING_CPLD = 0
+    local mock_handle = mock_mutli_full_hot_valid()
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_hot_path, {FirmwareIndex = 'Firmware1'})
+    mock_handle.restore()
+    lu.assertEquals(defs.UPGRADING_CPLD, 1)
+end
+
+function TestLogicalFwUpgrade:test_mutli_prepare_upgrade()
+    defs.UPGRADING_CPLD = 0
+    local mock_handle = mock_mutli_valid()
+    fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_hot_path, {FirmwareIndex = 'Firmware1'})
+    mock_handle.restore()
+    lu.assertEquals(defs.UPGRADING_CPLD, 1)
+end

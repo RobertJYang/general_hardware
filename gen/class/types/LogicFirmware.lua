@@ -12,6 +12,99 @@ local utils = require 'mc.utils'
 
 local MLogicFirmware = {}
 
+---@class MLogicFirmware.VaildBeforeActionStatus
+---@field VaildBeforeActionStatus integer
+local TVaildBeforeActionStatus = {}
+TVaildBeforeActionStatus.__index = TVaildBeforeActionStatus
+TVaildBeforeActionStatus.group = {}
+
+local function TVaildBeforeActionStatus_from_obj(obj)
+    return setmetatable(obj, TVaildBeforeActionStatus)
+end
+
+function TVaildBeforeActionStatus.new(VaildBeforeActionStatus)
+    return TVaildBeforeActionStatus_from_obj({VaildBeforeActionStatus = VaildBeforeActionStatus or 255})
+end
+---@param obj MLogicFirmware.VaildBeforeActionStatus
+function TVaildBeforeActionStatus:init_from_obj(obj)
+    self.VaildBeforeActionStatus = obj.VaildBeforeActionStatus or 255
+end
+
+function TVaildBeforeActionStatus:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TVaildBeforeActionStatus.group)
+end
+
+TVaildBeforeActionStatus.from_obj = TVaildBeforeActionStatus_from_obj
+
+TVaildBeforeActionStatus.proto_property = {'VaildBeforeActionStatus'}
+
+TVaildBeforeActionStatus.default = {0}
+
+TVaildBeforeActionStatus.struct = {{name = 'VaildBeforeActionStatus', is_array = false, struct = nil}}
+
+function TVaildBeforeActionStatus:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'VaildBeforeActionStatus', self.VaildBeforeActionStatus, 'uint8', false, errs,
+        need_convert)
+
+    TVaildBeforeActionStatus:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TVaildBeforeActionStatus.proto_property, errs, need_convert)
+    return self
+end
+
+function TVaildBeforeActionStatus:unpack(_)
+    return self.VaildBeforeActionStatus
+end
+
+MLogicFirmware.VaildBeforeActionStatus = TVaildBeforeActionStatus
+
+---@class MLogicFirmware.VaildBeforeAction
+---@field VaildBeforeAction integer
+local TVaildBeforeAction = {}
+TVaildBeforeAction.__index = TVaildBeforeAction
+TVaildBeforeAction.group = {}
+
+local function TVaildBeforeAction_from_obj(obj)
+    return setmetatable(obj, TVaildBeforeAction)
+end
+
+function TVaildBeforeAction.new(VaildBeforeAction)
+    return TVaildBeforeAction_from_obj({VaildBeforeAction = VaildBeforeAction or 255})
+end
+---@param obj MLogicFirmware.VaildBeforeAction
+function TVaildBeforeAction:init_from_obj(obj)
+    self.VaildBeforeAction = obj.VaildBeforeAction or 255
+end
+
+function TVaildBeforeAction:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TVaildBeforeAction.group)
+end
+
+TVaildBeforeAction.from_obj = TVaildBeforeAction_from_obj
+
+TVaildBeforeAction.proto_property = {'VaildBeforeAction'}
+
+TVaildBeforeAction.default = {0}
+
+TVaildBeforeAction.struct = {{name = 'VaildBeforeAction', is_array = false, struct = nil}}
+
+function TVaildBeforeAction:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'VaildBeforeAction', self.VaildBeforeAction, 'uint8', false, errs, need_convert)
+
+    TVaildBeforeAction:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TVaildBeforeAction.proto_property, errs, need_convert)
+    return self
+end
+
+function TVaildBeforeAction:unpack(_)
+    return self.VaildBeforeAction
+end
+
+MLogicFirmware.VaildBeforeAction = TVaildBeforeAction
+
 ---@class MLogicFirmware.PllHotSwitchValue
 ---@field PllHotSwitchValue integer
 local TPllHotSwitchValue = {}

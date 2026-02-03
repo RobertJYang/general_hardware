@@ -2759,6 +2759,22 @@
                 ],
                 "baseType": "U8",
                 "default": 255
+            },
+            "VaildBeforeAction": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description":"通知cpld即将开始写入生效文件，关联寄存器，用于无感升级",
+                "default": 255
+            },
+            "VaildBeforeActionStatus": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description":"用于查询cpld是否准备好接收生效文件，关联硬件寄存器，用于无感升级",
+                "default": 255
             }
         }
     },
