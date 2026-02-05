@@ -101,7 +101,7 @@ function c_npu_board:update_npuboard_time()
     local SET_TIME_CMD <const> = 0x40002201
     local data = string.pack('L', os.time()):sub(1,4)
     local bus_type = self:get_prop('BusType') or 0
-    local ok, res 
+    local ok, res
     if bus_type == I3C_BUS_TYPE then
         ok, res = pcall(function ()
             chip:Write(context.new(), npu_enums.I3C_SET_TIME_CMD, data)
@@ -262,12 +262,16 @@ function c_npu_board:update_dump_info(log_type, file_path, bus_type)
     self:update_dump_data(print_data, file_path, log_type)
 end
 
+-- 非一键收集时触发日志收集，i3c无需触发收集
 function c_npu_board:update_dump_log()
+    local bus_type = self:get_prop('BusType') or 0
+    if bus_type == I3C_BUS_TYPE then
+        return
+    end
     local file_path = string.format('/data/var/log/socboard/%s_%s/',
         self.mds_obj.DeviceName, self.mds_obj.Name)
-        utils.mkdir_with_parents(file_path, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
+    utils.mkdir_with_parents(file_path, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
     local ok, err
-    local bus_type = self:get_prop('BusType') or 0
     for k, _ in pairs(log_type_lists[bus_type]) do
         ok, err = pcall(function ()
             self:update_dump_info(k, file_path, bus_type)
@@ -277,6 +281,37 @@ function c_npu_board:update_dump_log()
         end
     end
     log:notice('get all dump log(%s) end', self.mds_obj.DeviceName)
+end
+
+-- 一键收集时触发日志收集，只有i3c需要触发收集
+function c_npu_board:collect_i3c_log()
+    local bus_type = self:get_prop('BusType') or 0
+    if bus_type ~= I3C_BUS_TYPE then
+        return
+    end
+    local file_path = string.format('/data/var/log/socboard/%s_%s/',
+        self.mds_obj.DeviceName, self.mds_obj.Name)
+
+    -- 删除历史残留文件
+    utils.remove_file(file_path)
+    utils.mkdir_with_parents(file_path, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
+    local ok, err
+    local chip = self:get_prop('RefSMCChip')
+    local ctx = context.new()
+    -- 日志收集最大超时时间为3min
+    ctx.Timeout = 180
+    for log_type, _ in pairs(i3c_log_type_list) do
+        log:notice('start collect %s %s', self.mds_obj.DeviceName, log_type)
+        ok, err = pcall(function ()
+            chip:PluginRequest(ctx, 'compute', 'plugins_i3c_collect_log',
+                skynet.packstring(log_type, file_path, self.mds_obj.DeviceName))
+        end)
+        if not ok then
+            log:error('collect log(%s) failed, error :%s', self.mds_obj.DeviceName, err)
+        end
+    end
+    self.dump_log_finish = true
+    log:notice('dump %s log finish', self.mds_obj.DeviceName)
 end
 
 function c_npu_board:on_dump_mcu_log_cb()

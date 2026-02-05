@@ -14,6 +14,7 @@ local file_sec = require 'utils.file'
 local i3c = require 'protocol.i3c'
 local lu = require 'luaunit'
 local _, skynet = pcall(require, 'skynet')
+local unit_manager = require 'unit_manager.unit_manager'
 
 TestNpu = {}
 
@@ -135,4 +136,36 @@ function TestNpu:test_update_dump_info()
     end)
     lu.assertEquals(ok, true)
     c_unit.init = init
+end
+
+function TestNpu:test_paraller_collect_log()
+    local unit_mgr = unit_manager.get_instance()
+    skynet.fork_once = function (func)
+        func()
+    end
+    local obj = {
+        ['BusType'] = 2,
+        ['RefSMCChip'] = {
+            PluginRequest = function ()
+            end
+        }
+    }
+    local init = c_unit.init
+    c_unit.init = function ()
+    end
+    local npu_board_obj = npu_board.new({}, obj, 1, {})
+    lu.assertEquals(npu_board_obj.dump_log_finish, nil)
+    unit_mgr.npu_boards = {npu_board_obj}
+    unit_mgr:paraller_collect_npu_log()
+    lu.assertEquals(npu_board_obj.dump_log_finish, true)
+    c_unit.init = init
+
+    local run_flag = false
+    local mkdir_with_parents = utils.mkdir_with_parents
+    utils.mkdir_with_parents = function ()
+        run_flag = true
+    end
+    npu_board_obj:update_dump_log()
+    lu.assertEquals(run_flag, false)
+    utils.mkdir_with_parents = mkdir_with_parents
 end
