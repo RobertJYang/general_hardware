@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.75] -2026-02-05
+支持一键收集时触发计算域日志收集
+
 ## [1.90.74] -2026-02-02
 安全切面配置优化
 

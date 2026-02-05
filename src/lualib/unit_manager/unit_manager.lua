@@ -44,6 +44,7 @@ local RESET_UNLOCK<const> = 0
 local REGION_NAME_IDNEX<const> = 3
 local ALL_NPU_BOARD_NUM<const> = 255
 local NPUBOARD_POWERWATTS<const> = 'npuboard.powerwatts'
+local I3C_BUS_TYPE<const> = 2
 
 local NPUBOARD_METRIC_NAME<const> = {
     NPUBOARD_POWERWATTS
@@ -736,6 +737,7 @@ function unit_manager:on_dump_cb(ctx, dest_path)
     for _, v in pairs(self.hdd_backplanes) do
         v:on_dump_cb(dest_path)
     end
+    self:paraller_collect_npu_log()
     for _, v in pairs(self.npu_boards) do
         v:on_dump_mcu_log_cb()
     end
@@ -758,6 +760,36 @@ function unit_manager:on_dump_cb(ctx, dest_path)
             end
         end
     end)
+end
+
+function unit_manager:paraller_collect_npu_log()
+    for _, npu_board_obj in pairs(self.npu_boards) do
+        local bus_type = npu_board_obj:get_prop('BusType') or 0
+        if bus_type ~= I3C_BUS_TYPE then
+            return
+        end
+        skynet.fork_once(function ()
+            npu_board_obj.dump_log_finish = false
+            npu_board_obj:collect_i3c_log()
+        end)
+    end
+    local all_dump_finish
+    local retry_times = 40
+    while retry_times > 0 do
+        all_dump_finish = true
+        for _, npu_board_obj in pairs(self.npu_boards) do
+            if not npu_board_obj.dump_log_finish then
+                all_dump_finish = false
+                break
+            end
+        end
+        if all_dump_finish then
+            log:notice('paraller collect all log finish')
+            return
+        end
+        skynet.sleep(500)
+        retry_times = retry_times - 1
+    end
 end
 
 local function on_dump_fpga_info(v)
