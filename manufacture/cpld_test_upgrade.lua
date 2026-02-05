@@ -14,6 +14,7 @@ local utils = require 'mc.utils'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local cpld_space_test = require 'cpld_space_test'
+local cpld_space_test_iic = require 'cpld_space_test_iic'
 local gen_hw_bus = require 'general_hardware_bus'
 local fw_mgmt_client = require 'general_hardware.client'
 
@@ -195,11 +196,39 @@ local function upgrade_component_cpld(system_id, fw_list, cfg_list, file_path)
     return defs.RET.OK
 end
 
+local function iic_upgrade_cpld(system_id, fw_list, cfg_list, file_path, firmware_type, parameters)
+    -- 输入路径/dev/shm/upgrade/Firmware
+    local release_path, fw_name = extract_upgrade_file(file_path) --加载升级文件
+    for _, cfg in ipairs(cfg_list) do
+        -- 找到与文件名匹配cfg的节点
+        if cfg.name ~= fw_name then
+            goto continue
+        end
+        -- 通过Uid找到适用的组件对象
+        local component_fw_list = get_applicable_component_fw(system_id, cfg, fw_list)
+        if #component_fw_list == 0 then
+            log:error('no match component: firmware uid = %s', cfg.uid)
+            return defs.RET.OK
+        end
+        -- uid适用情况下，解压在与Firmware同级文件夹, 最大解压限制100M
+        utils.secure_tar_unzip(file_path, release_path, 0x6400000, 1024)
+        log:notice('[cpld]get cpld packages successful')
+        for _, fw in ipairs(component_fw_list) do
+            fw.test_chip_nums = cfg.chip_num
+            cpld_space_test.save_cplds_test_result(fw, cfg.chip_num, cpld_space_test.STATUS.TESTING)
+            cpld_space_test_iic.load_test_cpld_with_lock_iic(fw, cfg, release_path, system_id, firmware_type, parameters)
+        end
+        -- 目前框架一次只发一个Firmware，使用完就可以退出了
+        break
+        ::continue::
+    end
+    return defs.RET.OK
+end
+
 function cpld_test_upgrade.process_upgrade(signal, system_id, firmware_type, file_path, parameters)
     local i = get_firmware_index(signal, parameters)
     if signal.upg_cfg_list[i].update_link and signal.upg_cfg_list[i].update_link == '1' then
-        log:notice('[CPLD] it is i2c cpld upgrade, not for cpld test')
-        g_upgrade_ret = defs.RET.ERR
+        g_upgrade_ret = iic_upgrade_cpld(system_id, signal.fw_list, signal.upg_cfg_list, file_path, firmware_type, parameters)
     else
         g_upgrade_ret = upgrade_component_cpld(system_id, signal.fw_list, signal.upg_cfg_list, file_path)
     end
