@@ -1305,6 +1305,13 @@
                             "$ref": "base.json#/U16"
                         }
                     ]
+                },
+                "ResetEnabled": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
                 }
             },
             "type": "object",

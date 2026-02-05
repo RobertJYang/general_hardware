@@ -919,6 +919,12 @@ local NpuBoard = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'U16',
             ['validator'] = npu_board_class_types.PowerCapReduce
+        },
+        ['ResetEnabled'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = npu_board_class_types.ResetEnabled
         }
     },
     ['default_props'] = {
@@ -938,7 +944,8 @@ local NpuBoard = {
         ['GlobalResetLocked'] = 0,
         ['ComputingUnitReset'] = 0,
         ['ComputingUnitResetLocked'] = 0,
-        ['PowerCapReduce'] = npu_board_class_types.PowerCapReduce.default[1]
+        ['PowerCapReduce'] = npu_board_class_types.PowerCapReduce.default[1],
+        ['ResetEnabled'] = 0
     },
     ['mdb_prop_configs'] = {
         ['bmc.kepler.Systems.Board'] = {

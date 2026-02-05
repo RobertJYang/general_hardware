@@ -814,6 +814,13 @@
                     "CSR"
                 ],
                 "baseType": "U16"
+            },
+            "ResetEnabled": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0
             }
         }
     },

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.90.77] -2026-02-05
+支持IPMI/redfish接口 NPU模组复位魔术字
+
 ## [1.90.76] -2026-02-05
 支持i2c链路的资源全检
 
