@@ -27,6 +27,7 @@ local EVENT_I2C_ACCESS_FAILED_NAME <const> = 'BMCAccessI2CDeviceFailure'
 local SET_RETRY_TIMES <const> = 60
 local DEFAULT_MANAGER_ID = 1
 local DEFAULT_SYSTEM_ID = 1
+local SMC_REQUEST_SUCCESS_TIMES <const> = 3
 
 local BOX_I2C_ACCESS_STATE = {
     NORMAL = 0,
@@ -223,16 +224,21 @@ function agent:set_bmc_ipv4_to_box(manager_id, ip_addr)
         return
     end
     local retry_times = 1
+    local success_times = 0
+    local ok
     while retry_times < SET_RETRY_TIMES do
-        local ok = self.retimer_utils:set_box_bmc_ipv4(ip_addr)
+        ok = self.retimer_utils:set_box_bmc_ipv4(ip_addr)
         if ok then
+            success_times = success_times + 1
+        end
+        if success_times >= SMC_REQUEST_SUCCESS_TIMES then
             log:notice('set bmc ipv4 addr %s to box success', ip_addr)
             return true
         end
         retry_times = retry_times + 1
-        skynet.sleep(5000)
+        skynet.sleep(1000)
     end
-    log:error('set bmc ipv4 addr to box failed after %s times retry', DEFAULT_MANAGER_ID)
+    log:error('set bmc ipv4 addr to box failed after %s times retry', SET_RETRY_TIMES)
     return false
 end
 
@@ -242,16 +248,21 @@ function agent:set_bmc_ipv6_to_box(manager_id, ip_addr)
         return
     end
     local retry_times = 1
+    local success_times = 0
+    local ok
     while retry_times < SET_RETRY_TIMES do
-        local ok = self.retimer_utils:set_box_bmc_ipv6(ip_addr)
+        ok = self.retimer_utils:set_box_bmc_ipv6(ip_addr)
         if ok then
+            success_times = success_times + 1
+        end
+        if success_times >= SMC_REQUEST_SUCCESS_TIMES then
             log:notice('set bmc ipv6 addr %s to box success', ip_addr)
             return true
         end
         retry_times = retry_times + 1
-        skynet.sleep(5000)
+        skynet.sleep(1000)
     end
-    log:error('set bmc ipv6 addr to box failed after %s times retry', DEFAULT_MANAGER_ID)
+    log:error('set bmc ipv6 addr to box failed after %s times retry', SET_RETRY_TIMES)
     return false
 end
 
@@ -261,16 +272,21 @@ function agent:set_bmc_mac_to_box(manager_id, mac_addr)
         return
     end
     local retry_times = 1
+    local success_times = 0
+    local ok
     while retry_times < SET_RETRY_TIMES do
-        local ok = self.retimer_utils:set_box_bmc_mac(mac_addr)
+        ok = self.retimer_utils:set_box_bmc_mac(mac_addr)
         if ok then
+            success_times = success_times + 1
+        end
+        if success_times >= SMC_REQUEST_SUCCESS_TIMES then
             log:notice('set bmc mac %s to box success', mac_addr)
             return true
         end
         retry_times = retry_times + 1
-        skynet.sleep(5000)
+        skynet.sleep(1000)
     end
-    log:error('set bmc mac to box failed after %s times retry', DEFAULT_MANAGER_ID)
+    log:error('set bmc mac to box failed after %s times retry', SET_RETRY_TIMES)
     return false
 end
 
@@ -280,30 +296,40 @@ function agent:set_bmc_sn_to_box(system_id, sn)
         return
     end
     local retry_times = 1
+    local success_times = 0
+    local ok
     while retry_times < SET_RETRY_TIMES do
-        local ok = self.retimer_utils:set_box_bmc_sn(sn)
+        ok = self.retimer_utils:set_box_bmc_sn(sn)
         if ok then
+            success_times = success_times + 1
+        end
+        if success_times >= SMC_REQUEST_SUCCESS_TIMES then
             log:notice('set bmc sn %s to box success', sn)
             return true
         end
         retry_times = retry_times + 1
-        skynet.sleep(5000)
+        skynet.sleep(1000)
     end
-    log:error('set bmc sn to box failed after %s times retry', DEFAULT_MANAGER_ID)
+    log:error('set bmc sn to box failed after %s times retry', SET_RETRY_TIMES)
 end
 
 function agent:set_bmc_id_to_box(id)
     local retry_times = 1
+    local success_times = 0
+    local ok
     while retry_times < SET_RETRY_TIMES do
-        local ok = self.retimer_utils:set_box_bmc_id(id)
+        ok = self.retimer_utils:set_box_bmc_id(id)
         if ok then
+            success_times = success_times + 1
+        end
+        if success_times >= SMC_REQUEST_SUCCESS_TIMES then
             log:notice('set bmc id %s to box success', id)
             return true
         end
         retry_times = retry_times + 1
-        skynet.sleep(5000)
+        skynet.sleep(1000)
     end
-    log:error('set bmc id to box failed after %s times retry', DEFAULT_MANAGER_ID)
+    log:error('set bmc id to box failed after %s times retry', SET_RETRY_TIMES)
     return false
 end
 
@@ -316,7 +342,8 @@ function agent:register_jbog_callback_to_common_interface()
 end
 
 function agent:start_monitor_bmc_properties()
-    if self.box_id == 0 then
+    -- 当下仅通过BOX CDFP Cable Id 为1的retimer卡的mcu下发bmc属性
+    if self.box_id == 1 then
         log:notice('start monitor bmc properties failed, box_id: %s', self.box_id)
         return
     end

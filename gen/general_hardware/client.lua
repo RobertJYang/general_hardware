@@ -52,6 +52,8 @@ local Connector = require 'general_hardware.json_types.Connector'
 local SystemsProcessor = require 'general_hardware.json_types.SystemsProcessor'
 local CPU = require 'general_hardware.json_types.CPU'
 local Driver = require 'general_hardware.json_types.Driver'
+local Overview = require 'general_hardware.json_types.Overview'
+local Product = require 'general_hardware.json_types.Product'
 
 ---@class general_hardware_client: BasicClient
 local general_hardware_client = class(app_base.Client)
@@ -232,6 +234,14 @@ end
 
 function general_hardware_client:ForeachCPUObjects(cb)
     return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.Processor.CPU', cb, true)
+end
+
+function general_hardware_client:GetOverviewObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Overview', true)
+end
+
+function general_hardware_client:ForeachOverviewObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Overview', cb, true)
 end
 
 function general_hardware_client:GetMacaServiceSystemControlObject()
@@ -834,6 +844,61 @@ function general_hardware_client:OnDriverInterfacesRemoved(cb, path_params)
                                '/bmc/kepler/Managers/:Id/Security/Proxy'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Managers.Security.Proxy.Driver')
+end
+
+function general_hardware_client:OnOverviewPropertiesChanged(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Overview')
+end
+
+function general_hardware_client:OnOverviewInterfacesAdded(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Overview')
+end
+
+function general_hardware_client:OnOverviewInterfacesRemoved(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.FruData.Overview')
+end
+
+function general_hardware_client:GetFruDataProductObject(path_params)
+    return mdb.try_get_object(self:get_bus(),
+        path_params and ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/FruDatas/' .. path_params['Id']) or
+            '/bmc/kepler/Systems/:SystemId/FruDatas/:Id', 'bmc.kepler.Systems.FruData.Product')
+end
+
+function general_hardware_client:GetProductObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Product', true,
+        {'/bmc/kepler/Systems/:SystemId/FruDatas/:Id'})
+end
+
+function general_hardware_client:ForeachProductObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Product', cb, true,
+        {'/bmc/kepler/Systems/:SystemId/FruDatas/:Id'})
+end
+
+function general_hardware_client:OnProductPropertiesChanged(cb, path_params)
+    local path_namespace = path_params and
+                               ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/FruDatas/' .. path_params['Id']) or
+                               '/bmc/kepler/Systems/:SystemId/FruDatas/:Id'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), path_namespace,
+        cb, 'bmc.kepler.Systems.FruData.Product')
+end
+
+function general_hardware_client:OnProductInterfacesAdded(cb, path_params)
+    local path_namespace = path_params and
+                               ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/FruDatas/' .. path_params['Id']) or
+                               '/bmc/kepler/Systems/:SystemId/FruDatas/:Id'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
+        'bmc.kepler.Systems.FruData.Product')
+end
+
+function general_hardware_client:OnProductInterfacesRemoved(cb, path_params)
+    local path_namespace = path_params and
+                               ('/bmc/kepler/Systems/' .. path_params['SystemId'] .. '/FruDatas/' .. path_params['Id']) or
+                               '/bmc/kepler/Systems/:SystemId/FruDatas/:Id'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
+        cb, 'bmc.kepler.Systems.FruData.Product')
 end
 
 ---@param ResetType integer
@@ -1684,6 +1749,24 @@ function general_hardware_client:PFirmwareActiveFirmwareActiveActiveProcessReply
     end)
 end
 
+---@param FirmwareIds string[]
+---@return FirmwareActive.DeleteActiveActionRsp
+function general_hardware_client:FirmwareActiveFirmwareActiveDeleteActiveAction(ctx, FirmwareIds)
+    local req = FirmwareActive.DeleteActiveActionReq.new(FirmwareIds):validate()
+    local obj = self:GetFirmwareActiveFirmwareActiveObject()
+
+    return FirmwareActive.DeleteActiveActionRsp.new(obj:DeleteActiveAction(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PFirmwareActiveFirmwareActiveDeleteActiveAction(ctx, FirmwareIds)
+    return pcall(function()
+        local req = FirmwareActive.DeleteActiveActionReq.new(FirmwareIds):validate()
+        local obj = self:GetFirmwareActiveFirmwareActiveObject()
+
+        return FirmwareActive.DeleteActiveActionRsp.new(obj:DeleteActiveAction(ctx, req:unpack(true)))
+    end)
+end
+
 ---@param Type EyeDiagram.PortType
 ---@param ScopeSel EyeDiagram.ScopeSel
 ---@return EyeDiagram.StartTestRsp
@@ -1720,6 +1803,24 @@ function general_hardware_client:PBmcDfxEyeDiagramGetResult(ctx, path_params, Ro
         local obj = self:GetBmcDfxEyeDiagramObject(path_params)
 
         return EyeDiagram.GetResultRsp.new(obj:GetResult(ctx, req:unpack(true)))
+    end)
+end
+
+---@param SerdesEyeArgs EyeDiagram.SerdesEyeArgsStruct
+---@return EyeDiagram.GetFourEyeDiagramRsp
+function general_hardware_client:BmcDfxEyeDiagramGetFourEyeDiagram(ctx, path_params, SerdesEyeArgs)
+    local req = EyeDiagram.GetFourEyeDiagramReq.new(SerdesEyeArgs):validate()
+    local obj = self:GetBmcDfxEyeDiagramObject(path_params)
+
+    return EyeDiagram.GetFourEyeDiagramRsp.new(obj:GetFourEyeDiagram(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PBmcDfxEyeDiagramGetFourEyeDiagram(ctx, path_params, SerdesEyeArgs)
+    return pcall(function()
+        local req = EyeDiagram.GetFourEyeDiagramReq.new(SerdesEyeArgs):validate()
+        local obj = self:GetBmcDfxEyeDiagramObject(path_params)
+
+        return EyeDiagram.GetFourEyeDiagramRsp.new(obj:GetFourEyeDiagram(ctx, req:unpack(true)))
     end)
 end
 

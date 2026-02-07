@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.100.2",
+    "version": "1.100.3",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -249,6 +249,14 @@
             "path": "/bmc/kepler/Managers/${Id}/Security/Proxy",
             "interface": "bmc.kepler.Managers.Security.Proxy.Driver",
             "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.FruData.Overview"
+        },
+        {
+            "path": "/bmc/kepler/Systems/:SystemId/FruDatas/:Id",
+            "interface": "bmc.kepler.Systems.FruData.Product"
         }
     ],
     "options": {

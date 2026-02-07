@@ -353,3 +353,228 @@ function TestRetimerAgentJbogRetimer:test_start_set_box_id_to_box()
     factory.get_obj = orig_get_obj
     retimer_agent.set_bmc_id_to_box = orig_set_bmc_id_to_box
 end
+
+function TestRetimerAgentJbogRetimer:test_start_monitor_bmc_properties_box_id_is_1()
+    local orig_get_instance = common_interface.get_instance
+    local callback_called = false
+    local listening_called = false
+
+    retimer_agent.box_id = 1  -- 触发提前返回分支
+    common_interface.get_instance = function()
+        return {
+            register_callback = function() callback_called = true end,
+            register_bmc_listening = function() listening_called = true end
+        }
+    end
+
+    retimer_agent:start_monitor_bmc_properties()
+
+    -- 验证：两个注册函数均未被调用
+    lu.assertEquals(callback_called, false)
+    lu.assertEquals(listening_called, false)
+
+    common_interface.get_instance = orig_get_instance
+end
+
+function TestRetimerAgentJbogRetimer:test_start_monitor_bmc_properties_box_id_not_1()
+    local orig_get_instance = common_interface.get_instance
+    local callback_count = 0
+    local listening_called = false
+
+    retimer_agent.box_id = 2  -- 非1，走完整流程
+    common_interface.get_instance = function()
+        return {
+            register_callback = function() callback_count = callback_count + 1 end,
+            register_bmc_listening = function() listening_called = true end
+        }
+    end
+
+    retimer_agent:start_monitor_bmc_properties()
+
+    lu.assertEquals(callback_count, 4)  -- register_jbog_callback_to_common_interface 内部注册4次
+    lu.assertEquals(listening_called, true)
+
+    common_interface.get_instance = orig_get_instance
+end
+
+function TestRetimerAgentJbogRetimer:test_start_set_box_id_to_box_riser_nil()
+    local orig_get_obj = factory.get_obj
+    local set_bmc_id_called_with = nil
+
+    factory.get_obj = function(name)
+        if name == "unit_manager" then
+            return {
+                get_board_obj_by_position = function() return nil end  -- 模拟 riser_obj 为 nil
+            }
+        end
+    end
+
+    retimer_agent.retimer = { position = "slot1" }
+    retimer_agent.set_bmc_id_to_box = function(_, id)
+        set_bmc_id_called_with = id
+    end
+
+    retimer_agent:start_set_box_id_to_box()
+
+    lu.assertEquals(retimer_agent.box_id, 0)       -- or 0 生效
+    lu.assertEquals(set_bmc_id_called_with, 0)     -- 验证后续调用参数
+
+    factory.get_obj = orig_get_obj
+end
+
+-- 完整覆盖 set_bmc_ipv6_to_box 的成功/失败路径
+function TestRetimerAgentJbogRetimer:test_set_bmc_ipv6_to_box_success_and_failure()
+    local SET_RETRY_TIMES <const> = 60
+    local DEFAULT_MANAGER_ID = 1
+    local orig_set_box_bmc_ipv6 = retimer_agent.retimer_utils.set_box_bmc_ipv6
+    skynet.sleep = function() end
+
+    -- 成功场景
+    retimer_agent.retimer_utils.set_box_bmc_ipv6 = function(_, ip)
+        lu.assertEquals(ip, "::1")
+        return true
+    end
+    local ret = retimer_agent:set_bmc_ipv6_to_box(DEFAULT_MANAGER_ID, "::1")
+    lu.assertEquals(ret, true)
+
+    -- 失败场景（重试耗尽）
+    local call_count = 0
+    retimer_agent.retimer_utils.set_box_bmc_ipv6 = function()
+        call_count = call_count + 1
+        return false
+    end
+    ret = retimer_agent:set_bmc_ipv6_to_box(DEFAULT_MANAGER_ID, "::1")
+    lu.assertEquals(ret, false)
+    lu.assertEquals(call_count, SET_RETRY_TIMES - 1)
+
+    -- 恢复
+    retimer_agent.retimer_utils.set_box_bmc_ipv6 = orig_set_box_bmc_ipv6
+end
+
+-- 完整覆盖 set_bmc_mac_to_box 的成功/失败路径
+function TestRetimerAgentJbogRetimer:test_set_bmc_mac_to_box_success_and_failure()
+    local SET_RETRY_TIMES <const> = 60
+    local DEFAULT_MANAGER_ID = 1
+    local orig_set_box_bmc_mac = retimer_agent.retimer_utils.set_box_bmc_mac
+    skynet.sleep = function() end
+
+    -- 成功场景
+    retimer_agent.retimer_utils.set_box_bmc_mac = function(_, mac)
+        lu.assertEquals(mac, "AA:BB:CC:DD:EE:FF")
+        return true
+    end
+    local ret = retimer_agent:set_bmc_mac_to_box(DEFAULT_MANAGER_ID, "AA:BB:CC:DD:EE:FF")
+    lu.assertEquals(ret, true)
+
+    -- 失败场景
+    local call_count = 0
+    retimer_agent.retimer_utils.set_box_bmc_mac = function()
+        call_count = call_count + 1
+        return false
+    end
+    ret = retimer_agent:set_bmc_mac_to_box(DEFAULT_MANAGER_ID, "AA:BB:CC:DD:EE:FF")
+    lu.assertEquals(ret, false)
+    lu.assertEquals(call_count, SET_RETRY_TIMES - 1)
+
+    retimer_agent.retimer_utils.set_box_bmc_mac = orig_set_box_bmc_mac
+end
+
+-- 完整覆盖 set_bmc_sn_to_box 的成功/失败路径（注意参数是 system_id）
+function TestRetimerAgentJbogRetimer:test_set_bmc_sn_to_box_success_and_failure()
+    local SET_RETRY_TIMES <const> = 60
+    local DEFAULT_SYSTEM_ID = 1
+    local orig_set_box_bmc_sn = retimer_agent.retimer_utils.set_box_bmc_sn
+    skynet.sleep = function() end
+
+    -- 成功场景
+    retimer_agent.retimer_utils.set_box_bmc_sn = function(_, sn)
+        lu.assertEquals(sn, "SN123456789")
+        return true
+    end
+    local ret = retimer_agent:set_bmc_sn_to_box(DEFAULT_SYSTEM_ID, "SN123456789")
+    lu.assertEquals(ret, true)
+
+    -- 失败场景
+    local call_count = 0
+    retimer_agent.retimer_utils.set_box_bmc_sn = function()
+        call_count = call_count + 1
+        return false
+    end
+    ret = retimer_agent:set_bmc_sn_to_box(DEFAULT_SYSTEM_ID, "SN123456789")
+    lu.assertEquals(ret, nil)
+    lu.assertEquals(call_count, SET_RETRY_TIMES - 1)
+
+    retimer_agent.retimer_utils.set_box_bmc_sn = orig_set_box_bmc_sn
+end
+
+-- 覆盖 start_monitor_bmc_properties 中 box_id == 1 的未覆盖分支
+function TestRetimerAgentJbogRetimer:test_start_monitor_bmc_properties_box_id_1()
+    -- 保存原始值
+    local original_box_id = retimer_agent.box_id
+    local orig_get_instance = common_interface.get_instance
+
+    -- 模拟 box_id == 1，应直接返回，不注册回调
+    retimer_agent.box_id = 1
+
+    local register_called = false
+    local listening_called = false
+
+    common_interface.get_instance = function()
+        return {
+            register_callback = function()
+                register_called = true
+            end,
+            register_bmc_listening = function()
+                listening_called = true
+            end
+        }
+    end
+
+    retimer_agent:start_monitor_bmc_properties()
+
+    -- 验证：两个注册函数都未被调用
+    lu.assertEquals(register_called, false)
+    lu.assertEquals(listening_called, false)
+
+    -- 恢复
+    retimer_agent.box_id = original_box_id
+    common_interface.get_instance = orig_get_instance
+end
+
+-- 覆盖 start_monitor_bmc_properties 中 box_id ~= 1 的正常路径（确保回调注册）
+function TestRetimerAgentJbogRetimer:test_start_monitor_bmc_properties_normal_path()
+    local original_box_id = retimer_agent.box_id
+    local orig_get_instance = common_interface.get_instance
+
+    retimer_agent.box_id = 2  -- 非1值
+
+    local callbacks = {}
+    common_interface.get_instance = function()
+        return {
+            register_callback = function(_, func, self_obj, key, name)
+                table.insert(callbacks, key)
+            end,
+            register_bmc_listening = function() end
+        }
+    end
+
+    retimer_agent:start_monitor_bmc_properties()
+
+    lu.assertEquals(#callbacks, 4)
+    lu.assertTrue(lu.contains(callbacks, 'ipv4'))
+    lu.assertTrue(lu.contains(callbacks, 'ipv6'))
+    lu.assertTrue(lu.contains(callbacks, 'mac'))
+    lu.assertTrue(lu.contains(callbacks, 'sn'))
+
+    -- 恢复
+    retimer_agent.box_id = original_box_id
+    common_interface.get_instance = orig_get_instance
+end
+
+-- 辅助函数
+function lu.contains(tbl, item)
+    for _, v in ipairs(tbl) do
+        if v == item then return true end
+    end
+    return false
+end
