@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.3] -2026-02-09
+修复jbog机型下发ip address、sn后box bmc处不生效，并新增详设
+
 ## [1.100.2] -2026-02-09
 修复VRD升级后注册生效任务失败的问题
 
