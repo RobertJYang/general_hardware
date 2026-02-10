@@ -24,6 +24,8 @@ local FWINFO_INTERFACE = 'bmc.kepler.UpdateService.FirmwareInfo'
 
 --- @class Mcu对象
 local mcu_object = class(nil, nil, true)
+local VRD_COMPONENT_ID<const> = '5'
+local VRD_COMPONENT_ID_EX<const> = '123'
 
 function mcu_object:ctor(object, position, vrd_info_changed)
     object.Id = "MCU_" .. object.BoardType .. "_" .. position
@@ -52,6 +54,9 @@ function mcu_object:ctor(object, position, vrd_info_changed)
     self.vrd_load = false
     self.vrd_info_changed = vrd_info_changed
     self.active_mode = self.interface:query_active_mode()
+    self.uid = object.UID
+    self.vrd_component_id = VRD_COMPONENT_ID
+    self.vrd_component_id_ex = VRD_COMPONENT_ID_EX
 end
 
 function mcu_object:init()

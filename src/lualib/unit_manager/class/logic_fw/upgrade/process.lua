@@ -24,6 +24,7 @@ local client = require 'client'
 local _, file_sec = pcall(require, 'utils.file')
 local _, mtd_api = pcall(require, 'mtd.drv')
 local _, spi_flash = pcall(require, 'libmgmt_protocol.bios.infrastructure.spi_flash')
+local fw_info_collector = require 'upgrade_subject.fw_info_collector'
 
 local MAX_CPLD_UPDATE_FILE_NUM = 32 -- 8家厂商，4片为例
 local process = {}
@@ -437,7 +438,7 @@ function process:upgrade_fpga_by_flash(fpga_signal, file_path)
     return defs.RET.OK
 end
 
-function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade, parameters)
+function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade, parameters, firmware_type)
     -- 输入路径/dev/shm/upgrade/Firmware
     local release_path, fw_name = self:extract_upgrade_file(file_path) --加载升级文件
     local one_fw_ret
@@ -480,6 +481,7 @@ function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_p
             end
             -- 设置生效标志
             if one_fw_ret == defs.RET.OK and not hot_upgrade and not string.find(fw.csr.Name, 'FPGA') then
+                fw_info_collector:insert_fw_info(firmware_type, fw.component_id, fw.component_id_ex, fw.uid)
                 valid_handle:set_validating_flag(db, fw.system_id, 1)
                 is_need_valid = true
             end

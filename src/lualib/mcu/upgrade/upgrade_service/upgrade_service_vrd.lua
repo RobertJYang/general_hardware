@@ -22,6 +22,7 @@ local fw_vrd_valid = require 'mcu.upgrade.valid'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
 local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 local cmn = require 'common'
+local fw_info_collector = require 'upgrade_subject.fw_info_collector'
 
 
 local upgrade_service_vrd = {}
@@ -48,12 +49,22 @@ end
 
 local function fill_register_active_list(firmware_type)
     local fw_type = string.upper(firmware_type)
+    local component_id_list, component_id_ex_list, uid_list = 
+        fw_info_collector:get_register_info_from_fw_info_list(firmware_type)
+    local hpm_version = fw_info_collector:get_hpm_version(firmware_type)
+    log:notice('[VRD]Register Active Action, TargetVersion: %s, ComponentID: %s, SubComponentID: %s, TargetUIDs: %s',
+               hpm_version, component_id_list, component_id_ex_list, uid_list)
     return {
         {Key = 'FirmwareId', Value = fw_type},
         {Key = 'FirmwareType', Value = fw_type},
         {Key = 'ActiveCondition', Value = 'PowerOff'},
         {Key = 'ActiveMode', Value = 'None'},
-        {Key = 'ActiveStatus', Value = 'Idle'}
+        {Key = 'ActiveStatus', Value = 'Idle'},
+        {Key = 'TargetVersion', Value = hpm_version},
+        {Key = 'ComponentID', Value = component_id_list},
+        {Key = 'SubComponentID', Value = component_id_ex_list},
+        {Key = 'TargetUIDs', Value = uid_list}
+        
     }
 end
 
@@ -251,7 +262,7 @@ local function vrd_update_version(self, system_id, firmware_type, upg_ret_code)
     end)
 end
 
-local function paraller_upgrade_fw(self, upgrade_details, parameters)
+local function paraller_upgrade_fw(self, upgrade_details, parameters, firmware_type)
     log:notice("[Vrd] paraller upgrade vrd start")
     local ok, ret_code
     local upg_obj_info, upg_obj, upg_index
@@ -294,6 +305,9 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
         end)
 
         ::continue::
+        fw_info_collector:insert_fw_info(firmware_type, upg_obj_info.fw_obj.ref_mcu.vrd_component_id,
+                                              upg_obj_info.fw_obj.ref_mcu.vrd_component_id_ex,
+                                              upg_obj_info.fw_obj.ref_mcu.uid)
         skynet.sleep(100)
         -- progress过程进度从20%到85%
         fw_mgmt:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(), upgrade_details.system_id,
@@ -315,7 +329,7 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
     end
 end
 
-local function serial_upgrade_fw(self, upgrade_details, parameters)
+local function serial_upgrade_fw(self, upgrade_details, parameters, firmware_type)
     log:notice("[Vrd] serial upgrade vrd")
     local upgrade_flag = false
     -- 更新串行升级任务进度
@@ -334,6 +348,9 @@ local function serial_upgrade_fw(self, upgrade_details, parameters)
         else
             upgrade_service_comm.upgrade_one_fw(self.bus, upg_obj_info, upgrade_details)
         end
+        fw_info_collector:insert_fw_info(firmware_type, upg_obj_info.fw_obj.ref_mcu.vrd_component_id,
+                                              upg_obj_info.fw_obj.ref_mcu.vrd_component_id_ex,
+                                              upg_obj_info.fw_obj.ref_mcu.uid)
         ::upgrade_continue::
     end
 
@@ -444,9 +461,9 @@ local function vrd_upgrade_task(self, system_id, firmware_type, file_path, param
 
     -- 升级处理
     if self.upgrade_list[1]:chip_lock_supported() then
-        paraller_upgrade_fw(self, upgrade_details, parameters)
+        paraller_upgrade_fw(self, upgrade_details, parameters, firmware_type)
     else
-        serial_upgrade_fw(self, upgrade_details, parameters)
+        serial_upgrade_fw(self, upgrade_details, parameters, firmware_type)
     end
 
     local upg_ret_code = upgrade_details.upgrade_ret_code
@@ -578,6 +595,8 @@ function upgrade_service_vrd:on_upgrade_process(system_id, firmware_type, file_p
 
     skynet.fork(function ()
         local ok, ret_code = pcall(function ()
+            fw_info_collector:clean(firmware_type)
+            fw_info_collector:insert_hpm_version(firmware_type, parameters.Version)
             return vrd_upgrade_task(self, system_id, firmware_type, file_path, parameters)
         end)
         if not ok then

@@ -19,6 +19,7 @@ local bs = require "mc.bitstring"
 local file_sec = require 'utils.file'
 local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
+local fw_info_collector = require 'upgrade_subject.fw_info_collector'
 
 local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
@@ -317,6 +318,7 @@ function i2c_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_i
                 log:running(log.RLOG_INFO, 'Upgrade %s Firmware successfully', fw.name)
                 valid_handle:set_validating_flag(db, fw.system_id, 1)
                 is_need_valid = true
+                fw_info_collector:insert_fw_info(firmware_type, fw.component_id, fw.component_id_ex, fw.uid)
             end
             if one_fw_ret == defs.RET.ERR then
                 log:running(log.RLOG_ERROR, 'Upgrade %s Firmware failed', fw.name)

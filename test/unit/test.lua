@@ -28,6 +28,7 @@ require 'dpu_service'
 require 'maintenance_service'
 require 'test_progress_statistics'
 require 'test_upgrade_service_subject'
+require 'test_fw_info_collector'
 require 'mcu'
 require "retimer_service"
 require 'unit_manager.test_unit_manager'

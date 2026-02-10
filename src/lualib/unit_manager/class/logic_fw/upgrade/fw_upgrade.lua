@@ -180,7 +180,7 @@ function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path,
         log:notice('[CPLD] start jtag cpld upgrade')
         ok, ret, is_need_valid = pcall(function()
             return process_handle:upgrade_component_cpld(signal.db, system_id, signal.fw_list,
-                signal.upg_cfg_list, file_path, g_cpld_upgrade_list, fw_upgrade.hot_upgrade, parameters)
+                signal.upg_cfg_list, file_path, g_cpld_upgrade_list, fw_upgrade.hot_upgrade, parameters, firmware_type)
         end)
         if not ok then
             log:error('[CPLD] jtag upgrade failed, error:%s', ret)

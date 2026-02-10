@@ -222,7 +222,7 @@ end
 
 -- 测试CPLD升级process流程
 function TestLogicalFwSignal:test_upgrade_process_callback()
-    local ok = pcall(signal.upgrade_process_callback, _, SYSTEM_ID, 'Cpld', '')
+    local ok = pcall(signal.upgrade_process_callback, _, SYSTEM_ID, 'Cpld', '', {Verison = ''})
     lu.assertEquals(ok, true)
 end
 
