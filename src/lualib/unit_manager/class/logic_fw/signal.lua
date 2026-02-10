@@ -20,6 +20,7 @@ local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 local fw_mgmt_client = require 'general_hardware.client'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local cmn = require 'common'
+local fw_info_collector = require 'upgrade_subject.fw_info_collector'
 
 local ret_ok <const> = 0
 local ret_err <const> = -1
@@ -80,9 +81,12 @@ local function get_active_mode(fw)
     return defs.VALID_ACTION_STR.RESET_AC
 end
 
-local function send_register_active_action(active_condition, active_mode, active_status)
+local function send_register_active_action(active_condition, active_mode, active_status, firmware_type)
     log:notice('[CPLD]Register Active Action start active_condition = %s active_mode = %s',
         active_condition, active_mode)
+    local component_id_list, component_id_ex_list, uid_list = 
+        fw_info_collector:get_register_info_from_fw_info_list(firmware_type)
+    local hpm_version = fw_info_collector:get_hpm_version(firmware_type)
     local param = {}
     param[#param+1] = {Key = 'FirmwareId', Value = 'CPLD'}
     param[#param+1] = {Key = 'FirmwareType', Value = 'CPLD'}
@@ -90,6 +94,12 @@ local function send_register_active_action(active_condition, active_mode, active
     param[#param+1] = {Key = 'ActiveCondition', Value = active_condition or defs.VALID_CONDITION_STR.POWER_OFF}
     param[#param+1] = {Key = 'ActiveMode', Value = active_mode}
     param[#param+1] = {Key = 'ActiveStatus', Value = active_status}
+    param[#param+1] = {Key = 'TargetVersion', Value = hpm_version}
+    param[#param+1] = {Key = 'ComponentID', Value = component_id_list}
+    param[#param+1] = {Key = 'SubComponentID', Value = component_id_ex_list}
+    param[#param+1] = {Key = 'TargetUIDs', Value = uid_list}
+    log:notice('[CPLD]Register Active Action, TargetVersion: %s, ComponentID: %s, SubComponentID: %s, TargetUIDs: %s',
+               hpm_version, component_id_list, component_id_ex_list, uid_list)
     local ok, err = pcall(function()
         fw_mgmt_client:FirmwareActiveFirmwareActiveRegisterActiveAction(context.new(), param)
     end)
@@ -98,7 +108,7 @@ local function send_register_active_action(active_condition, active_mode, active
     end
 end
 
-local function register_fw_active_info(system_id, db, fw_name, active_status)
+local function register_fw_active_info(system_id, db, fw_name, active_status, firmware_type)
     local component_fw = get_update_component_fw(system_id, fw_name)
     local active_condition = get_active_condition(db, component_fw)
     local active_mode = get_active_mode(component_fw)
@@ -106,7 +116,7 @@ local function register_fw_active_info(system_id, db, fw_name, active_status)
         log:notice('[CPLD]No Register Active Action')
         return
     end
-    send_register_active_action(active_condition, active_mode, active_status)
+    send_register_active_action(active_condition, active_mode, active_status, firmware_type)
 end
 
 local function is_immediately_active(system_id, db, fw_name, power_state)
@@ -129,7 +139,7 @@ local function register_cpld_active_info_for_vaild_file()
         if valid_handle:get_validating_flag(signal.db, sys_id) then
             log:notice('[CPLD]get valid file sys_id: %s', sys_id)
             -- 存在缓存文件，判断需要生效
-            register_fw_active_info(sys_id, signal.db, 'Firmware1', 'Idle')
+            register_fw_active_info(sys_id, signal.db, 'Firmware1', 'Idle', 'CPLD')
             return
         end
     end
@@ -201,6 +211,8 @@ function signal.upgrade_process_callback(ctx, system_id, firmware_type, file_pat
             parameters)
         return
     end
+    fw_info_collector:clean(firmware_type)
+    fw_info_collector:insert_hpm_version(firmware_type, parameters.Version)
     fw_mgmt_client:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(),
         system_id, firmware_type, ret_ok, 40, 'Running', parameters)
     skynet.fork(function ()
@@ -226,7 +238,7 @@ local function start_upgrade_single_host(system_id, firmware_type, valid_flag, p
     end
     if valid_flag and not fw_upgrade.hot_upgrade then
         log:notice('[cpld] Register active action of reset AC')
-        register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Ready')
+        register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Ready', firmware_type)
     end
     -- 热升级流程走完后，需要恢复默认值，避免影响到冷升级
     defs.UPGRADING_CPLD = 0
@@ -250,7 +262,7 @@ local function upgrade_single_host(system_id, firmware_type, power_state, parame
     -- 上电执行生效注册
     if valid_flag then
         defs.UPGRADING_CPLD = 0
-        register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Idle')
+        register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Idle', firmware_type)
         fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret,
             parameters)
     end
@@ -274,7 +286,7 @@ local function start_upgrade_all_host(system_id, firmware_type, system_id_list, 
     utils.remove_file(defs.HOT_UPGRADE_CPLD_VALID_FILE_DIR)
     if valid_flag and not fw_upgrade.hot_upgrade then
         log:notice('[cpld] Register active action of reset AC')
-        register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Ready')
+        register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Ready', firmware_type)
     end
     -- 热升级流程走完后，需要恢复默认值，避免影响到冷升级
     defs.UPGRADING_CPLD = 0
@@ -299,7 +311,7 @@ local function upgrade_all_host(system_id, firmware_type, power_state, parameter
     -- 上电执行生效注册
     for sys_id, _ in pairs(system_id_list) do
         if valid_handle:get_validating_flag(signal.db, sys_id) then
-            register_fw_active_info(sys_id, signal.db, parameters.FirmwareIndex, 'Idle')
+            register_fw_active_info(sys_id, signal.db, parameters.FirmwareIndex, 'Idle', firmware_type)
             break
         end
     end

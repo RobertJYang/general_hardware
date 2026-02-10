@@ -150,9 +150,9 @@ local function register_process(bus, id, name, version, software_id, object)
             Severity = 'Informational',
             StageSupported = stage_supported,
             RelatedItem = fw_manager:get_related_item_by_position(object.board_type, object.position),
-            ComponentID = '23', -- VRD的ComponentID，临时写死
-            SubComponentID = '125', -- VRD的ComponentIDEx，临时写死
-            TargetUIDs = object.mcu.UID,
+            ComponentID = object.vrd_component_id,
+            SubComponentID = object.vrd_component_id_ex,
+            TargetUIDs = object.uid,
             FirmwareType = string.match(name, '([^_]+)') -- name形如type_no，获取type字段
         }
         obj:Add(context.new(), param, true, 1, 90)

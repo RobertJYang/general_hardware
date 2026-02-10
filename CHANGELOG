@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.4] -2026-02-09
+支持注册生效任务时携带固件版本号和固件匹配信息
+
 ## [1.100.3] -2026-02-09
 修复jbog机型下发ip address、sn后box bmc处不生效，并新增详设
 
