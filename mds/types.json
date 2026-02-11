@@ -88,6 +88,23 @@
                 "baseType": "String",
                 "description": "升级文件名称"
             }
+        },
+        "DriveStartSlotConfigItem": {
+            "UID": {
+                "baseType": "String"
+            },
+            "Slot": {
+                "baseType": "U8"
+            },
+            "ChildSlotType": {
+                "baseType": "String"
+            },
+            "ChildSlotIndex": {
+                "baseType": "U8[]"
+            },
+            "ChildStartSlot": {
+                "baseType": "U8[]"
+            }
         }
     }
 }

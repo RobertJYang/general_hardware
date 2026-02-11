@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -116,6 +116,94 @@ function TKeyValueTable:unpack(_)
 end
 
 FirmwareActive.KeyValueTable = TKeyValueTable
+
+---@class FirmwareActive.DeleteActiveActionRsp
+local TDeleteActiveActionRsp = {}
+TDeleteActiveActionRsp.__index = TDeleteActiveActionRsp
+TDeleteActiveActionRsp.group = {}
+
+local function TDeleteActiveActionRsp_from_obj(obj)
+    return setmetatable(obj, TDeleteActiveActionRsp)
+end
+
+function TDeleteActiveActionRsp.new()
+    return TDeleteActiveActionRsp_from_obj({})
+end
+---@param obj FirmwareActive.DeleteActiveActionRsp
+function TDeleteActiveActionRsp:init_from_obj(obj)
+
+end
+
+function TDeleteActiveActionRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TDeleteActiveActionRsp.group)
+end
+
+TDeleteActiveActionRsp.from_obj = TDeleteActiveActionRsp_from_obj
+
+TDeleteActiveActionRsp.proto_property = {}
+
+TDeleteActiveActionRsp.default = {}
+
+TDeleteActiveActionRsp.struct = {}
+
+function TDeleteActiveActionRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TDeleteActiveActionRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TDeleteActiveActionRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TDeleteActiveActionRsp:unpack(_)
+end
+
+FirmwareActive.DeleteActiveActionRsp = TDeleteActiveActionRsp
+
+---@class FirmwareActive.DeleteActiveActionReq
+---@field FirmwareIds string[]
+local TDeleteActiveActionReq = {}
+TDeleteActiveActionReq.__index = TDeleteActiveActionReq
+TDeleteActiveActionReq.group = {}
+
+local function TDeleteActiveActionReq_from_obj(obj)
+    return setmetatable(obj, TDeleteActiveActionReq)
+end
+
+function TDeleteActiveActionReq.new(FirmwareIds)
+    return TDeleteActiveActionReq_from_obj({FirmwareIds = FirmwareIds})
+end
+---@param obj FirmwareActive.DeleteActiveActionReq
+function TDeleteActiveActionReq:init_from_obj(obj)
+    self.FirmwareIds = obj.FirmwareIds
+end
+
+function TDeleteActiveActionReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TDeleteActiveActionReq.group)
+end
+
+TDeleteActiveActionReq.from_obj = TDeleteActiveActionReq_from_obj
+
+TDeleteActiveActionReq.proto_property = {'FirmwareIds'}
+
+TDeleteActiveActionReq.default = {{}}
+
+TDeleteActiveActionReq.struct = {{name = 'FirmwareIds', is_array = true, struct = nil}}
+
+function TDeleteActiveActionReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.OptionalArray(prefix .. 'FirmwareIds', self.FirmwareIds, 'string', false, errs, need_convert)
+
+    TDeleteActiveActionReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TDeleteActiveActionReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TDeleteActiveActionReq:unpack(_)
+    return self.FirmwareIds
+end
+
+FirmwareActive.DeleteActiveActionReq = TDeleteActiveActionReq
 
 ---@class FirmwareActive.ActiveProcessReplyRsp
 local TActiveProcessReplyRsp = {}
@@ -593,12 +681,15 @@ end
 
 FirmwareActive.StartActiveReq = TStartActiveReq
 
-FirmwareActive.interface = mdb.register_interface('bmc.kepler.UpdateService.FirmwareActive', {}, {
+FirmwareActive.interface = mdb.register_interface('bmc.kepler.UpdateService.FirmwareActive', {
+    AutoFirmwareActivationEnabled = {'b', {['emitsChangedSignal'] = 'true'}, false, true}
+}, {
     StartActive = {'a{ss}i', 'u', TStartActiveReq, TStartActiveRsp},
     StartActiveWithPolicy = {'a{ss}ia{ss}', 'u', TStartActiveWithPolicyReq, TStartActiveWithPolicyRsp},
     RegisterActiveAction = {'a{ss}a(ss)', '', TRegisterActiveActionReq, TRegisterActiveActionRsp},
     UpdateActiveStatus = {'a{ss}a(ss)', '', TUpdateActiveStatusReq, TUpdateActiveStatusRsp},
-    ActiveProcessReply = {'a{ss}isi', '', TActiveProcessReplyReq, TActiveProcessReplyRsp}
+    ActiveProcessReply = {'a{ss}isi', '', TActiveProcessReplyReq, TActiveProcessReplyRsp},
+    DeleteActiveAction = {'a{ss}as', '', TDeleteActiveActionReq, TDeleteActiveActionRsp}
 }, {ActiveProcessSignal = 'a{ss}is'})
 
 return FirmwareActive

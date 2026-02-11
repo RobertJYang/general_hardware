@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -118,6 +118,103 @@ function TFirmwareInfoItem:unpack(_)
 end
 
 FirmwareInventory.FirmwareInfoItem = TFirmwareInfoItem
+
+---@class FirmwareInventory.GetFirmwareListRsp
+---@field FirmwareInfoList FirmwareInventory.FirmwareInfoItem[]
+local TGetFirmwareListRsp = {}
+TGetFirmwareListRsp.__index = TGetFirmwareListRsp
+TGetFirmwareListRsp.group = {}
+
+local function TGetFirmwareListRsp_from_obj(obj)
+    obj.FirmwareInfoList = utils.from_obj(FirmwareInventory.FirmwareInfoItem, obj.FirmwareInfoList, true)
+    return setmetatable(obj, TGetFirmwareListRsp)
+end
+
+function TGetFirmwareListRsp.new(FirmwareInfoList)
+    return TGetFirmwareListRsp_from_obj({FirmwareInfoList = FirmwareInfoList})
+end
+---@param obj FirmwareInventory.GetFirmwareListRsp
+function TGetFirmwareListRsp:init_from_obj(obj)
+    self.FirmwareInfoList = obj.FirmwareInfoList
+end
+
+function TGetFirmwareListRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetFirmwareListRsp.group)
+end
+
+TGetFirmwareListRsp.from_obj = TGetFirmwareListRsp_from_obj
+
+TGetFirmwareListRsp.proto_property = {'FirmwareInfoList'}
+
+TGetFirmwareListRsp.default = {{}}
+
+TGetFirmwareListRsp.struct = {
+    {name = 'FirmwareInfoList', is_array = true, struct = FirmwareInventory.FirmwareInfoItem.struct}
+}
+
+function TGetFirmwareListRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    for _, v in pairs(self.FirmwareInfoList) do
+        FirmwareInventory.FirmwareInfoItem.new(v.FirmwareId, v.FirmwareInfo):validate(prefix, errs, need_convert)
+    end
+
+    TGetFirmwareListRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetFirmwareListRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetFirmwareListRsp:unpack(raw)
+    return utils.unpack(raw, self.FirmwareInfoList, true)
+end
+
+FirmwareInventory.GetFirmwareListRsp = TGetFirmwareListRsp
+
+---@class FirmwareInventory.GetFirmwareListReq
+---@field Options FirmwareInventory.Object
+local TGetFirmwareListReq = {}
+TGetFirmwareListReq.__index = TGetFirmwareListReq
+TGetFirmwareListReq.group = {}
+
+local function TGetFirmwareListReq_from_obj(obj)
+    return setmetatable(obj, TGetFirmwareListReq)
+end
+
+function TGetFirmwareListReq.new(Options)
+    return TGetFirmwareListReq_from_obj({Options = Options})
+end
+---@param obj FirmwareInventory.GetFirmwareListReq
+function TGetFirmwareListReq:init_from_obj(obj)
+    self.Options = obj.Options
+end
+
+function TGetFirmwareListReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetFirmwareListReq.group)
+end
+
+TGetFirmwareListReq.from_obj = TGetFirmwareListReq_from_obj
+
+TGetFirmwareListReq.proto_property = {'Options'}
+
+TGetFirmwareListReq.default = {FirmwareInventory.Object.default}
+
+TGetFirmwareListReq.struct = {{name = 'Options', is_array = false, struct = FirmwareInventory.Object.struct}}
+
+function TGetFirmwareListReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    FirmwareInventory.Object.new(self.Options):validate(prefix, errs, need_convert)
+
+    TGetFirmwareListReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetFirmwareListReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetFirmwareListReq:unpack(_)
+    return self.Options
+end
+
+FirmwareInventory.GetFirmwareListReq = TGetFirmwareListReq
 
 ---@class FirmwareInventory.GetAllFirmwareInfoRsp
 ---@field FirmwareInfoList FirmwareInventory.FirmwareInfoItem[]
@@ -410,7 +507,8 @@ FirmwareInventory.AddReq = TAddReq
 FirmwareInventory.interface = mdb.register_interface('bmc.kepler.UpdateService.FirmwareInventory', {}, {
     Add = {'a{ss}a{ss}bqi', '', TAddReq, TAddRsp},
     Delete = {'a{ss}s', '', TDeleteReq, TDeleteRsp},
-    GetAllFirmwareInfo = {'a{ss}', 'a(sa{ss})', TGetAllFirmwareInfoReq, TGetAllFirmwareInfoRsp}
+    GetAllFirmwareInfo = {'a{ss}', 'a(sa{ss})', TGetAllFirmwareInfoReq, TGetAllFirmwareInfoRsp},
+    GetFirmwareList = {'a{ss}a{ss}', 'a(sa{ss})', TGetFirmwareListReq, TGetFirmwareListRsp}
 }, {})
 
 return FirmwareInventory

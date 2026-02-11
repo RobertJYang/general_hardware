@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -19,7 +19,8 @@ FirmwareActiveInfo.interface = mdb.register_interface('bmc.kepler.UpdateService.
     ActiveCondition = {'s', nil, true, nil},
     ActiveMode = {'s', nil, true, nil},
     ActiveStatus = {'s', nil, false, nil},
-    SystemId = {'s', nil, true, nil}
+    SystemId = {'s', nil, true, nil},
+    ToBeActivatedFirmwareIds = {'as', nil, false, nil}
 }, {}, {})
 
 return FirmwareActiveInfo

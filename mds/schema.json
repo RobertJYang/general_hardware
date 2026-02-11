@@ -2398,6 +2398,19 @@
                         }
                     ]
                 },
+                "SlotCount": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "false"
+                            },
+                            "example": 8
+                        }
+                    ]
+                },
                 "PcbID": {
                     "allOf": [
                         {
@@ -2489,7 +2502,8 @@
                     "CurrentUpgradeStatus"
                 ],
                 "bmc.kepler.Systems.HddBackplane": [
-                    "StartSlot"
+                    "StartSlot",
+                    "SlotCount"
                 ],
                 "bmc.kepler.Object.Properties": []
             },
@@ -3479,6 +3493,19 @@
                         }
                     ]
                 },
+                "SlotCount": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "false"
+                            },
+                            "example": 8
+                        }
+                    ]
+                },
                 "M2SlotPresence": {
                     "allOf": [
                         {
@@ -3580,7 +3607,8 @@
                     "CurrentUpgradeStatus"
                 ],
                 "bmc.kepler.Systems.HddBackplane": [
-                    "StartSlot"
+                    "StartSlot",
+                    "SlotCount"
                 ],
                 "bmc.kepler.Systems.Board.M2": [
                     "M2SlotPresence",
@@ -4342,6 +4370,20 @@
                     "items": {
                         "baseType": "Struct",
                         "$ref": "types.json#/structs/SlotConfig"
+                    },
+                    "type": "array"
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
+        },
+        "DriveStartSlotConfig": {
+            "properties": {
+                "Configurations": {
+                    "items": {
+                        "baseType": "Struct",
+                        "$ref": "types.json#/structs/DriveStartSlotConfigItem"
                     },
                     "type": "array"
                 }
@@ -8369,6 +8411,9 @@
         },
         "^BoardSlotConfig_": {
             "$ref": "#/defs/BoardSlotConfig"
+        },
+        "^DriveStartSlotConfig_": {
+            "$ref": "#/defs/DriveStartSlotConfig"
         },
         "^CpldReset_": {
             "$ref": "#/defs/CpldReset"

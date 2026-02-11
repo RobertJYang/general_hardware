@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -239,6 +239,200 @@ function TParallelUpgradePackages:unpack(_)
 end
 
 UpdateService.ParallelUpgradePackages = TParallelUpgradePackages
+
+---@class UpdateService.DiscardStagedFirmwaresRsp
+---@field TaskId integer
+---@field SubTaskIds integer[]
+local TDiscardStagedFirmwaresRsp = {}
+TDiscardStagedFirmwaresRsp.__index = TDiscardStagedFirmwaresRsp
+TDiscardStagedFirmwaresRsp.group = {}
+
+local function TDiscardStagedFirmwaresRsp_from_obj(obj)
+    return setmetatable(obj, TDiscardStagedFirmwaresRsp)
+end
+
+function TDiscardStagedFirmwaresRsp.new(TaskId, SubTaskIds)
+    return TDiscardStagedFirmwaresRsp_from_obj({TaskId = TaskId, SubTaskIds = SubTaskIds})
+end
+---@param obj UpdateService.DiscardStagedFirmwaresRsp
+function TDiscardStagedFirmwaresRsp:init_from_obj(obj)
+    self.TaskId = obj.TaskId
+    self.SubTaskIds = obj.SubTaskIds
+end
+
+function TDiscardStagedFirmwaresRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TDiscardStagedFirmwaresRsp.group)
+end
+
+TDiscardStagedFirmwaresRsp.from_obj = TDiscardStagedFirmwaresRsp_from_obj
+
+TDiscardStagedFirmwaresRsp.proto_property = {'TaskId', 'SubTaskIds'}
+
+TDiscardStagedFirmwaresRsp.default = {0, {}}
+
+TDiscardStagedFirmwaresRsp.struct = {
+    {name = 'TaskId', is_array = false, struct = nil}, {name = 'SubTaskIds', is_array = true, struct = nil}
+}
+
+function TDiscardStagedFirmwaresRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'TaskId', self.TaskId, 'uint32', false, errs, need_convert)
+    validate.OptionalArray(prefix .. 'SubTaskIds', self.SubTaskIds, 'uint32', false, errs, need_convert)
+
+    TDiscardStagedFirmwaresRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TDiscardStagedFirmwaresRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TDiscardStagedFirmwaresRsp:unpack(_)
+    return self.TaskId, self.SubTaskIds
+end
+
+UpdateService.DiscardStagedFirmwaresRsp = TDiscardStagedFirmwaresRsp
+
+---@class UpdateService.DiscardStagedFirmwaresReq
+---@field FirmwareIds string[]
+local TDiscardStagedFirmwaresReq = {}
+TDiscardStagedFirmwaresReq.__index = TDiscardStagedFirmwaresReq
+TDiscardStagedFirmwaresReq.group = {}
+
+local function TDiscardStagedFirmwaresReq_from_obj(obj)
+    return setmetatable(obj, TDiscardStagedFirmwaresReq)
+end
+
+function TDiscardStagedFirmwaresReq.new(FirmwareIds)
+    return TDiscardStagedFirmwaresReq_from_obj({FirmwareIds = FirmwareIds})
+end
+---@param obj UpdateService.DiscardStagedFirmwaresReq
+function TDiscardStagedFirmwaresReq:init_from_obj(obj)
+    self.FirmwareIds = obj.FirmwareIds
+end
+
+function TDiscardStagedFirmwaresReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TDiscardStagedFirmwaresReq.group)
+end
+
+TDiscardStagedFirmwaresReq.from_obj = TDiscardStagedFirmwaresReq_from_obj
+
+TDiscardStagedFirmwaresReq.proto_property = {'FirmwareIds'}
+
+TDiscardStagedFirmwaresReq.default = {{}}
+
+TDiscardStagedFirmwaresReq.struct = {{name = 'FirmwareIds', is_array = true, struct = nil}}
+
+function TDiscardStagedFirmwaresReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.OptionalArray(prefix .. 'FirmwareIds', self.FirmwareIds, 'string', false, errs, need_convert)
+
+    TDiscardStagedFirmwaresReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TDiscardStagedFirmwaresReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TDiscardStagedFirmwaresReq:unpack(_)
+    return self.FirmwareIds
+end
+
+UpdateService.DiscardStagedFirmwaresReq = TDiscardStagedFirmwaresReq
+
+---@class UpdateService.ActiveStagedFirmwaresRsp
+---@field TaskId integer
+---@field SubTaskIds integer[]
+local TActiveStagedFirmwaresRsp = {}
+TActiveStagedFirmwaresRsp.__index = TActiveStagedFirmwaresRsp
+TActiveStagedFirmwaresRsp.group = {}
+
+local function TActiveStagedFirmwaresRsp_from_obj(obj)
+    return setmetatable(obj, TActiveStagedFirmwaresRsp)
+end
+
+function TActiveStagedFirmwaresRsp.new(TaskId, SubTaskIds)
+    return TActiveStagedFirmwaresRsp_from_obj({TaskId = TaskId, SubTaskIds = SubTaskIds})
+end
+---@param obj UpdateService.ActiveStagedFirmwaresRsp
+function TActiveStagedFirmwaresRsp:init_from_obj(obj)
+    self.TaskId = obj.TaskId
+    self.SubTaskIds = obj.SubTaskIds
+end
+
+function TActiveStagedFirmwaresRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TActiveStagedFirmwaresRsp.group)
+end
+
+TActiveStagedFirmwaresRsp.from_obj = TActiveStagedFirmwaresRsp_from_obj
+
+TActiveStagedFirmwaresRsp.proto_property = {'TaskId', 'SubTaskIds'}
+
+TActiveStagedFirmwaresRsp.default = {0, {}}
+
+TActiveStagedFirmwaresRsp.struct = {
+    {name = 'TaskId', is_array = false, struct = nil}, {name = 'SubTaskIds', is_array = true, struct = nil}
+}
+
+function TActiveStagedFirmwaresRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'TaskId', self.TaskId, 'uint32', false, errs, need_convert)
+    validate.OptionalArray(prefix .. 'SubTaskIds', self.SubTaskIds, 'uint32', false, errs, need_convert)
+
+    TActiveStagedFirmwaresRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TActiveStagedFirmwaresRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TActiveStagedFirmwaresRsp:unpack(_)
+    return self.TaskId, self.SubTaskIds
+end
+
+UpdateService.ActiveStagedFirmwaresRsp = TActiveStagedFirmwaresRsp
+
+---@class UpdateService.ActiveStagedFirmwaresReq
+---@field FirmwareIds string[]
+local TActiveStagedFirmwaresReq = {}
+TActiveStagedFirmwaresReq.__index = TActiveStagedFirmwaresReq
+TActiveStagedFirmwaresReq.group = {}
+
+local function TActiveStagedFirmwaresReq_from_obj(obj)
+    return setmetatable(obj, TActiveStagedFirmwaresReq)
+end
+
+function TActiveStagedFirmwaresReq.new(FirmwareIds)
+    return TActiveStagedFirmwaresReq_from_obj({FirmwareIds = FirmwareIds})
+end
+---@param obj UpdateService.ActiveStagedFirmwaresReq
+function TActiveStagedFirmwaresReq:init_from_obj(obj)
+    self.FirmwareIds = obj.FirmwareIds
+end
+
+function TActiveStagedFirmwaresReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TActiveStagedFirmwaresReq.group)
+end
+
+TActiveStagedFirmwaresReq.from_obj = TActiveStagedFirmwaresReq_from_obj
+
+TActiveStagedFirmwaresReq.proto_property = {'FirmwareIds'}
+
+TActiveStagedFirmwaresReq.default = {{}}
+
+TActiveStagedFirmwaresReq.struct = {{name = 'FirmwareIds', is_array = true, struct = nil}}
+
+function TActiveStagedFirmwaresReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.OptionalArray(prefix .. 'FirmwareIds', self.FirmwareIds, 'string', false, errs, need_convert)
+
+    TActiveStagedFirmwaresReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TActiveStagedFirmwaresReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TActiveStagedFirmwaresReq:unpack(_)
+    return self.FirmwareIds
+end
+
+UpdateService.ActiveStagedFirmwaresReq = TActiveStagedFirmwaresReq
 
 ---@class UpdateService.ParseFirmwarePackageRsp
 ---@field FirmwareType string
@@ -1601,7 +1795,9 @@ UpdateService.interface = mdb.register_interface('bmc.kepler.UpdateService', {
     Rollback = {'a{ss}is', '', TRollbackReq, TRollbackRsp},
     Export = {'a{ss}is', '', TExportReq, TExportRsp},
     CheckFirmwareType = {'a{ss}ss', 'b', TCheckFirmwareTypeReq, TCheckFirmwareTypeRsp},
-    ParseFirmwarePackage = {'a{ss}s', 'ss', TParseFirmwarePackageReq, TParseFirmwarePackageRsp}
+    ParseFirmwarePackage = {'a{ss}s', 'ss', TParseFirmwarePackageReq, TParseFirmwarePackageRsp},
+    ActiveStagedFirmwares = {'a{ss}as', 'uau', TActiveStagedFirmwaresReq, TActiveStagedFirmwaresRsp},
+    DiscardStagedFirmwares = {'a{ss}as', 'uau', TDiscardStagedFirmwaresReq, TDiscardStagedFirmwaresRsp}
 }, {
     UpgradePrepareSignal = 'a{ss}isssa{ss}',
     UpgradeProcessSignal = 'a{ss}issa{ss}',
