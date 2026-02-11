@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.5] -2026-02-11
+自动生成：新增DriveStartSlotConfig对象,SlotCount属性
+
 ## [1.100.4] -2026-02-09
 支持注册生效任务时携带固件版本号和固件匹配信息
 

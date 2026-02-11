@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -34,6 +34,266 @@ EPortType.GMAC3 = EPortType.new(3)
 EPortType.USB = EPortType.new(4)
 
 EyeDiagram.PortType = EPortType
+
+---@class EyeDiagram.FourEyeDiagramStruct
+---@field Bottom integer
+---@field Top integer
+---@field Left integer
+---@field Right integer
+local TFourEyeDiagramStruct = {}
+TFourEyeDiagramStruct.__index = TFourEyeDiagramStruct
+TFourEyeDiagramStruct.group = {}
+
+local function TFourEyeDiagramStruct_from_obj(obj)
+    return setmetatable(obj, TFourEyeDiagramStruct)
+end
+
+function TFourEyeDiagramStruct.new(Bottom, Top, Left, Right)
+    return TFourEyeDiagramStruct_from_obj({Bottom = Bottom, Top = Top, Left = Left, Right = Right})
+end
+---@param obj EyeDiagram.FourEyeDiagramStruct
+function TFourEyeDiagramStruct:init_from_obj(obj)
+    self.Bottom = obj.Bottom
+    self.Top = obj.Top
+    self.Left = obj.Left
+    self.Right = obj.Right
+end
+
+function TFourEyeDiagramStruct:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TFourEyeDiagramStruct.group)
+end
+
+TFourEyeDiagramStruct.from_obj = TFourEyeDiagramStruct_from_obj
+
+TFourEyeDiagramStruct.proto_property = {'Bottom', 'Top', 'Left', 'Right'}
+
+TFourEyeDiagramStruct.default = {0, 0, 0, 0}
+
+TFourEyeDiagramStruct.struct = {
+    {name = 'Bottom', is_array = false, struct = nil}, {name = 'Top', is_array = false, struct = nil},
+    {name = 'Left', is_array = false, struct = nil}, {name = 'Right', is_array = false, struct = nil}
+}
+
+function TFourEyeDiagramStruct:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'Bottom', self.Bottom, 'int32', false, errs, need_convert)
+    validate.Optional(prefix .. 'Top', self.Top, 'int32', false, errs, need_convert)
+    validate.Optional(prefix .. 'Left', self.Left, 'int32', false, errs, need_convert)
+    validate.Optional(prefix .. 'Right', self.Right, 'int32', false, errs, need_convert)
+
+    TFourEyeDiagramStruct:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TFourEyeDiagramStruct.proto_property, errs, need_convert)
+    return self
+end
+
+function TFourEyeDiagramStruct:unpack(_)
+    return self.Bottom, self.Top, self.Left, self.Right
+end
+
+EyeDiagram.FourEyeDiagramStruct = TFourEyeDiagramStruct
+
+---@class EyeDiagram.SerdesEyeArgsStruct
+---@field ChipID integer
+---@field MacroID integer
+---@field LaneID integer
+---@field ScanMode integer
+---@field PreTap integer
+---@field PatternType integer
+---@field EyeDiagramType integer
+---@field PathType integer
+---@field WindowSize integer
+---@field Threshold integer
+---@field AvgSamplingCount integer
+local TSerdesEyeArgsStruct = {}
+TSerdesEyeArgsStruct.__index = TSerdesEyeArgsStruct
+TSerdesEyeArgsStruct.group = {}
+
+local function TSerdesEyeArgsStruct_from_obj(obj)
+    return setmetatable(obj, TSerdesEyeArgsStruct)
+end
+
+function TSerdesEyeArgsStruct.new(ChipID, MacroID, LaneID, ScanMode, PreTap, PatternType, EyeDiagramType, PathType,
+    WindowSize, Threshold, AvgSamplingCount)
+    return TSerdesEyeArgsStruct_from_obj({
+        ChipID = ChipID,
+        MacroID = MacroID,
+        LaneID = LaneID,
+        ScanMode = ScanMode,
+        PreTap = PreTap,
+        PatternType = PatternType,
+        EyeDiagramType = EyeDiagramType,
+        PathType = PathType,
+        WindowSize = WindowSize,
+        Threshold = Threshold,
+        AvgSamplingCount = AvgSamplingCount
+    })
+end
+---@param obj EyeDiagram.SerdesEyeArgsStruct
+function TSerdesEyeArgsStruct:init_from_obj(obj)
+    self.ChipID = obj.ChipID
+    self.MacroID = obj.MacroID
+    self.LaneID = obj.LaneID
+    self.ScanMode = obj.ScanMode
+    self.PreTap = obj.PreTap
+    self.PatternType = obj.PatternType
+    self.EyeDiagramType = obj.EyeDiagramType
+    self.PathType = obj.PathType
+    self.WindowSize = obj.WindowSize
+    self.Threshold = obj.Threshold
+    self.AvgSamplingCount = obj.AvgSamplingCount
+end
+
+function TSerdesEyeArgsStruct:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSerdesEyeArgsStruct.group)
+end
+
+TSerdesEyeArgsStruct.from_obj = TSerdesEyeArgsStruct_from_obj
+
+TSerdesEyeArgsStruct.proto_property = {
+    'ChipID', 'MacroID', 'LaneID', 'ScanMode', 'PreTap', 'PatternType', 'EyeDiagramType', 'PathType', 'WindowSize',
+    'Threshold', 'AvgSamplingCount'
+}
+
+TSerdesEyeArgsStruct.default = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+
+TSerdesEyeArgsStruct.struct = {
+    {name = 'ChipID', is_array = false, struct = nil}, {name = 'MacroID', is_array = false, struct = nil},
+    {name = 'LaneID', is_array = false, struct = nil}, {name = 'ScanMode', is_array = false, struct = nil},
+    {name = 'PreTap', is_array = false, struct = nil}, {name = 'PatternType', is_array = false, struct = nil},
+    {name = 'EyeDiagramType', is_array = false, struct = nil}, {name = 'PathType', is_array = false, struct = nil},
+    {name = 'WindowSize', is_array = false, struct = nil}, {name = 'Threshold', is_array = false, struct = nil},
+    {name = 'AvgSamplingCount', is_array = false, struct = nil}
+}
+
+function TSerdesEyeArgsStruct:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ChipID', self.ChipID, 'uint16', false, errs, need_convert)
+    validate.Optional(prefix .. 'MacroID', self.MacroID, 'uint16', false, errs, need_convert)
+    validate.Optional(prefix .. 'LaneID', self.LaneID, 'uint16', false, errs, need_convert)
+    validate.Optional(prefix .. 'ScanMode', self.ScanMode, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'PreTap', self.PreTap, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'PatternType', self.PatternType, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'EyeDiagramType', self.EyeDiagramType, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'PathType', self.PathType, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'WindowSize', self.WindowSize, 'uint32', false, errs, need_convert)
+    validate.Optional(prefix .. 'Threshold', self.Threshold, 'uint32', false, errs, need_convert)
+    validate.Optional(prefix .. 'AvgSamplingCount', self.AvgSamplingCount, 'uint32', false, errs, need_convert)
+
+    TSerdesEyeArgsStruct:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TSerdesEyeArgsStruct.proto_property, errs, need_convert)
+    return self
+end
+
+function TSerdesEyeArgsStruct:unpack(_)
+    return self.ChipID, self.MacroID, self.LaneID, self.ScanMode, self.PreTap, self.PatternType, self.EyeDiagramType,
+        self.PathType, self.WindowSize, self.Threshold, self.AvgSamplingCount
+end
+
+EyeDiagram.SerdesEyeArgsStruct = TSerdesEyeArgsStruct
+
+---@class EyeDiagram.GetFourEyeDiagramRsp
+---@field FourEyeDiagram EyeDiagram.FourEyeDiagramStruct
+local TGetFourEyeDiagramRsp = {}
+TGetFourEyeDiagramRsp.__index = TGetFourEyeDiagramRsp
+TGetFourEyeDiagramRsp.group = {}
+
+local function TGetFourEyeDiagramRsp_from_obj(obj)
+    obj.FourEyeDiagram = utils.from_obj(EyeDiagram.FourEyeDiagramStruct, obj.FourEyeDiagram)
+    return setmetatable(obj, TGetFourEyeDiagramRsp)
+end
+
+function TGetFourEyeDiagramRsp.new(FourEyeDiagram)
+    return TGetFourEyeDiagramRsp_from_obj({FourEyeDiagram = FourEyeDiagram})
+end
+---@param obj EyeDiagram.GetFourEyeDiagramRsp
+function TGetFourEyeDiagramRsp:init_from_obj(obj)
+    self.FourEyeDiagram = obj.FourEyeDiagram
+end
+
+function TGetFourEyeDiagramRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetFourEyeDiagramRsp.group)
+end
+
+TGetFourEyeDiagramRsp.from_obj = TGetFourEyeDiagramRsp_from_obj
+
+TGetFourEyeDiagramRsp.proto_property = {'FourEyeDiagram'}
+
+TGetFourEyeDiagramRsp.default = {EyeDiagram.FourEyeDiagramStruct.default}
+
+TGetFourEyeDiagramRsp.struct = {
+    {name = 'FourEyeDiagram', is_array = false, struct = EyeDiagram.FourEyeDiagramStruct.struct}
+}
+
+function TGetFourEyeDiagramRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    EyeDiagram.FourEyeDiagramStruct.new(self.FourEyeDiagram.Bottom, self.FourEyeDiagram.Top, self.FourEyeDiagram.Left,
+        self.FourEyeDiagram.Right):validate(prefix, errs, need_convert)
+
+    TGetFourEyeDiagramRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetFourEyeDiagramRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetFourEyeDiagramRsp:unpack(raw)
+    return utils.unpack(raw, self.FourEyeDiagram)
+end
+
+EyeDiagram.GetFourEyeDiagramRsp = TGetFourEyeDiagramRsp
+
+---@class EyeDiagram.GetFourEyeDiagramReq
+---@field SerdesEyeArgs EyeDiagram.SerdesEyeArgsStruct
+local TGetFourEyeDiagramReq = {}
+TGetFourEyeDiagramReq.__index = TGetFourEyeDiagramReq
+TGetFourEyeDiagramReq.group = {}
+
+local function TGetFourEyeDiagramReq_from_obj(obj)
+    obj.SerdesEyeArgs = utils.from_obj(EyeDiagram.SerdesEyeArgsStruct, obj.SerdesEyeArgs)
+    return setmetatable(obj, TGetFourEyeDiagramReq)
+end
+
+function TGetFourEyeDiagramReq.new(SerdesEyeArgs)
+    return TGetFourEyeDiagramReq_from_obj({SerdesEyeArgs = SerdesEyeArgs})
+end
+---@param obj EyeDiagram.GetFourEyeDiagramReq
+function TGetFourEyeDiagramReq:init_from_obj(obj)
+    self.SerdesEyeArgs = obj.SerdesEyeArgs
+end
+
+function TGetFourEyeDiagramReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TGetFourEyeDiagramReq.group)
+end
+
+TGetFourEyeDiagramReq.from_obj = TGetFourEyeDiagramReq_from_obj
+
+TGetFourEyeDiagramReq.proto_property = {'SerdesEyeArgs'}
+
+TGetFourEyeDiagramReq.default = {EyeDiagram.SerdesEyeArgsStruct.default}
+
+TGetFourEyeDiagramReq.struct = {
+    {name = 'SerdesEyeArgs', is_array = false, struct = EyeDiagram.SerdesEyeArgsStruct.struct}
+}
+
+function TGetFourEyeDiagramReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    EyeDiagram.SerdesEyeArgsStruct.new(self.SerdesEyeArgs.ChipID, self.SerdesEyeArgs.MacroID, self.SerdesEyeArgs.LaneID,
+        self.SerdesEyeArgs.ScanMode, self.SerdesEyeArgs.PreTap, self.SerdesEyeArgs.PatternType,
+        self.SerdesEyeArgs.EyeDiagramType, self.SerdesEyeArgs.PathType, self.SerdesEyeArgs.WindowSize,
+        self.SerdesEyeArgs.Threshold, self.SerdesEyeArgs.AvgSamplingCount):validate(prefix, errs, need_convert)
+
+    TGetFourEyeDiagramReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TGetFourEyeDiagramReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TGetFourEyeDiagramReq:unpack(raw)
+    return utils.unpack(raw, self.SerdesEyeArgs)
+end
+
+EyeDiagram.GetFourEyeDiagramReq = TGetFourEyeDiagramReq
 
 ---@class EyeDiagram.GetResultRsp
 ---@field Result string
@@ -243,7 +503,8 @@ EyeDiagram.StartTestReq = TStartTestReq
 
 EyeDiagram.interface = mdb.register_interface('bmc.kepler.Managers.SOC.Serdes.EyeDiagram', {}, {
     StartTest = {'a{ss}ii', 'ii', TStartTestReq, TStartTestRsp},
-    GetResult = {'a{ss}iii', 's', TGetResultReq, TGetResultRsp}
+    GetResult = {'a{ss}iii', 's', TGetResultReq, TGetResultRsp},
+    GetFourEyeDiagram = {'a{ss}(qqqyyyyyuuu)', '(iiii)', TGetFourEyeDiagramReq, TGetFourEyeDiagramRsp}
 }, {})
 
 return EyeDiagram

@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -11,6 +11,74 @@ local validate = require 'mc.validate'
 local utils = require 'mc.utils'
 
 local def_types = {}
+
+---@class def_types.DriveStartSlotConfigItem
+---@field UID string
+---@field Slot integer
+---@field ChildSlotType string
+---@field ChildSlotIndex integer[]
+---@field ChildStartSlot integer[]
+local TDriveStartSlotConfigItem = {}
+TDriveStartSlotConfigItem.__index = TDriveStartSlotConfigItem
+TDriveStartSlotConfigItem.group = {}
+
+local function TDriveStartSlotConfigItem_from_obj(obj)
+    return setmetatable(obj, TDriveStartSlotConfigItem)
+end
+
+function TDriveStartSlotConfigItem.new(UID, Slot, ChildSlotType, ChildSlotIndex, ChildStartSlot)
+    return TDriveStartSlotConfigItem_from_obj({
+        UID = UID,
+        Slot = Slot,
+        ChildSlotType = ChildSlotType,
+        ChildSlotIndex = ChildSlotIndex,
+        ChildStartSlot = ChildStartSlot
+    })
+end
+---@param obj def_types.DriveStartSlotConfigItem
+function TDriveStartSlotConfigItem:init_from_obj(obj)
+    self.UID = obj.UID
+    self.Slot = obj.Slot
+    self.ChildSlotType = obj.ChildSlotType
+    self.ChildSlotIndex = obj.ChildSlotIndex
+    self.ChildStartSlot = obj.ChildStartSlot
+end
+
+function TDriveStartSlotConfigItem:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TDriveStartSlotConfigItem.group)
+end
+
+TDriveStartSlotConfigItem.from_obj = TDriveStartSlotConfigItem_from_obj
+
+TDriveStartSlotConfigItem.proto_property = {'UID', 'Slot', 'ChildSlotType', 'ChildSlotIndex', 'ChildStartSlot'}
+
+TDriveStartSlotConfigItem.default = {'', 0, '', {}, {}}
+
+TDriveStartSlotConfigItem.struct = {
+    {name = 'UID', is_array = false, struct = nil}, {name = 'Slot', is_array = false, struct = nil},
+    {name = 'ChildSlotType', is_array = false, struct = nil}, {name = 'ChildSlotIndex', is_array = true, struct = nil},
+    {name = 'ChildStartSlot', is_array = true, struct = nil}
+}
+
+function TDriveStartSlotConfigItem:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'UID', self.UID, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'Slot', self.Slot, 'uint8', false, errs, need_convert)
+    validate.Optional(prefix .. 'ChildSlotType', self.ChildSlotType, 'string', false, errs, need_convert)
+    validate.OptionalArray(prefix .. 'ChildSlotIndex', self.ChildSlotIndex, 'uint8', false, errs, need_convert)
+    validate.OptionalArray(prefix .. 'ChildStartSlot', self.ChildStartSlot, 'uint8', false, errs, need_convert)
+
+    TDriveStartSlotConfigItem:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TDriveStartSlotConfigItem.proto_property, errs, need_convert)
+    return self
+end
+
+function TDriveStartSlotConfigItem:unpack(_)
+    return self.UID, self.Slot, self.ChildSlotType, self.ChildSlotIndex, self.ChildStartSlot
+end
+
+def_types.DriveStartSlotConfigItem = TDriveStartSlotConfigItem
 
 ---@class def_types.FileName
 ---@field key string

@@ -1427,6 +1427,13 @@
                         "usage": [
                             "CSR"
                         ]
+                    },
+                    "SlotCount": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "baseType": "U8",
+                        "default": 0
                     }
                 }
             }
@@ -2054,6 +2061,13 @@
                         "usage": [
                             "CSR"
                         ]
+                    },
+                    "SlotCount": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "baseType": "U8",
+                        "default": 0
                     }
                 }
             },
@@ -2512,6 +2526,20 @@
                 "items": {
                     "baseType": "Struct",
                     "$ref": "types.json#/defs/SlotConfig"
+                }
+            }
+        }
+    },
+    "DriveStartSlotConfig": {
+        "properties": {
+            "Configurations": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Array",
+                "items": {
+                    "baseType": "Struct",
+                    "$ref": "types.json#/defs/DriveStartSlotConfigItem"
                 }
             }
         }

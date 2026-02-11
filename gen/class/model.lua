@@ -21,6 +21,7 @@ local fan_board_class_types = require 'class.types.FanBoard'
 local riser_card_class_types = require 'class.types.RiserCard'
 local m2_transfer_card_class_types = require 'class.types.M2TransferCard'
 local board_slot_config_class_types = require 'class.types.BoardSlotConfig'
+local drive_start_slot_config_class_types = require 'class.types.DriveStartSlotConfig'
 local cpld_reset_class_types = require 'class.types.CpldReset'
 local logic_firmware_class_types = require 'class.types.LogicFirmware'
 local cpld_space_test_class_types = require 'class.types.CpldSpaceTest'
@@ -2276,6 +2277,13 @@ local HddBackplane = {
                 ['readOnly'] = true,
                 ['usage'] = {'CSR'},
                 ['validator'] = hdd_backplane_intf_types.StartSlot
+            },
+            ['SlotCount'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['usage'] = {'CSR'},
+                ['validator'] = hdd_backplane_intf_types.SlotCount
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -2344,7 +2352,10 @@ local HddBackplane = {
             ['interface_types'] = unit_intf_types
         },
         ['bmc.kepler.Systems.HddBackplane'] = {
-            ['property_defaults'] = {['StartSlot'] = hdd_backplane_intf_types.StartSlot.default[1]},
+            ['property_defaults'] = {
+                ['StartSlot'] = hdd_backplane_intf_types.StartSlot.default[1],
+                ['SlotCount'] = hdd_backplane_intf_types.SlotCount.default[1]
+            },
             ['privileges'] = {['path'] = privilege.ReadOnly},
             ['interface_types'] = hdd_backplane_intf_types
         },
@@ -3292,6 +3303,13 @@ local M2TransferCard = {
                 ['readOnly'] = true,
                 ['usage'] = {'CSR'},
                 ['validator'] = hdd_backplane_intf_types.StartSlot
+            },
+            ['SlotCount'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['usage'] = {'CSR'},
+                ['validator'] = hdd_backplane_intf_types.SlotCount
             }
         },
         ['bmc.kepler.Systems.Board.M2'] = {
@@ -3371,7 +3389,10 @@ local M2TransferCard = {
             ['interface_types'] = unit_intf_types
         },
         ['bmc.kepler.Systems.HddBackplane'] = {
-            ['property_defaults'] = {['StartSlot'] = hdd_backplane_intf_types.StartSlot.default[1]},
+            ['property_defaults'] = {
+                ['StartSlot'] = hdd_backplane_intf_types.StartSlot.default[1],
+                ['SlotCount'] = hdd_backplane_intf_types.SlotCount.default[1]
+            },
             ['interface_types'] = hdd_backplane_intf_types
         },
         ['bmc.kepler.Systems.Board.M2'] = {
@@ -4656,6 +4677,18 @@ local BoardSlotConfig = {
         ['UID'] = board_slot_config_class_types.UID.default[1],
         ['SlotConfigs'] = board_slot_config_class_types.SlotConfigs.default[1]
     }
+}
+
+local DriveStartSlotConfig = {
+    ['prop_configs'] = {
+        ['Configurations'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'Array',
+            ['items'] = {['baseType'] = 'Struct', ['$ref'] = 'types.json#/defs/DriveStartSlotConfigItem'},
+            ['validator'] = drive_start_slot_config_class_types.Configurations
+        }
+    },
+    ['default_props'] = {['Configurations'] = drive_start_slot_config_class_types.Configurations.default[1]}
 }
 
 local CpldReset = {
@@ -9443,6 +9476,7 @@ function M.init(bus)
     class('BoardNICCard', BoardNICCard):set_bus(bus)
     class('BoardPCIeCard', BoardPCIeCard):set_bus(bus)
     class('BoardSlotConfig', BoardSlotConfig):set_bus(bus)
+    class('DriveStartSlotConfig', DriveStartSlotConfig):set_bus(bus)
     class('CpldReset', CpldReset):set_bus(bus)
     class('LogicFirmware', LogicFirmware):set_bus(bus)
     class('CpldSpaceTest', CpldSpaceTest):set_bus(bus)
