@@ -67,6 +67,11 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
         <td>HDD Backplane</td>
         <td>硬盘背板</td>
     </tr>
+    <tr>
+        <td>M2TransferCard</td>
+        <td>M.2 Transfer Card</td>
+        <td>M.2 转接卡（同属背板类，与 HddBackplane 共用 StartSlot 更新逻辑）</td>
+    </tr>
 </table>
 
 [TOC]
@@ -84,8 +89,10 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
 1. 硬盘背板模型中硬盘起始槽位号由整机配置PSR的定义来更新；
 2. 整机PSR模型仅定义1个硬盘组合的起始槽位配置，具体模型定义参考示例；
 3. 通用硬件管理APP处理整机PSR定义的硬盘组合模型：
-   - 如果匹配成功且对应硬盘背板的硬盘起始槽位号为0xFF时，才更新对应的硬盘起始槽位号为PSR配置的值；
-   - 如果匹配失败且对应硬盘背板的硬盘起始槽位号为0xFF时，才更新对应的硬盘起始槽位号为0。
+   - 为兼容历史，部分硬盘背板（例如部分M2 X场景）会将`StartSlot`配置为`0xFF`，用于**保持硬盘Name/Id/NodeId按CSR中的固定配置生效**，不走`Drive.update_drive_slot_info`逻辑，本需求**不修改该语义**；
+   - 新增使用`StartSlot = 0xFE`作为“待 PSR 更新”的标志位，仅当硬盘背板起始槽位号为`0xFE`时，才参与 DriveStartSlotConfig 匹配更新；
+   - 如果匹配成功且对应硬盘背板的硬盘起始槽位号为`0xFE`时，更新对应的硬盘起始槽位号为 PSR 配置的值；
+   - 如果匹配失败或未收到配置且对应硬盘背板的硬盘起始槽位号为`0xFE`时，更新对应的硬盘起始槽位号为`0`（兜底）；`0xFF`保持为“仅 CSR 生效”的历史语义，**不参与** PSR 匹配更新。
 
 **应用场景**：用于灵活定义硬盘背板槽位。**持久化类型**：不持久化。**操作权限**：ReadOnly。
 
@@ -97,12 +104,12 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
 ### 1.2.1 核心能力
 
 1. **三时机处理机制**：在DriveStartSlotConfig对象添加、硬盘背板对象添加、PSR add_object_complete信号触发三个时机执行匹配与更新逻辑。
-2. **匹配更新策略**：对StartSlot为0xFF的硬盘背板进行匹配，匹配成功按PSR配置的ChildStartSlot更新，匹配失败或未收到配置则更新为0
+2. **匹配更新策略**：对`StartSlot`为`0xFE`的硬盘背板进行匹配，匹配成功按PSR配置的ChildStartSlot更新，匹配失败或未收到配置则更新为`0`；`StartSlot=0xFF`的背板不参与PSR匹配更新，继续沿用CSR中对Drive Name/Id/NodeId的固定配置
 3. **兜底保障**：add_object_complete作为最终兜底时机，设置psr_add_object_complete_fired标志位；背板添加时若无配置且标志位已置位则更新为0，确保add_object_complete之后才添加的背板不会永远保持StartSlot=0xFF。
 
 ### 1.2.2 处理原则
 
-- 仅当StartSlot=0xFF时参与更新，已为有效值的背板不修改
+- 仅当`StartSlot=0xFE`时参与PSR匹配更新，已为其他有效值（含0、历史配置为`0xFF`）的背板不修改
 - 无论配置到达顺序如何，三时机覆盖所有场景
 
 ## 1.3 功能场景
@@ -124,19 +131,19 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
 #### 场景1：DriveStartSlotConfig先于背板到达
 
 - 先收到DriveStartSlotConfig配置
-- 后收到HddBackplane对象（StartSlot=0xFF）
+- 后收到HddBackplane/M2TransferCard对象（StartSlot=0xFE）
 - 背板添加时遍历已添加的DriveStartSlotConfig进行匹配更新
 
 #### 场景2：背板先于DriveStartSlotConfig到达
 
-- 先收到HddBackplane对象（StartSlot=0xFF）
+- 先收到HddBackplane/M2TransferCard对象（StartSlot=0xFE）
 - 后收到DriveStartSlotConfig配置
 - 配置添加时遍历已添加的硬盘背板进行匹配更新
 
 #### 场景3：PSR add_object_complete统一处理
 
 - PSR所在position的对象添加完成
-- 遍历所有StartSlot=0xFF的背板进行统一更新
+- 遍历所有StartSlot=0xFE的背板进行统一更新
 - 有配置则匹配更新，无配置则全部更新为0
 
 #### 场景4：未收到配置或匹配超时
@@ -148,19 +155,19 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
 #### 场景5：add_object_complete之后背板才添加且无配置
 
 - add_object_complete已触发（PSR加载完成），此时无DriveStartSlotConfig
-- 之后硬盘背板对象才添加（如来自其他position、热插拔等），StartSlot=0xFF
-- 背板添加时检测到无配置，但psr_add_object_complete标志位已置位，将StartSlot更新为0，避免永远保持0xFF
+- 之后硬盘背板对象才添加（如来自其他position、热插拔等），StartSlot=0xFE
+- 背板添加时检测到无配置，但psr_add_object_complete标志位已置位，将StartSlot更新为0，避免永远保持0xFE
 
 ## 1.4 功能列表
 | 功能编号 | 功能标题 | 功能描述 |
 | ------- | ------- | -------- |
-| F1 | DriveStartSlotConfig添加时匹配更新 | DriveStartSlotConfig对象添加时，遍历已添加的硬盘背板，对StartSlot=0xFF的进行匹配，匹配成功且连续性校验通过按ChildStartSlot更新，否则更新为0 |
-| F2 | 硬盘背板添加时匹配更新 | 硬盘背板对象添加时，若StartSlot为0xFF，有配置则匹配更新；无配置时若psr_add_object_complete已触发则更新为0，否则不处理（等待时机3） |
-| F3 | PSR add_object_complete统一处理 | 监听到PSR add_object_complete时，遍历所有StartSlot为0xFF的背板，有DriveStartSlotConfig则匹配更新，无则全部更新为0 |
+| F1 | DriveStartSlotConfig添加时匹配更新 | DriveStartSlotConfig对象添加时，遍历已添加的硬盘背板，对StartSlot=0xFE的进行匹配，匹配成功且连续性校验通过按ChildStartSlot更新，否则更新为0 |
+| F2 | 硬盘背板添加时匹配更新 | 硬盘背板对象添加时，若StartSlot为0xFE，有配置则匹配更新；无配置时若psr_add_object_complete已触发则更新为0，否则不处理（等待时机3） |
+| F3 | PSR add_object_complete统一处理 | 监听到PSR add_object_complete时，遍历所有StartSlot为0xFE的背板，有DriveStartSlotConfig则匹配更新，无则全部更新为0 |
 
 # 2.功能设计
 ## 2.1 总体方案分析
-本方案在通用硬件管理APP（general_hardware）的unit_manager中扩展硬盘背板StartSlot更新逻辑，新增对整机PSR定义的DriveStartSlotConfig（硬盘组合起始槽位配置）的处理，在DriveStartSlotConfig添加、硬盘背板添加、PSR add_object_complete三个时机统一执行匹配与更新，确保StartSlot为0xFF的背板最终获得有效值。
+本方案在通用硬件管理APP（general_hardware）的unit_manager中扩展硬盘背板StartSlot更新逻辑，新增对整机PSR定义的DriveStartSlotConfig（硬盘组合起始槽位配置）的处理，在DriveStartSlotConfig添加、硬盘背板添加、PSR add_object_complete三个时机统一执行匹配与更新，确保StartSlot为0xFE的背板最终获得有效值。
 
 ### 2.1.1 方案详细设计
 #### 2.1.1.1 系统架构
@@ -176,15 +183,27 @@ classDiagram
         +on_add_object()
         +on_add_object_complete()
         +add_hddbackplane_obj_cb()
-        +add_drive_start_slot_config_cb()
-        +update_start_slot_from_config()
+        +on_add_object(DriveStartSlotConfig 分支)
+    }
+
+    class drive_start_slot_helper {
+        <<module>>
+        +find_matching_configuration_index()
+        +check_configuration_continuity()
+        +calculate_start_slot_from_config()
+        +update_backplane_start_slot_if_pending()
     }
 
     class hdd_backplane {
         +position: string
         +StartSlot: U8
         +update_start_slot_from_drive_config()
-        +match_drive_config()
+    }
+
+    class m2_transform_card {
+        +position: string
+        +StartSlot: U8
+        +update_start_slot_from_drive_config()
     }
 
     class DriveStartSlotConfig {
@@ -192,6 +211,7 @@ classDiagram
     }
     class Configuration {
         +UID: String
+        +Slot: U8
         +ChildSlotType: String
         +ChildSlotIndex: Array
         +ChildStartSlot: Array
@@ -200,7 +220,9 @@ classDiagram
 
     unit_manager "1" o-- "*" hdd_backplane : manages
     unit_manager "1" o-- "*" DriveStartSlotConfig : manages
-    hdd_backplane --> DriveStartSlotConfig : matches
+    unit_manager ..> drive_start_slot_helper : use
+    hdd_backplane ..> drive_start_slot_helper : use
+    m2_transform_card ..> drive_start_slot_helper : use
 ```
 
 ##### 2.1.1.1.2 处理流程时序图
@@ -214,23 +236,23 @@ sequenceDiagram
     Note over PSR,BP: 时机1: DriveStartSlotConfig先添加
     PSR->>UM: 添加DriveStartSlotConfig
     UM->>UM: 遍历hdd_backplanes
-    loop StartSlot=0xFF的背板
-        UM->>BP: 匹配(UID,ChildSlotType,ChildSlotIndex)
+    loop StartSlot=0xFE的背板
+        UM->>BP: update_start_slot_from_drive_config(→helper)
         alt 匹配成功
-            UM->>BP: set_prop(StartSlot, ChildStartSlot[i])
+            BP->>BP: set_prop(StartSlot, ChildStartSlot[i])
         else 匹配失败
-            UM->>BP: set_prop(StartSlot, 0)
+            BP->>BP: set_prop(StartSlot, 0)
         end
     end
 
     Note over PSR,BP: 时机2: 背板添加
-    PSR->>UM: 添加HddBackplane(StartSlot=0xFF)
-    UM->>UM: 遍历drive_start_slot_configs
+    PSR->>UM: 添加HddBackplane/M2(StartSlot=0xFE)
+    UM->>BP: update_start_slot_from_drive_config(→helper)
     alt 有配置
-        UM->>BP: 匹配并更新StartSlot
+        BP->>BP: 匹配并更新StartSlot
     else 无配置
         alt psr_add_object_complete已触发
-            UM->>BP: 更新StartSlot=0
+            BP->>BP: 更新StartSlot=0
         else 未触发
             UM->>UM: 不处理(等待时机3)
         end
@@ -239,25 +261,26 @@ sequenceDiagram
     Note over PSR,BP: 时机3: add_object_complete
     PSR->>UM: add_object_complete(psr_position)
     UM->>UM: 设置psr_add_object_complete_fired=true
-    UM->>UM: 遍历所有StartSlot=0xFF的背板
+    UM->>UM: 遍历所有StartSlot=0xFE的背板
+    UM->>BP: update_backplane_start_slot_if_pending(helper)
     alt 有DriveStartSlotConfig
-        UM->>BP: 匹配更新
+        BP->>BP: 匹配更新
     else 无DriveStartSlotConfig
-        UM->>BP: 全部更新为0
+        BP->>BP: 全部更新为0
     end
 ```
 
 #### 2.1.1.2 方案概述
 **关键点**：
-- 整机PSR模型仅定义1个硬盘组合的起始槽位配置，DriveStartSlotConfig含Configurations数组，每项通过UID、ChildSlotType、ChildSlotIndex与背板匹配，ChildStartSlot对应起始槽位值；
-- 硬盘背板StartSlot为0xFF表示无效值，需根据PSR配置更新；
-- 匹配逻辑：根据背板所在容器UID、背板Type、背板Slot与Configuration的UID、ChildSlotType、ChildSlotIndex进行匹配；
-- 更新策略：仅当StartSlot为0xFF时更新，匹配成功用ChildStartSlot，匹配失败或未收到配置用0。
+- 整机PSR模型仅定义1个硬盘组合的起始槽位配置，DriveStartSlotConfig含Configurations数组，每项通过UID、Slot、ChildSlotType、ChildSlotIndex与背板匹配，ChildStartSlot对应起始槽位值；
+- 硬盘背板StartSlot为**0xFE**表示“待 PSR 更新”，需根据 PSR 配置更新；**0xFF**表示“仅 CSR 生效”，不参与 PSR 匹配更新；
+- 匹配逻辑：根据背板所在父单板 UID、父单板 Slot、背板 Type、背板 Slot 与 Configuration 的 UID、Slot、ChildSlotType、ChildSlotIndex 进行匹配；
+- 更新策略：仅当 StartSlot 为 0xFE 时更新，匹配成功用 ChildStartSlot，匹配失败或未收到配置用 0。
 
 **实现策略**：
-1. DriveStartSlotConfig添加时：遍历已添加的硬盘背板，对StartSlot=0xFF的进行匹配并更新；
-2. 硬盘背板添加时：若StartSlot=0xFF，有配置则匹配更新；无配置时若psr_add_object_complete已触发则更新为0，否则不处理；
-3. PSR add_object_complete时：设置标志位，遍历所有StartSlot=0xFF的背板，有配置则匹配更新，无配置则全部更新为0。
+1. DriveStartSlotConfig添加时：遍历已添加的硬盘背板，对 StartSlot=0xFE 的调用背板 `update_start_slot_from_drive_config`（内部委托 drive_start_slot_helper）进行匹配并更新；
+2. 硬盘背板添加时：若 StartSlot=0xFE，有配置则匹配更新；无配置时若 psr_add_object_complete 已触发则更新为 0，否则不处理；
+3. PSR add_object_complete 时：设置标志位，遍历所有 StartSlot=0xFE 的背板，调用 drive_start_slot_helper.update_backplane_start_slot_if_pending，有配置则匹配更新，无配置则全部更新为 0。
 
 #### 2.1.1.3 开发视图
 
@@ -272,14 +295,23 @@ graph TB
             E[add_hddbackplane_obj_cb]
         end
 
-        subgraph "hdd_backplane"
+        subgraph "drive_start_slot_helper"
+            H0[drive_start_slot_helper.lua]
+            H1[find_matching_configuration_index]
+            H2[check_configuration_continuity]
+            H3[calculate_start_slot_from_config]
+            H4[update_backplane_start_slot_if_pending]
+        end
+
+        subgraph "背板 class/unit/seu"
             F[hdd_backplane.lua]
+            F2[m2_transform_card.lua]
             G[update_start_slot_from_drive_config]
         end
 
         subgraph "数据模型"
             H[DriveStartSlotConfig]
-            I[HddBackplane]
+            I[HddBackplane/M2TransferCard]
         end
 
         A --> B
@@ -287,14 +319,21 @@ graph TB
         B --> D
         B --> E
         E --> F
+        E --> F2
         F --> G
-        G --> H
-        G --> I
+        F2 --> G
+        G --> H0
+        H0 --> H1
+        H0 --> H2
+        H0 --> H3
+        H0 --> H4
+        H4 --> H
+        H4 --> I
     end
 
     subgraph "storage组件"
         S[drive_object.lua]
-        T[Drive.before_add_object<br/>等待HddBackplaneStartSlot!=0xFF并更新Id/Name/NodeId]
+        T[Drive.before_add_object<br/>循环等待HddBackplaneStartSlot从0xFE变为最终值(0或有效起始槽位)并更新Id/Name/NodeId]
     end
 
     S --> T
@@ -302,14 +341,19 @@ graph TB
 ```
 
 - **涉及模块**：general_hardware/src/lualib/unit_manager/、storage/src/lualib/drive/
-- **主要文件**：unit_manager.lua（对象回调、add_object_complete）、class/unit/seu/hdd_backplane.lua（StartSlot更新逻辑）、drive_object.lua（Drive.before_add_object中等待HddBackplaneStartSlot并更新Id/Name/NodeId）
-- **数据模型**：DriveStartSlotConfig（PSR模型，含Configurations：UID、ChildSlotType、ChildSlotIndex、ChildStartSlot）、HddBackplane（含StartSlot）、Drive（含HddBackplaneStartSlot、RelativeSlot、Id、Name、NodeId）、psr_add_object_complete_fired（布尔标志，初始化false，add_object_complete触发时置true）
-- **构建**：随general_hardware组件与storage组件构建，无新增构建依赖
+- **主要文件**：
+  - **unit_manager.lua**：on_add_object 中 DriveStartSlotConfig 分支（将配置加入 drive_start_slot_configs，object 为 nil 时不添加并打 error 日志）、add_hddbackplane_obj_cb/add_m2_transform_card_obj_cb 中调用 update_start_slot_from_drive_config、on_add_object_complete 中设置 psr_add_object_complete_fired 并遍历背板调用 helper；
+  - **drive_start_slot_helper.lua**（路径：unit_manager/drive_start_slot_helper.lua）：匹配与更新逻辑的通用辅助模块，供时机2/3复用。职责：根据 DriveStartSlotConfig 与背板/父单板属性做匹配、连续性校验、计算 StartSlot 及仅当 StartSlot=0xFE 时更新；不负责遍历背板或解析父单板，由 unit_manager 传入 parent_unit。 **DriveStartSlotConfigItem 按 types.json 下标访问**：config_item[1]=UID、[2]=Slot、[3]=ChildSlotType、[4]=ChildSlotIndex、[5]=ChildStartSlot。**get_prop/set_prop** 需传入接口参数（如 `IF_HDD_BACKPLANE` = `bmc.kepler.Systems.HddBackplane`）。接口：find_matching_configuration_index、check_configuration_continuity、calculate_start_slot_from_config、update_backplane_start_slot_if_pending；
+  - **class/unit/seu/hdd_backplane.lua、m2_transform_card.lua**：背板对象实现 update_start_slot_from_drive_config(configs, psr_fired, parent_unit)，内部委托 drive_start_slot_helper.update_backplane_start_slot_if_pending；
+  - **drive_object.lua**：Drive.before_add_object 中等待 HddBackplaneStartSlot 并更新 Id/Name/NodeId。
+- **文件名与目录说明**：辅助模块命名为 drive_start_slot_helper.lua，与“硬盘起始槽位配置”语义一致；放在 unit_manager 目录下与 unit_manager.lua 同级，因属于 unit_manager 业务下的通用逻辑且被 unit_manager 与背板类共同引用，非类定义故不放入 class/ 下。
+- **数据模型**：DriveStartSlotConfig（PSR 模型，含 Configurations：UID、Slot、ChildSlotType、ChildSlotIndex、ChildStartSlot）、HddBackplane/M2TransferCard（含 StartSlot，接口 bmc.kepler.Systems.HddBackplane 含 StartSlot、SlotCount）、Drive（含 HddBackplaneStartSlot、RelativeSlot、Id、Name、NodeId）、psr_add_object_complete_fired（布尔标志，初始化 false，add_object_complete 触发时置 true）。
+- **构建**：随 general_hardware 组件与 storage 组件构建，无新增构建依赖。
 
 #### 2.1.1.4 运行视图
 - **启动阶段**：PSR加载→对象按序添加（DriveStartSlotConfig、HddBackplane等）→各添加回调触发匹配更新
-- **PSR完成阶段**：add_object_complete信号触发→遍历StartSlot=0xFF的背板统一更新
-- **运行期**：storage组件在Drive.before_add_object流程中监听/轮询Drive.HddBackplaneStartSlot（同步语法关联的HddBackplane.StartSlot），当其不再为0xFF（含兜底为0的场景）时，按公式`Id = HddBackplaneStartSlot + RelativeSlot`动态更新Drive的Id/Name/NodeId。**当实际插装与DriveStartSlotConfig配置匹配时**，可保证对外槽位展示与配置一致；若已配置但实际插装不符合配置，则槽位展示一致性不作保证。
+- **PSR完成阶段**：add_object_complete信号触发→遍历StartSlot=0xFE的背板统一更新
+- **运行期**：storage 组件在 Drive.before_add_object 流程中监听/轮询 Drive.HddBackplaneStartSlot（同步语法关联的 HddBackplane.StartSlot），当其不再为 0xFE/0xFF（含兜底为 0 的场景）时，按公式 `Id = HddBackplaneStartSlot + RelativeSlot` 动态更新 Drive 的 Id/Name/NodeId。**当实际插装与 DriveStartSlotConfig 配置匹配时**，可保证对外槽位展示与配置一致；若已配置但实际插装不符合配置，则槽位展示一致性不作保证。
 
 ### 2.1.2 内部依赖分析
 
@@ -333,12 +377,12 @@ graph TB
 
 | 影响项 | 影响说明 | 兼容性措施 |
 | ----- | ------- | --------- |
-| 现有硬盘背板 | StartSlot已为有效值（非0xFF）的背板 | 仅更新逻辑不修改其值，跳过处理 |
-| 老版本PSR/不配置场景 | 无DriveStartSlotConfig配置 | 行为与历史保持一致：add_object_complete时将所有StartSlot=0xFF的背板更新为0，后续按既有逻辑计算Drive.Id等属性 |
-| 已配置但实际插装不符合配置 | 背板类型/槽位与DriveStartSlotConfig不匹配，或连续性校验不通过 | 仅保证StartSlot最终不为0xFF（会兜底为0）；**硬盘槽位编码一致性/连续性不作保证** |
+| 现有硬盘背板 | StartSlot 已为有效值（非 0xFE）的背板（包括历史配置为 0xFF 的场景） | 仅更新逻辑不修改其值，跳过处理；0xFF 表示“仅 CSR 生效”，不参与 PSR 匹配 |
+| 老版本 PSR/不配置场景 | 无 DriveStartSlotConfig 配置 | 行为与历史保持一致：add_object_complete 时将所有 StartSlot=0xFE 的背板更新为 0；历史为 0xFF 的背板仍保持“仅 CSR 固定配置生效”的语义 |
+| 已配置但实际插装不符合配置 | 背板类型/槽位与 DriveStartSlotConfig 不匹配，或连续性校验不通过 | 仅保证 StartSlot 最终不为 0xFE（会兜底为 0 或保持 0xFF）；**硬盘槽位编码一致性/连续性不作保证** |
 
 ### 2.1.6 定制化接口分析
-本功能依赖整机PSR配置，不涉及BMC侧定制化接口变更。空定制化条件下，若PSR无DriveStartSlotConfig，则StartSlot=0xFF的背板将被更新为0，符合默认行为。
+本功能依赖整机PSR配置，不涉及BMC侧定制化接口变更。空定制化条件下，若PSR无DriveStartSlotConfig，则StartSlot=0xFE的背板将被更新为0，历史配置为0xFF的背板保持不变，符合默认行为并兼容既有按CSR固定配置的场景。
 
 ### 2.1.7 导入导出分析
 不涉及导入导出配置，DriveStartSlotConfig由PSR下发，非用户可导入导出项。
@@ -356,12 +400,12 @@ graph TB
 
 | 用例编号 | 用例名称 | 用例描述 | 前置条件 | 执行步骤 | 预期结果 |
 | -------- | -------- | -------- | -------- | -------- | -------- |
-| UC1 | DriveStartSlotConfig先于背板到达 | 配置先添加后背板添加，验证匹配更新 | PSR加载中 | 1.收到DriveStartSlotConfig<br/>2.收到HddBackplane(StartSlot=0xFF) | 背板添加时匹配配置，StartSlot更新为ChildStartSlot或0 |
-| UC2 | 背板先于DriveStartSlotConfig到达 | 背板先添加后配置添加，验证匹配更新 | PSR加载中 | 1.收到HddBackplane(StartSlot=0xFF)<br/>2.收到DriveStartSlotConfig | 配置添加时遍历背板匹配，StartSlot更新 |
-| UC3 | PSR add_object_complete有配置 | 统一处理有配置场景 | 已有DriveStartSlotConfig和背板 | add_object_complete触发 | 所有StartSlot=0xFF的背板完成匹配更新 |
-| UC4 | PSR add_object_complete无配置 | 统一处理无配置场景 | 无DriveStartSlotConfig，有背板StartSlot=0xFF | add_object_complete触发 | 所有StartSlot=0xFF的背板更新为0 |
-| UC5 | 匹配超时/未收到配置 | 兜底场景处理 | PSR下发完成，无DriveStartSlotConfig | add_object_complete触发 | 所有StartSlot=0xFF的背板更新为0 |
-| UC6 | add_object_complete后背板才添加且无配置 | 避免StartSlot永远0xFF | add_object_complete已触发且无配置，之后背板才添加 | 1.add_object_complete触发<br/>2.背板添加(StartSlot=0xFF) | 背板添加时检测标志位，StartSlot更新为0 |
+| UC1 | DriveStartSlotConfig先于背板到达 | 配置先添加后背板添加，验证匹配更新 | PSR加载中 | 1.收到DriveStartSlotConfig<br/>2.收到HddBackplane(StartSlot=0xFE) | 背板添加时匹配配置，StartSlot更新为ChildStartSlot或0 |
+| UC2 | 背板先于DriveStartSlotConfig到达 | 背板先添加后配置添加，验证匹配更新 | PSR加载中 | 1.收到HddBackplane(StartSlot=0xFE)<br/>2.收到DriveStartSlotConfig | 配置添加时遍历背板匹配，StartSlot更新 |
+| UC3 | PSR add_object_complete有配置 | 统一处理有配置场景 | 已有DriveStartSlotConfig和背板 | add_object_complete触发 | 所有StartSlot=0xFE的背板完成匹配更新 |
+| UC4 | PSR add_object_complete无配置 | 统一处理无配置场景 | 无DriveStartSlotConfig，有背板StartSlot=0xFE | add_object_complete触发 | 所有StartSlot=0xFE的背板更新为0 |
+| UC5 | 匹配超时/未收到配置 | 兜底场景处理 | PSR下发完成，无DriveStartSlotConfig | add_object_complete触发 | 所有StartSlot=0xFE的背板更新为0 |
+| UC6 | add_object_complete后背板才添加且无配置 | 避免StartSlot永远0xFE | add_object_complete已触发且无配置，之后背板才添加 | 1.add_object_complete触发<br/>2.背板添加(StartSlot=0xFE) | 背板添加时检测标志位，StartSlot更新为0 |
 
 ### 2.1.12 装备能力差异分析
 无装备版本与Release版本能力差异，逻辑通用。
@@ -371,10 +415,10 @@ HddBackplane.StartSlot可能被storage等组件间接持久化（如通过关联
 
 ## 2.2 非功能质量属性设计
 ### 2.2.1 扩展性分析
-匹配与更新逻辑集中在unit_manager和hdd_backplane模块，后续若PSR模型扩展（如多硬盘组合配置），可在同一回调框架下扩展匹配规则，无需改动整体架构。
+匹配与更新逻辑集中在 **drive_start_slot_helper** 与 unit_manager、背板类（hdd_backplane/m2_transform_card）协作；后续若 PSR 模型扩展（如多硬盘组合配置），可在同一回调框架下于 helper 内扩展匹配规则，无需改动整体架构。
 
 ### 2.2.2 重用性分析
-匹配逻辑（背板UID/Type/Slot与Configuration的UID/ChildSlotType/ChildSlotIndex匹配）可抽象为通用函数，供DriveStartSlotConfig添加、背板添加、add_object_complete三个场景复用。
+匹配逻辑（背板所在父单板 UID/Slot、背板 Type/Slot 与 Configuration 的 UID/Slot/ChildSlotType/ChildSlotIndex 匹配及连续性校验）已抽象为 **drive_start_slot_helper** 模块，供 DriveStartSlotConfig 添加、背板添加、add_object_complete 三个场景复用；HddBackplane 与 M2TransferCard 共用同一套 helper 接口。
 
 ### 2.2.3 可测试性分析
 
@@ -418,7 +462,8 @@ HddBackplane.StartSlot可能被storage等组件间接持久化（如通过关联
 | 3 | BMC场景 | add_object_complete未触发 | 低 | 低 | 依赖框架保证PSR add_object_complete必触发 | 需确认 | - | - |
 | 4 | 服务重启 | 重启后PSR重新加载 | 无 | - | 逻辑在每次加载时执行 | - | - | - |
 | 5 | 数据获取异常状态 | DriveStartSlotConfig格式异常 | 低 | 低 | 匹配失败时更新为0 | 已考虑 | - | - |
-| 6 | add_object_complete后背板添加 | 无配置时背板StartSlot永远0xFF | 高 | 高 | psr_add_object_complete_fired标志位，背板添加时无配置且标志位已置位则更新为0 | 已实现 | - | - |
+| 6 | add_object_complete后背板添加 | 无配置时背板StartSlot永远0xFE | 高 | 高 | psr_add_object_complete_fired标志位，背板添加时无配置且标志位已置位则更新为0 | 已实现 | - | - |
+| 7 | config.mds_obj/object 为 nil | on_add_object 回调收到 nil 对象 | 低 | 低 | unit_manager 不添加并打 error；helper 打 debug 并跳过 | 已实现 | - | 见 3.1.2.6 故障排查 |
 ### 2.2.7 安全性分析
 | 安全合规项 | 是否涉及 | 现有的防护措施 |
 | --- | --- | --- |
@@ -439,33 +484,34 @@ HddBackplane.StartSlot可能被storage等组件间接持久化（如通过关联
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ 时机1: DriveStartSlotConfig对象添加                                          │
-│   遍历已添加的硬盘背板 → 对StartSlot=0xFF的进行匹配                          │
-│   → 匹配成功: StartSlot = ChildStartSlot; 匹配失败: StartSlot = 0            │
+│   仅将配置加入 drive_start_slot_configs（object 为 nil 时不添加并打 error）   │
+│   不在此处遍历背板匹配，由时机2/3 统一处理                                    │
 └─────────────────────────────────────────────────────────────────────────────┘
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ 时机2: 硬盘背板对象添加                                                       │
-│   若自身StartSlot≠0xFF → 不处理                                               │
-│   若StartSlot=0xFF → 遍历已添加的DriveStartSlotConfig                         │
+│   若自身StartSlot≠0xFE → 不处理                                               │
+│   若StartSlot=0xFE → 调用 update_start_slot_from_drive_config(→helper)        │
 │   → 有配置: 匹配成功用ChildStartSlot，匹配失败用0                              │
-│   → 无配置且psr_add_object_complete已触发: 更新为0（兜底，避免永远0xFF）       │
+│   → 无配置且psr_add_object_complete已触发: 更新为0（兜底，避免永远0xFE）       │
 │   → 无配置且psr_add_object_complete未触发: 不处理（等待时机3处理）             │
 └─────────────────────────────────────────────────────────────────────────────┘
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │ 时机3: PSR add_object_complete                                               │
-│   设置psr_add_object_complete标志位                                           │
-│   遍历所有已添加的硬盘背板，对StartSlot=0xFF的进行统一处理                     │
+│   设置psr_add_object_complete_fired=true                                     │
+│   遍历所有已添加的硬盘背板，对StartSlot=0xFE的调用 helper.                    │
+│   update_backplane_start_slot_if_pending 进行统一处理                         │
 │   → 有DriveStartSlotConfig: 匹配成功用ChildStartSlot，失败用0                  │
 │   → 无DriveStartSlotConfig: 全部更新为0                                        │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**核心原则**：仅当StartSlot=0xFF时参与更新；已为有效值的背板不修改。**兜底机制**：通过psr_add_object_complete标志位，确保在add_object_complete之后才添加的背板（且无配置时）也能被正确更新为0，避免StartSlot永远保持0xFF。
+**核心原则**：仅当 StartSlot=0xFE 时参与更新；已为有效值（含 0xFF“仅 CSR 生效”）的背板不修改。**兜底机制**：通过 psr_add_object_complete_fired 标志位，确保在 add_object_complete 之后才添加的背板（且无配置时）也能被正确更新为 0，避免 StartSlot 永远保持 0xFE。
 
 ### 3.1.2 功能详细设计
 
 #### 3.1.2.1 整机PSR模型定义（参考）
 
-**对象作用**：DriveStartSlotConfig用于确定硬盘背板的起始槽位。整机PSR模型仅定义1个硬盘组合的起始槽位配置，对象包含Configurations数组，每个配置项通过UID、ChildSlotType、ChildSlotIndex与背板匹配，ChildStartSlot数组对应各槽位的起始槽位号。
+**对象作用**：DriveStartSlotConfig用于确定硬盘背板的起始槽位。整机PSR模型仅定义1个硬盘组合的起始槽位配置，对象包含Configurations数组，每个配置项通过UID、Slot、ChildSlotType、ChildSlotIndex与背板匹配，ChildStartSlot数组对应各槽位的起始槽位号。
 
 **属性定义**：
 
@@ -474,11 +520,18 @@ HddBackplane.StartSlot可能被storage等组件间接持久化（如通过关联
 | DriveStartSlotConfig | 新增对象 | - | - | - | - | 用于确定硬盘背板的起始槽位 | 无 |
 | Configurations | 新增属性 | a | 只读 R：ReadOnly | 不持久化 | false | 硬盘背板起始槽位配置 | 无 |
 | UID | 新增属性 | s | 只读 R：ReadOnly | 不持久化 | false | 天池单板的UID | 无 |
+| Slot | 新增属性 | y | 只读 R：ReadOnly | 不持久化 | false | 上一级组件（如单板）的槽位号，用于精确匹配配置所属组件 | 无 |
 | ChildSlotType | 新增属性 | s | 只读 R：ReadOnly | 不持久化 | false | 该组件下一级硬盘背板的类型 | 无 |
 | ChildSlotIndex | 新增属性 | ay | 只读 R：ReadOnly | 不持久化 | false | 该组件下一级硬盘背板所在的槽位 | 无 |
 | ChildStartSlot | 新增属性 | ay | 只读 R：ReadOnly | 不持久化 | false | 该组件下一级硬盘背板的起始槽位 | 无 |
 
-说明：UID、ChildSlotType、ChildSlotIndex、ChildStartSlot为Configurations数组中每项配置的元素属性。
+说明：UID、Slot、ChildSlotType、ChildSlotIndex、ChildStartSlot为Configurations数组中每项配置的元素属性。
+
+**HddBackplane/M2TransferCard 私有属性 SlotCount**（接口：`bmc.kepler.Systems.HddBackplane`）：
+
+| 属性名称 | Usage | 类型 | 默认值 | 属性说明 |
+| -------- | ----- | ---- | ------ | -------- |
+| SlotCount | CSR | U8 | 0 | 硬盘背板槽位个数，用于连续性校验；相邻背板起始槽位差值需等于对应背板的 SlotCount |
 
 **对象示例**：
 
@@ -487,12 +540,14 @@ HddBackplane.StartSlot可能被storage等组件间接持久化（如通过关联
     "Configurations": [
       {
         "UID": "000XXX",
+        "Slot": 1,
         "ChildSlotType": "SEU",
         "ChildSlotIndex": [1, 2],
         "ChildStartSlot": [3, 11]
       },
       {
         "UID": "000XXX",
+        "Slot": 1,
         "ChildSlotType": "M2",
         "ChildSlotIndex": [6],
         "ChildStartSlot": [0]
@@ -501,31 +556,28 @@ HddBackplane.StartSlot可能被storage等组件间接持久化（如通过关联
 }
 ```
 
-示例说明：第一个配置表示UID为"000XXX"的天池单板（EXU）下，类型为SEU的背板槽位1、2的起始槽位分别为3、11（即槽位1背板起始3，槽位2背板起始11，若槽位1背板有8个硬盘则3+8=11，满足连续性）；第二个配置表示同单板下类型为M2的背板槽位6的起始槽位为0，为最后元素无需连续性校验。ChildSlotIndex与ChildStartSlot一一对应。
+示例说明：第一个配置表示UID为"000XXX"、Slot为1的天池单板（EXU）下，类型为SEU的背板槽位1、2的起始槽位分别为3、11（即槽位1背板起始3，槽位2背板起始11，若槽位1背板SlotCount=8则3+8=11，满足连续性）；第二个配置表示同一块单板（UID相同、Slot=1）下类型为M2的背板槽位6的起始槽位为0，为最后元素无需连续性校验。ChildSlotIndex与ChildStartSlot一一对应。
 
-**匹配规则**：背板所在容器的UID、背板类型（Type）、背板槽位（Slot）分别与Configuration的UID、ChildSlotType、ChildSlotIndex对应；匹配成功后，取ChildSlotIndex中匹配下标i对应的ChildStartSlot[i]作为StartSlot。**连续性校验**：若非最后元素，需满足 ChildStartSlot[i]+背板槽位个数==ChildStartSlot[i+1]，校验不通过视为匹配失败。
+**匹配规则**：父单板的UID、父单板的Slot、背板类型（Type）、背板槽位（Slot）分别与Configuration的UID、Slot、ChildSlotType、ChildSlotIndex对应；匹配成功后，取ChildSlotIndex中匹配下标i对应的ChildStartSlot[i]作为StartSlot。**连续性校验**：若非最后元素，需满足 DriveStartSlotConfig 中相邻背板起始槽位的差值（ChildStartSlot[i+1]-ChildStartSlot[i]）与对应背板的槽位数量（SlotCount，或 M2TransferCard 的 M2SlotMaxCount）相等，即 `ChildStartSlot[i] + 背板槽位个数 == ChildStartSlot[i+1]`，校验不通过视为匹配失败。
 
 #### 3.1.2.2 DriveStartSlotConfig对象添加时处理
 
 **输入**：新添加的DriveStartSlotConfig对象（含Configurations数组，每项含UID、ChildSlotType、ChildSlotIndex、ChildStartSlot）
 
 **处理逻辑**：
-1. 遍历`unit_manager.hdd_backplanes`中已添加的硬盘背板对象；
-2. 对每个背板，若`StartSlot == 0xFF`：
-   - 遍历Configurations，使用背板所在容器UID、背板Type、背板Slot与Configuration的UID、ChildSlotType、ChildSlotIndex匹配；
-   - 匹配成功且通过连续性校验（非最后元素时需满足 ChildStartSlot[i]+背板槽位个数==ChildStartSlot[i+1]）：`set_prop('StartSlot', ChildStartSlot[i])`；
-   - 匹配失败或连续性校验不通过：`set_prop('StartSlot', 0)`；
-3. 若`StartSlot != 0xFF`，跳过，不更新。
+1. 遍历 `unit_manager.hdd_backplanes` 中已添加的硬盘背板对象；
+2. 对每个背板，若 `StartSlot == 0xFE`：调用该背板的 `update_start_slot_from_drive_config(drive_start_slot_configs, psr_add_object_complete_fired, parent_unit)`，内部委托 `drive_start_slot_helper.update_backplane_start_slot_if_pending`。helper 使用父单板 UID/Slot、背板 Type/Slot 与 Configuration 的 UID/Slot/ChildSlotType/ChildSlotIndex 匹配，背板槽位个数从背板属性 **SlotCount**（接口 bmc.kepler.Systems.HddBackplane）获取；匹配成功且通过连续性校验则 `set_prop('StartSlot', ChildStartSlot[i])`，否则 `set_prop('StartSlot', 0)`；
+3. 若 `StartSlot ~= 0xFE`，跳过，不更新（包括历史配置为 0xFF、或已被更新为 0/其他有效值的背板）。
 
 #### 3.1.2.3 硬盘背板对象添加时处理
 
-**输入**：新添加的HddBackplane对象
+**输入**：新添加的 HddBackplane 或 M2TransferCard 对象；unit_manager 在 add_hddbackplane_obj_cb 中解析 parent_unit 并传入。
 
-**处理逻辑**：
-1. 若`self:get_prop('StartSlot') ~= 0xFF`，直接返回，不处理；
-2. 若`StartSlot == 0xFF`：
-   - **有DriveStartSlotConfig对象**：遍历Configurations进行匹配，匹配成功且通过连续性校验则`set_prop('StartSlot', ChildStartSlot[i])`，匹配失败或校验不通过则`set_prop('StartSlot', 0)`；
-   - **无DriveStartSlotConfig对象**：若`psr_add_object_complete_fired == true`，则`set_prop('StartSlot', 0)`（兜底，避免add_object_complete之后才添加的背板永远保持0xFF）；若为false，则不处理（等待时机3统一处理）。
+**处理逻辑**（在背板 `update_start_slot_from_drive_config` 内，委托 drive_start_slot_helper.update_backplane_start_slot_if_pending）：
+1. 若背板 `get_prop('StartSlot', IF_HDD_BACKPLANE) ~= 0xFE`，直接返回，不处理；
+2. 若 StartSlot == 0xFE：
+   - **有 DriveStartSlotConfig 对象**：helper 根据 parent_unit、背板 Type/Slot/SlotCount 与 Configurations 匹配（DriveStartSlotConfigItem 按下标访问），匹配成功且通过连续性校验则 `set_prop('StartSlot', ChildStartSlot[i], IF_HDD_BACKPLANE)`，匹配失败或校验不通过则 `set_prop('StartSlot', 0, IF_HDD_BACKPLANE)`；
+   - **无 DriveStartSlotConfig 对象**：若 psr_add_object_complete_fired == true，则 set_prop('StartSlot', 0)（兜底）；若为 false，则不处理（等待时机3统一处理）。
 
 #### 3.1.2.4 PSR add_object_complete时处理
 
@@ -534,71 +586,68 @@ HddBackplane.StartSlot可能被storage等组件间接持久化（如通过关联
 **处理逻辑**：
 1. 设置`psr_add_object_complete_fired = true`（供时机2中“add_object_complete之后才添加的背板”兜底使用）；
 2. 遍历所有已添加的硬盘背板对象；
-3. 对每个背板，若`StartSlot == 0xFF`：
+3. 对每个背板，若`StartSlot == 0xFE`：
    - **有DriveStartSlotConfig对象**：对每个配置进行匹配，匹配成功且通过连续性校验则`StartSlot = ChildStartSlot[i]`，匹配失败或校验不通过则`StartSlot = 0`；
    - **无DriveStartSlotConfig对象**：直接将`StartSlot`更新为`0`；
-4. 若`StartSlot != 0xFF`，跳过。
+4. 若`StartSlot ~= 0xFE`，跳过。
 
-**说明**：无论是否有DriveStartSlotConfig，最终都要将StartSlot为0xFF的背板更新为有效值；匹配则按ChildStartSlot更新，否则更新为0。标志位`psr_add_object_complete_fired`确保在add_object_complete之后才添加的背板（无配置时）也能被更新为0。
+**说明**：无论是否有 DriveStartSlotConfig，最终都要将 StartSlot 为 0xFE 的背板更新为有效值；匹配则按 ChildStartSlot 更新，否则更新为 0。标志位 psr_add_object_complete_fired 确保在 add_object_complete 之后才添加的背板（无配置时）也能被更新为 0。
 
 #### 3.1.2.5 匹配规则说明
 
 - **匹配依据**：背板所在容器的UID、背板类型（Type，如SEU、M2）、背板槽位（Slot）分别与Configuration的UID、ChildSlotType、ChildSlotIndex对应；
 - **取值规则**：ChildSlotIndex[i]与背板Slot匹配时，取ChildStartSlot[i]作为该背板的StartSlot；
-- **连续性校验**（配置合法性校验）：匹配到ChildSlotIndex[i]对应ChildStartSlot[i]时，需校验 `ChildStartSlot[i] + 硬盘背板槽位个数 == ChildStartSlot[i+1]`，确保全局槽位连续。若当前为ChildStartSlot数组最后一个元素（即无下一元素），则无需该校验。槽位个数从硬盘背板对象获取（如关联的Drive对象数量或配置的槽位数）；
+- **连续性校验**（配置合法性校验）：匹配到 ChildSlotIndex[i] 对应 ChildStartSlot[i] 时，需校验 `ChildStartSlot[i] + 背板槽位个数 == ChildStartSlot[i+1]`，即相邻背板起始槽位差值等于当前背板槽位数量。槽位个数从背板对象的 **SlotCount** 属性获取（接口 `bmc.kepler.Systems.HddBackplane`，Usage:CSR，U8，默认 0）；HddBackplane 与 M2TransferCard 均实现该接口。若 SlotCount 为 nil/0/0xff 则视为无效，不进行匹配更新。若当前为 ChildStartSlot 数组最后一个元素，则无需连续性校验。
 
 #### 3.1.2.6 超时与未收到配置场景
 
-- **整机PSR下发完还未收到DriveStartSlotConfig**：在add_object_complete时，无DriveStartSlotConfig对象，将所有StartSlot=0xFF的背板更新为0；
-- **匹配硬盘组合配置模型超时**：同上，add_object_complete作为最终兜底时机，将未匹配的StartSlot=0xFF更新为0；
-- **add_object_complete之后背板才添加且无配置**：背板可能来自其他position或热插拔，在add_object_complete之后才添加。此时无DriveStartSlotConfig，背板添加时检测到psr_add_object_complete_fired已置位，将StartSlot更新为0，避免永远保持0xFF。
+- **整机 PSR 下发完还未收到 DriveStartSlotConfig**：在 add_object_complete 时，无 DriveStartSlotConfig 对象，将所有 StartSlot=0xFE 的背板更新为 0；
+- **匹配硬盘组合配置模型超时**：同上，add_object_complete 作为最终兜底时机，将未匹配的 StartSlot=0xFE 更新为 0；
+- **add_object_complete 之后背板才添加且无配置**：背板可能来自其他 position 或热插拔，在 add_object_complete 之后才添加。此时无 DriveStartSlotConfig，背板添加时检测到 psr_add_object_complete_fired 已置位，将 StartSlot 更新为 0，避免永远保持 0xFE。
 
-#### 3.1.2.7 场景覆盖性分析（StartSlot=0xFF遗漏检查）
+#### 3.1.2.8 场景覆盖性分析（StartSlot=0xFE遗漏检查）
 
 | 序号 | 场景描述 | 时机1 | 时机2 | 时机3 | 是否覆盖 | 说明 |
 | ---- | -------- | ----- | ----- | ----- | -------- | ---- |
-| 1 | 配置先到、背板后到 | 无背板可处理 | 背板添加时有配置，匹配更新 | - | ✓ | 时机2处理 |
-| 2 | 背板先到、配置后到 | 配置添加时遍历背板匹配 | - | - | ✓ | 时机1处理 |
+| 1 | 配置先到、背板后到 | 仅加入 configs | 背板添加时有配置，匹配更新 | - | ✓ | 时机2处理 |
+| 2 | 背板先到、配置后到 | 仅加入 configs | - | add_object_complete 统一处理 | ✓ | 时机3处理 |
 | 3 | 背板与配置同批、add_object_complete有配置 | 可能已处理 | 可能已处理 | 统一处理 | ✓ | 三时机至少一处处理 |
 | 4 | add_object_complete无配置、背板已存在 | - | - | 全部更新为0 | ✓ | 时机3处理 |
 | 5 | add_object_complete无配置、背板后添加 | - | 无配置且标志位已置位→更新为0 | - | ✓ | 时机2兜底 |
 | 6 | add_object_complete有配置、背板后添加（热插拔等） | - | 有配置则匹配更新 | - | ✓ | 时机2处理 |
-| 7 | 匹配失败（UID/Type/Slot不匹配） | 更新为0 | 更新为0 | 更新为0 | ✓ | 三时机均处理 |
-| 8 | 连续性校验不通过 | 更新为0 | 更新为0 | 更新为0 | ✓ | 视为匹配失败 |
-| 9 | psr_add_object_complete未触发且无配置 | - | 不处理，等待时机3 | 触发后处理 | ✓ | 依赖框架保证psr_position的add_object_complete必触发 |
+| 7 | 匹配失败（UID/Slot/Type/Slot不匹配） | 更新为0 | 更新为0 | 更新为0 | ✓ | 三时机均处理 |
+| 8 | 连续性校验不通过（SlotCount 参与） | 更新为0 | 更新为0 | 更新为0 | ✓ | 视为匹配失败 |
+| 9 | psr_add_object_complete未触发且无配置 | - | 不处理，等待时机3 | 触发后处理 | ✓ | 依赖框架保证 psr_position 的 add_object_complete 必触发 |
 
-**前置假设**：框架保证psr_position的add_object_complete在PSR对象分发完成后必触发；若该信号因异常未触发，场景9中背板将保持0xFF，属框架级问题。
+**前置假设**：框架保证psr_position的add_object_complete在PSR对象分发完成后必触发；若该信号因异常未触发，场景9中背板将保持0xFE，属框架级问题。
 
-#### 3.1.2.8 StartSlot更新决策流程图
+#### 3.1.2.9 StartSlot更新决策流程图
 
 ```mermaid
 flowchart TD
     A[收到DriveStartSlotConfig/背板/add_object_complete] --> B{处理对象类型}
-    B -->|DriveStartSlotConfig添加| C[遍历hdd_backplanes]
-    B -->|背板添加| D{StartSlot==0xFF?}
-    B -->|add_object_complete| E[遍历所有StartSlot=0xFF的背板]
+    B -->|DriveStartSlotConfig添加| C1[加入drive_start_slot_configs]
+    B -->|背板添加| D{StartSlot==0xFE?}
+    B -->|add_object_complete| E[遍历所有StartSlot=0xFE的背板，调用helper]
 
+    C1 --> C1E[结束，时机2/3执行匹配]
     D -->|否| F[不处理]
     D -->|是| G{有DriveStartSlotConfig?}
     G -->|否| G2{psr_add_object_complete已触发?}
-    G2 -->|是| P
+    G2 -->|是| P[StartSlot=0]
     G2 -->|否| F
     G -->|是| H[遍历配置进行匹配]
-
-    C --> I{背板StartSlot==0xFF?}
-    I -->|否| J[跳过]
-    I -->|是| K[匹配UID/ChildSlotType/ChildSlotIndex]
-    H --> K
+    H --> K[匹配UID/ChildSlotType/ChildSlotIndex]
     E --> L{有DriveStartSlotConfig?}
     L -->|否| M[全部更新为0]
     L -->|是| K
 
     K --> N{匹配成功且连续性校验通过?}
     N -->|是| O[StartSlot=ChildStartSlot]
-    N -->|否| P[StartSlot=0]
+    N -->|否| P
 ```
 
-#### 3.1.2.9 Drive对象Id及相关属性更新设计
+#### 3.1.2.10 Drive对象Id及相关属性更新设计
 
 **Id计算规则**：硬盘Drive对象的`Id`由所在硬盘背板的起始槽位号和相对槽位共同决定：
 
@@ -631,7 +680,7 @@ flowchart TD
    - 若设计上HddBackplaneStartSlot在运行期可能变化（例如重新装配配置），应在对应属性变化时触发Drive.Id/Name/NodeId的重计算，保持一致性
    - 若仅在硬件发现阶段确定一次，则只需在`before_add_object`阶段处理一次即可
 
-#### 3.1.2.10 相关CSR对象动态引用约束
+#### 3.1.2.11 相关CSR对象动态引用约束
 
 硬盘背板起始槽位号动态更新后，所有“指向某个盘位”的CSR配置必须通过Drive对象的属性进行**动态引用**，禁止硬编码具体槽位号或Id。
 
@@ -663,13 +712,13 @@ flowchart TD
 DT设计参考：
 | 组件名 | 用例类型 | 测试用例描述 | 用例名称 | 预置条件 | 操作步骤 | 预期结果 |
 | --- | --- | --- | --- | --- | --- | --- |
-| general_hardware | UT | DriveStartSlotConfig先添加后背板添加，匹配成功 | test_drive_start_slot_config_first_match_ok | 无 | 1.添加DriveStartSlotConfig(Configurations含UID/SEU/ChildSlotIndex[1]/ChildStartSlot[8])<br/>2.添加HddBackplane(Slot=1,Type=SEU,StartSlot=0xFF) | HddBackplane.StartSlot=8 |
-| general_hardware | UT | 背板先添加后DriveStartSlotConfig添加，匹配成功 | test_backplane_first_then_config_match_ok | 无 | 1.添加HddBackplane(Slot=1,Type=SEU,StartSlot=0xFF)<br/>2.添加DriveStartSlotConfig(Configurations含匹配项) | HddBackplane.StartSlot=8 |
-| general_hardware | UT | add_object_complete有配置，匹配失败更新为0 | test_add_object_complete_with_config_match_fail | 有背板StartSlot=0xFF，有DriveStartSlotConfig但不匹配 | 触发PSR add_object_complete | 背板.StartSlot=0 |
-| general_hardware | UT | add_object_complete无配置，全部更新为0 | test_add_object_complete_no_config | 有背板StartSlot=0xFF，无DriveStartSlotConfig | 触发PSR add_object_complete | 所有背板.StartSlot=0 |
+| general_hardware | UT | DriveStartSlotConfig先添加后背板添加，匹配成功 | test_drive_start_slot_config_first_match_ok | 无 | 1.添加DriveStartSlotConfig(Configurations含UID/Slot/SEU/ChildSlotIndex[1]/ChildStartSlot[8])<br/>2.添加HddBackplane(Slot=1,Type=SEU,StartSlot=0xFE) | HddBackplane.StartSlot=8 |
+| general_hardware | UT | 背板先添加后DriveStartSlotConfig添加，匹配成功 | test_backplane_first_then_config_match_ok | 无 | 1.添加HddBackplane(Slot=1,Type=SEU,StartSlot=0xFE)<br/>2.添加DriveStartSlotConfig(Configurations含匹配项) | HddBackplane.StartSlot=8 |
+| general_hardware | UT | add_object_complete有配置，匹配失败更新为0 | test_add_object_complete_with_config_match_fail | 有背板StartSlot=0xFE，有DriveStartSlotConfig但不匹配 | 触发PSR add_object_complete | 背板.StartSlot=0 |
+| general_hardware | UT | add_object_complete无配置，全部更新为0 | test_add_object_complete_no_config | 有背板StartSlot=0xFE，无DriveStartSlotConfig | 触发PSR add_object_complete | 所有背板.StartSlot=0 |
 | general_hardware | UT | StartSlot已有效值不更新 | test_start_slot_valid_not_update | 背板StartSlot=4（有效值） | 添加DriveStartSlotConfig或触发add_object_complete | 背板.StartSlot仍为4 |
-| general_hardware | UT | add_object_complete后背板添加且无配置 | test_backplane_add_after_complete_no_config | add_object_complete已触发且无配置 | 1.触发add_object_complete<br/>2.添加背板(StartSlot=0xFF) | 背板添加时检测标志位，StartSlot更新为0 |
-| general_hardware | UT | 连续性校验不通过 | test_continuity_check_fail | 配置ChildStartSlot[1,2]=[3,9]，背板槽位1有8个硬盘(3+8≠9) | 匹配并校验 | 校验不通过，StartSlot更新为0 |
+| general_hardware | UT | add_object_complete后背板添加且无配置 | test_backplane_add_after_complete_no_config | add_object_complete已触发且无配置 | 1.触发add_object_complete<br/>2.添加背板(StartSlot=0xFE) | 背板添加时检测标志位，StartSlot更新为0 |
+| general_hardware | UT | 连续性校验不通过（SlotCount） | test_continuity_check_fail | 配置ChildStartSlot[1,2]=[3,9]，背板SlotCount=8(3+8≠9) | 匹配并校验 | 校验不通过，StartSlot更新为0 |
 
 #### 3.1.3.2 集成测试
 不涉及
@@ -680,10 +729,12 @@ DT设计参考：
 
 1. **三时机处理机制**：在DriveStartSlotConfig添加、硬盘背板添加、PSR add_object_complete三个时机执行匹配与更新，覆盖配置与背板任意到达顺序
 
-2. **匹配更新策略**：仅对StartSlot=0xFF的背板进行更新，匹配成功按ChildStartSlot更新，匹配失败或未收到配置则更新为0，确保所有无效值最终得到有效值
+2. **匹配更新策略**：仅对 StartSlot=0xFE 的背板进行更新，匹配成功按 ChildStartSlot 更新，匹配失败或未收到配置则更新为 0；0xFF 表示“仅 CSR 生效”，不参与 PSR 匹配，确保所有“待更新”背板最终得到有效值。
 
-3. **兜底保障**：add_object_complete作为最终兜底时机，设置psr_add_object_complete_fired标志位；背板添加时若无配置且标志位已置位则更新为0，避免add_object_complete之后才添加的背板StartSlot永远保持0xFF
+3. **兜底保障**：add_object_complete 作为最终兜底时机，设置 psr_add_object_complete_fired 标志位；背板添加时若无配置且标志位已置位则更新为 0，避免 add_object_complete 之后才添加的背板 StartSlot 永远保持 0xFE。
 
-4. **兼容性**：已为有效值的背板不修改，老版本PSR无DriveStartSlotConfig时行为明确
+4. **兼容性**：已为有效值的背板不修改，老版本 PSR 无 DriveStartSlotConfig 时行为明确。
 
-该方案提升了硬盘背板起始槽位号配置的灵活性：当**配置存在且实际插装符合配置**时，系统可根据整机PSR配置动态更新槽位号，保证硬盘槽位编码一致且连续、硬盘ID计算正确、存储管理和Redfish等北向接口展示准确；当**已配置但实际插装不符合配置**时，硬盘槽位编码无法得到保证；当**不配置**时，行为与历史功能保持一致（add_object_complete兜底将StartSlot=0xFF更新为0）。
+5. **实现结构**：匹配与更新逻辑集中在 **drive_start_slot_helper** 模块（unit_manager/drive_start_slot_helper.lua），供 DriveStartSlotConfig 添加、背板添加、add_object_complete 三时机复用；背板类（HddBackplane、M2TransferCard）通过 update_start_slot_from_drive_config 委托 helper，unit_manager 负责遍历与 parent_unit 解析。
+
+该方案提升了硬盘背板起始槽位号配置的灵活性：当**配置存在且实际插装符合配置**时，系统可根据整机 PSR 配置动态更新槽位号，保证硬盘槽位编码一致且连续、硬盘 ID 计算正确、存储管理和 Redfish 等北向接口展示准确；当**已配置但实际插装不符合配置**时，硬盘槽位编码无法得到保证；当**不配置**时，行为与历史功能保持一致（add_object_complete 兜底将 StartSlot=0xFE 更新为 0）。

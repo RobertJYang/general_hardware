@@ -13,6 +13,7 @@ local c_seu = require 'unit_manager.class.unit.seu.seu'
 local cmn = require 'common'
 local log = require 'mc.logging'
 local skynet = require 'skynet'
+local drive_start_slot_helper = require 'unit_manager.drive_start_slot_helper'
 
 ---@class HddBackplane: SEU @硬盘背板
 local c_hdd_backplane = class(c_seu)
@@ -89,6 +90,16 @@ function c_hdd_backplane:update_slot_info(board_slot_configs)
         end
         ::next::
     end
+end
+
+---时机2：背板添加时，根据 DriveStartSlotConfig 更新 StartSlot
+---@param drive_start_slot_configs table DriveStartSlotConfig 对象列表
+---@param psr_add_object_complete_fired boolean add_object_complete 是否已触发
+---@param parent_unit table 上一级单板对象
+function c_hdd_backplane:update_start_slot_from_drive_config(drive_start_slot_configs,
+    psr_add_object_complete_fired, parent_unit)
+    drive_start_slot_helper.update_backplane_start_slot_if_pending(self, drive_start_slot_configs,
+        psr_add_object_complete_fired, parent_unit)
 end
 
 return c_hdd_backplane

@@ -646,6 +646,33 @@ function TestUnitManager:test_on_add_object_complete()
     client.PFirmwareInventoryFirmwareInventoryAdd = temp_func
 end
 
+function TestUnitManager:test_on_add_object_drive_start_slot_config_nil_object()
+    unit_manager.drive_start_slot_configs = {}
+    unit_manager:on_add_object('DriveStartSlotConfig', nil, '0101')
+    lu.assertEquals(#unit_manager.drive_start_slot_configs, 1)
+    unit_manager.drive_start_slot_configs = {}
+end
+
+function TestUnitManager:test_on_add_object_drive_start_slot_config_valid_object()
+    unit_manager.drive_start_slot_configs = {}
+    local mds_obj = {Configurations = {}}
+    unit_manager:on_add_object('DriveStartSlotConfig', mds_obj, '0101')
+    lu.assertEquals(#unit_manager.drive_start_slot_configs, 1)
+    lu.assertEquals(unit_manager.drive_start_slot_configs[1].mds_obj, mds_obj)
+    lu.assertEquals(unit_manager.drive_start_slot_configs[1].position, '0101')
+    lu.assertEquals(unit_manager.psr_position, '0101')
+end
+
+function TestUnitManager:test_on_delete_object_drive_start_slot_config()
+    unit_manager.drive_start_slot_configs = {
+        {mds_obj = {}, position = '0101'},
+        {mds_obj = {}, position = '0102'}
+    }
+    unit_manager:on_delete_object('DriveStartSlotConfig', nil, '0101')
+    lu.assertEquals(#unit_manager.drive_start_slot_configs, 1)
+    lu.assertEquals(unit_manager.drive_start_slot_configs[1].position, '0102')
+end
+
 function TestUnitManager:test_get_node_id()
     local node_id
 
