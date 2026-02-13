@@ -21,6 +21,8 @@ local c_peu_board = require 'unit_manager.class.unit.peu.peu_board'
 local c_logic_fw = require 'unit_manager.class.logic_fw.fw_init'
 local c_m2_transform_card = require 'unit_manager.class.unit.seu.m2_transform_card'
 local drive_start_slot_helper = require 'unit_manager.drive_start_slot_helper'
+local c_uninterface_card = require 'unit_manager.class.unit.ubinterface.ub_interface_card'
+local c_ubport_service = require 'unit_manager.class.unit.ubinterface.ubport_service'
 local cmn = require 'common'
 local file_sec = require 'utils.file'
 local utils = require 'mc.utils'
@@ -231,6 +233,17 @@ function unit_manager:delete_m2_transform_card_obj_cb(object, position)
     self.unit_collection[position] = nil
 end
 
+function unit_manager:add_ubinterfacecard_obj_cb(object, position)
+    local obj = c_uninterface_card.new(self.bus, object, position, self.db)
+    table.insert(self.ubinterface_cards, obj)
+    self.device_names[position] = obj:get_prop('DeviceName')
+end
+
+function unit_manager:delete_ubinterfacecard_obj_cb(object, position)
+    cmn.remove_ele_by_position(self.ubinterface_cards, position)
+    self.device_names[position] = nil
+end
+
 -- 需要记录插拔操作日志的板卡类别
 local operation_log_classes = {
     ['CpuBoard'] = true,
@@ -278,6 +291,12 @@ function unit_manager:on_add_object(class_name, object, position)
             table.insert(self.drive_start_slot_configs, obj)
             self.psr_position = position
             -- 不在配置添加时进行匹配更新，仅在 PSR add_object_complete 时统一处理
+        end,
+        ['UBInterfaceCard'] = function ()
+            self:add_ubinterfacecard_obj_cb(object, position)
+        end,
+        ['UBPort'] = function ()
+            self.ubport_service:on_add_object(class_name, object, position)
         end,
         ['LogicFirmware'] = function ()
             cmn.skynet.fork(function ()
@@ -351,6 +370,12 @@ function unit_manager:on_delete_object(class_name, object, position)
         end,
         ['DriveStartSlotConfig'] = function ()
             cmn.remove_ele_by_position(self.drive_start_slot_configs, position)
+        end,
+        ['UBInterfaceCard'] = function ()
+            self:delete_ubinterfacecard_obj_cb(object, position)
+        end,
+        ['UBPort'] = function ()
+            self.ubport_service:on_delete_object(class_name, object, position)
         end,
         ['LogicFirmware'] = function ()
             self:unregister_cpld_firmware_info(position)
@@ -707,6 +732,7 @@ function unit_manager:init(bus, db)
     self.psr_position = nil
     self.exp_board_position = {}
     self.cpu_board_position = {}
+    self.ubinterface_cards = {}
     self.boards_absent = {}
     self.npu_vrd_monitor_task = false
     self.npu_log_dump_mcu_error_task_flag = false
@@ -729,6 +755,7 @@ function unit_manager:init(bus, db)
     cmn.skynet.fork(function()
         self:start_serial_riser_mcu_status_task()
     end)
+    self.ubport_service = c_ubport_service.new()
     log:notice('[unit_manager] init finished.')
 end
 

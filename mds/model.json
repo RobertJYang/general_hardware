@@ -5293,5 +5293,206 @@
                 }
             }
         }
+    },
+    "UBInterfaceCard": {
+        "path": "/bmc/kepler/Chassis/:ChassisId/UBInterfaceCards/:Id",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Systems.Board": {
+                "properties": {
+                    "Slot": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Number": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Position": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Name": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "ProductName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SilkText": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Manufacturer": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Description": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PartNumber": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PcbVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "SRVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MCUVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "LogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "PowerWatts": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "options": {
+                            "volatile": true
+                        }
+                    },
+                    "RunningStatus": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "FruID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "DeviceName": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "BoardType": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "NodeId": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefComponent": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "RefFru": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "CpldStatus": {
+                        "usage": [
+                            "CSR", "SHM"
+                        ]
+                    },
+                    "MultiLogicVersion": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "MultiLogicUnit": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            },
+            "bmc.kepler.Systems.Board.Unit": {
+                "properties": {
+                    "UID": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    },
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    "UBPort": {
+        "path": ":parent/Ports/:Id",
+        "parent": "UBInterfaceCard",
+        "privilege": ["ReadOnly"],
+        "interfaces": {
+            "bmc.kepler.Chassis.UBPort": {
+                "properties": {
+                    "LinkStatus": {
+                        "default": "nolink"
+                    },
+                    "PortId": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": 1
+                    },
+                    "LinkStatusFromSMC": {
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": 255
+                    }
+                }
+            },
+            "bmc.kepler.Chassis.UBPort.Status": {
+                "properties": {
+                    "CableDetection": {
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ],
+                            "write": [
+                                "BasicSetting"
+                            ]
+                        },
+                        "usage": [
+                            "CSR"
+                        ],
+                        "default": 0
+                    }
+                }
+            }
+        }
     }
 }

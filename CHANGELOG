@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.7] -2026-02-13
+新增UB接口卡适配
+
 ## [1.100.6] -2026-02-12
 支持硬盘背板起始槽位号自动匹配
 
