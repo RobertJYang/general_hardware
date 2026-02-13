@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.6] -2026-02-12
+支持硬盘背板起始槽位号自动匹配
+
 ## [1.100.5] -2026-02-11
 自动生成：新增DriveStartSlotConfig对象,SlotCount属性
 

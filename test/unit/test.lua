@@ -32,6 +32,7 @@ require 'test_fw_info_collector'
 require 'mcu'
 require "retimer_service"
 require 'unit_manager.test_unit_manager'
+require 'unit_manager.test_drive_start_slot_helper'
 require 'gpu_service'
 require 'npu_service'
 require 'test_security_module.test_security_object'

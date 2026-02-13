@@ -20,6 +20,7 @@ local c_psu_board = require 'unit_manager.class.unit.psu.psu_board'
 local c_peu_board = require 'unit_manager.class.unit.peu.peu_board'
 local c_logic_fw = require 'unit_manager.class.logic_fw.fw_init'
 local c_m2_transform_card = require 'unit_manager.class.unit.seu.m2_transform_card'
+local drive_start_slot_helper = require 'unit_manager.drive_start_slot_helper'
 local cmn = require 'common'
 local file_sec = require 'utils.file'
 local utils = require 'mc.utils'
@@ -31,7 +32,6 @@ local fpga_signal = require 'unit_manager.class.logic_fw.fpga.fpga_signal'
 local ipmi = require 'ipmi'
 local imu_cmd = require 'imu_cmd'
 local skynet = require 'skynet'
-local defs = require 'unit_manager.class.logic_fw.comm_defs'
 local base_messages = require 'messages.base'
 local NPU_REGION_TYPE<const> = 2
 local comp_code = ipmi.types.Cc
@@ -139,6 +139,9 @@ function unit_manager:add_hddbackplane_obj_cb(object, position)
     table.insert(self.hdd_backplanes, obj)
     obj:update_slot_info(self.board_slot_configs)
     obj:update_start_slot(self.customize_sign)
+    local parent = self:get_board_obj_by_position(string.sub(position, 1, -3))
+    obj:update_start_slot_from_drive_config(self.drive_start_slot_configs,
+        self.psr_add_object_complete_fired, parent)
     self:task_set_ref_mcu_obj(obj)
     self.device_names[position] = obj:get_prop('DeviceName')
     self.unit_collection[position] = obj
@@ -213,6 +216,9 @@ end
 function unit_manager:add_m2_transform_card_obj_cb(object, position)
     local obj = c_m2_transform_card.new(self.bus, object, position, self.db)
     table.insert(self.m2_transform_cards, obj)
+    local parent = self:get_board_obj_by_position(string.sub(position, 1, -3))
+    obj:update_start_slot_from_drive_config(self.drive_start_slot_configs,
+        self.psr_add_object_complete_fired, parent)
     self:task_set_ref_mcu_obj(obj)
     obj:task_update()
     self.device_names[position] = obj:get_prop('DeviceName')
@@ -266,6 +272,12 @@ function unit_manager:on_add_object(class_name, object, position)
             local obj = {mds_obj = object, position = position}
             table.insert(self.board_slot_configs, obj)
             self.psr_position = position
+        end,
+        ['DriveStartSlotConfig'] = function ()
+            local obj = {mds_obj = object, position = position}
+            table.insert(self.drive_start_slot_configs, obj)
+            self.psr_position = position
+            -- 不在配置添加时进行匹配更新，仅在 PSR add_object_complete 时统一处理
         end,
         ['LogicFirmware'] = function ()
             cmn.skynet.fork(function ()
@@ -336,6 +348,9 @@ function unit_manager:on_delete_object(class_name, object, position)
         end,
         ['BoardSlotConfig'] = function ()
             cmn.remove_ele_by_position(self.board_slot_configs, position)
+        end,
+        ['DriveStartSlotConfig'] = function ()
+            cmn.remove_ele_by_position(self.drive_start_slot_configs, position)
         end,
         ['LogicFirmware'] = function ()
             self:unregister_cpld_firmware_info(position)
@@ -450,9 +465,21 @@ end
 function unit_manager:on_add_object_complete(position)
     -- 更新硬盘背板槽位信息
     if self.psr_position == position then
+        self.psr_add_object_complete_fired = true
         cmn.skynet.fork(function ()
             for _, obj in pairs(self.hdd_backplanes) do
                 obj:update_slot_info(self.board_slot_configs)
+            end
+            -- 时机3：add_object_complete 兜底处理所有 StartSlot=0xFE 的背板
+            for _, bp in pairs(self.hdd_backplanes) do
+                local parent = self:get_board_obj_by_position(string.sub(bp.position, 1, -3))
+                drive_start_slot_helper.update_backplane_start_slot_if_pending(bp, self.drive_start_slot_configs or {},
+                    true, parent)
+            end
+            for _, bp in pairs(self.m2_transform_cards) do
+                local parent = self:get_board_obj_by_position(string.sub(bp.position, 1, -3))
+                drive_start_slot_helper.update_backplane_start_slot_if_pending(bp, self.drive_start_slot_configs or {},
+                    true, parent)
             end
         end)
     end
@@ -674,6 +701,8 @@ function unit_manager:init(bus, db)
     self.m2_transform_cards = {}
     self.device_names = {}
     self.board_slot_configs = {}
+    self.drive_start_slot_configs = {}
+    self.psr_add_object_complete_fired = false
     self.logic_fw = {}
     self.psr_position = nil
     self.exp_board_position = {}
