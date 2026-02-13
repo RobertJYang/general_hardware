@@ -82,6 +82,8 @@ local power_intf_types = require 'general_hardware.json_types.Power'
 local status_intf_types = require 'general_hardware.json_types.Status'
 local maintenance_intf_types = require 'general_hardware.json_types.Maintenance'
 local smc_firmware_status_intf_types = require 'general_hardware.json_types.SmcFirmwareStatus'
+local ub_port_intf_types = require 'general_hardware.json_types.UBPort'
+local ub_port_status_intf_types = require 'general_hardware.json_types.UBPortStatus'
 
 local GPUs = {
     ['mdb_prop_configs'] = {
@@ -9458,6 +9460,364 @@ local SmcFirmwareStatus = {
     })
 }
 
+local UBInterfaceCard = {
+    ['mdb_prop_configs'] = {
+        ['bmc.kepler.Systems.Board'] = {
+            ['Slot'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.Slot
+            },
+            ['Number'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.Number
+            },
+            ['Position'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.Position
+            },
+            ['Name'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.Name
+            },
+            ['ProductName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.ProductName
+            },
+            ['SilkText'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.SilkText
+            },
+            ['Manufacturer'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.Manufacturer
+            },
+            ['Description'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.Description
+            },
+            ['BoardID'] = {
+                ['baseType'] = 'U16',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.BoardID
+            },
+            ['PartNumber'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.PartNumber
+            },
+            ['PcbVersion'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.PcbVersion
+            },
+            ['LogicVersion'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.LogicVersion
+            },
+            ['SRVersion'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.SRVersion
+            },
+            ['MCUVersion'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.MCUVersion
+            },
+            ['LogicUnit'] = {
+                ['baseType'] = 'U32',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.LogicUnit
+            },
+            ['PowerWatts'] = {
+                ['baseType'] = 'U32',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false', ['volatile'] = true},
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.PowerWatts
+            },
+            ['RunningStatus'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.RunningStatus
+            },
+            ['FruID'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.FruID
+            },
+            ['DeviceName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.DeviceName
+            },
+            ['BoardType'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.BoardType
+            },
+            ['NodeId'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.NodeId
+            },
+            ['RefComponent'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.RefComponent
+            },
+            ['RefFru'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.RefFru
+            },
+            ['CpldStatus'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR', 'SHM'},
+                ['validator'] = board_intf_types.CpldStatus
+            },
+            ['MultiLogicVersion'] = {
+                ['baseType'] = 'Dictionary',
+                ['readOnly'] = true,
+                ['$ref'] = '#/defs/LogicVerObject',
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.MultiLogicVersion
+            },
+            ['MultiLogicUnit'] = {
+                ['baseType'] = 'Dictionary',
+                ['readOnly'] = true,
+                ['$ref'] = '#/defs/LogicUnitObject',
+                ['usage'] = {'CSR'},
+                ['validator'] = board_intf_types.MultiLogicUnit
+            },
+            ['PSIPVersion'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['validator'] = board_intf_types.PSIPVersion
+            },
+            ['SerialNumber'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['validator'] = board_intf_types.SerialNumber
+            }
+        },
+        ['bmc.kepler.Systems.Board.Unit'] = {
+            ['UID'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = unit_intf_types.UID
+            },
+            ['Type'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = unit_intf_types.Type
+            },
+            ['HWSRVersion'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['validator'] = unit_intf_types.HWSRVersion
+            },
+            ['CurrentUpgradeStatus'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['validator'] = unit_intf_types.CurrentUpgradeStatus
+            }
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['ClassName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['validator'] = properties_intf_types.ClassName
+            },
+            ['ObjectName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['validator'] = properties_intf_types.ObjectName
+            },
+            ['ObjectIdentifier'] = {
+                ['baseType'] = 'Struct',
+                ['$ref'] = '#/defs/StructIdentifier',
+                ['readOnly'] = true,
+                ['validator'] = properties_intf_types.ObjectIdentifier
+            }
+        }
+    },
+    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Chassis/:ChassisId/UBInterfaceCards/:Id'),
+    ['new_mdb_objects'] = mdb.new_objects_builder({
+        ['bmc.kepler.Systems.Board'] = {
+            ['property_defaults'] = {
+                ['Slot'] = board_intf_types.Slot.default[1],
+                ['Number'] = board_intf_types.Number.default[1],
+                ['Position'] = board_intf_types.Position.default[1],
+                ['Name'] = board_intf_types.Name.default[1],
+                ['ProductName'] = board_intf_types.ProductName.default[1],
+                ['SilkText'] = board_intf_types.SilkText.default[1],
+                ['Manufacturer'] = board_intf_types.Manufacturer.default[1],
+                ['Description'] = board_intf_types.Description.default[1],
+                ['BoardID'] = board_intf_types.BoardID.default[1],
+                ['PartNumber'] = board_intf_types.PartNumber.default[1],
+                ['PcbVersion'] = board_intf_types.PcbVersion.default[1],
+                ['LogicVersion'] = board_intf_types.LogicVersion.default[1],
+                ['SRVersion'] = board_intf_types.SRVersion.default[1],
+                ['MCUVersion'] = board_intf_types.MCUVersion.default[1],
+                ['LogicUnit'] = board_intf_types.LogicUnit.default[1],
+                ['PowerWatts'] = board_intf_types.PowerWatts.default[1],
+                ['RunningStatus'] = board_intf_types.RunningStatus.default[1],
+                ['FruID'] = board_intf_types.FruID.default[1],
+                ['DeviceName'] = board_intf_types.DeviceName.default[1],
+                ['BoardType'] = board_intf_types.BoardType.default[1],
+                ['NodeId'] = board_intf_types.NodeId.default[1],
+                ['RefComponent'] = board_intf_types.RefComponent.default[1],
+                ['RefFru'] = board_intf_types.RefFru.default[1],
+                ['CpldStatus'] = board_intf_types.CpldStatus.default[1],
+                ['MultiLogicVersion'] = board_intf_types.MultiLogicVersion.default[1],
+                ['MultiLogicUnit'] = board_intf_types.MultiLogicUnit.default[1],
+                ['PSIPVersion'] = board_intf_types.PSIPVersion.default[1],
+                ['SerialNumber'] = board_intf_types.SerialNumber.default[1]
+            },
+            ['privileges'] = {['path'] = privilege.ReadOnly},
+            ['interface_types'] = board_intf_types
+        },
+        ['bmc.kepler.Systems.Board.Unit'] = {
+            ['property_defaults'] = {
+                ['UID'] = unit_intf_types.UID.default[1],
+                ['Type'] = unit_intf_types.Type.default[1],
+                ['HWSRVersion'] = unit_intf_types.HWSRVersion.default[1],
+                ['CurrentUpgradeStatus'] = unit_intf_types.CurrentUpgradeStatus.default[1]
+            },
+            ['privileges'] = {['path'] = privilege.ReadOnly},
+            ['interface_types'] = unit_intf_types
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['property_defaults'] = {
+                ['ClassName'] = properties_intf_types.ClassName.default[1],
+                ['ObjectName'] = properties_intf_types.ObjectName.default[1],
+                ['ObjectIdentifier'] = properties_intf_types.ObjectIdentifier.default[1]
+            },
+            ['privileges'] = {['path'] = privilege.ReadOnly},
+            ['interface_types'] = properties_intf_types
+        }
+    })
+}
+
+local UBPort = {
+    ['mdb_prop_configs'] = {
+        ['bmc.kepler.Chassis.UBPort'] = {
+            ['LinkStatus'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'true'},
+                ['enum'] = {'nolink', 'linkup', 'linkdown'},
+                ['default'] = 'nolink',
+                ['validator'] = ub_port_intf_types.LinkStatus
+            },
+            ['PortId'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['usage'] = {'CSR'},
+                ['default'] = 1,
+                ['validator'] = ub_port_intf_types.PortId
+            },
+            ['LinkStatusFromSMC'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = true,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['usage'] = {'CSR'},
+                ['default'] = 255,
+                ['validator'] = ub_port_intf_types.LinkStatusFromSMC
+            }
+        },
+        ['bmc.kepler.Chassis.UBPort.Status'] = {
+            ['CableDetection'] = {
+                ['baseType'] = 'U8',
+                ['readOnly'] = false,
+                ['options'] = {['emitsChangedSignal'] = 'true'},
+                ['usage'] = {'CSR'},
+                ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'BasicSetting'}},
+                ['validator'] = ub_port_status_intf_types.CableDetection
+            }
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['ClassName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['validator'] = properties_intf_types.ClassName
+            },
+            ['ObjectName'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['validator'] = properties_intf_types.ObjectName
+            },
+            ['ObjectIdentifier'] = {
+                ['baseType'] = 'Struct',
+                ['$ref'] = '#/defs/StructIdentifier',
+                ['readOnly'] = true,
+                ['validator'] = properties_intf_types.ObjectIdentifier
+            }
+        }
+    },
+    ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Chassis/:ChassisId/UBInterfaceCards/:Id1/Ports/:Id2'),
+    ['new_mdb_objects'] = mdb.new_objects_builder({
+        ['bmc.kepler.Chassis.UBPort'] = {
+            ['property_defaults'] = {['LinkStatus'] = 'nolink', ['PortId'] = 1, ['LinkStatusFromSMC'] = 255},
+            ['privileges'] = {['path'] = privilege.ReadOnly},
+            ['interface_types'] = ub_port_intf_types
+        },
+        ['bmc.kepler.Chassis.UBPort.Status'] = {
+            ['property_defaults'] = {['CableDetection'] = ub_port_status_intf_types.CableDetection.default[1]},
+            ['privileges'] = {
+                ['path'] = privilege.ReadOnly,
+                ['props'] = {['CableDetection'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.BasicSetting}}
+            },
+            ['interface_types'] = ub_port_status_intf_types
+        },
+        ['bmc.kepler.Object.Properties'] = {
+            ['property_defaults'] = {
+                ['ClassName'] = properties_intf_types.ClassName.default[1],
+                ['ObjectName'] = properties_intf_types.ObjectName.default[1],
+                ['ObjectIdentifier'] = properties_intf_types.ObjectIdentifier.default[1]
+            },
+            ['privileges'] = {['path'] = privilege.ReadOnly},
+            ['interface_types'] = properties_intf_types
+        }
+    })
+}
+
 local M = {}
 
 function M.init(bus)
@@ -9509,6 +9869,8 @@ function M.init(bus)
     class('MaintenanceCsr', MaintenanceCsr):set_bus(bus)
     class('VRDFirmware', VRDFirmware):set_bus(bus)
     class('SmcFirmwareStatus', SmcFirmwareStatus):set_bus(bus)
+    class('UBInterfaceCard', UBInterfaceCard):set_bus(bus)
+    class('UBPort', UBPort):set_bus(bus)
 end
 
 -- The callback needs to be registered during app initialization

@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -56,6 +56,8 @@ local PowerTypes = require 'general_hardware.json_types.Power'
 local StatusTypes = require 'general_hardware.json_types.Status'
 local MaintenanceTypes = require 'general_hardware.json_types.Maintenance'
 local SmcFirmwareStatusTypes = require 'general_hardware.json_types.SmcFirmwareStatus'
+local UBPortTypes = require 'general_hardware.json_types.UBPort'
+local UBPortStatusTypes = require 'general_hardware.json_types.UBPortStatus'
 
 local GPUs = mdb.register_object('/bmc/kepler/Systems/:SystemId/Processors/GPU', {
     {name = 'bmc.kepler.Systems.Processor.ProcessorMetrics', interface = ProcessorMetricsTypes.interface},
@@ -410,6 +412,26 @@ function SmcFirmwareStatus:ctor(SystemId)
     self.path = '/bmc/kepler/Release/Systems/' .. SystemId .. '/Smc'
 end
 
+local UBInterfaceCard = mdb.register_object('/bmc/kepler/Chassis/:ChassisId/UBInterfaceCards/:Id', {
+    {name = 'bmc.kepler.Systems.Board', interface = BoardTypes.interface},
+    {name = 'bmc.kepler.Systems.Board.Unit', interface = UnitTypes.interface},
+    {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
+})
+
+function UBInterfaceCard:ctor(ChassisId, Id)
+    self.path = '/bmc/kepler/Chassis/' .. ChassisId .. '/UBInterfaceCards/' .. Id
+end
+
+local UBPort = mdb.register_object('/bmc/kepler/Chassis/:ChassisId/UBInterfaceCards/:Id1/Ports/:Id2', {
+    {name = 'bmc.kepler.Chassis.UBPort', interface = UBPortTypes.interface},
+    {name = 'bmc.kepler.Chassis.UBPort.Status', interface = UBPortStatusTypes.interface},
+    {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
+})
+
+function UBPort:ctor(ChassisId, Id1, Id2)
+    self.path = '/bmc/kepler/Chassis/' .. ChassisId .. '/UBInterfaceCards/' .. Id1 .. '/Ports/' .. Id2
+end
+
 local model = require 'class.model'
 
 local general_hardware_service = class(app_base.Service)
@@ -589,6 +611,16 @@ end
 function general_hardware_service:CreateSmcFirmwareStatus(SystemId, prop_setting_cb)
     local path = '/bmc/kepler/Release/Systems/' .. SystemId .. '/Smc'
     return object_manage.create_object('SmcFirmwareStatus', path, path, prop_setting_cb)
+end
+
+function general_hardware_service:CreateUBInterfaceCard(ChassisId, Id, prop_setting_cb)
+    local path = '/bmc/kepler/Chassis/' .. ChassisId .. '/UBInterfaceCards/' .. Id
+    return object_manage.create_object('UBInterfaceCard', path, path, prop_setting_cb)
+end
+
+function general_hardware_service:CreateUBPort(ChassisId, Id1, Id2, prop_setting_cb)
+    local path = '/bmc/kepler/Chassis/' .. ChassisId .. '/UBInterfaceCards/' .. Id1 .. '/Ports/' .. Id2
+    return object_manage.create_object('UBPort', path, path, prop_setting_cb)
 end
 
 function general_hardware_service:ImplGPUsProcessorMetricsSetBandwidthThreshold(cb)

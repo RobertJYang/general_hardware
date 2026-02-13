@@ -8368,6 +8368,394 @@
             "type": "object",
             "interfaces": {},
             "additionalProperties": false
+        },
+        "UBInterfaceCard": {
+            "properties": {
+                "Slot": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
+                        }
+                    ]
+                },
+                "Number": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
+                        }
+                    ]
+                },
+                "Position": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1"
+                        }
+                    ]
+                },
+                "Name": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BC83AMDAA"
+                        }
+                    ]
+                },
+                "ProductName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "SilkText": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "Manufacturer": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "Huawei"
+                        }
+                    ]
+                },
+                "Description": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CPUboard"
+                        }
+                    ]
+                },
+                "BoardID": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U16"
+                        },
+                        {
+                            "example": "65535"
+                        }
+                    ]
+                },
+                "PartNumber": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "5104-00706"
+                        }
+                    ]
+                },
+                "PcbVersion": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": ".A"
+                        }
+                    ]
+                },
+                "LogicVersion": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "7.00"
+                        }
+                    ]
+                },
+                "SRVersion": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "3.32"
+                        }
+                    ]
+                },
+                "MCUVersion": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0.02.046"
+                        }
+                    ]
+                },
+                "LogicUnit": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        },
+                        {
+                            "example": 6288
+                        }
+                    ]
+                },
+                "PowerWatts": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "false",
+                                "volatile": true
+                            },
+                            "example": 0
+                        }
+                    ]
+                },
+                "RunningStatus": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 1
+                        }
+                    ]
+                },
+                "FruID": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 3
+                        }
+                    ]
+                },
+                "DeviceName": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard1"
+                        }
+                    ]
+                },
+                "BoardType": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "CpuBoard"
+                        }
+                    ]
+                },
+                "NodeId": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU1CpuBoard1"
+                        }
+                    ]
+                },
+                "RefComponent": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "RefFru": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "CpldStatus": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "example": 0
+                        }
+                    ]
+                },
+                "MultiLogicVersion": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Dictionary"
+                        },
+                        {
+                            "$ref": "#/defs/LogicVerObject",
+                            "example": "2 CPLD17.00 CPLD2 7.00"
+                        }
+                    ],
+                    "$ref": "#/structs/LogicVerObject"
+                },
+                "MultiLogicUnit": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Dictionary"
+                        },
+                        {
+                            "$ref": "#/defs/LogicUnitObject",
+                            "example": "2 CPLD1 6288 CPLD2 6288"
+                        }
+                    ],
+                    "$ref": "#/structs/LogicUnitObject"
+                },
+                "UID": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "0000000001020302031825"
+                        }
+                    ]
+                },
+                "Type": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {
+                "bmc.kepler.Systems.Board": [
+                    "Slot",
+                    "Number",
+                    "Position",
+                    "Name",
+                    "ProductName",
+                    "SilkText",
+                    "Manufacturer",
+                    "Description",
+                    "BoardID",
+                    "PartNumber",
+                    "PcbVersion",
+                    "LogicVersion",
+                    "SRVersion",
+                    "MCUVersion",
+                    "LogicUnit",
+                    "PowerWatts",
+                    "RunningStatus",
+                    "FruID",
+                    "DeviceName",
+                    "BoardType",
+                    "NodeId",
+                    "RefComponent",
+                    "RefFru",
+                    "CpldStatus",
+                    "MultiLogicVersion",
+                    "MultiLogicUnit",
+                    "PSIPVersion",
+                    "SerialNumber"
+                ],
+                "bmc.kepler.Systems.Board.Unit": [
+                    "UID",
+                    "Type",
+                    "HWSRVersion",
+                    "CurrentUpgradeStatus"
+                ],
+                "bmc.kepler.Object.Properties": []
+            },
+            "path": "/bmc/kepler/Chassis/${ChassisId}/UBInterfaceCards/${Id}",
+            "additionalProperties": false
+        },
+        "UBPort": {
+            "properties": {
+                "PortId": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "false"
+                            },
+                            "example": 1
+                        }
+                    ]
+                },
+                "LinkStatusFromSMC": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "false"
+                            },
+                            "example": 1
+                        }
+                    ]
+                },
+                "CableDetection": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        },
+                        {
+                            "options": {
+                                "emitsChangedSignal": "true"
+                            },
+                            "example": 0,
+                            "privilege": {
+                                "read": [
+                                    "ReadOnly"
+                                ],
+                                "write": [
+                                    "BasicSetting"
+                                ]
+                            }
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {
+                "bmc.kepler.Chassis.UBPort": [
+                    "LinkStatus",
+                    "PortId",
+                    "LinkStatusFromSMC"
+                ],
+                "bmc.kepler.Chassis.UBPort.Status": [
+                    "CableDetection"
+                ],
+                "bmc.kepler.Object.Properties": []
+            },
+            "path": "${parent}/Ports/${Id}",
+            "parent": "UBInterfaceCard",
+            "additionalProperties": false
         }
     },
     "id": "bmc",
@@ -8492,6 +8880,12 @@
         },
         "^VRDFirmware_": {
             "$ref": "#/defs/VRDFirmware"
+        },
+        "^UBInterfaceCard_": {
+            "$ref": "#/defs/UBInterfaceCard"
+        },
+        "^UBPort_": {
+            "$ref": "#/defs/UBPort"
         }
     },
     "$schema": "https://json-schema.org/draft/2019-09/schema#",
