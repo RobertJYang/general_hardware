@@ -560,6 +560,120 @@ function cmds.pmbus_batch_read(chip, batch_reads)
     return true, results
 end
 
+local BYTE_BITS_NUM = 8
+local START_INDEX = 0X28
+local BLOCK_SIZE = 512
+local WORD_SIZE = 2
+local MP2882_WAIT_TIME = 1
+local MP2882_BLOCK_INDEX = {
+    BLOCK_INDEX0 = 0,
+    BLOCK_INDEX1 = 1,
+    BLOCK_INDEX2 = 2,
+    BLOCK_INDEX3 = 3,
+    BLOCK_INDEX4 = 4,
+    BLOCK_INDEX5 = 5
+}
+local MP2882_RET = {
+    OK = 0,
+    ERR = -1
+}
+local function pmbus_byte_write(chip, cmd, data, addr)
+    local write_head = string.char(addr, cmd)
+    local data_bytes = string.char(data)
+    local write_data_with_crc = data_bytes .. string.char(crc8(write_head .. data_bytes))
+    local ok = pcall(chip_write, chip, cmd, write_data_with_crc)
+    if not ok then
+        log:error('[pmbus_byte_write] Write failed, cmd: %s, data: %s', cmd, data)
+        return MP2882_RET.ERR
+    end
+    return MP2882_RET.OK
+end
+
+local function pmbus_word_write(chip, cmd, data, addr)
+    local write_head = string.char(addr, cmd)
+    local data_bytes = string.char(data & 0xFF, (data >> BYTE_BITS_NUM) & 0xFF)
+    local write_data_with_crc = data_bytes .. string.char(crc8(write_head .. data_bytes))
+    local ok = pcall(chip_write, chip, cmd, write_data_with_crc)
+    if not ok then
+        log:error('[pmbus_word_write] Write failed, cmd: %s, data: %s', cmd, data)
+        return MP2882_RET.ERR
+    end
+    return MP2882_RET.OK
+end
+
+-- 切换烧录块偏移
+local function mp2882_select_block(chip, index, data, addr)
+    local ret = pmbus_byte_write(chip, 0x00, 0x02, addr)
+    ret = ret + pmbus_word_write(chip, 0x70, (data[index] << BYTE_BITS_NUM) + 1, addr)
+    ret = ret + pmbus_word_write(chip, 0x72, index, addr)
+    -- datasheet中未说明+9的含义
+    ret = ret + pmbus_word_write(chip, 0x70, (data[index] << BYTE_BITS_NUM) + 9, addr)
+    -- wait for busy reset.(Delay 1ms at least)
+    skynet.sleep(MP2882_WAIT_TIME)
+    ret = ret + pmbus_word_write(chip, 0x70, (data[index + 1] << BYTE_BITS_NUM) + 1, addr)
+    ret = ret + pmbus_word_write(chip, 0x72, index + 1, addr)
+    -- datasheet中未说明+9的含义
+    ret = ret + pmbus_word_write(chip, 0x70, (data[index + 1] << BYTE_BITS_NUM) + 9, addr)
+    -- wait for busy reset.(Delay 1ms at least)
+    skynet.sleep(MP2882_WAIT_TIME)
+    ret = ret + pmbus_word_write(chip, 0x70, 0xFF00, addr)
+    if ret ~= MP2882_RET.OK then
+        log:error('[mp2882] select block failed, index = %d', index)
+    end
+    return ret
+end
+
+-- 按块烧录VRD数据
+local function mp2882_write_block_data(chip, block_index, data, addr)
+    local ret = pmbus_byte_write(chip, 0x00, START_INDEX + block_index, addr)
+    if ret ~= MP2882_RET.OK then
+        return ret
+    end
+
+    -- i starts from 64. Because the first 64 words/128bytes are ATE trim values.
+    local start_i = (block_index == 0) and 64 or 1
+    local end_i = BLOCK_SIZE / WORD_SIZE
+    for i = start_i, end_i - 1 do
+        skynet.sleep(MP2882_WAIT_TIME)  -- wait for busy reset.(Delay 1ms at least)
+        ret = pmbus_word_write(chip, i, 
+                (data[WORD_SIZE * i + BLOCK_SIZE * block_index] << BYTE_BITS_NUM) + 
+                data[WORD_SIZE * i + BLOCK_SIZE * block_index + 1], addr)
+        if ret ~= MP2882_RET.OK then
+            log:error('[mp2882] block write failed, block_index = %d, i = %d', block_index, i)
+            return ret
+        end
+    end
+    skynet.sleep(MP2882_WAIT_TIME)  -- wait for busy reset.(Delay 1ms at least)
+    return MP2882_RET.OK
+end
+
+function cmds.mp2882_upgrade(chip, data, addr)
+    log:notice('[mp2882] start mp2882 upgrade')
+    local ret = pmbus_byte_write(chip, 0x00, 0x02, addr)
+    ret = ret + pmbus_word_write(chip, 0x73, 0x0009, addr)
+    ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX0, data, addr)
+    ret = ret + mp2882_select_block(chip, 0x0200, data, addr)
+    ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX1, data, addr)
+    ret = ret + pmbus_byte_write(chip, 0x00, 0x02, addr)
+    ret = ret + pmbus_word_write(chip, 0x73, 0x000A, addr)
+    ret = ret + mp2882_select_block(chip, 0x0400, data, addr)
+    ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX2, data, addr)
+    ret = ret + mp2882_select_block(chip, 0x0600, data, addr)
+    ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX3, data, addr)
+    ret = ret + pmbus_byte_write(chip, 0x00, 0x02, addr)
+    ret = ret + pmbus_word_write(chip, 0x73, 0x000C, addr)
+    ret = ret + mp2882_select_block(chip, 0x0800, data, addr)
+    ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX4, data, addr)
+    ret = ret + mp2882_select_block(chip, 0x0A00, data, addr)
+    ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX5, data, addr)
+    if ret ~= MP2882_RET.OK then
+        log:error('[mp2882] upgrade failed')
+        return false
+    end
+    log:notice('[mp2882] upgrade success')
+    return true
+end
+
 local general_hardware_plugins = class()
 
 function general_hardware_plugins:ctor()
