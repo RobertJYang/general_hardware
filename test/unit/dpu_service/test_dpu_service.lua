@@ -26,6 +26,7 @@ local E_OK = 0 -- 函数执行成功返回0
 local E_FAILED = -1
 
 local ILLEGAL_TYPE<const> = 6
+local PCIECARD_INTF <const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
 TestDpuService = {}
 
 function TestDpuService:setupClass()
@@ -204,4 +205,103 @@ function TestDpuService:test_set_serial_direction()
     end
     ok, _ = pcall(dpu_service.set_serial_direction, dpu_service, obj, ctx, 1)
     lu.assertEquals(ok, false)
+end
+
+function TestDpuService:test_dpu_plug_out_record()
+    local original_db = dpu_service.db
+    dpu_service.db = {
+        DPUCardMapping = {},
+        delete = function()
+            return {
+                where = function()
+                    return {
+                        exec = function() end
+                    }
+                end
+            }
+        end
+    }
+
+    local obj_info = nil
+    local position = "0101"
+    dpu_service:dpu_plug_out_record(obj_info, position)
+
+    obj_info = {
+        slot_id = 0,
+        vid = 1,
+        did = 1,
+        sub_did = 1,
+        sub_vid = 1,
+        sn = 'N/A',
+        pn = 'PN111'
+    }
+    dpu_service:dpu_plug_out_record(obj_info, position)
+
+    obj_info.slot_id = 1
+    dpu_service:dpu_plug_out_record(obj_info, position)
+    -- 还原
+    dpu_service.db = original_db
+end
+
+function TestDpuService:test_dpu_plug_in_record()
+    local original_db = dpu_service.db
+
+    local obj = nil
+    local position = "0101"
+    dpu_service:dpu_plug_in_record(obj, position)
+
+    obj = {
+        [PCIECARD_INTF] = {
+            SlotID = 1,
+            VendorID = 1,
+            DeviceID = 1,
+            SubDeviceID = 1,
+            SubVendorID = 1,
+            SerialNumber = 'SN111',
+            PartNumber = ''
+        }
+    }
+    obj[PCIECARD_INTF].property_changed = {
+        on = function(_, cb)
+            cb('VendorID', 2)
+        end
+    }
+    dpu_service.db = {
+        DPUCardMapping = function ()
+            return {
+                save = function() end
+            }
+        end,
+        select = function()
+            return {
+                where = function()
+                    return {
+                        first = function()
+                            return true
+                        end
+                    }
+                end
+            }
+        end
+    }
+    dpu_service:dpu_plug_in_record(obj, position)
+
+    obj[PCIECARD_INTF].property_changed = {
+        on = function(_, cb)
+            cb('SlotID', 1)
+        end
+    }
+    dpu_service.db.select = function()
+        return {
+            where = function()
+                return {
+                    first = function() end
+                }
+            end
+        }
+    end
+    dpu_service:dpu_plug_in_record(obj, position)
+
+    -- 还原
+    dpu_service.db = original_db
 end
