@@ -57,4 +57,5 @@ require 'unit_manager.class.unit.acu.test_npu_board'
 require 'test_common_ipmi'
 require 'unit_manager'
 require 'unit_manager.test_boards_absent'
+require 'unit_manager.class.logic_fw.upgrade.test_valid'
 os.exit(lu.LuaUnit.run())

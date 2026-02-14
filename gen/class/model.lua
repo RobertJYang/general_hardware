@@ -4843,6 +4843,18 @@ local LogicFirmware = {
             ['baseType'] = 'U8',
             ['default'] = 255,
             ['validator'] = logic_firmware_class_types.PllHotSwitchValue
+        },
+        ['VaildBeforeAction'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['validator'] = logic_firmware_class_types.VaildBeforeAction
+        },
+        ['VaildBeforeActionStatus'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['validator'] = logic_firmware_class_types.VaildBeforeActionStatus
         }
     },
     ['default_props'] = {
@@ -4876,7 +4888,9 @@ local LogicFirmware = {
         ['FpgaCount'] = 0,
         ['UpgradeType'] = 'JTAG',
         ['FlashSizeKiB'] = 0,
-        ['PllHotSwitchValue'] = 255
+        ['PllHotSwitchValue'] = 255,
+        ['VaildBeforeAction'] = 255,
+        ['VaildBeforeActionStatus'] = 255
     }
 }
 

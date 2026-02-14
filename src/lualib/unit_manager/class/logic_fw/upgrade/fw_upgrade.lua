@@ -44,7 +44,11 @@ local function check_hot_upgrade(cfg_list, index)
     if #cfg_list[index].hot_valid_list ~= 0 then
         fw_upgrade.hot_upgrade = true
         g_cpld_upgrade_list = cfg_list[index].hot_valid_list
-        log:notice("cpld hot upgrade, upgrade list = %s", cmn.join(g_cpld_upgrade_list, ", "))
+        if cfg_list[index].full_hot_valid == 1 then
+            fw_upgrade.full_hot_valid = true
+            log:notice("cpld supports full hot upgrade")
+        end
+        log:notice("cpld hot upgrade, upgrade list = %s, full hot flag = %s", cmn.join(g_cpld_upgrade_list, ", "), fw_upgrade.full_hot_valid)
         return defs.RET.OK
     end
     fw_upgrade.hot_upgrade = false
@@ -199,9 +203,9 @@ function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path,
     return ret
 end
 
-local function finish_hot_upgrade(signal, system_id)
+local function finish_hot_upgrade(signal, system_id, full_hot_valid)
     local manager = factory.get_obj("unit_manager")
-    valid_handle.cpld_hot_valid(system_id, signal)
+    local ret = valid_handle.cpld_hot_valid(system_id, signal, full_hot_valid)
     for _, v in pairs(manager.cpu_boards) do
         if v:get_system_id() == system_id then
             v:task_update_logic_version()
@@ -219,14 +223,14 @@ local function finish_hot_upgrade(signal, system_id)
             end
         end
     end
-    return true
+    return ret
 end
 
 function fw_upgrade.finish_upgrade(signal, system_id, firmware_type)
     log:notice('[cpld] finish upgrade system_id[%s] firmware_type[%s]', system_id, firmware_type)
     -- 无感升级需要拉低管脚复位cpld
     if fw_upgrade.hot_upgrade then
-        return finish_hot_upgrade(signal, system_id)
+        return finish_hot_upgrade(signal, system_id, fw_upgrade.full_hot_valid)
     end
     -- 生效期间禁止其它CPLD进行升级
     fw_upgrade.cpld_valid = true

@@ -4621,6 +4621,20 @@
                             "$ref": "base.json#/U8"
                         }
                     ]
+                },
+                "VaildBeforeAction": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "VaildBeforeActionStatus": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
                 }
             },
             "type": "object",

@@ -127,12 +127,14 @@ local function load_cpld_with_chip_id(logic_fw, cpld_info, upg_cfg, file_path, u
         -- cpld升级文件均为vme
         valid_vme_path = string.format('%svalid%02d.%s', file_path, file_id, upg_cfg.file_type)
         cpld_vme_path = string.format('%scpld%02d.%s', file_path, file_id, upg_cfg.file_type)
+        bypass_vme_path = string.format('%sbypass%02d.%s', file_path, file_id, upg_cfg.file_type)
         if vos.get_file_accessible(valid_vme_path) and
             vos.get_file_accessible(cpld_vme_path) then
             log:notice('[cpld]update file id:%s', file_id)
             if load_cpld_single(logic_fw, cpld_vme_path, upg_cfg.file_type) == defs.RET.OK then
                 -- 保存valid文件
                 valid:init_valid_file(logic_fw, i, valid_vme_path, upg_cfg.file_type, hot_upgrade)
+                valid:init_bypass_file(logic_fw, i, bypass_vme_path, upg_cfg.file_type)
                 success_times = success_times + 1
                 table.insert(g_success_list, i)
             end
@@ -163,11 +165,13 @@ local function load_cpld_with_file_nums(logic_fw, cfg, file_path)
     for i = 1, MAX_CPLD_UPDATE_FILE_NUM do
         valid_vme_path = string.format('%svalid%02d.%s', file_path, i, cfg.file_type)
         cpld_vme_path = string.format('%scpld%02d.%s', file_path, i, cfg.file_type)
+        bypass_vme_path = string.format('%sbypass%02d.%s', file_path, i, cfg.file_type)
         if vos.get_file_accessible(valid_vme_path) and
             vos.get_file_accessible(cpld_vme_path) then
             if load_cpld_single(logic_fw, cpld_vme_path, cfg.file_type) == defs.RET.OK then
                 -- 保存valid文件
                 valid:init_valid_file(logic_fw, i, valid_vme_path, cfg.file_type)
+                valid:init_bypass_file(logic_fw, i, bypass_vme_path, cfg.file_type)
                 success_times = success_times + 1
                 table.insert(g_success_list, i)
             end
@@ -201,6 +205,7 @@ local function load_cpld(logic_fw, cfg, file_path, upgrade_list, hot_upgrade)
         local ret = load_cpld_single(logic_fw, file_path .. 'cpld.' .. cfg.file_type, cfg.file_type)
         if ret == defs.RET.OK then
             valid:init_valid_file(logic_fw, 1, file_path .. 'valid.' .. cfg.file_type, cfg.file_type)
+            valid:init_bypass_file(logic_fw, 1, file_path .. 'bypass.' .. cfg.file_type, cfg.file_type)
         end
         return ret
     else
