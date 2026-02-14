@@ -5546,5 +5546,61 @@
                 ]
             }
         }
+    },
+    "LogicSelfTest": {
+        "properties": {
+            "RefChip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip",
+                "description": "关联的逻辑器件"
+            },
+            "WriteReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32",
+                "description": "关联写入的寄存器"
+            },
+            "ReadReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32",
+                "description": "关联读取的寄存器"
+            },
+            "WriteVal": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32[]",
+                "description": "实际写入的值"
+            },
+            "ReadVal": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32[]",
+                "description": "预期读出的值"
+            },
+            "DebounceCount": {
+                "usage": [
+                    "CSR"
+                ],
+                "default": 3,
+                "baseType": "U8",
+                "description": "防抖次数"
+            },
+            "PeriodMs": {
+                "usage": [
+                    "CSR"
+                ],
+                "default": 6000,
+                "baseType": "U32",
+                "description": "扫描周期, 单位ms"
+            }
+        }
     }
 }

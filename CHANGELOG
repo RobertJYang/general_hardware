@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.11] -2026-02-14
+cpld自检方案优化
+
 ## [1.100.10] -2026-02-14
 支持全无感升级
 
