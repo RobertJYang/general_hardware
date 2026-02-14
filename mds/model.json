@@ -5494,5 +5494,41 @@
                 }
             }
         }
+    },
+    "DPUCardMapping": {
+        "tableName": "t_dpucard_mapping",
+        "properties": {
+            "SlotID": {
+                "primaryKey": true,
+                "baseType": "U8",
+                "usage": [
+                    "ResetPer"
+                ]
+            },
+            "VendorID": {
+                "baseType": "U16",
+                "usage": [
+                    "ResetPer"
+                ]
+            },
+            "DeviceID": {
+                "baseType": "U16",
+                "usage": [
+                    "ResetPer"
+                ]
+            },
+            "SubVendorID": {
+                "baseType": "U16",
+                "usage": [
+                    "ResetPer"
+                ]
+            },
+            "SubDeviceID": {
+                "baseType": "U16",
+                "usage": [
+                    "ResetPer"
+                ]
+            }
+        }
     }
 }

@@ -47,6 +47,7 @@ local customize_sign_class_types = require 'class.types.CustomizeSign'
 local vrd_ipmi_channel_config_class_types = require 'class.types.VrdIPMIChannelConfig'
 local gpu_class_types = require 'class.types.GPU'
 local vrd_firmware_class_types = require 'class.types.VRDFirmware'
+local dpu_card_mapping_class_types = require 'class.types.DPUCardMapping'
 local processor_metrics_intf_types = require 'general_hardware.json_types.ProcessorMetrics'
 local properties_intf_types = require 'mdb.bmc.kepler.Object.PropertiesInterface'
 local board_intf_types = require 'general_hardware.json_types.Board'
@@ -9818,6 +9819,45 @@ local UBPort = {
     })
 }
 
+local DPUCardMapping = {
+    ['table_name'] = 't_dpucard_mapping',
+    ['prop_configs'] = {
+        ['SlotID'] = {
+            ['primaryKey'] = true,
+            ['baseType'] = 'U8',
+            ['usage'] = {'ResetPer'},
+            ['validator'] = dpu_card_mapping_class_types.SlotID
+        },
+        ['VendorID'] = {
+            ['baseType'] = 'U16',
+            ['usage'] = {'ResetPer'},
+            ['validator'] = dpu_card_mapping_class_types.VendorID
+        },
+        ['DeviceID'] = {
+            ['baseType'] = 'U16',
+            ['usage'] = {'ResetPer'},
+            ['validator'] = dpu_card_mapping_class_types.DeviceID
+        },
+        ['SubVendorID'] = {
+            ['baseType'] = 'U16',
+            ['usage'] = {'ResetPer'},
+            ['validator'] = dpu_card_mapping_class_types.SubVendorID
+        },
+        ['SubDeviceID'] = {
+            ['baseType'] = 'U16',
+            ['usage'] = {'ResetPer'},
+            ['validator'] = dpu_card_mapping_class_types.SubDeviceID
+        }
+    },
+    ['default_props'] = {
+        ['SlotID'] = dpu_card_mapping_class_types.SlotID.default[1],
+        ['VendorID'] = dpu_card_mapping_class_types.VendorID.default[1],
+        ['DeviceID'] = dpu_card_mapping_class_types.DeviceID.default[1],
+        ['SubVendorID'] = dpu_card_mapping_class_types.SubVendorID.default[1],
+        ['SubDeviceID'] = dpu_card_mapping_class_types.SubDeviceID.default[1]
+    }
+}
+
 local M = {}
 
 function M.init(bus)
@@ -9871,6 +9911,7 @@ function M.init(bus)
     class('SmcFirmwareStatus', SmcFirmwareStatus):set_bus(bus)
     class('UBInterfaceCard', UBInterfaceCard):set_bus(bus)
     class('UBPort', UBPort):set_bus(bus)
+    class('DPUCardMapping', DPUCardMapping):set_bus(bus)
 end
 
 -- The callback needs to be registered during app initialization

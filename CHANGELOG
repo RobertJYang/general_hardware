@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.8] -2026-02-14
+支持DPU卡记录插入拔出日志
+
 ## [1.100.7] -2026-02-13
 新增UB接口卡适配
 

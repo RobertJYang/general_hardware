@@ -161,6 +161,13 @@ local def_types = require 'class.types.types'
 ---@field StartSlotItems FieldBase
 ---@field ActiveCondition FieldBase
 
+---@class DPUCardMappingTable: Table
+---@field SlotID FieldBase
+---@field VendorID FieldBase
+---@field DeviceID FieldBase
+---@field SubVendorID FieldBase
+---@field SubDeviceID FieldBase
+
 ---@class General_hardwareDBDatabase
 ---@field db DataBase
 ---@field select fun(db:DataBase, table: any, ...): SelectStatement
@@ -173,6 +180,7 @@ local def_types = require 'class.types.types'
 ---@field FwUpdateCfgTable FwUpdateCfgTableTable
 ---@field SystemInfoList SystemInfoListTable
 ---@field CustomizeSign CustomizeSignTable
+---@field DPUCardMapping DPUCardMappingTable
 local General_hardwareDBDatabase = {}
 General_hardwareDBDatabase.__index = General_hardwareDBDatabase
 
@@ -327,6 +335,13 @@ function General_hardwareDBDatabase.new(path, datas)
         StartSlotItems = Col.JsonField():cid(3):persistence_key('protect_power_off'):null(),
         ActiveCondition = Col.TextField():cid(4):persistence_key('protect_power_off'):null():default('\'PowerOff\'')
     }):create_if_not_exist(datas and datas['t_customsize_sign'])
+    obj.DPUCardMapping = db:Table('t_dpucard_mapping', {
+        SlotID = Col.IntegerField():cid(1):primary_key():persistence_key('protect_reset'):max_length(8),
+        VendorID = Col.IntegerField():cid(2):persistence_key('protect_reset'):null():max_length(16),
+        DeviceID = Col.IntegerField():cid(3):persistence_key('protect_reset'):null():max_length(16),
+        SubVendorID = Col.IntegerField():cid(4):persistence_key('protect_reset'):null():max_length(16),
+        SubDeviceID = Col.IntegerField():cid(5):persistence_key('protect_reset'):null():max_length(16)
+    }):create_if_not_exist(datas and datas['t_dpucard_mapping'])
 
     obj.tables = db.tables
     return setmetatable(obj, General_hardwareDBDatabase)

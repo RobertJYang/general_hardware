@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -19,6 +19,7 @@ function orm_classes.init(db)
     orm_classes.FwUpdateCfgTable = c_object('FwUpdateCfgTable')
     orm_classes.SystemInfoList = c_object('SystemInfoList')
     orm_classes.CustomizeSign = c_object('CustomizeSign')
+    orm_classes.DPUCardMapping = c_object('DPUCardMapping')
 end
 
 return orm_classes

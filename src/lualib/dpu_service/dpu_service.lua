@@ -18,6 +18,7 @@ local cc = ipmi.types.Cc
 local log_collector = require 'log_collector'
 local client = require 'general_hardware.client'
 local ctx = require 'mc.context'
+local initiator = require 'mc.initiator'
 local utils = require 'dpu_service.utils'
 local utils_core = require 'utils.core'
 local mc_utils = require 'mc.utils'
@@ -28,6 +29,7 @@ local dpu_upgrade_object = require 'dpu_service.dpu_upgrade_object'
 local cmn = require 'common'
 local dpu_enums = require 'dpu_service.dpu_enums'
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
+local skynet_queue = require 'skynet.queue'
 
 local E_OK = 0 -- 函数执行成功返回0
 local E_FAILED = nil -- 函数执行失败返回nil
@@ -48,6 +50,7 @@ local ETH_IPV6_PATH<const> = '/bmc/kepler/Managers/' .. tostring(MANAGER_ID) ..
 local ETH_IPV4_INTF<const> = 'bmc.kepler.Managers.EthernetInterfaces.Ipv4'
 local ETH_PATH<const> = '/bmc/kepler/Managers/' .. tostring(MANAGER_ID) .. '/EthernetInterfaces'
 local ETH_INTF<const> = 'bmc.kepler.Managers.EthernetInterfaces'
+local PCIECARD_INTF <const> = 'bmc.kepler.Systems.PCIeDevices.PCIeCard'
 local LIST_END<const> = 0 -- 0表示没有后续数据
 local DEV_SHM_TMP_DIR<const> = "/dev/shm/tmp"
 local TMP_DIR_PATTERN<const> = "^/tmp/"
@@ -764,6 +767,109 @@ function dpu_service:on_add_default_dpu_object(dpu_object, object, position)
     end
 end
 
+local function dpu_plug_log_operation_log(info, type)
+    if type ~= 'add' and type ~= 'delete' then
+        log:error('dpu_plug_log_operation_log failed, type (%s) invalid', type)
+        return
+    end
+
+    local description = string.format('vid: 0x%04x, did: 0x%04x, sub_vid: 0x%04x, sub_did: 0x%04x', info.vid,
+        info.did, info.sub_vid, info.sub_did)
+
+    if info.sn ~= '' and info.sn ~= 'N/A' then
+        description = description .. string.format(', SN: %s', info.sn)
+    elseif info.pn  ~= '' and info.pn  ~= 'N/A' then
+        description = description .. string.format(', PN: %s', info.pn)
+    end
+
+    log:operation(initiator.new('N/A', 'N/A', '127.0.0.1'), 'general_hardware', 'The PCIe card%d(%s) %s successfully',
+        info.slot_id, description, type == 'add' and 'plug in' or 'plug out')
+end
+
+function dpu_service:dpu_plug_out_record(obj_info, position)
+    if not obj_info then
+        log:error('dpu plug out record failed. dpu_obj (%s) is nil.', position)
+        return
+    end
+
+    if obj_info.slot_id == 0 then
+        log:notice('dpu plug out record failed, slot_id not ready')
+        return
+    end
+
+    self.db:delete(self.db.DPUCardMapping):where({ SlotID = obj_info.slot_id }):exec()
+    dpu_plug_log_operation_log(obj_info, 'delete')
+end
+
+local function dpu_plug_in_record_task(obj, db)
+    local obj_info = {
+        slot_id = obj[PCIECARD_INTF].SlotID,
+        vid = obj[PCIECARD_INTF].VendorID,
+        did = obj[PCIECARD_INTF].DeviceID,
+        sub_did = obj[PCIECARD_INTF].SubDeviceID,
+        sub_vid = obj[PCIECARD_INTF].SubVendorID,
+        sn = obj[PCIECARD_INTF].SerialNumber,
+        pn = obj[PCIECARD_INTF].PartNumber
+    }
+
+    -- 对象数据已有时，不重复记录日志
+    local db_obj = db:select(db.DPUCardMapping):where({
+        SlotID = obj_info.slot_id, VendorID = obj_info.vid,  DeviceID = obj_info.did, SubDeviceID = obj_info.sub_did,
+        SubVendorID = obj_info.sub_vid}):first()
+
+    if db_obj then
+        log:notice(
+            'already record dpu plug in log, slot_id: %d, vid: 0x%04x, did: 0x%04x, sub_vid: 0x%04x, sub_did: 0x%04x',
+            obj_info.slot_id, obj_info.vid, obj_info.did, obj_info.sub_vid, obj_info.sub_did)
+        return
+    end
+
+    db.DPUCardMapping({
+        SlotID = obj_info.slot_id,
+        VendorID = obj_info.vid,
+        DeviceID = obj_info.did,
+        SubDeviceID = obj_info.sub_did,
+        SubVendorID = obj_info.sub_vid
+        }):save()
+
+    dpu_plug_log_operation_log(obj_info, 'add')
+end
+
+function dpu_service:dpu_plug_in_record(obj, position)
+    if not obj then
+        log:error('dpu plug in record failed. dpu_obj (%s) is nil.', position)
+        return
+    end
+
+    -- 监听slot_id变化
+    -- slot_id同步完成才记录日志
+    local has_recorded = false
+    obj[PCIECARD_INTF].property_changed:on(function(name, value)
+            if has_recorded or name ~= 'SlotID' then
+                return
+            end
+
+            if value ~= 0 then
+                has_recorded = true
+                dpu_plug_in_record_task(obj, self.db)
+            end
+        end
+    )
+
+    if not has_recorded and obj[PCIECARD_INTF].SlotID ~= 0 then
+        has_recorded = true
+        dpu_plug_in_record_task(obj, self.db)
+        return
+    end
+end
+
+local plug_record = {
+    ['DPUCard'] = {
+        add = dpu_service.dpu_plug_in_record,
+        delete = dpu_service.dpu_plug_out_record
+    }
+}
+
 -- DPU的Model与带外管理文件的对应关系，未匹配时使用默认的dpu_object文件
 local hardware_config_model<const> = {
     ['HyperCard4.0'] = 'hypercard_object',
@@ -771,6 +877,14 @@ local hardware_config_model<const> = {
     ['BF3'] = 'bluefield_object'
 }
 function dpu_service:on_add_object(class_name, object, position)
+    -- 记录卡插入操作日志
+    if plug_record[class_name] then
+        skynet.fork_once(function ()
+            self.queue(function(service, obj, pos)
+                plug_record[class_name]['add'](service, obj, pos)
+            end, self, object, position)
+        end)
+    end
     local switch = {
         ['DPUCard'] = function ()
             local ok
@@ -804,6 +918,23 @@ function dpu_service:on_add_object(class_name, object, position)
 end
 
 function dpu_service:on_delete_object(class_name, object, position)
+    -- 记录卡拔出操作日志
+    if plug_record[class_name] then
+        local obj_info = {
+            slot_id = object[PCIECARD_INTF].SlotID,
+            vid = object[PCIECARD_INTF].VendorID,
+            did = object[PCIECARD_INTF].DeviceID,
+            sub_did = object[PCIECARD_INTF].SubDeviceID,
+            sub_vid = object[PCIECARD_INTF].SubVendorID,
+            sn = object[PCIECARD_INTF].SerialNumber,
+            pn = object[PCIECARD_INTF].PartNumber
+        }
+        skynet.fork_once(function ()
+            self.queue(function(service, info, pos)
+                plug_record[class_name]['delete'](service, info, pos)
+            end, self, obj_info, position)
+        end)
+    end
     if class_name == 'DPUCard' then
         self.dpu_objects[position] = nil
         cmn.remove_ele_by_value(self.ordered_dpu_position_objects, position)
@@ -1735,7 +1866,7 @@ local function dpu_register_observer(self)
     end
 end
 
-function dpu_service:init(bus)
+function dpu_service:init(bus, db)
     self.bus = bus
     self.dpu_objects = {}
     self.ordered_dpu_position_objects = {}
@@ -1743,6 +1874,8 @@ function dpu_service:init(bus)
     self.dpu_count = 0
     self.signal = {}
     self.monitor_serial_task = false
+    self.db = db
+    self.queue = skynet_queue()
 
     -- 接收到bmc重启信号，BMC重启这种只触发一次，且如果在超时前已经有其它模式触发收集则不再收集
     log_collector.log_dump_reset_bmc_sig:on(function()
