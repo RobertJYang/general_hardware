@@ -8770,6 +8770,63 @@
             "path": "${parent}/Ports/${Id}",
             "parent": "UBInterfaceCard",
             "additionalProperties": false
+        },
+        "LogicSelfTest": {
+            "properties": {
+                "RefChip": {
+                    "refInterface": "bmc.kepler.Chip",
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
+                        }
+                    ]
+                },
+                "WriteReg": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        }
+                    ]
+                },
+                "ReadReg": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        }
+                    ]
+                },
+                "WriteVal": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32[]"
+                        }
+                    ]
+                },
+                "ReadVal": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32[]"
+                        }
+                    ]
+                },
+                "DebounceCount": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "PeriodMs": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
         }
     },
     "id": "bmc",
@@ -8900,6 +8957,9 @@
         },
         "^UBPort_": {
             "$ref": "#/defs/UBPort"
+        },
+        "^LogicSelfTest_": {
+            "$ref": "#/defs/LogicSelfTest"
         }
     },
     "$schema": "https://json-schema.org/draft/2019-09/schema#",

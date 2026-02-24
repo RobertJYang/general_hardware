@@ -20,6 +20,7 @@ local c_psu_board = require 'unit_manager.class.unit.psu.psu_board'
 local c_peu_board = require 'unit_manager.class.unit.peu.peu_board'
 local c_logic_fw = require 'unit_manager.class.logic_fw.fw_init'
 local c_m2_transform_card = require 'unit_manager.class.unit.seu.m2_transform_card'
+local c_logic_self_test = require 'unit_manager.class.unit.self_test.logic_self_test'
 local drive_start_slot_helper = require 'unit_manager.drive_start_slot_helper'
 local c_uninterface_card = require 'unit_manager.class.unit.ubinterface.ub_interface_card'
 local c_ubport_service = require 'unit_manager.class.unit.ubinterface.ubport_service'
@@ -244,6 +245,23 @@ function unit_manager:delete_ubinterfacecard_obj_cb(object, position)
     self.device_names[position] = nil
 end
 
+function unit_manager:add_logicselftest_obj_cb(object, position)
+    local obj = c_logic_self_test.new(object, position)
+    table.insert(self.logic_self_test, obj)
+    cmn.skynet.fork(function()
+        obj:start_logic_self_test_status_task()
+    end)
+    self.logic_self_test[object.name] = obj
+end
+
+function unit_manager:delete_logicselftest_obj_cb(object, position)
+    local obj = self.logic_self_test[object.name]
+    if obj then
+        obj:update_stop_flag(true)
+    end
+    self.logic_self_test[object.name] = nil
+end
+
 -- 需要记录插拔操作日志的板卡类别
 local operation_log_classes = {
     ['CpuBoard'] = true,
@@ -310,6 +328,9 @@ function unit_manager:on_add_object(class_name, object, position)
         end,
         ['CpldReset'] = function ()
             self.cpld_reset = object
+        end,
+        ['LogicSelfTest'] = function ()
+            self:add_logicselftest_obj_cb(object, position)
         end
     }
 
@@ -383,6 +404,9 @@ function unit_manager:on_delete_object(class_name, object, position)
         end,
         ['CpldReset'] = function ()
             self.cpld_reset = nil
+        end,
+        ['LogicSelfTest'] = function ()
+            self:delete_logicselftest_obj_cb(object, position)
         end
     }
 
@@ -746,6 +770,7 @@ function unit_manager:init(bus, db)
     -- 用于记录各个MCU日志的待收集状态，即当前MCU是否需要再次触发收集日志
     self.npu_need_collect_count_table = {}
     self.npu_board_map = {}
+    self.logic_self_test = {}
     self:listen_mcu_dump()
     -- 启动串行CPLD状态检测任务
     cmn.skynet.fork(function()

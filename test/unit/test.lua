@@ -58,4 +58,5 @@ require 'test_common_ipmi'
 require 'unit_manager'
 require 'unit_manager.test_boards_absent'
 require 'unit_manager.class.logic_fw.upgrade.test_valid'
+require 'unit_manager.class.unit.self_test.test_logic_self_test'
 os.exit(lu.LuaUnit.run())

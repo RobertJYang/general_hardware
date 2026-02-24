@@ -48,6 +48,7 @@ local vrd_ipmi_channel_config_class_types = require 'class.types.VrdIPMIChannelC
 local gpu_class_types = require 'class.types.GPU'
 local vrd_firmware_class_types = require 'class.types.VRDFirmware'
 local dpu_card_mapping_class_types = require 'class.types.DPUCardMapping'
+local logic_self_test_class_types = require 'class.types.LogicSelfTest'
 local processor_metrics_intf_types = require 'general_hardware.json_types.ProcessorMetrics'
 local properties_intf_types = require 'mdb.bmc.kepler.Object.PropertiesInterface'
 local board_intf_types = require 'general_hardware.json_types.Board'
@@ -9872,6 +9873,46 @@ local DPUCardMapping = {
     }
 }
 
+local LogicSelfTest = {
+    ['prop_configs'] = {
+        ['RefChip'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['refInterface'] = 'bmc.kepler.Chip',
+            ['validator'] = logic_self_test_class_types.RefChip
+        },
+        ['WriteReg'] = {['usage'] = {'CSR'}, ['baseType'] = 'U32', ['validator'] = logic_self_test_class_types.WriteReg},
+        ['ReadReg'] = {['usage'] = {'CSR'}, ['baseType'] = 'U32', ['validator'] = logic_self_test_class_types.ReadReg},
+        ['WriteVal'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U32[]',
+            ['validator'] = logic_self_test_class_types.WriteVal
+        },
+        ['ReadVal'] = {['usage'] = {'CSR'}, ['baseType'] = 'U32[]', ['validator'] = logic_self_test_class_types.ReadVal},
+        ['DebounceCount'] = {
+            ['usage'] = {'CSR'},
+            ['default'] = 3,
+            ['baseType'] = 'U8',
+            ['validator'] = logic_self_test_class_types.DebounceCount
+        },
+        ['PeriodMs'] = {
+            ['usage'] = {'CSR'},
+            ['default'] = 6000,
+            ['baseType'] = 'U32',
+            ['validator'] = logic_self_test_class_types.PeriodMs
+        }
+    },
+    ['default_props'] = {
+        ['RefChip'] = logic_self_test_class_types.RefChip.default[1],
+        ['WriteReg'] = logic_self_test_class_types.WriteReg.default[1],
+        ['ReadReg'] = logic_self_test_class_types.ReadReg.default[1],
+        ['WriteVal'] = logic_self_test_class_types.WriteVal.default[1],
+        ['ReadVal'] = logic_self_test_class_types.ReadVal.default[1],
+        ['DebounceCount'] = 3,
+        ['PeriodMs'] = 6000
+    }
+}
+
 local M = {}
 
 function M.init(bus)
@@ -9926,6 +9967,7 @@ function M.init(bus)
     class('UBInterfaceCard', UBInterfaceCard):set_bus(bus)
     class('UBPort', UBPort):set_bus(bus)
     class('DPUCardMapping', DPUCardMapping):set_bus(bus)
+    class('LogicSelfTest', LogicSelfTest):set_bus(bus)
 end
 
 -- The callback needs to be registered during app initialization
