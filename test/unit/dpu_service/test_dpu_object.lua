@@ -1179,3 +1179,69 @@ function TestDpuObj:Test_register_cpld_firmware_info()
     skynet.fork = mock1
     mdb.get_object = mock2
 end 
+
+function TestDpuObj:Test_monitor_serial_connection()
+    local get_object = mdb.get_object
+    mdb.get_object = function ()
+        return true
+    end
+    local dpu_ser = dpu_service.get_instance()
+    dpu_ser.monitor_serial_task = false
+
+    local update_serial_disconnect_alarm = self.dpu_object.update_serial_disconnect_alarm
+    local general_serial_disconnect_event = self.dpu_object.general_serial_disconnect_event
+    self.dpu_object.general_serial_disconnect_event = function ()
+    end
+
+    local has_event = true
+    self.dpu_object.update_serial_disconnect_alarm = function (dpu_obj)
+        dpu_obj.serial_disconnect_alarm = false
+    end
+    dpu_ser:monitor_serial_connection(self.dpu_object)
+    lu.assertEquals(has_event, true)
+
+    self.dpu_object.update_serial_disconnect_alarm = function (dpu_obj)
+        dpu_obj.serial_disconnect_alarm = true
+    end
+    event.generate_event = function (param)
+        error()
+    end
+    dpu_ser:monitor_serial_connection(self.dpu_object)
+    lu.assertEquals(has_event, true)
+
+
+    local generate_event = event.generate_event
+    event.generate_event = function (param)
+        print(param)
+        has_event = false
+    end
+
+    dpu_ser:monitor_serial_connection(self.dpu_object)
+    lu.assertEquals(has_event, false)
+
+    self.dpu_object.update_serial_disconnect_alarm = update_serial_disconnect_alarm
+    self.dpu_object.general_serial_disconnect_event = general_serial_disconnect_event
+    event.generate_event = generate_event
+    mdb.get_object = get_object
+end
+
+function TestDpuObj:Test_clear_task()
+    local fork = skynet.fork
+    skynet.fork = function (cb)
+        cb()
+    end
+    local dpu_ser = dpu_service.get_instance()
+    dpu_ser.ordered_dpu_position_objects = {}
+    dpu_ser.dpu_count = 0
+    pcall(function()
+        dpu_ser:on_add_default_dpu_object(dpu_object, mds_obj, '010102')
+    end)
+    local dpu_obj = dpu_ser.dpu_objects['010102']
+    lu.assertEquals(dpu_obj.clear_task_flag, false)
+    pcall(function()
+        dpu_ser:on_delete_object('DPUCard', mds_obj, '010102')
+    end)
+    dpu_obj:update_property_task()
+    lu.assertEquals(dpu_obj.clear_task_flag, true)
+    skynet.fork = fork
+end
