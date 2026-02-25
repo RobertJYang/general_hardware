@@ -195,7 +195,8 @@ function dpu_object.new(obj, position)
             f1 = 'vrd_00.hex', -- 只有一个厂商，固定名称
             f2 = string.format('vrd_%x.hex', obj['BoardID'])},
         mcu_err_list = {}, component_dpucard = nil, uid = obj['UID'],
-        firmware_name = '', exact_conn = {}, mutex_conn = {}, dpu_type = ''
+        firmware_name = '', exact_conn = {}, mutex_conn = {}, dpu_type = '',
+        clear_task_flag = false
     }, dpu_object)
 end
 
@@ -346,10 +347,17 @@ end
 function dpu_object:update_property_task()
     skynet.fork(function ()
         while true do
+            if self.clear_task_flag then
+               return
+            end
             skynet.sleep(1000)
             self:update_prop_retry()
         end
     end)
+end
+
+function dpu_object:set_clear_task_flag()
+    self.clear_task_flag = true
 end
 
 -- 当值变化时，更新资源树属性
@@ -1893,6 +1901,33 @@ function dpu_object:general_serial_disconnect_event(bus, smc)
         log:error(
             'add serial event failed. name:%s key:PCIeCard.CableSdiIncorrectConnection state:%s err:%s',
             self.pciecard['Name'], state, ret)
+    end
+end
+
+function dpu_object:clear_serial_disconnect_event(bus)
+    -- 更新当前是否有SDI卡串口线缆不在位告警
+    self:update_serial_disconnect_alarm(bus)
+
+    if not self.serial_disconnect_alarm then
+        return
+    end
+
+    local param = {
+        {'ComponentName', self.pciecard['DeviceName']}, {'State', 'false'},
+        {'EventKeyId', 'PCIeCard.CableSdiIncorrectConnection'},
+        {'MessageArgs', cjson.encode({self:get_dpu_type(), 1})}, {'SystemId', '1'}, {'ManagerId', '1'},
+        {'ChassisId', '1'}, {'NodeId', ''}, {'SubjectType', tostring(CABLE_SUBJECT_TYPE)}
+    }
+
+    local ok, ret = pcall(event.generate_event, param)
+    if ok then
+        log:notice(
+            'delete serial event successfully. name:%s key:PCIeCard.CableSdiIncorrectConnection',
+            self.pciecard['Name'])
+    else
+        log:error(
+            'delete serial event failed. name:%s key:PCIeCard.CableSdiIncorrectConnection err:%s',
+            self.pciecard['Name'], ret)
     end
 end
 

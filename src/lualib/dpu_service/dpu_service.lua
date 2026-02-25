@@ -321,9 +321,12 @@ function dpu_service:update_info_task_internal(dpu_obj)
     dpu_obj:fetch_mcu_reset_time()
 end
 
-local function update_info_every_thirty_second(dpu_obj)
+function dpu_service:update_info_every_thirty_second(dpu_obj, position)
     skynet.fork_loop({count = 0}, function()
         while true do
+            if not self.dpu_objects or not self.dpu_objects[position] then
+                return
+            end
             dpu_obj:update_fw_ver() -- 查询sdi固件版本
             dpu_obj:update_mcu_log() -- 与硬件对齐每30s查询是否需要更新日志
             skynet.sleep(3000) -- 周期30s
@@ -391,16 +394,19 @@ function dpu_service:fetch_dpu_hardware_info(dpu_obj)
     end
 end
 
-function dpu_service:get_dpu_power_status(dpu_obj)
+function dpu_service:get_dpu_power_status(dpu_obj, position)
     skynet.sleep(5500) -- 延时55s获取dpu电源状态, 避免事件不上报
     while true do
+        if not self.dpu_objects or not self.dpu_objects[position] then
+            return
+        end
         dpu_obj:fetch_power_status()
         skynet.sleep(200) -- 周期2s
     end
 end
 
 -- 此函数需要重构，放到dpu_object里面，并且应该在获取能力码之后才能做set/get操作
-function dpu_service:update_info_task(dpu_obj)
+function dpu_service:update_info_task(dpu_obj, position)
     skynet.sleep(200) -- 等待hwproxy
     self:update_info_task_internal(dpu_obj)
 
@@ -419,18 +425,24 @@ function dpu_service:update_info_task(dpu_obj)
     self:send_host_os_status(dpu_obj)
 
     skynet.fork_loop({count = 0}, function()
-        self:get_dpu_power_status(dpu_obj)
+        self:get_dpu_power_status(dpu_obj, position)
     end)
 
     skynet.fork_loop({count = 0}, function()
         while true do
+            if not self.dpu_objects or not self.dpu_objects[position] then
+                return
+            end
             self:update_sdi_property(self.bus, dpu_obj)
             skynet.sleep(30 * 100) -- 周期30s
         end
     end)
-            
+
     skynet.fork_loop({count = 0}, function()
         while true do
+            if not self.dpu_objects or not self.dpu_objects[position] then
+                return
+            end
             dpu_obj:fetch_device_temperature()
             dpu_obj:update_error_code_by_std_smbus(self.bus)
             skynet.sleep(200) -- 周期2s
@@ -452,7 +464,7 @@ function dpu_service:update_info_task(dpu_obj)
     skynet.fork(function()
         self:fetch_dpu_hardware_info(dpu_obj)
     end)
-    update_info_every_thirty_second(dpu_obj)
+    self:update_info_every_thirty_second(dpu_obj, position)
 end
 
 function dpu_service:monitor_serial_connection(dpu_obj)
@@ -488,6 +500,12 @@ function dpu_service:monitor_serial_connection(dpu_obj)
 
     while true do
         dpu_obj:general_serial_disconnect_event(self.bus, smc)
+        if not self.dpu_objects or not next(self.dpu_objects) then
+            self.monitor_serial_task = false
+            skynet.sleep(500)
+            dpu_obj:clear_serial_disconnect_event(self.bus)
+            return
+        end
         skynet.sleep(500)
     end
 end
@@ -739,9 +757,9 @@ function dpu_service:on_upgrade_finish(_, system_id, firmware_type, parameters)
         utils.DBUS_CALL_CODE.RET_OK, parameters)
 end
 
-function dpu_service:add_object(dpu_obj)
+function dpu_service:add_object(dpu_obj, position)
     skynet.fork(function()
-        self:update_info_task(dpu_obj)
+        self:update_info_task(dpu_obj, position)
         self:monitor_serial_connection(dpu_obj)
     end)
 end
@@ -759,7 +777,7 @@ function dpu_service:on_add_default_dpu_object(dpu_object, object, position)
     self.ordered_dpu_position_objects[#self.ordered_dpu_position_objects + 1] = position
     self:sort_dpu_objects_by_slot_id()
     self.dpu_count = self.dpu_count + 1
-    self:add_object(dpu_obj)
+    self:add_object(dpu_obj, position)
     dpu_obj:update_property_task()
     dpu_obj:add_prop_before_change_callback()
     if self.sr_upgrade_list[position] then
@@ -936,6 +954,7 @@ function dpu_service:on_delete_object(class_name, object, position)
         end)
     end
     if class_name == 'DPUCard' then
+        self.dpu_objects[position]:set_clear_task_flag()
         self.dpu_objects[position] = nil
         cmn.remove_ele_by_value(self.ordered_dpu_position_objects, position)
         self.dpu_count = self.dpu_count - 1
