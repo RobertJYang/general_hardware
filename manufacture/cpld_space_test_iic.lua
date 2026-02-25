@@ -304,14 +304,9 @@ end
 local function get_cpld_check_result(logic_fw, test_obj, chip_index, case_index)
     local ok, result
     if test_obj and test_obj.RefMode == 'GPIO' then
-        local gpio_drv = gpio.new()
-        ok, result = pcall(gpio.init, gpio_drv, test_obj.RefBusIndex, 0)
-        if ok then
-            _, result = pcall(gpio.read, gpio_drv, test_obj.RefBusIndex, 0)
-        end
-        ok, _ = pcall(gpio.close, gpio_drv)
+        ok, result = pcall(gpio.read, gpio_drv, test_obj.RefBusIndex, 0)
         if not ok then
-            log:error('Close gpio_drv failed.')
+            log:error('Read gpio failed, %s', result)
         end
     else
         local retry = 0

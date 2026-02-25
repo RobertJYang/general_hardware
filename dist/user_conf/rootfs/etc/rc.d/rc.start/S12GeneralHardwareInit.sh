@@ -19,3 +19,6 @@ chown -R secbox:secbox /dev/shm/dump_info_tmp/dump_info/LogDump/socboard
 chown -R secbox:secbox /data/backup/vrd/up_cfg
 chown -R secbox:secbox /data/opt/bmc/up_cfg
 chown -R secbox:secbox /data/opt/bmc/hot_up_cfg
+touch /var/log/mem_info_hardware.csv
+chown secbox:secbox /var/log/mem_info_hardware.csv
+chmod 644 /var/log/mem_info_hardware.csv
