@@ -14,6 +14,7 @@ local file_sec = require 'utils.file'
 local utils = require 'dpu_service.utils'
 local utils_core = require 'utils.core'
 local skynet = require 'skynet'
+local mdb = require 'mc.mdb'
 
 local COMPUTING_BOARD_PORT0<const> = 3
 local COMPUTING_BOARD_PORT1<const> = 4
@@ -304,4 +305,70 @@ function TestDpuService:test_dpu_plug_in_record()
 
     -- 还原
     dpu_service.db = original_db
+end
+
+function TestDpuService:test_get_uart_presence()
+    local smc_obj
+
+    dpu_service.dpu_detection_list = {
+        [1] = {
+            UartPresence = 0
+        }
+    }
+    local ret = dpu_service:get_uart_presence(smc_obj)
+    lu.assertEquals(ret, 0)
+
+    smc_obj = {
+        Read = function ()
+            return {
+                byte = function ()
+                    return 1
+                end
+            }
+        end
+    }
+    dpu_service.dpu_detection_list = {}
+    ret = dpu_service:get_uart_presence(smc_obj)
+    lu.assertEquals(ret, 1)
+
+    smc_obj = {
+        Read = function ()
+            return {
+                byte = function ()
+                    error('get uart presence failed')
+                end
+            }
+        end
+    }
+    dpu_service.dpu_detection_list = {}
+    ret = dpu_service:get_uart_presence(smc_obj)
+    lu.assertEquals(ret, nil)
+end
+
+function TestDpuService:test_monitor_serial_connection()
+    local original_get_object = mdb.get_object
+
+    local dpu_obj = {
+        inner = {
+            IgnoreSerialCableAlarm = true
+        },
+        general_serial_disconnect_event = function() end
+    }
+    dpu_service:monitor_serial_connection(dpu_obj)
+
+    dpu_obj.inner.IgnoreSerialCableAlarm = false
+    dpu_service.monitor_serial_task = true
+    dpu_service:monitor_serial_connection(dpu_obj)
+
+    dpu_obj.inner.IgnoreSerialCableAlarm = false
+    dpu_service.monitor_serial_task = false
+    dpu_service.dpu_detection_list = {}
+    mdb.get_object = function ()
+        return nil
+    end
+    dpu_service:monitor_serial_connection(dpu_obj)
+    lu.assertEquals(dpu_service.monitor_serial_task, false)
+
+    -- 还原
+    mdb.get_object = original_get_object
 end

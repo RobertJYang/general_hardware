@@ -24,6 +24,7 @@ local context = require 'mc.context'
 local log = require 'mc.logging'
 local sd_bus = require 'sd_bus'
 local mdb = require 'mc.mdb'
+local cjson = require 'cjson'
 
 TestDpuObj = {}
 
@@ -1174,11 +1175,11 @@ function TestDpuObj:Test_register_cpld_firmware_info()
 
     dpu_object:register_cpld_firmware_info("bus")
     lu.assertEquals('id', dpu_object.registered_fw_id)
-    
+
     utils.retry_func = mock
     skynet.fork = mock1
     mdb.get_object = mock2
-end 
+end
 
 function TestDpuObj:Test_monitor_serial_connection()
     local get_object = mdb.get_object
@@ -1244,4 +1245,51 @@ function TestDpuObj:Test_clear_task()
     dpu_obj:update_property_task()
     lu.assertEquals(dpu_obj.clear_task_flag, true)
     skynet.fork = fork
+end
+
+function TestDpuObj:Test_general_serial_disconnect_event()
+    local original_obj_pciecard = self.dpu_object.pciecard
+    local original_check_component_dpucard = self.dpu_object.check_component_dpucard
+    self.dpu_object.check_component_dpucard = function()
+        return true
+    end
+    local original_update_serial_disconnect_alarm = self.dpu_object.update_serial_disconnect_alarm
+    self.dpu_object.update_serial_disconnect_alarm = function() end
+    local original_encode = cjson.encode
+    cjson.encode = function() end
+    local original_generate_event = event.generate_event
+    event.generate_event = function() end
+    local bus = {}
+
+    local presence = 2
+    self.dpu_object:general_serial_disconnect_event(bus, presence)
+
+    presence = 1
+    self.dpu_object.pciecard = nil
+    self.dpu_object:general_serial_disconnect_event(bus, presence)
+
+    presence = 1
+    self.dpu_object.pciecard = {
+        ['DeviceName'] = 'DPU_Card_1',
+        ['SlotID'] = 1,
+        ['FunctionClass'] = 1
+    }
+    self.dpu_object.serial_disconnect_alarm = true
+    self.dpu_object:general_serial_disconnect_event(bus, presence)
+
+    presence = 0
+    self.dpu_object.pciecard = {
+        ['DeviceName'] = 'DPU_Card_1',
+        ['SlotID'] = 1,
+        ['FunctionClass'] = 1
+    }
+    self.dpu_object.serial_disconnect_alarm = false
+    self.dpu_object:general_serial_disconnect_event(bus, presence)
+
+    -- 还原
+    self.dpu_object.pciecard = original_obj_pciecard
+    self.dpu_object.check_component_dpucard = original_check_component_dpucard
+    self.dpu_object.update_serial_disconnect_alarm = original_update_serial_disconnect_alarm
+    cjson.encode = original_encode
+    event.generate_event = original_generate_event
 end

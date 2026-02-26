@@ -1856,7 +1856,17 @@ end
 local EVENT_PATH<const> = '/bmc/kepler/Systems/1/Events'
 local EVENT_INTERFACE<const> = 'bmc.kepler.Systems.Events'
 
-function dpu_object:general_serial_disconnect_event(bus, smc)
+function dpu_object:general_serial_disconnect_event(bus, presence)
+    if presence ~= 0 and presence ~= 1 then
+        log:debug('general serial disconnect event failed, dpu uart presence (%s) invalid', presence)
+        return
+    end
+
+    if not self.pciecard then
+        log:debug('general serial disconnect event failed, dpu_obj.pciecard is nil')
+        return
+    end
+
     local component_exist = self:check_component_dpucard(self.pciecard['DeviceName'])
     if not component_exist then
         log:debug('check_component_dpucard fail, return')
@@ -1868,19 +1878,13 @@ function dpu_object:general_serial_disconnect_event(bus, smc)
         return
     end
 
-    local ok, res = pcall(function()
-        return smc:Read(context.get_context_or_default(), 0x800c900, 1):byte()
-    end)
-    if not ok or not res or res > 1 then
-        return
-    end
     -- 更新当前是否有SDI卡串口线缆不在位告警
     self:update_serial_disconnect_alarm(bus)
 
     local state
-    if res == 1 and self.serial_disconnect_alarm then
+    if presence == 1 and self.serial_disconnect_alarm then
         state = 'false'
-    elseif res == 0 and not self.serial_disconnect_alarm then
+    elseif presence == 0 and not self.serial_disconnect_alarm then
         state = 'true'
     else
         return
