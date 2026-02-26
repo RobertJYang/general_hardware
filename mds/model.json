@@ -5602,5 +5602,15 @@
                 "description": "扫描周期, 单位ms"
             }
         }
+    },
+    "SmartNICDetection": {
+        "privilege": ["ReadOnly"],
+        "properties": {
+            "UartPresence": {
+                "usage": ["CSR"],
+                "baseType": "U8",
+                "default": 0
+            }
+        }
     }
 }

@@ -95,8 +95,10 @@ local dpu_service = {}
 dpu_service.__index = dpu_service
 
 function dpu_service.new()
-    return setmetatable({dpu_objects = {}, sr_upgrade_list = {}, dpu_objects_with_model = {}, has_collected = false},
-        dpu_service)
+    return setmetatable({
+        dpu_objects = {}, sr_upgrade_list = {}, dpu_objects_with_model = {}, has_collected = false,
+        dpu_detection_list = {}
+        }, dpu_service)
 end
 
 function dpu_service:set_sys_time(dpu_obj)
@@ -467,6 +469,20 @@ function dpu_service:update_info_task(dpu_obj, position)
     self:update_info_every_thirty_second(dpu_obj, position)
 end
 
+function dpu_service:get_uart_presence(default_smc)
+    if next(self.dpu_detection_list) then
+        return self.dpu_detection_list[1].UartPresence
+    end
+    local ok, res = pcall(function()
+        return default_smc:Read(ctx.get_context_or_default(), 0x800c900, 1):byte()
+    end)
+    if ok then
+        return res
+    end
+    log:debug('get uart presence failed, error is %s', res)
+    return nil
+end
+
 function dpu_service:monitor_serial_connection(dpu_obj)
     -- 如果CSR配置IgnoreSerialCableAlarm，就不用告警。
     if dpu_obj.inner.IgnoreSerialCableAlarm then
@@ -479,11 +495,12 @@ function dpu_service:monitor_serial_connection(dpu_obj)
     end
     self.monitor_serial_task = true
     local retry = 3
-    local ok, smc
-    -- 由于无法跨SR引用，串口线缆的在位信号需要通过扩展板的smc获取
-    -- 通过直接获取的方式获取扩展板smc chip对象
-    while retry >= 0 do
-        ok, smc = pcall(mdb.get_object, self.bus, '/bmc/kepler/Chip/Smc/Smc_ExpBoardSMC_0101',
+    local ok, default_smc
+
+    -- 不存在SmartNICDetection对象时，串口线缆在位信号需要通过扩展板的smc获取
+    while not next(self.dpu_detection_list) and retry >= 0 do
+        -- 由于无法跨SR引用，通过直接获取的方式获取扩展板smc chip对象
+        ok, default_smc = pcall(mdb.get_object, self.bus, '/bmc/kepler/Chip/Smc/Smc_ExpBoardSMC_0101',
             'bmc.kepler.Chip.BlockIO')
         if ok then
             break
@@ -492,14 +509,16 @@ function dpu_service:monitor_serial_connection(dpu_obj)
         skynet.sleep(500)
     end
 
-    if not ok or not smc then
-        log:error('Unable to create sdi serial monitor. Cannot get ExpBoardSMC')
+    if not next(self.dpu_detection_list) and (not ok or not default_smc) then
+        log:error('Unable to create sdi serial monitor. Cannot get uart presence smc')
         self.monitor_serial_task = false
         return
     end
 
+    local uart_presence
     while true do
-        dpu_obj:general_serial_disconnect_event(self.bus, smc)
+        uart_presence = self:get_uart_presence(default_smc)
+        dpu_obj:general_serial_disconnect_event(self.bus, uart_presence)
         if not self.dpu_objects or not next(self.dpu_objects) then
             self.monitor_serial_task = false
             skynet.sleep(500)
@@ -927,6 +946,9 @@ function dpu_service:on_add_object(class_name, object, position)
             if self.dpu_objects[position] then
                 self.dpu_objects[position]:set_dpu_type(self.sr_upgrade_list[position].Type)
             end
+        end,
+        ['SmartNICDetection'] = function ()
+            self.dpu_detection_list[#self.dpu_detection_list + 1] = object
         end
     }
     if switch[class_name] then

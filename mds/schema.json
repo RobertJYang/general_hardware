@@ -8827,6 +8827,20 @@
             "type": "object",
             "interfaces": {},
             "additionalProperties": false
+        },
+        "SmartNICDetection": {
+            "properties": {
+                "UartPresence": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
         }
     },
     "id": "bmc",
@@ -8960,6 +8974,9 @@
         },
         "^LogicSelfTest_": {
             "$ref": "#/defs/LogicSelfTest"
+        },
+        "^SmartNICDetection_": {
+            "$ref": "#/defs/SmartNICDetection"
         }
     },
     "$schema": "https://json-schema.org/draft/2019-09/schema#",

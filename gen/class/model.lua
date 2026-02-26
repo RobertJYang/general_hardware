@@ -49,6 +49,7 @@ local gpu_class_types = require 'class.types.GPU'
 local vrd_firmware_class_types = require 'class.types.VRDFirmware'
 local dpu_card_mapping_class_types = require 'class.types.DPUCardMapping'
 local logic_self_test_class_types = require 'class.types.LogicSelfTest'
+local smart_nic_detection_class_types = require 'class.types.SmartNICDetection'
 local processor_metrics_intf_types = require 'general_hardware.json_types.ProcessorMetrics'
 local properties_intf_types = require 'mdb.bmc.kepler.Object.PropertiesInterface'
 local board_intf_types = require 'general_hardware.json_types.Board'
@@ -9913,6 +9914,18 @@ local LogicSelfTest = {
     }
 }
 
+local SmartNICDetection = {
+    ['prop_configs'] = {
+        ['UartPresence'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = smart_nic_detection_class_types.UartPresence
+        }
+    },
+    ['default_props'] = {['UartPresence'] = 0}
+}
+
 local M = {}
 
 function M.init(bus)
@@ -9968,6 +9981,7 @@ function M.init(bus)
     class('UBPort', UBPort):set_bus(bus)
     class('DPUCardMapping', DPUCardMapping):set_bus(bus)
     class('LogicSelfTest', LogicSelfTest):set_bus(bus)
+    class('SmartNICDetection', SmartNICDetection):set_bus(bus)
 end
 
 -- The callback needs to be registered during app initialization
