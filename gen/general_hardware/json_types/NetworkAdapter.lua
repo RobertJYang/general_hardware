@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -2223,6 +2223,94 @@ end
 
 NetworkAdapter.Name = TName
 
+---@class NetworkAdapter.ResetRsp
+local TResetRsp = {}
+TResetRsp.__index = TResetRsp
+TResetRsp.group = {}
+
+local function TResetRsp_from_obj(obj)
+    return setmetatable(obj, TResetRsp)
+end
+
+function TResetRsp.new()
+    return TResetRsp_from_obj({})
+end
+---@param obj NetworkAdapter.ResetRsp
+function TResetRsp:init_from_obj(obj)
+
+end
+
+function TResetRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TResetRsp.group)
+end
+
+TResetRsp.from_obj = TResetRsp_from_obj
+
+TResetRsp.proto_property = {}
+
+TResetRsp.default = {}
+
+TResetRsp.struct = {}
+
+function TResetRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TResetRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TResetRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TResetRsp:unpack(_)
+end
+
+NetworkAdapter.ResetRsp = TResetRsp
+
+---@class NetworkAdapter.ResetReq
+---@field ResetType string
+local TResetReq = {}
+TResetReq.__index = TResetReq
+TResetReq.group = {}
+
+local function TResetReq_from_obj(obj)
+    return setmetatable(obj, TResetReq)
+end
+
+function TResetReq.new(ResetType)
+    return TResetReq_from_obj({ResetType = ResetType})
+end
+---@param obj NetworkAdapter.ResetReq
+function TResetReq:init_from_obj(obj)
+    self.ResetType = obj.ResetType
+end
+
+function TResetReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TResetReq.group)
+end
+
+TResetReq.from_obj = TResetReq_from_obj
+
+TResetReq.proto_property = {'ResetType'}
+
+TResetReq.default = {''}
+
+TResetReq.struct = {{name = 'ResetType', is_array = false, struct = nil}}
+
+function TResetReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ResetType', self.ResetType, 'string', false, errs, need_convert)
+
+    TResetReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TResetReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TResetReq:unpack(_)
+    return self.ResetType
+end
+
+NetworkAdapter.ResetReq = TResetReq
+
 ---@class NetworkAdapter.DumpBlackBoxRsp
 ---@field TaskId integer
 local TDumpBlackBoxRsp = {}
@@ -2559,7 +2647,8 @@ NetworkAdapter.interface = mdb.register_interface('bmc.kepler.Systems.NetworkAda
     NodeId = {'s', nil, true, nil}
 }, {
     StartRemovingDevice = {'a{ss}s', '', TStartRemovingDeviceReq, TStartRemovingDeviceRsp},
-    DumpBlackBox = {'a{ss}s', 'u', TDumpBlackBoxReq, TDumpBlackBoxRsp}
+    DumpBlackBox = {'a{ss}s', 'u', TDumpBlackBoxReq, TDumpBlackBoxRsp},
+    Reset = {'a{ss}s', '', TResetReq, TResetRsp}
 }, {})
 
 return NetworkAdapter

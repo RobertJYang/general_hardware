@@ -82,7 +82,7 @@ local extension_intf_types = require 'general_hardware.json_types.Extension'
 local systems_processor_intf_types = require 'general_hardware.json_types.SystemsProcessor'
 local gpu_intf_types = require 'general_hardware.json_types.GPU'
 local power_intf_types = require 'general_hardware.json_types.Power'
-local status_intf_types = require 'general_hardware.json_types.Status'
+local gpu_status_intf_types = require 'general_hardware.json_types.GPUStatus'
 local maintenance_intf_types = require 'general_hardware.json_types.Maintenance'
 local smc_firmware_status_intf_types = require 'general_hardware.json_types.SmcFirmwareStatus'
 local ub_port_intf_types = require 'general_hardware.json_types.UBPort'
@@ -3907,7 +3907,8 @@ local BoardNICCard = {
             ['DumpBlackBox'] = {
                 ['req'] = {{['baseType'] = 'String', ['param'] = 'Path'}},
                 ['rsp'] = {{['baseType'] = 'U32', ['param'] = 'TaskId'}}
-            }
+            },
+            ['Reset'] = {['req'] = {{['baseType'] = 'String', ['param'] = 'ResetType'}}, ['rsp'] = {}}
         }
     },
     ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Systems/:SystemId/Boards/NICCard/:Id'),
@@ -4541,7 +4542,8 @@ local BoardPCIeCard = {
             ['DumpBlackBox'] = {
                 ['req'] = {{['baseType'] = 'String', ['param'] = 'Path'}},
                 ['rsp'] = {{['baseType'] = 'U32', ['param'] = 'TaskId'}}
-            }
+            },
+            ['Reset'] = {['req'] = {{['baseType'] = 'String', ['param'] = 'ResetType'}}, ['rsp'] = {}}
         }
     },
     ['mdb_classes'] = mdb.get_class_obj('/bmc/kepler/Systems/:SystemId/Boards/PCIeCard/:Id'),
@@ -9080,40 +9082,40 @@ local GPU = {
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['default'] = 255,
-                ['validator'] = status_intf_types.ECCModeEnabled
+                ['validator'] = gpu_status_intf_types.ECCModeEnabled
             },
             ['ECCModePendingEnabled'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['default'] = 255,
-                ['validator'] = status_intf_types.ECCModePendingEnabled
+                ['validator'] = gpu_status_intf_types.ECCModePendingEnabled
             },
             ['ResetRequired'] = {
                 ['baseType'] = 'U8',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['default'] = 255,
-                ['validator'] = status_intf_types.ResetRequired
+                ['validator'] = gpu_status_intf_types.ResetRequired
             },
             ['DoubleBitErrorPageCount'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['validator'] = status_intf_types.DoubleBitErrorPageCount
+                ['validator'] = gpu_status_intf_types.DoubleBitErrorPageCount
             },
             ['SingleBitErrorPageCount'] = {
                 ['baseType'] = 'U32',
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['validator'] = status_intf_types.SingleBitErrorPageCount
+                ['validator'] = gpu_status_intf_types.SingleBitErrorPageCount
             },
             ['NvLinkInfo'] = {
                 ['baseType'] = 'Array',
                 ['items'] = {['$ref'] = '#/defs/NvLinkInfoItem'},
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'false'},
-                ['validator'] = status_intf_types.NvLinkInfo
+                ['validator'] = gpu_status_intf_types.NvLinkInfo
             }
         },
         ['bmc.kepler.Inventory.Hardware'] = {
@@ -9260,12 +9262,12 @@ local GPU = {
                 ['ECCModeEnabled'] = 255,
                 ['ECCModePendingEnabled'] = 255,
                 ['ResetRequired'] = 255,
-                ['DoubleBitErrorPageCount'] = status_intf_types.DoubleBitErrorPageCount.default[1],
-                ['SingleBitErrorPageCount'] = status_intf_types.SingleBitErrorPageCount.default[1],
-                ['NvLinkInfo'] = status_intf_types.NvLinkInfo.default[1]
+                ['DoubleBitErrorPageCount'] = gpu_status_intf_types.DoubleBitErrorPageCount.default[1],
+                ['SingleBitErrorPageCount'] = gpu_status_intf_types.SingleBitErrorPageCount.default[1],
+                ['NvLinkInfo'] = gpu_status_intf_types.NvLinkInfo.default[1]
             },
             ['privileges'] = {['path'] = privilege.ConfigureSelf},
-            ['interface_types'] = status_intf_types
+            ['interface_types'] = gpu_status_intf_types
         },
         ['bmc.kepler.Inventory.Hardware'] = {
             ['property_defaults'] = {
@@ -10084,6 +10086,15 @@ function M.ImplBoardNICCardNetworkAdapterDumpBlackBox(cb)
 end
 
 -- The callback needs to be registered during app initialization
+function M.ImplBoardNICCardNetworkAdapterReset(cb)
+    class('BoardNICCard')['bmc.kepler.Systems.NetworkAdapter'].Reset = function(obj, ctx, ...)
+        local req = network_adapter_intf_types.ResetReq.new(...):validate(nil, nil, true)
+        local rsp = network_adapter_intf_types.ResetRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
 function M.ImplBoardPCIeCardNetworkAdapterStartRemovingDevice(cb)
     class('BoardPCIeCard')['bmc.kepler.Systems.NetworkAdapter'].StartRemovingDevice = function(obj, ctx, ...)
         local req = network_adapter_intf_types.StartRemovingDeviceReq.new(...):validate(nil, nil, true)
@@ -10097,6 +10108,15 @@ function M.ImplBoardPCIeCardNetworkAdapterDumpBlackBox(cb)
     class('BoardPCIeCard')['bmc.kepler.Systems.NetworkAdapter'].DumpBlackBox = function(obj, ctx, ...)
         local req = network_adapter_intf_types.DumpBlackBoxReq.new(...):validate(nil, nil, true)
         local rsp = network_adapter_intf_types.DumpBlackBoxRsp.new(cb(obj, ctx, req:unpack())):validate()
+        return rsp:unpack(true)
+    end
+end
+
+-- The callback needs to be registered during app initialization
+function M.ImplBoardPCIeCardNetworkAdapterReset(cb)
+    class('BoardPCIeCard')['bmc.kepler.Systems.NetworkAdapter'].Reset = function(obj, ctx, ...)
+        local req = network_adapter_intf_types.ResetReq.new(...):validate(nil, nil, true)
+        local rsp = network_adapter_intf_types.ResetRsp.new(cb(obj, ctx, req:unpack())):validate()
         return rsp:unpack(true)
     end
 end
