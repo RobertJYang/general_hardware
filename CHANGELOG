@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.14] -2026-02-26
+自动代码生成跟mdb_interface不一致问题修复
+
 ## [1.100.13] -2026-02-26
 修复插入SDI卡误产生线缆不在位告警的问题
 

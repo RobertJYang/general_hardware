@@ -53,7 +53,7 @@ local ExtensionTypes = require 'general_hardware.json_types.Extension'
 local SystemsProcessorTypes = require 'general_hardware.json_types.SystemsProcessor'
 local GPUTypes = require 'general_hardware.json_types.GPU'
 local PowerTypes = require 'general_hardware.json_types.Power'
-local StatusTypes = require 'general_hardware.json_types.Status'
+local GPUStatusTypes = require 'general_hardware.json_types.GPUStatus'
 local MaintenanceTypes = require 'general_hardware.json_types.Maintenance'
 local SmcFirmwareStatusTypes = require 'general_hardware.json_types.SmcFirmwareStatus'
 local UBPortTypes = require 'general_hardware.json_types.UBPort'
@@ -385,7 +385,7 @@ local GPU = mdb.register_object('/bmc/kepler/Systems/:SystemId/Processors/GPU/:I
     {name = 'bmc.kepler.Systems.Processor', interface = SystemsProcessorTypes.interface},
     {name = 'bmc.kepler.Systems.Processor.GPU', interface = GPUTypes.interface},
     {name = 'bmc.kepler.Systems.Processor.GPU.Power', interface = PowerTypes.interface},
-    {name = 'bmc.kepler.Systems.Processor.GPU.Status', interface = StatusTypes.interface},
+    {name = 'bmc.kepler.Systems.Processor.GPU.Status', interface = GPUStatusTypes.interface},
     {name = 'bmc.kepler.Inventory.Hardware', interface = HardwareTypes.interface},
     {name = 'bmc.kepler.Object.Properties', interface = PropertiesTypes.interface}
 })
@@ -667,12 +667,20 @@ function general_hardware_service:ImplBoardNICCardNetworkAdapterDumpBlackBox(cb)
     model.ImplBoardNICCardNetworkAdapterDumpBlackBox(cb)
 end
 
+function general_hardware_service:ImplBoardNICCardNetworkAdapterReset(cb)
+    model.ImplBoardNICCardNetworkAdapterReset(cb)
+end
+
 function general_hardware_service:ImplBoardPCIeCardNetworkAdapterStartRemovingDevice(cb)
     model.ImplBoardPCIeCardNetworkAdapterStartRemovingDevice(cb)
 end
 
 function general_hardware_service:ImplBoardPCIeCardNetworkAdapterDumpBlackBox(cb)
     model.ImplBoardPCIeCardNetworkAdapterDumpBlackBox(cb)
+end
+
+function general_hardware_service:ImplBoardPCIeCardNetworkAdapterReset(cb)
+    model.ImplBoardPCIeCardNetworkAdapterReset(cb)
 end
 
 function general_hardware_service:ImplVrdMgmtMetricGetData(cb)

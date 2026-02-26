@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -12,6 +12,103 @@ local utils = require 'mc.utils'
 local mdb = require 'mc.mdb'
 
 local JtagTarget = {}
+
+---@class JtagTarget.VerifyRsp
+local TVerifyRsp = {}
+TVerifyRsp.__index = TVerifyRsp
+TVerifyRsp.group = {}
+
+local function TVerifyRsp_from_obj(obj)
+    return setmetatable(obj, TVerifyRsp)
+end
+
+function TVerifyRsp.new()
+    return TVerifyRsp_from_obj({})
+end
+---@param obj JtagTarget.VerifyRsp
+function TVerifyRsp:init_from_obj(obj)
+
+end
+
+function TVerifyRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TVerifyRsp.group)
+end
+
+TVerifyRsp.from_obj = TVerifyRsp_from_obj
+
+TVerifyRsp.proto_property = {}
+
+TVerifyRsp.default = {}
+
+TVerifyRsp.struct = {}
+
+function TVerifyRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    TVerifyRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TVerifyRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TVerifyRsp:unpack(_)
+end
+
+JtagTarget.VerifyRsp = TVerifyRsp
+
+---@class JtagTarget.VerifyReq
+---@field FilePath string
+---@field FileType integer
+local TVerifyReq = {}
+TVerifyReq.__index = TVerifyReq
+TVerifyReq.group = {}
+
+local function TVerifyReq_from_obj(obj)
+    return setmetatable(obj, TVerifyReq)
+end
+
+function TVerifyReq.new(FilePath, FileType)
+    return TVerifyReq_from_obj({FilePath = FilePath, FileType = FileType})
+end
+---@param obj JtagTarget.VerifyReq
+function TVerifyReq:init_from_obj(obj)
+    self.FilePath = obj.FilePath
+    self.FileType = obj.FileType
+end
+
+function TVerifyReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TVerifyReq.group)
+end
+
+TVerifyReq.from_obj = TVerifyReq_from_obj
+
+TVerifyReq.proto_property = {'FilePath', 'FileType'}
+
+TVerifyReq.default = {'', 0}
+
+TVerifyReq.struct = {
+    {name = 'FilePath', is_array = false, struct = nil}, {name = 'FileType', is_array = false, struct = nil}
+}
+
+function TVerifyReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'FilePath', self.FilePath, 'string', false, errs, need_convert)
+    validate.Optional(prefix .. 'FileType', self.FileType, 'uint8', false, errs, need_convert)
+
+    if self.FileType ~= nil then
+        validate.Enum(prefix .. 'FileType', self.FileType, '', {0, 1}, errs, need_convert)
+    end
+
+    TVerifyReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TVerifyReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TVerifyReq:unpack(_)
+    return self.FilePath, self.FileType
+end
+
+JtagTarget.VerifyReq = TVerifyReq
 
 ---@class JtagTarget.CollectRsp
 local TCollectRsp = {}
@@ -578,7 +675,8 @@ JtagTarget.interface = mdb.register_interface('bmc.kepler.Chip.JtagTarget', {}, 
     SetBypassMode = {'a{ss}b', '', TSetBypassModeReq, TSetBypassModeRsp},
     BypassChannelTest = {'a{ss}yy', 'b', TBypassChannelTestReq, TBypassChannelTestRsp},
     Upgrade = {'a{ss}sy', '', TUpgradeReq, TUpgradeRsp},
-    Collect = {'a{ss}sys', '', TCollectReq, TCollectRsp}
+    Collect = {'a{ss}sys', '', TCollectReq, TCollectRsp},
+    Verify = {'a{ss}sy', '', TVerifyReq, TVerifyRsp}
 }, {})
 
 return JtagTarget

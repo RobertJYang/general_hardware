@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -11,9 +11,9 @@ local validate = require 'mc.validate'
 local utils = require 'mc.utils'
 local mdb = require 'mc.mdb'
 
-local Status = {}
+local GPUStatus = {}
 
----@class Status.SingleBitErrorPageCount
+---@class GPUStatus.SingleBitErrorPageCount
 ---@field SingleBitErrorPageCount integer
 local TSingleBitErrorPageCount = {}
 TSingleBitErrorPageCount.__index = TSingleBitErrorPageCount
@@ -26,7 +26,7 @@ end
 function TSingleBitErrorPageCount.new(SingleBitErrorPageCount)
     return TSingleBitErrorPageCount_from_obj({SingleBitErrorPageCount = SingleBitErrorPageCount})
 end
----@param obj Status.SingleBitErrorPageCount
+---@param obj GPUStatus.SingleBitErrorPageCount
 function TSingleBitErrorPageCount:init_from_obj(obj)
     self.SingleBitErrorPageCount = obj.SingleBitErrorPageCount
 end
@@ -58,9 +58,9 @@ function TSingleBitErrorPageCount:unpack(_)
     return self.SingleBitErrorPageCount
 end
 
-Status.SingleBitErrorPageCount = TSingleBitErrorPageCount
+GPUStatus.SingleBitErrorPageCount = TSingleBitErrorPageCount
 
----@class Status.DoubleBitErrorPageCount
+---@class GPUStatus.DoubleBitErrorPageCount
 ---@field DoubleBitErrorPageCount integer
 local TDoubleBitErrorPageCount = {}
 TDoubleBitErrorPageCount.__index = TDoubleBitErrorPageCount
@@ -73,7 +73,7 @@ end
 function TDoubleBitErrorPageCount.new(DoubleBitErrorPageCount)
     return TDoubleBitErrorPageCount_from_obj({DoubleBitErrorPageCount = DoubleBitErrorPageCount})
 end
----@param obj Status.DoubleBitErrorPageCount
+---@param obj GPUStatus.DoubleBitErrorPageCount
 function TDoubleBitErrorPageCount:init_from_obj(obj)
     self.DoubleBitErrorPageCount = obj.DoubleBitErrorPageCount
 end
@@ -105,9 +105,9 @@ function TDoubleBitErrorPageCount:unpack(_)
     return self.DoubleBitErrorPageCount
 end
 
-Status.DoubleBitErrorPageCount = TDoubleBitErrorPageCount
+GPUStatus.DoubleBitErrorPageCount = TDoubleBitErrorPageCount
 
----@class Status.ResetRequired
+---@class GPUStatus.ResetRequired
 ---@field ResetRequired integer
 local TResetRequired = {}
 TResetRequired.__index = TResetRequired
@@ -120,7 +120,7 @@ end
 function TResetRequired.new(ResetRequired)
     return TResetRequired_from_obj({ResetRequired = ResetRequired or 255})
 end
----@param obj Status.ResetRequired
+---@param obj GPUStatus.ResetRequired
 function TResetRequired:init_from_obj(obj)
     self.ResetRequired = obj.ResetRequired or 255
 end
@@ -151,9 +151,9 @@ function TResetRequired:unpack(_)
     return self.ResetRequired
 end
 
-Status.ResetRequired = TResetRequired
+GPUStatus.ResetRequired = TResetRequired
 
----@class Status.ECCModePendingEnabled
+---@class GPUStatus.ECCModePendingEnabled
 ---@field ECCModePendingEnabled integer
 local TECCModePendingEnabled = {}
 TECCModePendingEnabled.__index = TECCModePendingEnabled
@@ -166,7 +166,7 @@ end
 function TECCModePendingEnabled.new(ECCModePendingEnabled)
     return TECCModePendingEnabled_from_obj({ECCModePendingEnabled = ECCModePendingEnabled or 255})
 end
----@param obj Status.ECCModePendingEnabled
+---@param obj GPUStatus.ECCModePendingEnabled
 function TECCModePendingEnabled:init_from_obj(obj)
     self.ECCModePendingEnabled = obj.ECCModePendingEnabled or 255
 end
@@ -197,9 +197,9 @@ function TECCModePendingEnabled:unpack(_)
     return self.ECCModePendingEnabled
 end
 
-Status.ECCModePendingEnabled = TECCModePendingEnabled
+GPUStatus.ECCModePendingEnabled = TECCModePendingEnabled
 
----@class Status.ECCModeEnabled
+---@class GPUStatus.ECCModeEnabled
 ---@field ECCModeEnabled integer
 local TECCModeEnabled = {}
 TECCModeEnabled.__index = TECCModeEnabled
@@ -212,7 +212,7 @@ end
 function TECCModeEnabled.new(ECCModeEnabled)
     return TECCModeEnabled_from_obj({ECCModeEnabled = ECCModeEnabled or 255})
 end
----@param obj Status.ECCModeEnabled
+---@param obj GPUStatus.ECCModeEnabled
 function TECCModeEnabled:init_from_obj(obj)
     self.ECCModeEnabled = obj.ECCModeEnabled or 255
 end
@@ -243,9 +243,9 @@ function TECCModeEnabled:unpack(_)
     return self.ECCModeEnabled
 end
 
-Status.ECCModeEnabled = TECCModeEnabled
+GPUStatus.ECCModeEnabled = TECCModeEnabled
 
----@class Status.NvLinkInfoItem
+---@class GPUStatus.NvLinkInfoItem
 ---@field LinkStatus string
 ---@field ReplayErrorCount integer
 ---@field RecoveryErrorCount integer
@@ -269,7 +269,7 @@ function TNvLinkInfoItem.new(LinkStatus, ReplayErrorCount, RecoveryErrorCount, F
         DataCRCErrorCount = DataCRCErrorCount
     })
 end
----@param obj Status.NvLinkInfoItem
+---@param obj GPUStatus.NvLinkInfoItem
 function TNvLinkInfoItem:init_from_obj(obj)
     self.LinkStatus = obj.LinkStatus
     self.ReplayErrorCount = obj.ReplayErrorCount
@@ -317,23 +317,23 @@ function TNvLinkInfoItem:unpack(_)
         self.DataCRCErrorCount
 end
 
-Status.NvLinkInfoItem = TNvLinkInfoItem
+GPUStatus.NvLinkInfoItem = TNvLinkInfoItem
 
----@class Status.NvLinkInfo
----@field NvLinkInfo Status.NvLinkInfoItem[]
+---@class GPUStatus.NvLinkInfo
+---@field NvLinkInfo GPUStatus.NvLinkInfoItem[]
 local TNvLinkInfo = {}
 TNvLinkInfo.__index = TNvLinkInfo
 TNvLinkInfo.group = {}
 
 local function TNvLinkInfo_from_obj(obj)
-    obj.NvLinkInfo = utils.from_obj(Status.NvLinkInfoItem, obj.NvLinkInfo, true)
+    obj.NvLinkInfo = utils.from_obj(GPUStatus.NvLinkInfoItem, obj.NvLinkInfo, true)
     return setmetatable(obj, TNvLinkInfo)
 end
 
 function TNvLinkInfo.new(NvLinkInfo)
     return TNvLinkInfo_from_obj({NvLinkInfo = NvLinkInfo})
 end
----@param obj Status.NvLinkInfo
+---@param obj GPUStatus.NvLinkInfo
 function TNvLinkInfo:init_from_obj(obj)
     self.NvLinkInfo = obj.NvLinkInfo
 end
@@ -348,13 +348,13 @@ TNvLinkInfo.proto_property = {'NvLinkInfo'}
 
 TNvLinkInfo.default = {{}}
 
-TNvLinkInfo.struct = {{name = 'NvLinkInfo', is_array = true, struct = Status.NvLinkInfoItem.struct}}
+TNvLinkInfo.struct = {{name = 'NvLinkInfo', is_array = true, struct = GPUStatus.NvLinkInfoItem.struct}}
 
 function TNvLinkInfo:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
     for _, v in pairs(self.NvLinkInfo) do
-        Status.NvLinkInfoItem.new(v.LinkStatus, v.ReplayErrorCount, v.RecoveryErrorCount, v.FlowControlCRCErrorCount,
+        GPUStatus.NvLinkInfoItem.new(v.LinkStatus, v.ReplayErrorCount, v.RecoveryErrorCount, v.FlowControlCRCErrorCount,
             v.DataCRCErrorCount):validate(prefix, errs, need_convert)
     end
 
@@ -367,9 +367,9 @@ function TNvLinkInfo:unpack(raw)
     return utils.unpack(raw, self.NvLinkInfo, true)
 end
 
-Status.NvLinkInfo = TNvLinkInfo
+GPUStatus.NvLinkInfo = TNvLinkInfo
 
-Status.interface = mdb.register_interface('bmc.kepler.Systems.Processor.GPU.Status', {
+GPUStatus.interface = mdb.register_interface('bmc.kepler.Systems.Processor.GPU.Status', {
     ECCModeEnabled = {'y', {'EMIT_CHANGE'}, true, 255},
     ECCModePendingEnabled = {'y', {'EMIT_CHANGE'}, true, 255},
     ResetRequired = {'y', {'EMIT_CHANGE'}, true, 255},
@@ -378,4 +378,4 @@ Status.interface = mdb.register_interface('bmc.kepler.Systems.Processor.GPU.Stat
     NvLinkInfo = {'a(suuuu)', {}, true, nil}
 }, {}, {})
 
-return Status
+return GPUStatus
