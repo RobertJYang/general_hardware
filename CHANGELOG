@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.16] -2026-03-01
+支持CPLD安全自检
+
 ## [1.100.15] -2026-02-26
 修复消减特权后不能自动创建mem_info文件的问题
 

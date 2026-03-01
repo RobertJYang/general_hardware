@@ -56,6 +56,7 @@ local log_collector = require 'log_collector'
 local import_export = require 'import_export'
 local factory = require 'factory'
 local signal_monitor = require 'signal_monitor'
+local security_check = require 'cpld_security_test.cpld_security_check'
 
 local DFT_SWITCH<const> = {
     ['DftMemoryVolt'] = 1,
@@ -98,6 +99,8 @@ function gen_hw_app:ctor()
     self.maintenance_service = maintenance_service.new(self.bus)
     self.vrd_chip_service = vrd_chip_service.new()
     self.signal_monitor = signal_monitor.new(self.bus)
+    self.cpld_security_test = cpld_security_test.new()
+    self.security_check = security_check.new()
 end
 
 function gen_hw_app:check_dependencies()
@@ -232,6 +235,7 @@ local function register_object(self)
     self.common_ipmi:init(self.db)
     self.vrd_chip_service:init()
     self.signal = logic_fw_signal.init(self.bus, self.db, self.unit_manager.logic_fw)
+    self.security_check:init(self.bus, self.db, self.unit_manager.logic_fw)
 end
 
 local function register_object_mgmt(self)

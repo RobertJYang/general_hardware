@@ -19,6 +19,7 @@ logging:setLevel(logging.INFO)
 
 local lu = require('luaunit')
 
+require 'test_cpld_security.test_cpld_security_check'
 require 'protocol.test_smbus_5902'
 require 'protocol.test_smbus_M88RT51632'
 require 'protocol.test_std_smbus'
