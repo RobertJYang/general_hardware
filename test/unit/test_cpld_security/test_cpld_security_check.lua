@@ -345,6 +345,10 @@ function TestCpldSecurityCheck:test_on_firmware_restore_check_parse_hpm_failed()
     local security_test = cpld_security_test.new()
     security_test.logic_fw_list = {}
     
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
+    
     vos.get_file_accessible = function(path)
         return false
     end
@@ -367,6 +371,10 @@ end
 function TestCpldSecurityCheck:test_on_firmware_restore_check_no_matched_fw()
     local security_test = cpld_security_test.new()
     security_test.logic_fw_list = {}
+    
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
     
     vos.get_file_accessible = function(path)
         if path == self.test_hpm_path then
@@ -412,6 +420,10 @@ end
 -- 测试 on_firmware_restore_check: 单供应商模式验证成功
 function TestCpldSecurityCheck:test_on_firmware_restore_check_single_supplier_success()
     local security_test = cpld_security_test.new()
+    
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
     
     local mock_logic_fw = {
         id = 1,
@@ -496,6 +508,10 @@ end
 function TestCpldSecurityCheck:test_on_firmware_restore_check_verify_failed()
     local security_test = cpld_security_test.new()
     
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
+    
     local mock_logic_fw = {
         id = 1,
         name = 'CPLD_FW_1',
@@ -578,6 +594,10 @@ end
 -- 测试 on_firmware_restore_check: 多供应商模式验证成功
 function TestCpldSecurityCheck:test_on_firmware_restore_check_multi_supplier_success()
     local security_test = cpld_security_test.new()
+    
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
     
     local mock_logic_fw = {
         id = 1,
@@ -685,6 +705,12 @@ end
 function TestCpldSecurityCheck:test_init_success()
     local security_test = cpld_security_test.new()
     
+    -- mock 订阅接口，避免真实 dbus 访问
+    fw_mgmt_client.SubscribeFirmwareRestoreFirmwareRestoreFirmwareRestoreCheckSignal = function(callback)
+        -- 这里不做实际订阅，只校验回调存在即可
+        lu.assertNotNil(callback)
+    end
+    
     local mock_logic_fw_list = {
         {
             id = 1,
@@ -706,6 +732,10 @@ end
 -- 测试 on_firmware_restore_check: 锁芯片失败
 function TestCpldSecurityCheck:test_on_firmware_restore_check_lock_failed()
     local security_test = cpld_security_test.new()
+    
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
     
     local mock_logic_fw = {
         id = 1,
@@ -790,6 +820,10 @@ end
 -- 测试 on_firmware_restore_check: 多供应商模式 process_all_cpld_verify 验证失败
 function TestCpldSecurityCheck:test_on_firmware_restore_check_multi_supplier_verify_failed_all()
     local security_test = cpld_security_test.new()
+    
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
     
     local mock_logic_fw = {
         id = 1,
@@ -882,6 +916,10 @@ end
 -- 测试 on_firmware_restore_check: 多供应商模式使用 hot_valid_list
 function TestCpldSecurityCheck:test_on_firmware_restore_check_multi_supplier_hot_valid_list()
     local security_test = cpld_security_test.new()
+    
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
     
     local mock_logic_fw = {
         id = 1,
@@ -987,6 +1025,10 @@ end
 function TestCpldSecurityCheck:test_on_firmware_restore_check_invalid_cpld_list()
     local security_test = cpld_security_test.new()
     
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
+    
     local mock_logic_fw = {
         id = 1,
         name = 'CPLD_FW_1',
@@ -1072,6 +1114,10 @@ end
 function TestCpldSecurityCheck:test_on_firmware_restore_check_single_supplier_file_not_accessible()
     local security_test = cpld_security_test.new()
     
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
+    
     local mock_logic_fw = {
         id = 1,
         name = 'CPLD_FW_1',
@@ -1148,6 +1194,10 @@ end
 -- 测试 on_firmware_restore_check: MIXED 模式验证成功（覆盖 process_cpld_verify_with_chip_id 路径）
 function TestCpldSecurityCheck:test_on_firmware_restore_check_mixed_mode_success()
     local security_test = cpld_security_test.new()
+    
+    -- mock 固件恢复校验回复接口，避免访问真实 dbus
+    fw_mgmt_client.FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply = function(...)
+    end
     
     local mock_logic_fw = {
         id = 1,

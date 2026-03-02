@@ -54,6 +54,7 @@ local CPU = require 'general_hardware.json_types.CPU'
 local Driver = require 'general_hardware.json_types.Driver'
 local Overview = require 'general_hardware.json_types.Overview'
 local Product = require 'general_hardware.json_types.Product'
+local FirmwareRestore = require 'general_hardware.json_types.FirmwareRestore'
 
 ---@class general_hardware_client: BasicClient
 local general_hardware_client = class(app_base.Client)
@@ -899,6 +900,29 @@ function general_hardware_client:OnProductInterfacesRemoved(cb, path_params)
                                '/bmc/kepler/Systems/:SystemId/FruDatas/:Id'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.Systems.FruData.Product')
+end
+
+function general_hardware_client:GetFirmwareRestoreFirmwareRestoreObject()
+    return mdb.try_get_object(self:get_bus(), '/bmc/kepler/UpdateService/FirmwareRestore',
+        'bmc.kepler.UpdateService.FirmwareRestore')
+end
+
+function general_hardware_client:OnFirmwareRestorePropertiesChanged(cb)
+    local path_namespace = '/bmc/kepler/UpdateService/FirmwareRestore'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), path_namespace,
+        cb, 'bmc.kepler.UpdateService.FirmwareRestore')
+end
+
+function general_hardware_client:OnFirmwareRestoreInterfacesAdded(cb)
+    local path_namespace = '/bmc/kepler/UpdateService/FirmwareRestore'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), path_namespace, cb,
+        'bmc.kepler.UpdateService.FirmwareRestore')
+end
+
+function general_hardware_client:OnFirmwareRestoreInterfacesRemoved(cb)
+    local path_namespace = '/bmc/kepler/UpdateService/FirmwareRestore'
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
+        cb, 'bmc.kepler.UpdateService.FirmwareRestore')
 end
 
 ---@param ResetType integer
@@ -2169,6 +2193,56 @@ function general_hardware_client:PProxyDriverRmmod(ctx, path_params, ModulePath,
     end)
 end
 
+---@param ComponentID integer
+---@param ComponentIDEx integer
+---@param AdditionalOptions FirmwareRestore.Object
+---@return FirmwareRestore.InitiateRestoreActionRsp
+function general_hardware_client:FirmwareRestoreFirmwareRestoreInitiateRestoreAction(ctx, ComponentID, ComponentIDEx,
+    AdditionalOptions)
+    local req = FirmwareRestore.InitiateRestoreActionReq.new(ComponentID, ComponentIDEx, AdditionalOptions):validate()
+    local obj = self:GetFirmwareRestoreFirmwareRestoreObject()
+
+    return FirmwareRestore.InitiateRestoreActionRsp.new(obj:InitiateRestoreAction(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PFirmwareRestoreFirmwareRestoreInitiateRestoreAction(ctx, ComponentID, ComponentIDEx,
+    AdditionalOptions)
+    return pcall(function()
+        local req =
+            FirmwareRestore.InitiateRestoreActionReq.new(ComponentID, ComponentIDEx, AdditionalOptions):validate()
+        local obj = self:GetFirmwareRestoreFirmwareRestoreObject()
+
+        return FirmwareRestore.InitiateRestoreActionRsp.new(obj:InitiateRestoreAction(ctx, req:unpack(true)))
+    end)
+end
+
+---@param Result integer
+---@param SystemId integer
+---@param FirmwareType string
+---@param ComponentID integer
+---@param ComponentIDEx integer
+---@param AdditionalOptions FirmwareRestore.Object
+---@return FirmwareRestore.FirmwareRestoreCheckReplyRsp
+function general_hardware_client:FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply(ctx, Result, SystemId,
+    FirmwareType, ComponentID, ComponentIDEx, AdditionalOptions)
+    local req = FirmwareRestore.FirmwareRestoreCheckReplyReq.new(Result, SystemId, FirmwareType, ComponentID,
+        ComponentIDEx, AdditionalOptions):validate()
+    local obj = self:GetFirmwareRestoreFirmwareRestoreObject()
+
+    return FirmwareRestore.FirmwareRestoreCheckReplyRsp.new(obj:FirmwareRestoreCheckReply(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PFirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply(ctx, Result, SystemId,
+    FirmwareType, ComponentID, ComponentIDEx, AdditionalOptions)
+    return pcall(function()
+        local req = FirmwareRestore.FirmwareRestoreCheckReplyReq.new(Result, SystemId, FirmwareType, ComponentID,
+            ComponentIDEx, AdditionalOptions):validate()
+        local obj = self:GetFirmwareRestoreFirmwareRestoreObject()
+
+        return FirmwareRestore.FirmwareRestoreCheckReplyRsp.new(obj:FirmwareRestoreCheckReply(ctx, req:unpack(true)))
+    end)
+end
+
 function general_hardware_client:SubscribeSystemsFruCtrlBeforePowerOnSignal(cb)
     local sig = match_rule.signal('BeforePowerOnSignal', 'bmc.kepler.Systems.FruCtrl')
     self.signal_slots[#self.signal_slots + 1] = self:get_bus():match(sig, function(msg)
@@ -2255,6 +2329,14 @@ end
 function general_hardware_client:SubscribeFirmwareActiveFirmwareActiveActiveProcessSignal(cb)
     local sig = match_rule.signal('ActiveProcessSignal', 'bmc.kepler.UpdateService.FirmwareActive'):with_path(
         '/bmc/kepler/UpdateService/FirmwareActive')
+    self.signal_slots[#self.signal_slots + 1] = self:get_bus():match(sig, function(msg)
+        cb(msg:read())
+    end)
+end
+
+function general_hardware_client:SubscribeFirmwareRestoreFirmwareRestoreFirmwareRestoreCheckSignal(cb)
+    local sig = match_rule.signal('FirmwareRestoreCheckSignal', 'bmc.kepler.UpdateService.FirmwareRestore'):with_path(
+        '/bmc/kepler/UpdateService/FirmwareRestore')
     self.signal_slots[#self.signal_slots + 1] = self:get_bus():match(sig, function(msg)
         cb(msg:read())
     end)

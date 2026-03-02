@@ -12,6 +12,7 @@
 
 local log = require 'mc.logging'
 local ctx = require 'mc.context'
+local client = require 'general_hardware.client'
 local cmn = require 'common'
 local utils = require 'mc.utils'
 local vos = require 'utils.vos'
@@ -86,7 +87,10 @@ local function jtag_verify_svf_internal(logic_fw, verify_file)
         log:error('[CPLD_SECURITY] invalid logic_fw or verify_file, verify_file = %s', tostring(verify_file))
         return false
     end
-
+    if not vos.get_file_accessible(verify_file) then
+        log:error('[CPLD_SECURITY] verify file not found, file: %s', verify_file)
+        return false
+    end
     local file_len = vos.get_file_length(verify_file)
     if file_len <= 0 then
         log:error('[CPLD_SECURITY] verify file len invalid, file: %s, len: %s', verify_file, tostring(file_len))
@@ -153,13 +157,9 @@ local function process_cpld_verify_with_chip_id(logic_fw, cpld_info, hpm_file_pa
         log:notice('[CPLD_SECURITY] chip_id: 0x%x, chip_index: %s, file_id: %s', chip_id, tostring(chip_index), tostring(file_id))
         drivers:set_upg_cpld_chip(logic_fw.chip_info, chip_index - 1)
         local verify_file = string.format('%sverify%02d.svf', hpm_file_path, file_id)
-        if vos.get_file_accessible(verify_file) then
-            if not jtag_verify_svf_internal(logic_fw, verify_file) then
-                log:error('[CPLD_SECURITY] verify failed for chip_index=%s, file=%s', tostring(chip_index), verify_file)
-                return false
-            end
-        else
-            log:error('[CPLD_SECURITY] verify file not found, chip_index=%s, file_id=%s', tostring(chip_index), tostring(file_id))
+        if not jtag_verify_svf_internal(logic_fw, verify_file) then
+            log:error('[CPLD_SECURITY] verify failed for chip_index=%s, file=%s', tostring(chip_index), verify_file)
+            return false
         end
         skynet.sleep(20)
         ::continue::
@@ -175,11 +175,9 @@ local function process_all_cpld_verify(logic_fw, hpm_file_path)
     end
     for i = 1, MAX_CPLD_UPDATE_FILE_NUM do
         local verify_file = string.format('%sverify%02d.svf', hpm_file_path, i)
-        if vos.get_file_accessible(verify_file) then
-            if not jtag_verify_svf_internal(logic_fw, verify_file) then
-                log:error('[CPLD_SECURITY] verify failed for file_id=%s, file=%s', tostring(i), verify_file)
-                return false
-            end
+        if not jtag_verify_svf_internal(logic_fw, verify_file) then
+            log:error('[CPLD_SECURITY] verify failed for file_id=%s, file=%s', tostring(i), verify_file)
+            return false
         end
         skynet.sleep(20)
     end
@@ -244,10 +242,6 @@ end
 local function process_verify(hpm_cfg, logic_fw, hpm_file_path)
     if hpm_cfg.supplier_mode <= defs.CPLD_SUPPLIER_MODE.SINGLE then
         local verify_file = hpm_file_path .. 'verify.svf'
-        if not vos.get_file_accessible(verify_file) then
-            log:error('[CPLD_SECURITY] single supplier verify file not found, file=%s', verify_file)
-            return false
-        end
         return jtag_verify_svf_internal(logic_fw, verify_file)
     else
         return multi_supplier_process_verify(logic_fw, hpm_cfg, hpm_file_path)
@@ -315,16 +309,23 @@ function cpld_security_test:on_firmware_restore_check(ctx, system_id, firmware_t
     log:notice('[CPLD_SECURITY] receive FirmwareRestoreCheckSignal, system_id=%s, firmware_type=%s, cid=%s, cid_ex=%s',
         tostring(system_id), tostring(firmware_type), tostring(component_id), tostring(component_id_ex))
     if not CPLD_FIRMWARE_TYPES[firmware_type] then
-        log:debug('[CPLD_SECURITY] ignore non-CPLD firmware type: %s', tostring(firmware_type))
+        log:notice('[CPLD_SECURITY] ignore non-CPLD firmware type: %s', tostring(firmware_type))
         return
     end
 
     if additional_options.restore_type ~= CPLD_SECURITY_TEST_TYPE then
-        log:debug('[CPLD_SECURITY] ignore non-CPLD security test type: %s', tostring(additional_options.restore_type))
+        log:notice('[CPLD_SECURITY] ignore non-CPLD security test type: %s', tostring(additional_options.restore_type))
         return
     end
     -- 回复收到自检信号
+    client:FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply(ctx, defs.RET.OK, system_id, firmware_type, component_id, component_id_ex, additional_options)
     local hpm_update_cfg_list, hpm_dir_path = self:parse_hpm_update_cfg(additional_options.hpm_path)
+    if not hpm_dir_path then
+        log:error('[CPLD_SECURITY] parse hpm update cfg failed, hpm_path=%s', tostring(additional_options.hpm_path))
+        additional_options[CPLD_SECURITY_FINISH] = 'true'
+        client:FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply(ctx, defs.RET.ERR, system_id, firmware_type, component_id, component_id_ex, additional_options)
+        return
+    end
     local reply_res = defs.RET.OK
     for _, hpm_cfg in pairs(hpm_update_cfg_list) do
         local fw_data_path = hpm_dir_path .. hpm_cfg.name
@@ -354,7 +355,16 @@ function cpld_security_test:on_firmware_restore_check(ctx, system_id, firmware_t
         end
         ::continue::
     end
-    utils.remove_file(hpm_dir_path)
+    if hpm_dir_path then
+        local ok, err = pcall(function()
+            utils.remove_file(hpm_dir_path)
+        end)
+        if not ok then
+            log:error('[CPLD_SECURITY] remove hpm dir failed, hpm_dir_path=%s, err=%s', tostring(hpm_dir_path), tostring(err))
+        end
+    end
+    additional_options[CPLD_SECURITY_FINISH] = 'true'
+    client:FirmwareRestoreFirmwareRestoreFirmwareRestoreCheckReply(ctx, reply_res, system_id, firmware_type, component_id, component_id_ex, additional_options)
     log:notice('[CPLD_SECURITY] firmware restore check processing completed, reply_res=%s', tostring(reply_res))
 end
 
@@ -370,6 +380,10 @@ function cpld_security_test:init(bus, db, logic_fw_list)
     self.logic_fw_list = logic_fw_list -- 配置CSR中用于CPLD升级相关的配置
 
     -- 订阅 FirmwareRestoreCheckSignal 信号
+    client:SubscribeFirmwareRestoreFirmwareRestoreFirmwareRestoreCheckSignal(function(...)
+        log:notice('[CPLD_SECURITY_TEST] receive FirmwareRestoreCheckSignal, start to process cpld security test')
+        self:on_firmware_restore_check(...)
+    end)
     log:notice('[CPLD_SECURITY_TEST] Init cpld security test success')
 end
 return singleton(cpld_security_test)

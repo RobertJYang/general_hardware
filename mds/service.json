@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.100.20",
+    "version": "1.100.21",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -257,6 +257,10 @@
         {
             "path": "/bmc/kepler/Systems/:SystemId/FruDatas/:Id",
             "interface": "bmc.kepler.Systems.FruData.Product"
+        },
+        {
+            "path": "/bmc/kepler/UpdateService/FirmwareRestore",
+            "interface": "bmc.kepler.UpdateService.FirmwareRestore"
         }
     ],
     "options": {

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.21] -2026-03-04
+支持CPLD安全自检功能业务补充
+
 ## [1.100.20] -2026-03-02
 修改目录权限，CPLD升级完成后正常保存vaild文件
 
