@@ -305,9 +305,11 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters, firmware_t
         end)
 
         ::continue::
-        fw_info_collector:insert_fw_info(firmware_type, upg_obj_info.fw_obj.ref_mcu.vrd_component_id,
-                                              upg_obj_info.fw_obj.ref_mcu.vrd_component_id_ex,
-                                              upg_obj_info.fw_obj.ref_mcu.uid)
+        if upg_obj_info then
+            fw_info_collector:insert_fw_info(firmware_type, upg_obj_info.fw_obj.ref_mcu.vrd_component_id,
+                                             upg_obj_info.fw_obj.ref_mcu.vrd_component_id_ex,
+                                             upg_obj_info.fw_obj.ref_mcu.uid)
+        end
         skynet.sleep(100)
         -- progress过程进度从20%到85%
         fw_mgmt:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(), upgrade_details.system_id,

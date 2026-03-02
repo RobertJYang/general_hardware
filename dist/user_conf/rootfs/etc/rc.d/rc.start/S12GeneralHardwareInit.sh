@@ -16,7 +16,12 @@ chown secbox:secbox /data/backup/fpga/gold/fpga.hpm
 
 chown -R secbox:secbox /dev/shm/upgrade
 chown -R secbox:secbox /dev/shm/dump_info_tmp/dump_info/LogDump/socboard
-chown -R secbox:secbox /data/backup/vrd/up_cfg
+mkdir -p /data/backup/vrd/up_cfg
+mkdir -p /data/backup/vdm/up_cfg/
+mkdir -p /data/backup/independent_vrd/up_cfg/
+chown -R secbox:secbox /data/backup/vrd
+chown -R secbox:secbox /data/backup/vdm
+chown -R secbox:secbox /data/backup/independent_vrd
 chown -R secbox:secbox /data/opt/bmc/up_cfg
 chown -R secbox:secbox /data/opt/bmc/hot_up_cfg
 touch /var/log/mem_info_hardware.csv
