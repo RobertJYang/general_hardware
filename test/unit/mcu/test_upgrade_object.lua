@@ -82,7 +82,10 @@ function TestUpgradeobject:test_get_send_params()
     local fw_type = 2
     local board_type = 'BCU'
 
-    local ok = pcall(upgrade_object.get_send_params, upgrade_object, vendor, board_type, fw_type)
+    local sub_comp = {}
+    sub_comp.No = 0
+
+    local ok = pcall(upgrade_object.get_send_params, upgrade_object, vendor, board_type, fw_type, sub_comp)
     lu.assertEquals(ok, true)
 end
 

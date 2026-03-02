@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.19] -2026-03-02
+SD5005升级VRD0升级失败重试需要重新发包
+
 ## [1.100.18] -2026-03-02
 修复vrd下电升级失败和暂存失败的问题
 
