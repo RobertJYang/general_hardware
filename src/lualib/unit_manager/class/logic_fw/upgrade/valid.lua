@@ -42,7 +42,7 @@ function valid:init_valid_file(logic_fw, chip_index, source_file, file_type, hot
         file_dir = defs.HOT_UPGRADE_CPLD_VALID_FILE_DIR
     end
     if not vos.get_file_accessible(file_dir) then
-        utils.mkdir_with_parents(file_dir, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
+        utils.mkdir_with_parents(file_dir, utils.S_IRUSR | utils.S_IWUSR | utils.S_IXUSR | utils.S_IRGRP)
     end
     if not logic_fw.system_id or not logic_fw.uid then
         log:error('[cpld]unsupport firmware: system_id or uid not exist')
@@ -60,7 +60,7 @@ function valid:init_bypass_file(logic_fw, chip_index, source_file, file_type)
     end
     local file_dir = defs.HOT_UPGRADE_CPLD_VALID_FILE_DIR
     if not vos.get_file_accessible(file_dir) then
-        utils.mkdir_with_parents(file_dir, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
+        utils.mkdir_with_parents(file_dir, utils.S_IRUSR | utils.S_IWUSR | utils.S_IXUSR | utils.S_IRGRP)
     end
     if not logic_fw.system_id or not logic_fw.uid then
         log:error('[cpld]unsupport firmware: system_id or uid not exist')
