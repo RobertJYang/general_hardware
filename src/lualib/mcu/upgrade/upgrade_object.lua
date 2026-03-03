@@ -156,7 +156,7 @@ function upgrade_object:init_upgrade(lib_size, bin_size, fw_info)
     return RET_OK
 end
 
-function upgrade_object:get_send_params(vendor, board_type, fw_type)
+function upgrade_object:get_send_params(vendor, board_type, fw_type, sub_comp)
     log:notice('[McuUpgrade]vendor:%s,BoardType:%s,fw_type:%s', vendor, board_type, fw_type)
     -- 默认的MCU升级为写入内存,每写入2048btype等待10ms,每次写入96个字节
     local send_params_list = {}
@@ -180,7 +180,12 @@ function upgrade_object:get_send_params(vendor, board_type, fw_type)
         -- SD5005写入flash为等待400ms, 硬件建议每2304B等待
         send_params_list.delay = 40
         send_params_list.subsection_size = 2304
-        send_params_list.upgrade_mode = defs.UPGRADE_MODE.SEND_ONLY_ONCE
+        -- mcu诉求如果是SD5005 VRD，第0片VRD重试需要重新发包
+        if sub_comp and sub_comp.No == 0 and vendor == 2 then
+            send_params_list.upgrade_mode = defs.UPGRADE_MODE.STANDARD
+        else
+            send_params_list.upgrade_mode = defs.UPGRADE_MODE.SEND_ONLY_ONCE
+        end
     end
     -- NPU模组的MCU升级每次写入240个字节
     if board_type == 'ACU' then
@@ -212,7 +217,7 @@ function upgrade_object:send_upgrade_file(file_name, upg_prog_cb, upgrade_detail
         delay = sub_comp.Delay -- 新MCU支持获取建议等待时间, 单位为100ms
     end
     local board_type = obj:get_board_type()
-    local send_params_list = self:get_send_params(vendor, board_type, fw_type)
+    local send_params_list = self:get_send_params(vendor, board_type, fw_type, sub_comp)
     -- 如果MCU支持获取等待时间, 则替换等待时间为MCU获取,0和255为无效值
     if delay and delay > 0 and delay ~= 255 and board_type == 'BCU' then
         send_params_list.delay = delay * 10
