@@ -185,6 +185,7 @@ function TestValid:test_cpld_hot_valid()
     vos.get_file_accessible = function(file_path)
         return false
     end
+    valid:init_valid_file(signal.fw_list[1], 1, "1", 1)
     valid:init_bypass_file(signal.fw_list[1], 1, "1", 1)
     vos.get_file_accessible = function(file_path)
         return true

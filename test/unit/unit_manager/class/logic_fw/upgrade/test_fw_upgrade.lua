@@ -228,6 +228,8 @@ local function mock_mutli_cold_valid()
         return 1
     end
 
+    local old_init_valid_file = valid.init_valid_file
+
     valid.init_valid_file = function()
     end
 
@@ -252,6 +254,7 @@ local function mock_mutli_cold_valid()
     return {
         restore = function()
             cfg.get_cfg_list = old_get_cfg_list
+            valid.init_valid_file = old_init_valid_file
         end
     }
 end
@@ -589,7 +592,7 @@ function TestLogicalFwUpgrade:test_cold_valid_hpm_and_ac()
     -- 生成冷升级hpm包
     build_hpm_package(cpld_01, 1, valid_01, 1)
     -- 用例场景打桩
-    mock_mutli_cold_valid()
+    local mock_handle = mock_mutli_cold_valid()
     -- 执行测试
     defs.UPGRADING_CPLD = 0
     fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path, {})
@@ -606,6 +609,7 @@ function TestLogicalFwUpgrade:test_cold_valid_hpm_and_ac()
 
     -- 清理hpm包
     rm_hpm_package()
+    mock_handle.restore()
 end
 
 -- 冷升级后热升级，升级成功
@@ -613,7 +617,7 @@ function TestLogicalFwUpgrade:test_cold_and_hot_valid_hpm()
     -- 生成冷升级hpm包
     build_hpm_package(cpld_01, 1, valid_01, 1)
     -- 用例场景打桩
-    mock_mutli_cold_valid()
+    local mock_handle = mock_mutli_cold_valid()
     -- 执行测试
     fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path, {})
     fw_upgrade.process_upgrade(signal, SYSTEM_ID, _, file_path, {})
@@ -638,6 +642,7 @@ function TestLogicalFwUpgrade:test_cold_and_hot_valid_hpm()
 
     -- 清理hpm包
     rm_hpm_package()
+    mock_handle.restore()
 end
 
 -- 冷升级生效过程中触发升级，升级失败
@@ -645,7 +650,7 @@ function TestLogicalFwUpgrade:test_active_cpld_and_upgrade()
     -- 生成冷升级hpm包
     build_hpm_package(cpld_01, 1, valid_01, 1)
     -- 用例场景打桩
-    mock_mutli_cold_valid()
+    local mock_handle = mock_mutli_cold_valid()
     -- 模拟生效过程中
     fw_upgrade.cpld_valid = true
     fw_upgrade.prepare_upgrade(signal, SYSTEM_ID, _, cfg_mutil_cold_path, {})
@@ -656,6 +661,7 @@ function TestLogicalFwUpgrade:test_active_cpld_and_upgrade()
 
     -- 清理hpm包
     rm_hpm_package()
+    mock_handle.restore()
 end
 
 -- 测试单Host机型准备阶段版本号返回实际值

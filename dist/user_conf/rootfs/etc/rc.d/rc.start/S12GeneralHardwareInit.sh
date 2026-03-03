@@ -22,6 +22,8 @@ mkdir -p /data/backup/independent_vrd/up_cfg/
 chown -R secbox:secbox /data/backup/vrd
 chown -R secbox:secbox /data/backup/vdm
 chown -R secbox:secbox /data/backup/independent_vrd
+chmod 740 /data/opt/bmc/up_cfg
+chmod 740 /data/opt/bmc/hot_up_cfg
 chown -R secbox:secbox /data/opt/bmc/up_cfg
 chown -R secbox:secbox /data/opt/bmc/hot_up_cfg
 touch /var/log/mem_info_hardware.csv
