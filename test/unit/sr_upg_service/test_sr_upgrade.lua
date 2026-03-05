@@ -143,3 +143,36 @@ function TestSrUpgrade:test_sr_upgrade_task_same_version()
     vos.get_file_accessible = temp_func
     lu.assertEquals(upgrade_ret, SAME_VERSION)
 end
+
+-- 升级SR文件，无匹配的升级文件，返回失败
+function TestSrUpgrade:test_sr_upgrade_task_no_match_file()
+    local RET_ERR = -1
+    local upgrade_ret
+
+    client.UpdateServiceUpdateServiceUpdateUpgradeStatus = function()
+        return
+    end
+    client.UpdateServiceUpdateServiceProcessReply = function(client, ctx, system_id, firmware_type, ret, parameters)
+        upgrade_ret = ret
+    end
+    sr_upg_service.sr_upgrade_list = {
+        ['1'] = {
+            mds_obj = {
+                UID = '1'
+            },
+            fw_obj = {
+                Version = '1'
+            }
+        }
+    }
+    sr_upg_service.cfgs = {
+        ['Firmware1'] = {}
+    }
+    local temp_func = vos.get_file_accessible
+    vos.get_file_accessible = function()
+        return false
+    end
+    sr_upg_service:upgrade_task(1, 'HWSR', "/dev/shm/upgrade/Firmware1", {ForceUpdate = 'false', Version = '1'})
+    vos.get_file_accessible = temp_func
+    lu.assertEquals(upgrade_ret, RET_ERR)
+end

@@ -108,6 +108,7 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parame
     local dir = string.sub(file_path, s, e)
     local name = string.sub(file_path, e + 1, -1)
     local upgrade_flag = false
+    local no_upgrade_target = true
     if not self.cfgs[name] then
         log:error('[SRUpgrade] file is not in upgrade configs, file path: %s', file_path)
         goto EXIT
@@ -128,6 +129,7 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parame
         local bin_path = dir .. file_name
         local old_version = sr_upgrade.fw_obj and sr_upgrade.fw_obj.Version or ''
         if vos.get_file_accessible(bin_path) then
+            no_upgrade_target = false
             if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == old_version then
                 -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
                 log:warn('fw %s version is already %s', sr_upgrade.name, old_version)
@@ -152,6 +154,9 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parame
     if not upgrade_flag then
         -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
         ret = RET_SAME_VERSION
+    end
+    if no_upgrade_target then
+        ret = RET_ERR
     end
     client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, ret, parameters)
 end

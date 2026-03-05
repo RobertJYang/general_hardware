@@ -99,7 +99,7 @@ function gen_hw_app:ctor()
     self.maintenance_service = maintenance_service.new(self.bus)
     self.vrd_chip_service    = vrd_chip_service.new()
     self.signal_monitor      = signal_monitor.new(self.bus)
-    self.security_check      = cpld_security_test.new()
+    self.security_check      = security_check.new()
 end
 
 function gen_hw_app:check_dependencies()
