@@ -8,6 +8,7 @@
 -- See the Mulan PSL v2 for more details.
 
 local lu = require 'luaunit'
+local t_skynet = require 'skynet'
 
 TestIndVrdService = {}
 
@@ -56,7 +57,24 @@ function TestIndVrdService:setUp()
 
     package.loaded['common'] = {
         remove_ele_by_position = function(collection, position)
-        end
+        end,
+        skynet = {
+            fork = function (cb, ...)
+                if ok then
+                    t_skynet.fork(cb, ...)
+                end
+            end,
+            fork_once = function (cb, ...)
+                if ok then
+                    t_skynet.fork_once(cb, ...)
+                end
+            end,
+            sleep = function (timeout)
+                if ok then
+                    t_skynet.sleep(timeout)
+                end
+            end
+        }
     }
 
     package.loaded['independent_vrd.ind_vrd_service'] = nil
@@ -454,6 +472,35 @@ function TestIndVrdService:test_init()
     lu.assertEquals(2, active_observer_count)
     lu.assertNotNil(self.service.smc_vrd_upgrade_obj)
     lu.assertNotNil(self.service.pmbus_vrd_upgrade_obj)
+end
+
+function TestIndVrdService:test_dump_nil()
+    local ind_vrd_service = require 'independent_vrd.ind_vrd_service'
+    self.service = ind_vrd_service.new()
+    self.service.smc_ind_vrd_collection = {}
+    local ok, err = pcall(self.service.on_dump_cb, self.service, nil, nil)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(err, nil)
+end
+
+function TestIndVrdService:test_dump()
+    local ind_vrd_service = require 'independent_vrd.ind_vrd_service'
+    self.service = ind_vrd_service.new()
+    self.service.smc_ind_vrd_collection = {
+        {get_vrd_dump_info = function()
+            return
+        end,
+        get_vrd_log = function()
+            return {1}
+        end,
+        get_id = function()
+            return 1
+        end,
+        mcu = {Id = 1}}
+    }
+    local ok, err = pcall(self.service.on_dump_cb, self.service, nil, '/data')
+    lu.assertEquals(ok, true)
+    lu.assertEquals(err, nil)
 end
 
 function TestIndVrdService:tearDown()
