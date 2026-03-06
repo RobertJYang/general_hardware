@@ -148,7 +148,7 @@ local function post_reset(npu_board, prop)
     return ok
 end
 
-local function reset_npuboard_by_region(npu_board, ctx, region_id)
+local function reset_npuboard_by_region(npu_board, ctx, region_id, slot)
     local prop = REGION_PROP[region_id]
     if not prop then
         log:error('[Common IPMI] Reset NPU Board fail, Domain id (%s) invalid', region_id)
@@ -163,7 +163,7 @@ local function reset_npuboard_by_region(npu_board, ctx, region_id)
     if not ok then
         log:error('[Common IPMI] Reset NPU Board (Domain id %s) fail, err is %s', region_id, res)
         ipmi.ipmi_operation_log(ctx, 'general_hardware',
-            'Reset NPU Board (Domain id %s) fail', prop[REGION_NAME_IDNEX])
+            'Reset NPU Board %s (Domain id %s) fail', slot, prop[REGION_NAME_IDNEX])
         skynet.sleep(10)
         post_reset(npu_board, prop)
         return msg.ResetNpuBoardRsp.new(cc.DataNotAvailable, MANUFACTURE_ID)
@@ -173,11 +173,11 @@ local function reset_npuboard_by_region(npu_board, ctx, region_id)
     ok = post_reset(npu_board, prop)
     if not ok then
         ipmi.ipmi_operation_log(ctx, 'general_hardware',
-            'Reset NPU Board (Domain id %s) fail', prop[REGION_NAME_IDNEX])
+            'Reset NPU Board %s (Domain id %s) fail', slot, prop[REGION_NAME_IDNEX])
         return msg.ResetNpuBoardRsp.new(cc.DataNotAvailable, MANUFACTURE_ID)
     end
     ipmi.ipmi_operation_log(ctx, 'general_hardware',
-        'Reset NPU Board (Domain id %s) successfully', prop[REGION_NAME_IDNEX])
+        'Reset NPU Board %s (Domain id %s) successfully', slot, prop[REGION_NAME_IDNEX])
     return msg.ResetNpuBoardRsp.new(cc.Success, MANUFACTURE_ID)
 end
 
@@ -191,7 +191,7 @@ function common_ipmi:set_device_action(req, ctx)
 
     -- 兼容新机型Npu模组全域复位
     if npu_board:get_prop('BusType') == NPU_REGION_TYPE then
-        return reset_npuboard_by_region(npu_board, ctx, GLOBAL_REGION)
+        return reset_npuboard_by_region(npu_board, ctx, GLOBAL_REGION, slot)
     end
 
     local ok, res = pcall(function()
@@ -233,6 +233,6 @@ function common_ipmi:reset_npuboard(req, ctx)
         return msg.ResetNpuBoardRsp.new(cc.InvalidFieldRequest, MANUFACTURE_ID)
     end
 
-    return reset_npuboard_by_region(npu_board, ctx, string.byte(req.Data))
+    return reset_npuboard_by_region(npu_board, ctx, string.byte(req.Data), slot)
 end
 return common_ipmi
