@@ -159,6 +159,14 @@ function TestMetricCollect:test_get_cpu_voltage_items()
     lu.assertEquals(#classification2, 0)
     lu.assertEquals(#identification2, 0)
     lu.assertEquals(#metric_names2, 0)
+
+    local device_type3, classification3, identification3, metric_names3 = metric_collect:get_cpu_voltage_items("test_bus",
+        { path = "/test/invalid" })
+
+    lu.assertEquals(device_type3, "")
+    lu.assertEquals(#classification3, 0)
+    lu.assertEquals(#identification3, 0)
+    lu.assertEquals(#metric_names3, 0)
 end
 
 function TestMetricCollect:test_get_cpu_voltage_data()
