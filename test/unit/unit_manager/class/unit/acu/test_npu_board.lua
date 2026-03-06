@@ -129,5 +129,18 @@ function TestNpuBoard:test_monitor_npu_board_health()
     lu.assertEquals(npu_board.health, 0)
     lu.assertEquals(npu_board.assert, 0)
     lu.assertEquals(npu_board.fault_code, '')
+    
+    -- 告警码为空
+    i3c.get_npuboard_error_code = function()
+        return ''
+    end
+    i3c.get_npu_board_health = function()
+        return {
+            ['health'] = 1,
+            ['count'] = 0
+        }
+    end
+    npu_board:monitor_npu_board_health(i3c)
+    lu.assertEquals(npu_board.fault_code, 'Failed to get error code')
 end
 

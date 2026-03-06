@@ -4859,6 +4859,12 @@ local LogicFirmware = {
             ['baseType'] = 'U8',
             ['default'] = 255,
             ['validator'] = logic_firmware_class_types.VaildBeforeActionStatus
+        },
+        ['VaildAccessForbidden'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'Boolean',
+            ['default'] = false,
+            ['validator'] = logic_firmware_class_types.VaildAccessForbidden
         }
     },
     ['default_props'] = {
@@ -4894,7 +4900,8 @@ local LogicFirmware = {
         ['FlashSizeKiB'] = 0,
         ['PllHotSwitchValue'] = 255,
         ['VaildBeforeAction'] = 255,
-        ['VaildBeforeActionStatus'] = 255
+        ['VaildBeforeActionStatus'] = 255,
+        ['VaildAccessForbidden'] = false
     }
 }
 

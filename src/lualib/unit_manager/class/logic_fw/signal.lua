@@ -409,13 +409,14 @@ local function set_smc_accessibility(logic_fw, smc_obj, accessibility, timeout)
     end
 end
 
-local function set_all_smc_accessibility(system_id, all_logic_fw, accessibility, timeout)
+local function set_all_smc_accessibility(system_id, all_logic_fw, accessibility, timeout, valid_condition)
     if not all_logic_fw then
         log:warn('set all smc accessibility failed, all_logic_fw nil')
         return
     end
     for _, v in pairs(all_logic_fw) do
-        if (system_id == defs.ALL_SYSTEM_ID or v.system_id == system_id) and v.valid_condition == defs.VALID_CONDITION.RESET_BMC then
+        if (system_id == defs.ALL_SYSTEM_ID or v.system_id == system_id) and v.valid_condition == defs.VALID_CONDITION.RESET_BMC 
+        and (valid_condition == defs.VALID_CONDITION_STR.RESET_BMC or v.vaild_access_forbidden) then
             set_smc_accessibility(v, v.smc_chip, accessibility, timeout)
         end
     end
@@ -445,9 +446,7 @@ function signal.active_callback(ctx, system_id, firmware_type)
     end
 
     -- 屏蔽CPLD的访问
-    if valid_condition == defs.VALID_CONDITION_STR.RESET_BMC then
-        set_all_smc_accessibility(system_id, signal.fw_list, false, 300)
-    end
+    set_all_smc_accessibility(system_id, signal.fw_list, false, 300, valid_condition)
 
     local ok, err = pcall(function()
         if system_id == defs.ALL_SYSTEM_ID then
@@ -462,9 +461,7 @@ function signal.active_callback(ctx, system_id, firmware_type)
     end
 
     -- 恢复CPLD的访问
-    if valid_condition == defs.VALID_CONDITION_STR.RESET_BMC then
-        set_all_smc_accessibility(system_id, signal.fw_list, true, 1)
-    end
+    set_all_smc_accessibility(system_id, signal.fw_list, true, 1, valid_condition)
 
     defs.ACTIVING_CPLD = 0
 end

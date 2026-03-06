@@ -2775,6 +2775,14 @@
                 "baseType": "U8",
                 "description":"用于查询cpld是否准备好接收生效文件，关联硬件寄存器，用于无感升级",
                 "default": 255
+            },
+            "VaildAccessForbidden": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Boolean",
+                "description":"用于标志cpld升级生效过程中是否需要屏蔽cpld访问，默认值为false，表示不屏蔽cpld访问",
+                "default": false
             }
         }
     },

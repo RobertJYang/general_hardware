@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.25] -2026-03-06
+调整计算域轮询周期&支持下电重启BMC生效CPLD
+
 ## [1.100.24] -2026-03-05
 vrdmgmt匹配字符修复
 
