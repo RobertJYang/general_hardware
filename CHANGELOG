@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.24] -2026-03-05
+vrdmgmt匹配字符修复
+
 ## [1.100.23] -2026-03-05
 复位NPU板新增Slot记录
 

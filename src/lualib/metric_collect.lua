@@ -72,9 +72,14 @@ local function get_valid_voltage(bus, path, prop)
 end
 
 local function is_bcu_position(pos)
+    if not pos then
+        log:error('vrd position is nil')
+        return false
+    end
     local unit_manager = factory.get_obj("unit_manager")
     for _, bcu_pos in pairs(unit_manager.cpu_board_position) do
-        if bcu_pos == pos then
+        -- VrdMgmt和CpuBoard可能处于同一级，或者VrdMgmt位于下级，因此需要用match的方法进行匹配
+        if string.match(pos, '^' .. bcu_pos) then
             return true
         end
     end
@@ -99,7 +104,7 @@ local function get_metric_date(bus, obj, name)
 end
 
 function metric_collect:get_cpu_voltage_items(bus, obj)
-    if not is_bcu_position(obj.path:match('_(%d+)$')) then
+    if not is_bcu_position(obj.path:match('_(%w+)$')) then
         log:info('not bcu position, path: %s', obj.path)
         return '', {}, {}, {}
     end
