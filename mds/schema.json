@@ -4635,6 +4635,13 @@
                             "$ref": "base.json#/U8"
                         }
                     ]
+                },
+                "VaildAccessForbidden": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Boolean"
+                        }
+                    ]
                 }
             },
             "type": "object",

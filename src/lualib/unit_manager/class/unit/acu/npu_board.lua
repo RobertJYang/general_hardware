@@ -462,6 +462,11 @@ function c_npu_board:monitor_npu_board_health(channel)
         return
     end
 
+    -- 存在获取健康状态是异常，但是有告警码数是0的场景，参考NPU故障处理码
+    if #fault_code == 0 then
+        fault_code = 'Failed to get error code'
+    end
+    
     -- 告警等级或告警码发生变化都需要重新上报告警
     if health_info.health ~= self.health or fault_code ~= self.fault_code then
         -- 清除告警
@@ -491,7 +496,7 @@ function c_npu_board:update_npuboard_health()
     local channel = CHANNEL_TYPE[bus_type]
     c_tasks.get_instance():new_task(self.mds_obj.DeviceName .. 'monitor health task'):loop(function(tasks)
         self:monitor_npu_board_health(channel)
-    end):set_timeout_ms(30000)
+    end):set_timeout_ms(2000)
 end
 
 return c_npu_board
