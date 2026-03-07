@@ -2776,7 +2776,7 @@
                 "description":"用于查询cpld是否准备好接收生效文件，关联硬件寄存器，用于无感升级",
                 "default": 255
             },
-            "VaildAccessForbidden": {
+            "ValidAccessForbidden": {
                 "usage": [
                     "CSR"
                 ],
