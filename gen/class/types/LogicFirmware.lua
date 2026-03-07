@@ -12,51 +12,51 @@ local utils = require 'mc.utils'
 
 local MLogicFirmware = {}
 
----@class MLogicFirmware.VaildAccessForbidden
----@field VaildAccessForbidden boolean
-local TVaildAccessForbidden = {}
-TVaildAccessForbidden.__index = TVaildAccessForbidden
-TVaildAccessForbidden.group = {}
+---@class MLogicFirmware.ValidAccessForbidden
+---@field ValidAccessForbidden boolean
+local TValidAccessForbidden = {}
+TValidAccessForbidden.__index = TValidAccessForbidden
+TValidAccessForbidden.group = {}
 
-local function TVaildAccessForbidden_from_obj(obj)
-    return setmetatable(obj, TVaildAccessForbidden)
+local function TValidAccessForbidden_from_obj(obj)
+    return setmetatable(obj, TValidAccessForbidden)
 end
 
-function TVaildAccessForbidden.new(VaildAccessForbidden)
-    return TVaildAccessForbidden_from_obj({VaildAccessForbidden = VaildAccessForbidden or false})
+function TValidAccessForbidden.new(ValidAccessForbidden)
+    return TValidAccessForbidden_from_obj({ValidAccessForbidden = ValidAccessForbidden or false})
 end
----@param obj MLogicFirmware.VaildAccessForbidden
-function TVaildAccessForbidden:init_from_obj(obj)
-    self.VaildAccessForbidden = obj.VaildAccessForbidden or false
-end
-
-function TVaildAccessForbidden:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TVaildAccessForbidden.group)
+---@param obj MLogicFirmware.ValidAccessForbidden
+function TValidAccessForbidden:init_from_obj(obj)
+    self.ValidAccessForbidden = obj.ValidAccessForbidden or false
 end
 
-TVaildAccessForbidden.from_obj = TVaildAccessForbidden_from_obj
+function TValidAccessForbidden:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TValidAccessForbidden.group)
+end
 
-TVaildAccessForbidden.proto_property = {'VaildAccessForbidden'}
+TValidAccessForbidden.from_obj = TValidAccessForbidden_from_obj
 
-TVaildAccessForbidden.default = {false}
+TValidAccessForbidden.proto_property = {'ValidAccessForbidden'}
 
-TVaildAccessForbidden.struct = {{name = 'VaildAccessForbidden', is_array = false, struct = nil}}
+TValidAccessForbidden.default = {false}
 
-function TVaildAccessForbidden:validate(prefix, errs, need_convert)
+TValidAccessForbidden.struct = {{name = 'ValidAccessForbidden', is_array = false, struct = nil}}
+
+function TValidAccessForbidden:validate(prefix, errs, need_convert)
     prefix = prefix or ''
 
-    validate.Optional(prefix .. 'VaildAccessForbidden', self.VaildAccessForbidden, 'bool', false, errs, need_convert)
+    validate.Optional(prefix .. 'ValidAccessForbidden', self.ValidAccessForbidden, 'bool', false, errs, need_convert)
 
-    TVaildAccessForbidden:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TVaildAccessForbidden.proto_property, errs, need_convert)
+    TValidAccessForbidden:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TValidAccessForbidden.proto_property, errs, need_convert)
     return self
 end
 
-function TVaildAccessForbidden:unpack(_)
-    return self.VaildAccessForbidden
+function TValidAccessForbidden:unpack(_)
+    return self.ValidAccessForbidden
 end
 
-MLogicFirmware.VaildAccessForbidden = TVaildAccessForbidden
+MLogicFirmware.ValidAccessForbidden = TValidAccessForbidden
 
 ---@class MLogicFirmware.VaildBeforeActionStatus
 ---@field VaildBeforeActionStatus integer

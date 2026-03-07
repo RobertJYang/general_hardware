@@ -4860,11 +4860,11 @@ local LogicFirmware = {
             ['default'] = 255,
             ['validator'] = logic_firmware_class_types.VaildBeforeActionStatus
         },
-        ['VaildAccessForbidden'] = {
+        ['ValidAccessForbidden'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'Boolean',
             ['default'] = false,
-            ['validator'] = logic_firmware_class_types.VaildAccessForbidden
+            ['validator'] = logic_firmware_class_types.ValidAccessForbidden
         }
     },
     ['default_props'] = {
@@ -4901,7 +4901,7 @@ local LogicFirmware = {
         ['PllHotSwitchValue'] = 255,
         ['VaildBeforeAction'] = 255,
         ['VaildBeforeActionStatus'] = 255,
-        ['VaildAccessForbidden'] = false
+        ['ValidAccessForbidden'] = false
     }
 }
 

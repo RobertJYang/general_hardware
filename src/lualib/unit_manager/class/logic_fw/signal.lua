@@ -415,8 +415,10 @@ local function set_all_smc_accessibility(system_id, all_logic_fw, accessibility,
         return
     end
     for _, v in pairs(all_logic_fw) do
-        if (system_id == defs.ALL_SYSTEM_ID or v.system_id == system_id) and v.valid_condition == defs.VALID_CONDITION.RESET_BMC 
-        and (valid_condition == defs.VALID_CONDITION_STR.RESET_BMC or v.vaild_access_forbidden) then
+        if (system_id == defs.ALL_SYSTEM_ID or v.system_id == system_id) and
+            ((v.valid_condition == defs.VALID_CONDITION.RESET_BMC and
+            valid_condition == defs.VALID_CONDITION_STR.RESET_BMC) or
+            v.valid_access_forbidden) then
             set_smc_accessibility(v, v.smc_chip, accessibility, timeout)
         end
     end
