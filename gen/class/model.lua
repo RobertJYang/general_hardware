@@ -27,6 +27,7 @@ local logic_firmware_class_types = require 'class.types.LogicFirmware'
 local cpld_space_test_class_types = require 'class.types.CpldSpaceTest'
 local cpld_validating_class_types = require 'class.types.CpldValidating'
 local sr_upgrade_class_types = require 'class.types.SRUpgrade'
+local smc_cmd_list_class_types = require 'class.types.SmcCmdList'
 local mcu_firmware_class_types = require 'class.types.MCUFirmware'
 local retimer_class_types = require 'class.types.Retimer'
 local security_module_class_types = require 'class.types.SecurityModule'
@@ -5650,6 +5651,31 @@ local SRUpgrade = {
     }
 }
 
+local SmcCmdList = {
+    ['prop_configs'] = {
+        ['Chip'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['refInterface'] = 'bmc.kepler.Chip.BlockIO',
+            ['validator'] = smc_cmd_list_class_types.Chip
+        },
+        ['Type'] = {['usage'] = {'CSR'}, ['baseType'] = 'String', ['validator'] = smc_cmd_list_class_types.Type},
+        ['Slot'] = {['usage'] = {'CSR'}, ['baseType'] = 'U8', ['validator'] = smc_cmd_list_class_types.Slot},
+        ['Config'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'Dictionary',
+            ['$ref'] = 'types.json#/defs/SmcConfigDict',
+            ['validator'] = smc_cmd_list_class_types.Config
+        }
+    },
+    ['default_props'] = {
+        ['Chip'] = smc_cmd_list_class_types.Chip.default[1],
+        ['Type'] = smc_cmd_list_class_types.Type.default[1],
+        ['Slot'] = smc_cmd_list_class_types.Slot.default[1],
+        ['Config'] = smc_cmd_list_class_types.Config.default[1]
+    }
+}
+
 local MCUFirmware = {
     ['prop_configs'] = {
         ['UID'] = {['usage'] = {'CSR'}, ['baseType'] = 'String', ['validator'] = mcu_firmware_class_types.UID},
@@ -9963,6 +9989,7 @@ function M.init(bus)
     class('VrdChip', VrdChip):set_bus(bus)
     class('VrdPower', VrdPower):set_bus(bus)
     class('SRUpgrade', SRUpgrade):set_bus(bus)
+    class('SmcCmdList', SmcCmdList):set_bus(bus)
     class('MCUFirmware', MCUFirmware):set_bus(bus)
     class('Retimer', Retimer):set_bus(bus)
     class('SecurityModule', SecurityModule):set_bus(bus)

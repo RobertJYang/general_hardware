@@ -5332,6 +5332,46 @@
             "interfaces": {},
             "additionalProperties": false
         },
+        "SmcCmdList": {
+            "properties": {
+                "Chip": {
+                    "refInterface": "bmc.kepler.Chip.BlockIO",
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
+                        }
+                    ]
+                },
+                "Type": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        }
+                    ]
+                },
+                "Slot": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "Config": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/Dictionary"
+                        },
+                        {
+                            "$ref": "types.json#/defs/SmcConfigDict"
+                        }
+                    ],
+                    "$ref": "types.json#/structs/SmcConfigDict"
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
+        },
         "MCUFirmware": {
             "properties": {
                 "UID": {
@@ -8918,6 +8958,9 @@
         },
         "^SRUpgrade_": {
             "$ref": "#/defs/SRUpgrade"
+        },
+        "^SmcCmdList_": {
+            "$ref": "#/defs/SmcCmdList"
         },
         "^MCUFirmware_": {
             "$ref": "#/defs/MCUFirmware"

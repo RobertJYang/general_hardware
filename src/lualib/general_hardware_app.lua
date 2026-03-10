@@ -57,6 +57,7 @@ local import_export = require 'import_export'
 local factory = require 'factory'
 local signal_monitor = require 'signal_monitor'
 local security_check = require 'cpld_security_test.cpld_security_check'
+local smc_dump = require 'smc_dump'
 
 local DFT_SWITCH<const> = {
     ['DftMemoryVolt'] = 1,
@@ -100,6 +101,7 @@ function gen_hw_app:ctor()
     self.vrd_chip_service    = vrd_chip_service.new()
     self.signal_monitor      = signal_monitor.new(self.bus)
     self.security_check      = security_check.new()
+    self.smc_dump_service = smc_dump.new()
 end
 
 function gen_hw_app:check_dependencies()
@@ -110,12 +112,14 @@ end
 
 function gen_hw_app:register_listen_cb(sys_id)
     local fru_path = '/bmc/kepler/Systems/' .. sys_id .. '/FruCtrl'
+    local dest_path = '/data/var/log/general_hardware'
     client:OnSystemsFruCtrlPropertiesChanged(function(values, path, _)
         if not string.find(path, fru_path) then
             return
         end
         if values['PowerState'] and values['PowerState']:value() == 'OFF' then
             self.dpu_service:send_host_os_status_to_sdi_mcu(0)
+            self.smc_dump_service:on_dump_cb_process(dest_path)
         elseif values['PowerState'] and values['PowerState']:value() == 'ON' then
             self.dpu_service:send_host_os_status_to_sdi_mcu(1)
         end
@@ -193,6 +197,7 @@ function gen_hw_app:init_on_add_object()
         self.dpu_service:on_add_object(class_name, object, position)
         self.gpu_service:on_add_object(class_name, object, position)
         self.independent_vrd_service:on_add_object(class_name, object, position)
+        self.smc_dump_service:on_add_object(class_name, object, position)
         self:on_add_dft_object(class_name, object, position)
     end)
 end
@@ -211,6 +216,7 @@ function gen_hw_app:init_on_delete_object()
         self.dpu_service:on_delete_object(class_name, object, position)
         self.gpu_service:on_delete_object(class_name, object, position)
         self.independent_vrd_service:on_delete_object(class_name, object, position)
+        self.smc_dump_service:on_delete_object(class_name, object, position)
         self:on_delete_dft_object(class_name, object, position)
     end)
 end
@@ -274,6 +280,7 @@ local function register_api(self)
         self.dpu_service:on_dump_cb(...)
         self.gpu_service:on_dump_cb(...)
         self.independent_vrd_service:on_dump_cb(...)
+        self.smc_dump_service:on_dump_cb(...)
     end)
 end
 
