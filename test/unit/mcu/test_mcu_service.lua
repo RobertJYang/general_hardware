@@ -22,6 +22,7 @@ local unit_manager = require 'unit_manager.unit_manager'
 local skynet = require 'skynet'
 local vos = require 'utils.vos'
 local gen_hw_bus = require 'general_hardware_bus'
+local vrd_comm_method = require 'release_command.vrd_comm_method'
 
 TestMcuService = {}
 function TestMcuService:test_get_vrd_info()
@@ -57,7 +58,7 @@ function TestMcuService:test_listen_vrd_abnormal()
             print(string.format("[Test] get_vrd_dump_info called with mcu_id: %s", id))
         end
     }
-    local ok = pcall(mcu_service.listen_vrd_abnormal, mcu_service, obj)
+    local ok = pcall(vrd_comm_method.listen_vrd_abnormal, vrd_comm_method, obj)
     lu.assertEquals(ok, true)
 end
 
@@ -75,7 +76,7 @@ function TestMcuService:test_on_dump_vrd_cb()
             end
         }
     }
-    local ok = pcall(mcu_service.on_dump_vrd_cb, mcu_service, 1, '/vrd_reg_dump')
+    local ok = pcall(vrd_comm_method.on_dump_vrd_cb, 1, '/vrd_reg_dump', mcu_service.bcu_mcu_collection)
     lu.assertEquals(ok, true)
 end
 

@@ -273,6 +273,7 @@ local function register_api(self)
         self.vrd_manager:on_dump_cb(...)
         self.dpu_service:on_dump_cb(...)
         self.gpu_service:on_dump_cb(...)
+        self.independent_vrd_service:on_dump_cb(...)
     end)
 end
 

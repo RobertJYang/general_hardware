@@ -94,6 +94,24 @@ function TestSmcInterface:test_get_vrd_dump_data()
     smc_interace.get_vrd_dump_specification = g
 end
 
+function TestSmcInterface:test_get_vrd_dump_long_data()
+    local blkread = smc_interace.blkread
+    smc_interace.blkread = function()
+        return false
+    end
+    local g = smc_interace.get_vrd_dump_specification
+    smc_interace.get_vrd_dump_specification = function()
+        return 546, 21
+    end
+
+    local ok, total_dump_info, total_count= pcall(smc_interace.get_vrd_dump_data, smc_interace)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(total_dump_info, {})
+    lu.assertEquals(total_count, 21)
+    smc_interace.blkread = blkread
+    smc_interace.get_vrd_dump_specification = g
+end
+
 -- 测试第一帧传入后状态不为BUSY
 function TestSmcInterface:test_send_upgrade_file_not_busy_after_first_frame()
     local test_data = string.rep('B', 200)

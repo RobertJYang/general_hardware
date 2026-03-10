@@ -22,6 +22,7 @@ local pmbus_vrd_upgrade = require 'independent_vrd.upgrade.pmbus_vrd_upgrade'
 local ind_vrd_manager = require 'independent_vrd.ind_vrd_manager'
 local ini_parser = require 'mc.v2_persistence'
 local defs = require 'independent_vrd.ind_vrd_defs'
+local vrd_comm_method = require 'release_command.vrd_comm_method'
 
 local ind_vrd_service = class()
 ind_vrd_service.__index = ind_vrd_service
@@ -43,6 +44,13 @@ local function create_vrd_obj(object, pos)
     }
 end
 
+function ind_vrd_service:on_dump_cb(ctx, path)
+    if next(self.smc_ind_vrd_collection) == nil then
+        return
+    end
+    vrd_comm_method.on_dump_vrd_cb(ctx, path, self.smc_ind_vrd_collection)
+end
+
 function ind_vrd_service:on_add_object(class_name, object, position)
     local switch = {
         ['VRDFirmware'] = function()
@@ -58,6 +66,10 @@ function ind_vrd_service:on_add_object(class_name, object, position)
             if object.Protocol == 'SMC' then
                 -- SMC的继承vrd作为子固件管理方式
                 obj:register_firmware_info(self.bus)
+                cmn.skynet.fork(function ()
+                    cmn.skynet.sleep(12000) -- 启动阶段等待2分钟后监听VRD异常
+                    vrd_comm_method:listen_vrd_abnormal(obj)
+                end)
                 table.insert(self.smc_ind_vrd_collection, obj)
             elseif object.Protocol == 'PMBus' then
                 -- PMBus VRD按position分组管理

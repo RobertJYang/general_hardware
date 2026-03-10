@@ -41,6 +41,7 @@ local SMC_VRD_DUMP_LEN_RESP_DATA_LEN = 2
 local SMC_VRD_DUMP_RESP_DATA_LEN = 104
 local SMC_SUBCOMP_UPGRADE_TIMEOUT = 5   -- 子件升级若不调用关闭接口，默认N分钟自动释放资源
 local SMC_VRD_DATA_READ_OFFSET = 128 --获取VRD故障诊断信息param为偏移值，每次自增0x80（128字节） 
+local SMC_VRD_MAX_SUPPORT_LENGTH = 256 --单命令字支持获取最大长度为256，若超出此长度需要按VRD加Param获取日志内容 
 local MAX_RETRANS_TIMES<const> = 5 -- 每2k最大尝试次数5
 local MAX_RETRY_TIMES<const> = 5 -- 读取smc命令字返回值防抖的最大重试次数5
 local MAX_PARAM_VALUE<const> = 0xFF -- smc命令字param最大只支持255
@@ -525,18 +526,27 @@ function smc_interface:get_vrd_dump_data()
         total_len = SMC_VRD_DUMP_RESP_DATA_LEN
         total_count = VRD_DATA_LEN
     end
-    local VRD_DUMP_CMD <const> = 0x0C03D500
-    local n = total_len // SMC_VRD_DATA_READ_OFFSET
+    local ok, rsp, read_len, n
+    local VRD_DUMP_CMD = 0x0C03D500
+    if total_len > SMC_VRD_MAX_SUPPORT_LENGTH then
+        n = total_len // total_count - 1
+        VRD_DUMP_CMD = 0x0C03D501
+    else
+        n = total_len // SMC_VRD_DATA_READ_OFFSET
+    end
     -- VRD_DUMP_CMD后8位是param，超过0xFF会导致命令字越界
     if n > MAX_PARAM_VALUE then
         log:error('[vrd_dump] vrd dump length too large, total_len: %s', total_len)
         return total_dump_info, total_count
     end
-    local ok, rsp, read_len
     for i = 0, n do
         -- 如果是最后一次，即剩余长度<=128, 则一次读取剩余长度的诊断信息
         -- 如果不是最后一次读取，则每次读取128
-        read_len = (i == n and (total_len % SMC_VRD_DATA_READ_OFFSET) or SMC_VRD_DATA_READ_OFFSET)
+        if total_len > SMC_VRD_MAX_SUPPORT_LENGTH then
+            read_len = total_count
+        else
+            read_len = (i == n and (total_len % SMC_VRD_DATA_READ_OFFSET) or SMC_VRD_DATA_READ_OFFSET)
+        end
         log:notice('[vrd_dump]The %s times get vrd data, read_len: %s', i, read_len)
         if read_len == 0 then
             break
