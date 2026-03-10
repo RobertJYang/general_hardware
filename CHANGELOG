@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.27] -2026-03-10
+修复VRD一键式日志收集异常
+
 ## [1.100.26] -2026-03-07
 支持下电重启BMC生效CPLD
 
