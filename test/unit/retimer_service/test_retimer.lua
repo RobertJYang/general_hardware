@@ -10,6 +10,7 @@
 
 local lu = require 'luaunit'
 local retimer = require 'retimer.retimer_M88RT51632'
+local mdb = require 'mc.mdb'
 
 TestRetimer = {}
 
@@ -73,4 +74,19 @@ function TestRetimer:test_get_parent_board_path()
     local obj = retimer.new(retimer_mdb, "bus_id", "0101")
     local ret = obj:get_parent_board_path("010108", "ExpBoard")
     lu.assertEquals(ret, nil)
+    local get_sub_objects = mdb.get_sub_objects
+    mdb.get_sub_objects = function ()
+        return {
+            {
+                ObjectIdentifier = {
+                    [4] = "010108"
+                },
+                ObjectName = 'Retimer'
+            }
+        }
+    end
+
+    ret = obj:get_parent_board_path("010108", "ExpBoard")
+    lu.assertEquals(ret, '/bmc/kepler/Systems/1/Boards/ExpBoard/Retimer')
+    mdb.get_sub_objects = get_sub_objects
 end
