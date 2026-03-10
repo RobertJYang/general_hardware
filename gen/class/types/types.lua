@@ -12,6 +12,112 @@ local utils = require 'mc.utils'
 
 local def_types = {}
 
+---@class def_types.ConfigByteDict
+---@field key string
+---@field value integer
+local TConfigByteDict = {}
+TConfigByteDict.__index = TConfigByteDict
+TConfigByteDict.group = {}
+
+local function TConfigByteDict_from_obj(obj)
+    return setmetatable(obj, TConfigByteDict)
+end
+
+function TConfigByteDict.new(dict)
+    return TConfigByteDict_from_obj(dict)
+end
+
+---@param obj def_types.ConfigByteDict
+function TConfigByteDict:init_from_obj(obj)
+    self = obj
+end
+
+function TConfigByteDict:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TConfigByteDict.group)
+end
+
+TConfigByteDict.from_obj = TConfigByteDict_from_obj
+
+TConfigByteDict.proto_property = {}
+
+TConfigByteDict.default = {}
+
+TConfigByteDict.struct = {}
+
+function TConfigByteDict:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    for k, v in pairs(self) do
+
+        validate.Optional(prefix .. 'key', k, 'string', false, errs, need_convert)
+
+        validate.Optional(prefix .. 'value', v, 'uint8', false, errs, need_convert)
+
+    end
+
+    TConfigByteDict:remove_error_props(errs, self)
+    return self
+end
+
+function TConfigByteDict:unpack(_)
+    return self
+end
+
+def_types.ConfigByteDict = TConfigByteDict
+
+---@class def_types.SmcConfigDict
+---@field key string
+---@field value def_types.ConfigByteDict
+local TSmcConfigDict = {}
+TSmcConfigDict.__index = TSmcConfigDict
+TSmcConfigDict.group = {}
+
+local function TSmcConfigDict_from_obj(obj)
+    return setmetatable(obj, TSmcConfigDict)
+end
+
+function TSmcConfigDict.new(dict)
+    return TSmcConfigDict_from_obj(dict)
+end
+
+---@param obj def_types.SmcConfigDict
+function TSmcConfigDict:init_from_obj(obj)
+    self = obj
+end
+
+function TSmcConfigDict:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TSmcConfigDict.group)
+end
+
+TSmcConfigDict.from_obj = TSmcConfigDict_from_obj
+
+TSmcConfigDict.proto_property = {}
+
+TSmcConfigDict.default = {}
+
+TSmcConfigDict.struct = {}
+
+function TSmcConfigDict:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    for k, v in pairs(self) do
+
+        validate.Optional(prefix .. 'key', k, 'string', false, errs, need_convert)
+
+        def_types.ConfigByteDict.new(v):validate(prefix, errs, need_convert)
+
+    end
+
+    TSmcConfigDict:remove_error_props(errs, self)
+    return self
+end
+
+function TSmcConfigDict:unpack(_)
+    return self
+end
+
+def_types.SmcConfigDict = TSmcConfigDict
+
 ---@class def_types.DriveStartSlotConfigItem
 ---@field UID string
 ---@field Slot integer

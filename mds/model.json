@@ -3158,6 +3158,36 @@
             }
         }
     },
+    "SmcCmdList": {
+        "properties": {
+            "Chip": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "refInterface": "bmc.kepler.Chip.BlockIO"
+            },
+            "Type": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String"
+            },
+            "Slot": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8"
+            },
+            "Config": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "Dictionary",
+                "$ref": "types.json#/defs/SmcConfigDict"
+            }
+        }
+    },
     "MCUFirmware": {
         "properties": {
             "UID": {

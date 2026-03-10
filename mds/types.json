@@ -105,6 +105,23 @@
             "ChildStartSlot": {
                 "baseType": "U8[]"
             }
+        },
+        "ConfigByteDict": {
+            "key": {
+                "baseType": "String"
+            },
+            "value": {
+                "baseType": "U8"
+            }
+        },
+        "SmcConfigDict": {
+            "key": {
+                "baseType": "String"
+            },
+            "value": {
+                "baseType": "Dictionary",
+                "$ref": "#/defs/ConfigByteDict"
+            }
         }
     }
 }
