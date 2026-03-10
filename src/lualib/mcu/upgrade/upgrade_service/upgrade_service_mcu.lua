@@ -20,6 +20,7 @@ local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 local defs = require 'mcu.upgrade.defs'
 local parser_cfg = require 'mcu.upgrade.parser_cfg'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
+local retimer_service = require 'retimer.retimer_service'
 
 local upgrade_service_mcu = {}
 upgrade_service_mcu.__index = upgrade_service_mcu
@@ -233,6 +234,18 @@ local function mcu_upgrade_prepare(self, system_id, firmware_type, cfg_path, hpm
     return defs.RET.OK, version
 end
 
+local function check_is_retimer_mcu(self)
+    local retimer_service_instance = retimer_service.get_instance()
+    for _, upgrade_obj in pairs(self.upgrade_list) do
+        for _, retimer_obj in pairs(retimer_service_instance.retimer_collection) do
+            if upgrade_obj:get_ref_mcu().position == retimer_obj.position then
+                upgrade_obj:set_skip_flag(true)
+                break
+            end
+        end
+    end
+end
+
 local function mcu_upgrade_task(self, system_id, firmware_type, file_path, parameters)
     -- 解析出升级目录和文件名
     local dir, firmware_name = parser_cfg.parse_dir(file_path)
@@ -245,6 +258,8 @@ local function mcu_upgrade_task(self, system_id, firmware_type, file_path, param
         log:error('[Mcu] No fw need to upgrade during process stage')
         return defs.RET.ERR
     end
+
+    check_is_retimer_mcu(self)
 
     fw_mgmt:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(), system_id, firmware_type, 0, 20, 'Running',
         parameters)

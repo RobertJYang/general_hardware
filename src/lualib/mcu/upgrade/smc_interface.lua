@@ -268,7 +268,7 @@ function smc_interface:get_next_frame_offset_from_mcu(offset, retrans, params_li
     return offset, retrans
 end
 
-function smc_interface:get_next_frame_offset(offset, retrans, support_query, params_list)
+function smc_interface:get_next_frame_offset(offset, retrans, support_query, params_list, skip_retry_quary_status)
     log:info("wait %s ms to transfer MCU file", params_list.delay * 10)
     -- 写入内存毫秒级，写入flash闪存4s
     local state = self:query_upgrade_status()
@@ -281,6 +281,8 @@ function smc_interface:get_next_frame_offset(offset, retrans, support_query, par
             log:notice("query_next_frame state:%s, offset:%s", state, offset)
             retrans['total_times'] = retrans['total_times'] + 1
             return self:get_next_frame_offset_from_mcu(offset, retrans, params_list)
+        elseif state ~= nil and skip_retry_quary_status then
+            return offset, retrans
         else
             state = self:query_upgrade_status()
             cmn.skynet.sleep(5) -- 状态获取失败50ms后重试至多3次
@@ -353,7 +355,7 @@ end
 --- @param file_type any 文件类型
 --- @param data any 文件数据
 --- @return any 新的文件数据偏移
-function smc_interface:send_upgrade_file(sub_comp, data, params_list, process_callback)
+function smc_interface:send_upgrade_file(sub_comp, data, params_list, process_callback, skip_retry_quary_status)
     if not sub_comp then
         return nil
     end
@@ -385,7 +387,7 @@ function smc_interface:send_upgrade_file(sub_comp, data, params_list, process_ca
         -- 每发送subsection_size字节，延时delay * 10ms: 检测周期，每发送一定帧之后就进行实际发送成功内容确定
         if (offset // params_list.subsection_size) > (offset - written_len) // params_list.subsection_size or
             offset >= length then
-            offset, retrans = self:get_next_frame_offset(offset, retrans, support_query, params_list)
+            offset, retrans = self:get_next_frame_offset(offset, retrans, support_query, params_list, skip_retry_quary_status)
         end
         if retrans['retry_times'] > MAX_RETRANS_TIMES then
             log:error("retry_times:%s > %s", retrans['retry_times'], MAX_RETRANS_TIMES)

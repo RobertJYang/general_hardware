@@ -16,6 +16,7 @@ TestSmcInterface = {}
 
 local INSYNC <const> = 2    -- 待升级MCU暂不能升级，有可能是在同步主备分区,返回2
 local FAIL <const> = 3       -- MCU升级失败,返回3
+local SUCCESS<const> = 0     -- MCU升级成功，返回0
 
 local function stub_query_upgrade_status(state)
     smc_interace.query_upgrade_status = function ()
@@ -184,4 +185,16 @@ function TestSmcInterface:test_query_retimer_upgrade_proportion()
     local ret = smc_interace:query_retimer_upgrade_proportion()
     lu.assertEquals(ret, true)
     smc_interace.blkread = blkread
+end
+
+-- 测试发送数据失败
+function TestSmcInterface:test_get_retimer_next_frame_offset()
+    cmn.skynet.sleep = function() end
+    stub_query_upgrade_status(SUCCESS)
+    local offset = 0
+    local retrans = {retry_times = 0, last_2k_pos = 0, total_times = 0}
+    local support_query = true
+    local params_list = {delay = 1, subsection_size = 2304, smc_data_len = 96}
+    _, retrans = smc_interace:get_next_frame_offset(offset, retrans, support_query, params_list, true)
+    lu.assertEquals(retrans['retry_times'], 0)
 end

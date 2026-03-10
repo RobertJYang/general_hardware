@@ -68,6 +68,10 @@ function upgrade_object:get_ref_subcomp()
     return self.ref_sub_comp
 end
 
+function upgrade_object:set_skip_flag(skip_retry_quary_status)
+    self.skip_retry_quary_status = skip_retry_quary_status
+end
+
 --- @function 获取升级对象的升级文件路径
 function upgrade_object:get_file_path(dir)
     local obj = self:get_ref_mcu()
@@ -235,7 +239,7 @@ function upgrade_object:send_upgrade_file(file_name, upg_prog_cb, upgrade_detail
     if send_params_list.upgrade_mode == defs.UPGRADE_MODE.SEND_ONLY_ONCE and upgrade_details.ever_send_file_success == 1 then
         return RET_OK -- SD5005 VRD升级文件只需传输一次
     end
-    local ok = obj.interface:send_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb)
+    local ok = obj.interface:send_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb, self.skip_retry_quary_status)
     if not ok then
         log:error("send_upgrade_file failed")
         return RET_ERR

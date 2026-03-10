@@ -22,7 +22,7 @@ function TestBaseTest:test_start()
             end
         }
     }
-    base.pos = "0202"
+    base.position = "0202"
     base:init()
     base:cleanup()
     base:register_firmware_info()

@@ -20,11 +20,11 @@ local SINGLE_DATA_MAX_LEN<const> = 1024
 
 local retimer = class(nil, nil, true)
 
-function retimer:ctor(object, bus, pos)
+function retimer:ctor(object, bus, position)
     self.retimer_obj = object
     self.name = object.name
     self.bus = bus
-    self.pos = pos
+    self.position = position
     self.upgrade_status = RETIMER_CONSTANTS.UPGRADE_STATUS.IDLE
     -- 创建代理，启动代理任务，定时刷新属性
     self.agent = agent.new(self.retimer_obj.ChipType, self, bus)
@@ -56,7 +56,7 @@ function retimer:get_chip_temp()
     return self.retimer_obj.TemperatureCelsius
 end
 
-function retimer:get_parent_board_path(pos, board_type)
+function retimer:get_parent_board_path(position, board_type)
     local path = "/bmc/kepler/Systems/1/Boards/" .. board_type
     local interface = 'bmc.kepler.Object.Properties'
     local ok, obj_list = pcall(mdb.get_sub_objects, self.bus, path, interface)
@@ -66,16 +66,16 @@ function retimer:get_parent_board_path(pos, board_type)
     end
     for _, obj in pairs(obj_list) do 
         -- 通过position匹配到retimer所在的board对象，返回board对象的资源树路径
-        if obj.ObjectIdentifier[4] == pos then
+        if obj.ObjectIdentifier[4] == position then
             return path .. "/" .. obj.ObjectName
         end
     end
-    log:error("[Retimer] fail to match the same board pos: %s", pos)
+    log:error("[Retimer] fail to match the same board position: %s", position)
     return nil
 end
 
 function retimer:get_board_prop(interface, prop, board_type)
-    local parent_board_path = self:get_parent_board_path(self.pos, board_type)
+    local parent_board_path = self:get_parent_board_path(self.position, board_type)
     if parent_board_path then
         return mdb.get_object(self.bus, parent_board_path, interface)[prop]
     end
@@ -92,11 +92,11 @@ function retimer:get_fw_id(name)
     local board = string.match(name, "(%a*)%d+%a*")
     local unit = switch[board]
     if not unit then
-        return string.gsub(name, "%s+", "") .. "_" .. self.pos
+        return string.gsub(name, "%s+", "") .. "_" .. self.position
     end
     local retimer = string.match(name, "Retimer%d+")
     retimer = retimer and retimer or "Retimer"
-    return unit .. "_" .. retimer .. "_" ..self.pos
+    return unit .. "_" .. retimer .. "_" ..self.position
 end
 
 --- @function 生成FirmwareInventory对象的SoftwareId属性
