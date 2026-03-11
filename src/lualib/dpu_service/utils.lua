@@ -14,6 +14,7 @@ local mc_utils = require 'mc.utils'
 
 local DBUS_CALL_CODE_RET_OK <const> = 0
 local DBUS_CALL_CODE_RET_ERR <const> = -1
+local DBUS_CALL_CODE_RET_UPGRADING <const> = 36
 
 local STD_SMBUS_UPGRADE_STATUS_IDLE <const> = 0
 local STD_SMBUS_UPGRADE_STATUS_INPROCESS <const> = 1
@@ -25,7 +26,8 @@ local utils = setmetatable(require 'mc.utils', {})
 
 utils.DBUS_CALL_CODE = {
     RET_OK = DBUS_CALL_CODE_RET_OK,
-    RET_ERR = DBUS_CALL_CODE_RET_ERR
+    RET_ERR = DBUS_CALL_CODE_RET_ERR,
+    UPGRADING = DBUS_CALL_CODE_RET_UPGRADING
 }
 
 utils.STD_SMBUS_UPGRADE_STATUS = {

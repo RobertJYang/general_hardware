@@ -15,6 +15,7 @@ local utils = require 'dpu_service.utils'
 local utils_core = require 'utils.core'
 local skynet = require 'skynet'
 local mdb = require 'mc.mdb'
+local client = require 'general_hardware.client'
 
 local COMPUTING_BOARD_PORT0<const> = 3
 local COMPUTING_BOARD_PORT1<const> = 4
@@ -84,6 +85,14 @@ end
 
 function TestDpuService:test_on_upgrade_prepare()
     local mock1 = file_sec.check_real_path_s
+    dpu_service.upgrade_state = {}
+    dpu_service.upgrade_state['DPUCpld'] = true
+    local parameters = {}
+    parameters.UpgradeMode = "Parallel"
+    local ok, _ = pcall(dpu_service.on_upgrade_prepare, dpu_service, nil, 0, 'DPUCpld', "/tmp/", nil, parameters)
+    lu.assertEquals(ok, false)
+
+    dpu_service.upgrade_state['DPUCpld'] = false
     file_sec.check_real_path_s = function()
         return E_FAILED
     end
@@ -104,6 +113,24 @@ function TestDpuService:test_on_upgrade_prepare()
     local ok, _ = pcall(dpu_service.on_upgrade_prepare, dpu_service, nil, 0, 'DPUCpld', "/tmp/", nil, "param")
     lu.assertEquals(ok, true)
     file_sec.check_real_path_s = mock1
+
+    local PFileFileChownMock = client.PFileFileChown
+    client.PFileFileChown = function ()
+        return false
+    end
+
+    dpu_service.upgradable_cfgs = {}
+    local ok, _ = pcall(dpu_service.on_upgrade_process, dpu_service, nil, 0, 'DPUCpld', "/tmp/", "param")
+    lu.assertEquals(ok, true)
+    local ok, _ = pcall(dpu_service.on_upgrade_finish, dpu_service, nil, 0, 'DPUCpld', "param")
+    lu.assertEquals(ok, true)
+
+    dpu_service.upgradable_cfgs = {"firmware"}
+    local ok, _ = pcall(dpu_service.on_upgrade_process, dpu_service, nil, 0, 'DPUCpld', "/tmp/", "param")
+    lu.assertEquals(ok, false)
+    local ok, _ = pcall(dpu_service.on_upgrade_finish, dpu_service, nil, 0, 'DPUCpld', "param")
+    lu.assertEquals(ok, false)
+    client.PFileFileChown = PFileFileChownMock
 end
 
 function TestDpuService:test_get_LLDP_status()

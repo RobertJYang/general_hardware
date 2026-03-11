@@ -606,34 +606,48 @@ end
 
 -- @brief: process the received UpgradePrepareSignal emitted from firmware_mgmt
 function dpu_service:on_upgrade_prepare(_, system_id, firmware_type, cfg_path, _, parameters)
+    if parameters and parameters.UpgradeMode and parameters.UpgradeMode == "Parallel" and
+        self.upgrade_state[firmware_type] then
+        log:debug("[dpu_service] firmware %s is upgrading, add to upgrade queue", firmware_type)
+        client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '',
+            utils.DBUS_CALL_CODE.UPGRADING, parameters)
+        return
+    end
+    self.upgrade_state[firmware_type] = true
+
     log:notice("[dpu_service] prepare_upgrade, firmware_type:%s", firmware_type)
     local cpld_id = 1
     if firmware_type == 'DPUCpld' then
         local file_path = string.match(cfg_path, '/.+/') .. 'Firmware1'
         if file_sec.check_real_path_s(file_path) ~= E_OK then
             log:error("[dpu_service] file %s not exist", file_path)
+            self.upgrade_state[firmware_type] = false
             return
         end
         local dir = utils.uncompress_firmware(file_path)
         if not utils_core.is_dir(dir) then
             log:error("[dpu_service] uncompress firmware failed")
+            self.upgrade_state[firmware_type] = false
             return
         end
         local file_name = get_vme_file(dir)
         if not file_name then
             log:error("[dpu_service] firmware package incorrect")
+            self.upgrade_state[firmware_type] = false
             return
         end
         cpld_id = utils.check_CPLD_upgrade_name(file_name)
         log:notice("[dpu_service] the current upgrade is the CPLD%s", cpld_id)
     end
     if not self:is_dpu_mcu(firmware_type, cfg_path) then
+        self.upgrade_state[firmware_type] = false
         return
     end
 
     local ok, rsp = client:PFileFileChown(ctx.new(), nil, cfg_path, 104, 104)  --设置配置文件属主为secbox
     if not ok then
         log:error('[DPU] chown cfg file failed, error %s', rsp)
+        self.upgrade_state[firmware_type] = false
         client:UpdateServiceUpdateServicePrepareReplyparameters(
             ctx.new(), system_id, firmware_type, '', utils.DBUS_CALL_CODE.RET_ERR, parameters)
         return
@@ -654,6 +668,7 @@ function dpu_service:on_upgrade_prepare(_, system_id, firmware_type, cfg_path, _
 
     if next(self.upgradable_cfgs) == nil then
         log:notice("upgradable cfgs empty")
+        self.upgrade_state[firmware_type] = false
         client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '',
             utils.DBUS_CALL_CODE.RET_ERR, parameters)
         return
@@ -729,6 +744,7 @@ end
 -- @brief: handle the UpgradeProcessSignal
 function dpu_service:on_upgrade_process(_, system_id, firmware_type, file_path, parameters)
     if next(self.upgradable_cfgs) == nil then
+        self.upgrade_state[firmware_type] = false
         return
     end
 
@@ -736,6 +752,7 @@ function dpu_service:on_upgrade_process(_, system_id, firmware_type, file_path, 
     local ok, rsp = client:PFileFileChown(ctx.new(), nil, file_path, 104, 104)
     if not ok then
         log:error('[DPU Service] chown file failed, error %s', rsp)
+        self.upgrade_state[firmware_type] = false
         client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, utils.DBUS_CALL_CODE.RET_ERR,
             parameters)
         return
@@ -744,6 +761,7 @@ function dpu_service:on_upgrade_process(_, system_id, firmware_type, file_path, 
     local name = string.match(file_path, '[^/]+$')
     if not self.upgradable_cfgs[name] then
         log:error('[DPU Service] match firmware config fail, name: %s', name)
+        self.upgrade_state[firmware_type] = false
         client:UpdateServiceUpdateServiceProcessReply(ctx.get_context_or_default(), system_id, firmware_type,
             utils.DBUS_CALL_CODE.RET_ERR, parameters)
         return
@@ -756,6 +774,7 @@ function dpu_service:on_upgrade_process(_, system_id, firmware_type, file_path, 
     dpu_enums.DPU_UPGRADING = 0
     if not ok or not ret then
         log:error('[DPU Service] upgrade task failed, error: %s', ret)
+        self.upgrade_state[firmware_type] = false
         client:UpdateServiceUpdateServiceProcessReply(ctx.get_context_or_default(), system_id, firmware_type,
             utils.DBUS_CALL_CODE.RET_ERR, parameters)
         return
@@ -772,6 +791,7 @@ function dpu_service:on_upgrade_finish(_, system_id, firmware_type, parameters)
     end
 
     log:notice('[DPU] finish DPU upgrade, firmware type: %s', firmware_type)
+    self.upgrade_state[firmware_type] = false
     client:UpdateServiceUpdateServiceFinishReply(ctx.new(), system_id, firmware_type,
         utils.DBUS_CALL_CODE.RET_OK, parameters)
 end
@@ -1917,7 +1937,10 @@ function dpu_service:init(bus, db)
     self.monitor_serial_task = false
     self.db = db
     self.queue = skynet_queue()
-
+    self.upgrade_state = {}
+    self.upgrade_state['DPUCpld'] = false
+    self.upgrade_state['DPUVrd'] = false
+    self.upgrade_state['Mcu'] = false
     -- 接收到bmc重启信号，BMC重启这种只触发一次，且如果在超时前已经有其它模式触发收集则不再收集
     log_collector.log_dump_reset_bmc_sig:on(function()
         log:info('receive bmc reset signature')
