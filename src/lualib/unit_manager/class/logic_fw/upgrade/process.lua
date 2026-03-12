@@ -283,6 +283,7 @@ function process:install_spi_driver(fpga_fw)
     spi_flash.insmod_driver(mtd_prop.SPIKODRV, mhz, mtd_prop.DEVNAME_MTD, client, client.PProxyDriverInsmod) --加载spi驱动
     skynet.sleep(100)
     spi_flash.check_device_ready(mtd_prop.DEVNAME_MTD) -- 检查驱动加载情况
+    client.PFileFileChown(client, require 'mc.context'.new(), nil, mtd_prop.DEVNAME_MTD, 104, 104)
 end
 
 function process:set_fpga_flash(fpga_fw, route_type)
