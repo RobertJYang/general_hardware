@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.30] -2026-03-12
+修复dpu并行升级
+
 ## [1.100.29] -2026-03-10
 优化Retimer卡mcu升级时间
 
