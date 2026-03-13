@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.100.31] -2026-03-12
+修复GPU卡属性获取
+
+## [1.100.31] -2026-03-12
 修复WEB进行FPGA升级失败问题
 
 ## [1.100.30] -2026-03-12

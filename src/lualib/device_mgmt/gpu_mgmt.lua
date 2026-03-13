@@ -25,6 +25,12 @@ local RETRY_TIMES <const> = 5
 
 local gpu_mgmt = class(nil, nil, true)
 
+local PROCESSORTYPE_TO_STR = {
+    ['CPU'] = '1',
+    ['GPU'] = '2',
+    ['NPU'] = '3'
+}
+
 -- 设备树对象属性到资源树对象属性的映射
 local PROP_TABLE = {
     ["bmc.dev.PCIeDevice"] = {
@@ -53,7 +59,9 @@ local PROP_TABLE = {
         ['DevFunction'] = 'DevFunction'
     },
     ["bmc.dev.PCIeCard"] = {
-        ['PartNumber'] = 'BoardPartNumber'
+        ['PartNumber'] = 'BoardPartNumber',
+        ['Name'] = 'Name',
+        ['Health'] = 'Health'
     },
     ["bmc.dev.Processor"] = {
         ['ProcessorType'] = 'ProcessorType',
@@ -126,6 +134,9 @@ function gpu_mgmt:sync_dev_prop_to_resource_obj(resource_obj, interface, prop, v
         repeat
             log:info('[device_mgmt] sync_dev_prop_to_resource_obj intf=%s prop=%s value=%s', interface, prop, value)
             if type(PROP_TABLE[interface][prop]) == 'string' then
+                if prop == 'ProcessorType' then
+                    value = PROCESSORTYPE_TO_STR[value]
+                end
                 resource_obj[PROP_TABLE[interface][prop]] = value
                 ok = resource_obj[PROP_TABLE[interface][prop]] == value
             else
