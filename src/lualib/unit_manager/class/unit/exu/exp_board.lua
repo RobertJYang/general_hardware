@@ -14,6 +14,7 @@ local cmn = require 'common'
 local log = require 'mc.logging'
 local smc = require 'protocol.smc'
 local bs = require "mc.bitstring"
+local skynet = require 'skynet'
 
 ---@class ExpBoard: EXU @扩展板
 local c_exp_board = class(c_exu)
@@ -25,7 +26,7 @@ local function logic_version_id_to_version(logic_version_id)
     return string.format('%u.%02u', logic_version_id >> 4, logic_version_id & 0xf) -- 高4位和低4位拼装成版本号
 end
 
-function c_exp_board:update_logic_version(multi_logic_version)
+function c_exp_board:update_cpld_version(multi_logic_version)
     if not multi_logic_version.CPLD1 then
         local ok, version_number = pcall(function()
             return self:get_prop('LogicVersionID')
@@ -46,6 +47,11 @@ function c_exp_board:update_logic_version(multi_logic_version)
             multi_logic_version.CPLD2 = cpld2_version_str
         end
     end
+    return multi_logic_version
+end
+
+function c_exp_board:update_logic_version(multi_logic_version)
+    self:update_cpld_version(multi_logic_version)
 
     if not multi_logic_version.FPGA then
         local ok, version_number = pcall(function()
@@ -54,8 +60,38 @@ function c_exp_board:update_logic_version(multi_logic_version)
         if ok and version_number and version_number ~= 0 then
             local fpga_version_str = logic_version_id_to_version(version_number)
             multi_logic_version.FPGA = fpga_version_str
+            self.fpga_version = fpga_version_str
         end
     end
+end
+
+function c_exp_board:update_fpga_version_debounce()
+    local multi_logic_version = {}
+
+    self:update_cpld_version(multi_logic_version)
+
+    -- 更新 fpga
+    local count = 0
+    while count < 60 do
+        local ok, version_number = pcall(function()
+            return self:get_prop('FPGAVersionID')
+        end)
+        if ok and version_number and version_number ~= 0 then
+            local fpga_version_str = logic_version_id_to_version(version_number)
+            if self.fpga_version ~= fpga_version_str then
+                multi_logic_version.FPGA = fpga_version_str
+                self.fpga_version = fpga_version_str
+                -- 更新版本号
+                log:notice("update CPLD1Version = %s, CPLD2Version = %s, FPGAVersion = %s, count = %s", multi_logic_version.CPLD1,
+                    multi_logic_version.CPLD2, multi_logic_version.FPGA, count)
+                self:set_prop('MultiLogicVersion', multi_logic_version)
+                break
+            end
+        end
+        count = count + 1
+        skynet.sleep(100)
+    end
+
 end
 
 function c_exp_board:task_update_logic_version()

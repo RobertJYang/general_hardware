@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.35] -2026-03-14
+fpga 升级版本号更新
+
 ## [1.100.34] -2026-03-14
 MP2882 VRD升级切页回读优化，VRD生效流程兼容多个生效寄存器场景，详细设计文档补充
 
