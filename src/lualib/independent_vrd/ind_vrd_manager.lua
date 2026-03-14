@@ -253,15 +253,54 @@ function ind_vrd_manager:set_vrd_valid_flag()
         return defs.RET.ERR
     end
 
+    local unique_validreg_paths = {} -- 记录生效寄存器，避免重复调用
+    local activation_tasks = {} -- 实际的生效任务
+
     for _, chip_obj in pairs(self.vrd_chips) do
-        local ret = chip_obj:valid_vrd()
-        if ret == defs.RET.OK then
-            return defs.RET.OK
+        local ok, source_info = pcall(function()
+            return chip_obj.obj:get_property_source("ValidateReg")
+        end)
+        if not ok or not source_info[1] or not source_info[1].Path then  -- ValidateReg生效寄存器未配置
+            goto continue
         end
+        local validreg_path = source_info[1].Path
+
+        -- 对于重读配置的生效寄存器则跳过
+        if unique_validreg_paths[validreg_path] then
+            log:notice('[IndVrdManager] Duplicate ValidateReg detected: %s (VrdId=%s), skip',
+                        validreg_path, chip_obj.obj.VrdId)
+            goto continue
+        end
+
+        -- 记录路径并添加任务
+        unique_validreg_paths[validreg_path] = true
+        table.insert(activation_tasks, {
+            path = validreg_path,
+            chip_obj = chip_obj
+        })
+        ::continue::
     end
 
-    log:error('[IndVrdManager] failed to set VRD valid')
-    return defs.RET.ERR
+    -- 无有效任务，直接返回成功
+    if #activation_tasks == 0 then
+        log:notice('[IndVrdManager] No valid VRD validation tasks found, skip activation')
+        return defs.RET.OK
+    end
+
+    -- 执行生效任务
+    local activated_result = defs.RET.OK
+    for _, task in ipairs(activation_tasks) do
+        local ret = task.chip_obj:valid_vrd()
+        if ret ~= defs.RET.OK then  -- 多个生效寄存器场景，有1个未成功就返回失败
+            log:error('[IndVrdManager] Falied to activate VRD via ValidateReg=%s (VrdId=%s)',
+                        task.path, task.chip_obj.obj.VrdId)
+            activated_result = defs.RET.ERR
+        else
+            log:notice('[IndVrdManager] Successfully activated VRD via ValidateReg=%s (VrdId=%s)',
+                        task.path, task.chip_obj.obj.VrdId)
+        end
+    end
+    return activated_result
 end
 
 --- 设置对象获取完成标志

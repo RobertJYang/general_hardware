@@ -46,6 +46,8 @@ end
 -- 创建mock chip对象
 local function create_mock_chip(addr)
     addr = addr or 0x40
+    -- 模拟page寄存器默认在page 0h
+    local page = 0
     return {
         Read = function(self, ctx, cmd, len)
             local crc8 = package.loaded['mc.crc8']
@@ -53,14 +55,22 @@ local function create_mock_chip(addr)
             -- Mock返回版本号，低字节1，高字节2
             local data = string.char(1, 2)
             -- Mock返回cml_status
-            if len == 2 then
+            if cmd == 0x7e then
                 data = string.char(0x11)
+            end
+            -- Mock读页号
+            if cmd == 0x00 then
+                data = string.char(page)
             end
             local full = head .. data
             local crc_val = crc8(full)
             return data .. string.char(crc_val)
         end,
         Write = function(self, ctx, cmd, data)
+            -- Mock写页寄存器
+            if cmd == 0x00 then
+                page = string.byte(data, 1)
+            end
             return true
         end,
         PluginRequest = function(self, ctx, plugin, method, args)
@@ -86,6 +96,30 @@ local function create_mp2882_instance()
     local tab = { object = obj }
     local instance = mp2882.new(tab, 1)
     return instance, mp2882
+end
+
+-- 测试：mp2882_select_page
+function TestMp2882Pmbus:test_mp2882_select_page()
+    local originals = setup_mocks()
+    local instance = create_mp2882_instance()
+    local result = instance:mp2882_select_page(instance.obj.RefChip, 1, instance.obj.Address)
+    lu.assertEquals(result, 0)
+
+    instance.obj.RefChip.Read = function(self, ctx, cmd, len)
+            -- 切页回读失败
+            return string.char(0x00, 0x00)
+        end
+    result = instance:mp2882_select_page(instance.obj.RefChip, 1, instance.obj.Address)
+    lu.assertEquals(result, -1)
+
+    instance.obj.RefChip.Write = function(self, ctx, cmd, data)
+            -- 切页写失败
+            return false
+        end 
+    result = instance:mp2882_select_page(instance.obj.RefChip, 1, instance.obj.Address)
+    lu.assertEquals(result, -1)
+
+    restore_mocks(originals)
 end
 
 -- 测试：get_version

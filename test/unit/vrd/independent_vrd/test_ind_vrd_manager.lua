@@ -76,7 +76,17 @@ function TestIndVrdManager:setUp()
 
     -- Create mock chip objects
     self.mock_chip1 = {
-        obj = { BoardType = 'TestBoard' },
+        obj = { 
+            BoardType = 'TestBoard',
+            get_property_source = function()
+                local source = {
+                    [1] = {
+                        Path = '/bmc/kerpler/Accessor/Accessor_ValidVrd_0101'
+                    }
+                }
+                return source
+            end
+        },
         position = 'pos1',
         get_version = function(self)
             return '1.2.3'
@@ -90,7 +100,17 @@ function TestIndVrdManager:setUp()
     }
 
     self.mock_chip2 = {
-        obj = { BoardType = 'TestBoard' },
+        obj = { 
+            BoardType = 'TestBoard',
+            get_property_source = function()
+                local source = {
+                    [1] = {
+                        Path = '/bmc/kerpler/Accessor/Accessor_ValidVrd_0101'
+                    }
+                }
+                return source
+            end
+        },
         position = 'pos2',
         get_version = function(self)
             return '4.5.6'
