@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.33] -2026-03-14
+VDM固件不支持暂存
+
 ## [1.100.31] -2026-03-12
 修复GPU卡属性获取
 
