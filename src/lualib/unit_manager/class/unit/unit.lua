@@ -398,6 +398,7 @@ function c_unit:ctor(bus, mds_obj, position, db)
     end
     self.system_id = sys_id
     self.i2c_error = false
+    self.fpga_version = ''
     self.i2c_debounce = debounce[debounce.DEBOUNCED_CONT].new(10, 0)
 end
 

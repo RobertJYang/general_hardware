@@ -51,7 +51,7 @@ local manager = {
     exp_boards = {
         [1] = {
             position = "010103",
-            task_update_logic_version = function()
+            update_fpga_version_debounce = function()
             end
         }
     }

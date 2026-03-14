@@ -89,8 +89,8 @@ local function update_fpga_version()
             end
             log:notice('[FPGA]Update %s version, position = %s', fw.csr.Name, fw.position)
             skynet.fork_once(function()
-                v:task_update_logic_version()
                 fw:check_update_ver()
+                v:update_fpga_version_debounce()
             end)
             break
             ::continue::
