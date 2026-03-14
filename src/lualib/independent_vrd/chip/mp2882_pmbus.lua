@@ -19,6 +19,7 @@ local defs = require 'independent_vrd.ind_vrd_defs'
 
 local MPS2882_USR_VERSION_PAGE = 0x01
 local MPS2882_USR_VERSION_REG = 0x01
+local MPS2882_PAGE_REG = 0x00
 local MP2882_STATUS_CML_REG = 0x7e
 
 local PMBUS_READ_HEAD_LEN = 3
@@ -32,6 +33,7 @@ local HEXADECIMAL_BASE = 16
 local END_FLAG = "END"
 local MAX_LINE_SIZE = 1024
 local MP2882_MTP_SIZE = 3072
+local OVERWRITING_RETRY = 3
 
 local BYTE_BITS_NUM = 8
 
@@ -134,6 +136,29 @@ local function write_serial_cmd(chip, data_arr, addr)
         end
     end
     return defs.RET.OK
+end
+
+function mp2882_pmbus:mp2882_select_page(chip, page, addr)
+    -- 切页
+    local ret_page = mp2882_vrd_pmbus_bytewrite(chip, MPS2882_PAGE_REG, page, addr)
+    if ret_page ~= defs.RET.OK then
+        return defs.RET.ERR
+    end
+
+    -- 回读页号，确保切页成功
+    local ret, data = self:read_data(chip, MPS2882_PAGE_REG, 1, addr)
+    if ret ~= defs.RET.OK or not data or data == 255 then
+        log:error('[mp2882] Failed to get page: %s', data)
+        return defs.RET.ERR
+    end
+    local page_read = string.byte(data, 1)
+    if page_read == page then
+        log:notice('[mp2882] select page: %s success, page_read: %s', page, page_read)
+        return defs.RET.OK
+    end
+
+    log:error('[mp2882] Failed to check page: %s, page_read: %s', page, page_read)
+    return defs.RET.ERR
 end
 
 -- 从固件文件解析固件内容
@@ -240,12 +265,18 @@ end
 -- 烧录VRD固件内容
 function mp2882_pmbus:execute_overwriting_action(data)
     local chip = self.obj.RefChip
-    local ok = skynet.unpack(chip:PluginRequest(context.get_context_or_default(), 'general_hardware', 'mp2882_upgrade',
-    skynet.packstring(data, self.obj.Address)))
-    if not ok then
-        return defs.RET.ERR
+    -- 烧录固件3次重传
+    for retry = 1, OVERWRITING_RETRY do
+        log:notice('[mp2882] retry %d overwriting start', retry)
+        local ok = skynet.unpack(chip:PluginRequest(context.get_context_or_default(), 'general_hardware', 'mp2882_upgrade',
+        skynet.packstring(data, self.obj.Address)))
+        if not ok then
+            log:error('[mp2882] retry %d overwriting failed', retry)
+        else
+            return defs.RET.OK
+        end
     end
-    return defs.RET.OK
+    return defs.RET.ERR
 end
 
 -- 记录状态寄存器
@@ -253,7 +284,7 @@ function mp2882_pmbus:check_cml_status()
     local cml_status = 0
     -- 遍历2个page读取状态寄存器
     for i = 0, 1 do
-        local ret_page = mp2882_vrd_pmbus_bytewrite(self.obj.RefChip, 0, i, self.obj.Address)
+        local ret_page = self:mp2882_select_page(self.obj.RefChip, i, self.obj.Address)
         if ret_page ~= defs.RET.OK then
             log:error('[mp2882] Failed to select page, VrdId: %s', self.obj.VrdId)
             goto continue
@@ -276,7 +307,7 @@ end
 -- 获取VRD版本信息
 function mp2882_pmbus:get_version()
     -- 从Page 1 addr 01h 高8位获取版本信息，即寄存器地址 MP2882_USR_VERSION
-    local ret_page = mp2882_vrd_pmbus_bytewrite(self.obj.RefChip, 0, MPS2882_USR_VERSION_PAGE, self.obj.Address)
+    local ret_page = self:mp2882_select_page(self.obj.RefChip, MPS2882_USR_VERSION_PAGE, self.obj.Address)
     if ret_page ~= defs.RET.OK then
         log:error('[mp2882] Failed to select page, VrdId: %s', self.obj.VrdId)
         return defs.RET.ERR

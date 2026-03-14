@@ -565,6 +565,8 @@ local START_INDEX = 0X28
 local BLOCK_SIZE = 512
 local WORD_SIZE = 2
 local MP2882_WAIT_TIME = 1
+local PMBUS_PEC_LEN = 1
+local MPS2882_PAGE_REG = 0x00
 local MP2882_BLOCK_INDEX = {
     BLOCK_INDEX0 = 0,
     BLOCK_INDEX1 = 1,
@@ -577,6 +579,34 @@ local MP2882_RET = {
     OK = 0,
     ERR = -1
 }
+
+local function chip_read_pmbus(chip, cmd, datalen, addr)
+    -- 头三个字节：addr, cmd, 第一个字节最低位置1
+    local head = string.char(addr, cmd, addr | 1)
+
+    for _ = 1, MAX_RETRY do
+        local ok, payload = pcall(chip_read, chip, cmd, datalen + PMBUS_PEC_LEN)
+        if not ok or not payload or #payload < (datalen + PMBUS_PEC_LEN) then
+            log:error('[mp2882] Read failed due to insufficient data/errors')
+            goto continue
+        end
+
+        -- 拼接完整码流
+        local full_stream = head .. payload
+        -- 计算CRC
+        local crc = crc8(string.sub(full_stream, 1, datalen + PMBUS_READ_HEAD_LEN))
+        local expected_crc = string.byte(full_stream, datalen + PMBUS_READ_HEAD_LEN + PMBUS_PEC_LEN)
+        if expected_crc == crc then
+            -- crc校验
+            return MP2882_RET.OK, string.sub(payload, 1, datalen)
+        end
+        ::continue::
+    end
+
+    log:error('[mp2882] Read cmd:0x%02X failed after %d retries', cmd, MAX_RETRY)
+    return MP2882_RET.ERR
+end
+
 local function pmbus_byte_write(chip, cmd, data, addr)
     local write_head = string.char(addr, cmd)
     local data_bytes = string.char(data)
@@ -601,9 +631,33 @@ local function pmbus_word_write(chip, cmd, data, addr)
     return MP2882_RET.OK
 end
 
+-- 切页并回读校验
+local function mp2882_select_page(chip, page, addr)
+    -- 切页
+    local ret_page = pmbus_byte_write(chip, MPS2882_PAGE_REG, page, addr)
+    if ret_page ~= MP2882_RET.OK then
+        return MP2882_RET.ERR
+    end
+
+    -- 回读页号，确保切页成功
+    local ret, data = chip_read_pmbus(chip, MPS2882_PAGE_REG, 1, addr)
+    if ret ~= MP2882_RET.OK or not data or data == 255 then
+        log:error('[mp2882] Failed to get page: %s', data)
+        return  MP2882_RET.ERR
+    end
+    local page_read = string.byte(data, 1)
+    if page_read == page then
+        log:notice('[mp2882] select page: %s success, page_read: %s', page, page_read)
+        return MP2882_RET.OK
+    end
+
+    log:error('[mp2882] Failed to check page: %s, page_read: %s', page, page_read)
+    return MP2882_RET.ERR
+end
+
 -- 切换烧录块偏移
 local function mp2882_select_block(chip, index, data, addr)
-    local ret = pmbus_byte_write(chip, 0x00, 0x02, addr)
+    local ret = mp2882_select_page(chip, 0x02, addr)
     ret = ret + pmbus_word_write(chip, 0x70, (data[index] << BYTE_BITS_NUM) + 1, addr)
     ret = ret + pmbus_word_write(chip, 0x72, index, addr)
     -- datasheet中未说明+9的含义
@@ -625,7 +679,7 @@ end
 
 -- 按块烧录VRD数据
 local function mp2882_write_block_data(chip, block_index, data, addr)
-    local ret = pmbus_byte_write(chip, 0x00, START_INDEX + block_index, addr)
+    local ret = mp2882_select_page(chip, START_INDEX + block_index, addr)
     if ret ~= MP2882_RET.OK then
         return ret
     end
@@ -649,18 +703,18 @@ end
 
 function cmds.mp2882_upgrade(chip, data, addr)
     log:notice('[mp2882] start mp2882 upgrade')
-    local ret = pmbus_byte_write(chip, 0x00, 0x02, addr)
+    local ret = mp2882_select_page(chip, 0x02, addr)
     ret = ret + pmbus_word_write(chip, 0x73, 0x0009, addr)
     ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX0, data, addr)
     ret = ret + mp2882_select_block(chip, 0x0200, data, addr)
     ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX1, data, addr)
-    ret = ret + pmbus_byte_write(chip, 0x00, 0x02, addr)
+    ret = ret + mp2882_select_page(chip, 0x02, addr)
     ret = ret + pmbus_word_write(chip, 0x73, 0x000A, addr)
     ret = ret + mp2882_select_block(chip, 0x0400, data, addr)
     ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX2, data, addr)
     ret = ret + mp2882_select_block(chip, 0x0600, data, addr)
     ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX3, data, addr)
-    ret = ret + pmbus_byte_write(chip, 0x00, 0x02, addr)
+    ret = ret + mp2882_select_page(chip, 0x02, addr)
     ret = ret + pmbus_word_write(chip, 0x73, 0x000C, addr)
     ret = ret + mp2882_select_block(chip, 0x0800, data, addr)
     ret = ret + mp2882_write_block_data(chip, MP2882_BLOCK_INDEX.BLOCK_INDEX4, data, addr)

@@ -49,6 +49,13 @@ MulanPSL2的完整协议内容您可以访问如下网址获取：<https://licen
         <td>mao_0v0</td>
         <td>/</td>
     </tr>
+    <tr>
+        <td>2026/2/04</td>
+        <td>2.1</td>
+        <td>PMBus协议新增实现mp2882芯片VRD升级</td>
+        <td>Huzix</td>
+        <td>/</td>
+    </tr>
 </table>
 
 **List of abbreviations**  **缩略语清单** ：
@@ -258,6 +265,16 @@ classDiagram
         +init()
     }
 
+    class mp2882_pmbus {
+        +VrdId: U8
+        +CpuId: U8
+        +RefChip: U8[]
+        +Address: U32
+        +get_version()
+        +upgrade()
+        +valid_vrd()
+    }
+
     class sd500x_pmbus {
         +VrdId: U8
         +CpuId: U8
@@ -292,6 +309,7 @@ classDiagram
     smc_vrd_chip_base --|> smc_mcu_object : extends
     mp2882_smc --|> smc_vrd_chip_base : extends
     other_smc_vrd_chip --|> smc_vrd_chip_base : extends
+    mp2882_pmbus ..|> pmbus_vrd_chip_base : implements
     sd500x_pmbus ..|> pmbus_vrd_chip_base : implements
     other_pmbus_vrd_chip ..|> pmbus_vrd_chip_base : implements
     smc_mcu_object "1" o-- "*" sub_component : manages
@@ -375,6 +393,12 @@ classDiagram
         +register_firmware_inventory()
     }
 
+    class mp2882_pmbus {
+        +upgrade()
+        +get_version()
+        +valid_vrd()
+    }
+
     class sd500x_pmbus {
         +upgrade()
         +get_version()
@@ -395,6 +419,7 @@ classDiagram
     smc_vrd_upgrade "1" *-- "1" upgrade_service_vrd : delegates
     pmbus_vrd_upgrade "1" o-- "*" ind_vrd_manager : manages
     ind_vrd_manager "1" o-- "*" sd500x_pmbus : manages chips
+    ind_vrd_manager "1" o-- "*" mp2882_pmbus : manages chips
     sd500x_pmbus ..> parse_hex : uses
     smc_vrd_upgrade o-- "*" mp2882_smc : manages
 ```
@@ -432,6 +457,7 @@ graph TB
         
         subgraph "芯片实现"
             B[mp2882_smc]
+            MP[mp2882_pmbus]
             SD[sd500x_pmbus]
             D[smc_mcu_object]
         end
@@ -451,6 +477,7 @@ graph TB
         SVU --> USV
         PVU --> IVM
         IVM --> SD
+        IVM --> MP
         
         %% 芯片层关系
         B --> D
@@ -816,7 +843,14 @@ sequenceDiagram
    - 提供sd500x芯片的版本读取、芯片检测、模式切换等功能
    - **注意**：此实现是sd500x芯片特定的，其他PMBus芯片需要实现自己的升级流程
 
-5. **ind_vrd_manager**（PMBus架构管理器 - 公共框架）
+5. **mp2882_pmbus**（PMBus协议流程实现 - mp2882芯片特定）
+   - 独立的芯片实现类（不继承基类）
+   - 实现mp2882芯片的PMBus直接通信VRD管理
+   - 实现mp2882芯片特定的升级流程（MTP烧录模式）
+   - 提供mp2882芯片的版本读取功能
+   - **注意**：此实现是mp2882芯片特定的，其他PMBus芯片需要实现自己的升级流程
+
+6. **ind_vrd_manager**（PMBus架构管理器 - 公共框架）
    - 管理同一UID下的多个VRD芯片（通过VrdId区分）
    - 按position分组管理VRD芯片
    - 提供统一的版本管理（拼接所有芯片版本）
@@ -824,13 +858,13 @@ sequenceDiagram
    - 管理固件清单注册和版本更新
    - **注意**：这是公共框架，不关心具体芯片的升级实现细节
 
-6. **smc_vrd_upgrade**（SMC架构升级处理）
+7. **smc_vrd_upgrade**（SMC架构升级处理）
    - SMC架构的升级处理类
    - 委托给upgrade_service_vrd处理具体升级逻辑
    - 实现升级生命周期接口（prepare、process、finish、active）
    - 管理升级状态和生效流程
 
-7. **pmbus_vrd_upgrade**（PMBus架构升级处理 - 公共框架）
+8. **pmbus_vrd_upgrade**（PMBus架构升级处理 - 公共框架）
    - PMBus架构的升级处理类（公共框架）
    - 实现升级生命周期接口（prepare、process、finish、active）
    - 处理上电锁、升级包缓存等公共逻辑
@@ -838,7 +872,7 @@ sequenceDiagram
    - 支持上电状态缓存、下电生效的场景
    - 委托给ind_vrd_manager执行具体升级，不关心芯片特定的升级流程
 
-8. **upgrade_service_vrd**（SMC架构升级服务）
+9. **upgrade_service_vrd**（SMC架构升级服务）
    - SMC架构的具体升级服务实现
    - 处理升级包解析和验证
    - 管理升级状态和进度
@@ -889,7 +923,8 @@ sequenceDiagram
 PMBus架构的VRD升级由ind_vrd_manager统一管理（公共框架），每个管理器内的VRD芯片依次独立升级，互不影响。框架通过调用每个芯片对象的升级方法执行升级，不关心具体芯片的升级实现细节。
 
 **芯片特定升级流程**：
-不同PMBus芯片需要实现自己的升级流程。当前实现的是**sd500x芯片的升级流程**，其他芯片需要根据自身特性实现相应的升级方法。以下描述的是sd500x芯片的升级流程，包括固件升级和配置升级两部分：
+不同PMBus芯片需要实现自己的升级流程。当前实现的是**sd500x芯片的升级流程**，**mp2882芯片的升级流程**，其他芯片需要根据自身特性实现相应的升级方法。
+以下描述的是sd500x芯片的升级流程，包括固件升级和配置升级两部分：
 
 **sd500x固件升级流程**：
 1. **芯片检测阶段**
@@ -944,6 +979,34 @@ PMBus架构的VRD升级由ind_vrd_manager统一管理（公共框架），每个
 **sd500x升级执行顺序**：
 - 先执行固件升级（失败会记录日志但不中断）
 - 然后强制执行配置升级（失败则返回错误）
+
+以下描述的是mp2882芯片的升级流程：
+
+**mp2882升级流程**：
+1. **芯片检测阶段**
+   - 检查RefChip是否存在且可访问
+   - 芯片地址检测失败则终止升级
+
+2. **升级包解析阶段**
+   - 解析升级包中的FirmwareFileName (txt文件)
+   - 验证txt文件格式和内容的合法性
+   - 将解析数据存储在3072 Byte的数组中，用于后续烧录
+   - 解析失败则终止升级
+
+2. **烧录模式启动阶段**
+   - 解锁并进入MTP覆写模式（pmbus写寄存器）
+   - 覆写模式启动失败则终止升级
+
+3. **固件烧录阶段**
+   - 通过解析得到的3072 Byte数据流按页烧录固件
+   - 1页为512 Byte，烧录完1页后需要执行切页操作
+   - 前128 Byte为ATE Trim Segment, 用户不能覆盖，烧录时跳过
+   - 烧录失败则终止升级
+
+4. **烧录模式退出阶段**
+   - 退出MTP覆写模式（pmbus写寄存器）
+   - 覆写模式退出失败则终止升级
+
 
 **其他PMBus芯片扩展**：
 - 其他PMBus芯片需要实现自己的升级方法
@@ -1104,6 +1167,32 @@ sequenceDiagram
         Chip-->>Manager: 返回升级结果
     end
 
+    Note over BMC,CompChip: 芯片升级流程 - mp2882升级
+    Note over Manager,Chip: 公共框架调用芯片的upgrade方法
+    loop 每个芯片(VrdId)
+        Manager->>Chip: 调用升级方法
+        Note over Chip,CompChip: mp2882升级流程
+        Note over Chip,CompChip: 1. 芯片检测
+        Chip->>RefChip: 检查可访问性
+        
+        Note over Chip,CompChip: 2. 升级包解析
+        Chip->>HEX: 解析升级文件
+        HEX-->>Chip: 返回解析结果
+        
+        Note over Chip,CompChip: 3. 烧录模式启动阶段
+        Chip->>RefChip: 解锁并进入MTP覆写模式
+        RefChip-->>Chip: 返回成功
+        
+        Note over Chip,CompChip: 4. 固件烧录阶段
+        Chip->>RefChip: 烧录固件
+        RefChip-->>Chip: 返回成功
+        
+        Note over Chip,CompChip: 5. 烧录模式退出阶段
+        Chip->>RefChip: 退出MTP覆写模式
+        RefChip-->>Chip: 返回成功
+        Chip-->>Manager: 返回升级结果
+    end
+
     Manager->>Manager: 更新固件版本信息
     Manager-->>Upgrade: 返回升级结果
     Upgrade-->>BMC: 返回升级结果
@@ -1227,6 +1316,7 @@ flowchart TD
 | general_hardware | UT | RefChip 检测：验证第一芯片通信 | test_refchip_detection | PMBus 就绪 | 1. 扫描 RefChip 地址<br/>2. PMBus 通信测试<br/>3. 读取芯片信息 | RefChip 检测成功 |
 | general_hardware | UT | CompRefChip 检测：验证第二芯片通信 | test_CompRefChip_detection | RefChip 检测成功 | 1. 扫描 CompRefChip 地址<br/>2. PMBus 通信测试<br/>3. 读取芯片信息 | CompRefChip 检测成功 |
 | general_hardware | UT | 升级包解析：验证 HEX 文件解析流程 | test_hex_package_parsing | 芯片检测完成 | 1. 读取升级包<br/>2. 解析 HEX 格式<br/>3. 验证数据有效性 | 升级包解析成功 |
+| general_hardware | UT | 升级包解析：验证 txt 文件解析流程 | test_hex_package_parsing | 芯片检测完成 | 1. 读取升级包<br/>2. 解析 txt 格式<br/>3. 验证数据有效性 | 升级包解析成功 |
 | general_hardware | UT | Boot ROM 切换：验证 RefChip 进入 Boot ROM | test_refchip_enter_boot_rom | 升级包解析完成 | 1. 发送切换命令<br/>2. 等待模式切换<br/>3. 验证 Boot ROM 状态 | 成功进入 Boot ROM |
 | general_hardware | UT | CompRefChip 模式切换：验证升级模式切换 | test_CompRefChip_upgrade_mode_switch | RefChip Boot ROM 就绪 | 1. 发送切换命令<br/>2. 等待模式切换<br/>3. 验证芯片状态 | CompRefChip 模式切换成功 |
 | general_hardware | UT | 固件烧录：验证 pflash 烧录流程 | test_CompRefChip_flash_programming | 芯片模式切换完成 | 1. 分段发送数据<br/>2. 烧录到 pflash<br/>3. 校验写入数据 | 固件烧录成功 |
