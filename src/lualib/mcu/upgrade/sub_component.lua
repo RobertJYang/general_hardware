@@ -120,10 +120,9 @@ local function register_process(bus, id, name, version, software_id, object)
         local ok, obj = pcall(mdb.get_object, bus, FWINVENTORY_PATH, FWINVENTORY_INTERFACE)
         local times = 120 -- 重试120s, 防止资源树未加载
 
-        -- 如果name包含VRD/VDM，说明是VRD/VDM的注册流程走到这里，固定返回true
+        -- 如果name包含VRD，说明是VRD的注册流程走到这里，固定返回true
         -- 如果name不包含VRD，说明是MCU的注册流程走到这里，根据active_mode的值决定返回true或者false
         local stage_supported = (string.match(name, 'VRD') and 'true') or 
-                                (string.match(name, 'VDM') and 'true') or 
                                 ((object.active_mode == MCU_ENUMS.RESETAC) and 'true' or 'false')
         while not ok and times > 0 do
             ok, obj = pcall(mdb.get_object, bus, FWINVENTORY_PATH, FWINVENTORY_INTERFACE)
