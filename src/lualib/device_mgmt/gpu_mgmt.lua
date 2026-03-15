@@ -238,11 +238,17 @@ function gpu_mgmt:create_resource_obj(bus, device_path)
         local gpu_object_name = comm_fun.get_device_name_by_object_name(object_name, comm_defs.GPU_CLASS_NAME)
         local object_position = comm_fun.get_position_by_object_name(gpu_object_name)
         log:notice('[device_mgmt]create_resource_obj, gpu_object_name is %s', gpu_object_name)
+        local dev_pcie_obj = comm_fun.get_device_obj_by_path(self.bus, device_path, {comm_defs.PCIE_DEVICE_INTERFACE})
+        local CardFirmwareVersion = comm_fun.get_prop(dev_pcie_obj, 'FirmwareVersion')
+        dev_pcie_obj = comm_fun.get_device_obj_by_path(self.bus, device_path, {comm_defs.PCIE_CARD_INTERFACE})
+        local CardPartNumber = comm_fun.get_prop(dev_pcie_obj, 'PartNumber')
         local resource_obj = self.app:CreateGPU(1, gpu_object_name, function(obj)
             obj.ObjectName = gpu_object_name
             obj.ObjectIdentifier = {
                 1, "1", "1", object_position
             }
+            obj.CardPartNumber = CardPartNumber
+            obj.CardFirmwareVersion = CardFirmwareVersion
         end)
         return resource_obj, object_position
     end)

@@ -191,13 +191,32 @@ function TestGpuMgmtObj:test_create_resource_obj()
             return true
         end
     }
+
+    local get_device_obj_by_path = comm_fun.get_device_obj_by_path
+    comm_fun.get_device_obj_by_path = function ()
+        local pcie_obj = {
+            ['FirmwareVersion'] = '1.0',
+            ['PartNumber'] = '0123'
+        }
+        local dev_obj = {
+            get_property = function (_, name)
+                return 0, pcie_obj[name]
+            end
+        }
+        return dev_obj
+    end
+
     local ok, _, object_position = pcall(gpu_mgmt.create_resource_obj, gpu_mgmt, bus)
     mdb.register_interface = c_register_interface
     mdb.get_object = c_get_object
     gpu_mgmt.app = c_app
     lu.assertEquals(ok, true)
     lu.assertEquals(obj.ObjectName, 'GPU_1')
+    lu.assertEquals(obj.CardPartNumber, '0123')
+    lu.assertEquals(obj.CardFirmwareVersion, '1.0')
     lu.assertEquals(object_position, '1')
+
+    comm_fun.get_device_obj_by_path = get_device_obj_by_path
 end
 
 function TestGpuMgmtObj:test_on_del_device_obj()
