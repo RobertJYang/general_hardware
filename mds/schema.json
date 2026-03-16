@@ -6270,7 +6270,8 @@
                     "BiosBootStage",
                     "MemorySizeGiB",
                     "DiskCapacityGiB",
-                    "SecureBootOptionEnabled"
+                    "SecureBootOptionEnabled",
+                    "IndependentPowerControlEnabled"
                 ],
                 "bmc.kepler.Inventory.Hardware": [
                     "AssetType",
@@ -6289,6 +6290,20 @@
                 "bmc.kepler.Object.Properties": []
             },
             "path": "/bmc/kepler/Systems/${SystemId}/PCIeDevices/PCIeCards/DPUCards/${Id}",
+            "additionalProperties": false
+        },
+        "DPUCardHotplug": {
+            "properties": {
+                "HotplugNotify": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U32"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
             "additionalProperties": false
         },
         "DftMemoryVolt": {
@@ -8973,6 +8988,9 @@
         },
         "^DPUCard_": {
             "$ref": "#/defs/DPUCard"
+        },
+        "^DPUCardHotplug_": {
+            "$ref": "#/defs/DPUCardHotplug"
         },
         "^DftMemoryVolt_": {
             "$ref": "#/defs/DftMemoryVolt"

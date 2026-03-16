@@ -701,6 +701,53 @@ end
 function TestDpuObj:test_set_dpu_power_state()
     local ret = self.dpu_object:set_dpu_power_state(1)
     lu.assertEquals(ret, true)
+
+    self.dpu_object.hotplug = {
+        HotplugNotify = 0
+    }
+
+    local tmp_SlotID = self.dpu_object.pciecard['SlotID']
+    self.dpu_object.pciecard = {
+        ['SlotID'] = 5
+    }
+
+    self.dpu_object.port_id = 16
+    self.dpu_object.socket_id = 0
+
+    local tmp_SetSystemAC = self.dpu_object.std_smbus.SetSystemAC
+    self.dpu_object.std_smbus.SetSystemAC = function ()
+        return true
+    end
+
+    local tmp_sleep = skynet.sleep
+    skynet.sleep = function(_)
+    end
+
+    local tmp_fork_once = skynet.fork_once
+    skynet.fork_once = function(cb, ...)
+        cb(...)
+    end
+
+    ret = self.dpu_object:set_dpu_power_state(1)
+    lu.assertEquals(ret, true)
+    lu.assertEquals(self.dpu_object.hotplug.HotplugNotify, 4098)
+
+    ret = self.dpu_object:set_dpu_power_state(0)
+    lu.assertEquals(ret, true)
+    lu.assertEquals(self.dpu_object.hotplug.HotplugNotify, 4097)
+
+    local tmp_set_dpu_power_state = self.dpu_object._set_dpu_power_state
+    self.dpu_object._set_dpu_power_state = function ()
+        return false
+    end
+    ret = self.dpu_object:set_dpu_power_state(0)
+    lu.assertEquals(ret, true)
+
+    self.dpu_object.pciecard['SlotID'] = tmp_SlotID
+    self.dpu_object.std_smbus.SetSystemAC = tmp_SetSystemAC
+    self.dpu_object._set_dpu_power_state = tmp_set_dpu_power_state
+    skynet.fork_once = tmp_fork_once
+    skynet.sleep = tmp_sleep
 end
 
 function TestDpuObj:test_set_dpu_reset_linkage()
@@ -1292,4 +1339,59 @@ function TestDpuObj:Test_general_serial_disconnect_event()
     self.dpu_object.update_serial_disconnect_alarm = original_update_serial_disconnect_alarm
     cjson.encode = original_encode
     event.generate_event = original_generate_event
+end
+
+function TestDpuObj:Test_set_hotplug()
+    local hotplug_obj = {
+        HotplugNotify = 123
+    }
+    local ok = pcall(function()
+        self.dpu_object:set_hotplug(hotplug_obj)
+    end)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(self.dpu_object.hotplug.HotplugNotify, 123)
+end
+
+function TestDpuObj:Test_dpu_set_linkage_powerstate()
+    local ok
+
+    local tmp_set_dpu_power_state = self.dpu_object.set_dpu_power_state
+    self.dpu_object.set_dpu_power_state = function() end
+
+    self.dpu_object.inner.IndependentPowerControlEnabled = true
+    ok = pcall(function()
+        self.dpu_object:dpu_set_linkage_powerstate(1)
+    end)
+    lu.assertEquals(ok, true)
+
+    self.dpu_object.inner.IndependentPowerControlEnabled = false
+    ok = pcall(function()
+        self.dpu_object:dpu_set_linkage_powerstate(0)
+    end)
+    lu.assertEquals(ok, true)
+
+    self.dpu_object.set_dpu_power_state = tmp_set_dpu_power_state
+end
+
+function TestDpuObj:Test_is_dpu_powerstate_valid()
+    local ok = pcall(function()
+        self.dpu_object:is_dpu_powerstate_valid(0)
+    end)
+    lu.assertEquals(ok, true)
+    ok = pcall(function()
+        self.dpu_object:is_dpu_powerstate_valid(6)
+    end)
+    lu.assertEquals(ok, true)
+end
+
+function TestDpuObj:Test_update_silk_info()
+    local tmp_client_ForeachPcieAddrInfoObjects = client.ForeachPcieAddrInfoObjects
+    client.ForeachPcieAddrInfoObjects = function(obj, cb)
+        cb(obj)
+    end
+    local ok = pcall(function()
+        self.dpu_object:update_silk_info()
+    end)
+    lu.assertEquals(ok, true)
+    client.ForeachPcieAddrInfoObjects = tmp_client_ForeachPcieAddrInfoObjects
 end

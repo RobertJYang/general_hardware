@@ -55,6 +55,7 @@ local Driver = require 'general_hardware.json_types.Driver'
 local Overview = require 'general_hardware.json_types.Overview'
 local Product = require 'general_hardware.json_types.Product'
 local FirmwareRestore = require 'general_hardware.json_types.FirmwareRestore'
+local PcieAddrInfo = require 'general_hardware.json_types.PcieAddrInfo'
 
 ---@class general_hardware_client: BasicClient
 local general_hardware_client = class(app_base.Client)
@@ -243,6 +244,14 @@ end
 
 function general_hardware_client:ForeachOverviewObjects(cb)
     return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruData.Overview', cb, true)
+end
+
+function general_hardware_client:GetPcieAddrInfoObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.PcieAddrInfo', true)
+end
+
+function general_hardware_client:ForeachPcieAddrInfoObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.PcieAddrInfo', cb, true)
 end
 
 function general_hardware_client:GetMacaServiceSystemControlObject()
@@ -925,6 +934,21 @@ function general_hardware_client:OnFirmwareRestoreInterfacesRemoved(cb)
         cb, 'bmc.kepler.UpdateService.FirmwareRestore')
 end
 
+function general_hardware_client:OnPcieAddrInfoPropertiesChanged(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_properties_changed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.PcieAddrInfo')
+end
+
+function general_hardware_client:OnPcieAddrInfoInterfacesAdded(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.PcieAddrInfo')
+end
+
+function general_hardware_client:OnPcieAddrInfoInterfacesRemoved(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Systems.PcieAddrInfo')
+end
+
 ---@param ResetType integer
 ---@return SystemControl.ForceResetRsp
 function general_hardware_client:MacaServiceSystemControlForceReset(ctx, ResetType)
@@ -1332,6 +1356,24 @@ function general_hardware_client:PUpdateServiceUpdateServiceDiscardStagedFirmwar
         local obj = self:GetUpdateServiceUpdateServiceObject()
 
         return UpdateService.DiscardStagedFirmwaresRsp.new(obj:DiscardStagedFirmwares(ctx, req:unpack(true)))
+    end)
+end
+
+---@param FilePath string
+---@return UpdateService.FullImageUnpackRsp
+function general_hardware_client:UpdateServiceUpdateServiceFullImageUnpack(ctx, FilePath)
+    local req = UpdateService.FullImageUnpackReq.new(FilePath):validate()
+    local obj = self:GetUpdateServiceUpdateServiceObject()
+
+    return UpdateService.FullImageUnpackRsp.new(obj:FullImageUnpack(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PUpdateServiceUpdateServiceFullImageUnpack(ctx, FilePath)
+    return pcall(function()
+        local req = UpdateService.FullImageUnpackReq.new(FilePath):validate()
+        local obj = self:GetUpdateServiceUpdateServiceObject()
+
+        return UpdateService.FullImageUnpackRsp.new(obj:FullImageUnpack(ctx, req:unpack(true)))
     end)
 end
 

@@ -121,6 +121,7 @@ local def_types = require 'class.types.types'
 ---@field MemorySizeGiB FieldBase
 ---@field DiskCapacityGiB FieldBase
 ---@field SecureBootOptionEnabled FieldBase
+---@field IndependentPowerControlEnabled FieldBase
 ---@field AssetType FieldBase
 ---@field AssetName FieldBase
 ---@field InventorySerialNumber FieldBase
@@ -295,29 +296,31 @@ function General_hardwareDBDatabase.new(path, datas)
         MemorySizeGiB = Col.IntegerField():cid(77):null():max_length(16),
         DiskCapacityGiB = Col.IntegerField():cid(78):null():max_length(16),
         SecureBootOptionEnabled = Col.BooleandField():cid(79):null(),
-        AssetType = Col.TextField():cid(80):null(),
-        AssetName = Col.TextField():cid(81):null(),
-        InventorySerialNumber = Col.TextField():cid(82):null(),
-        InventoryFirmwareVersion = Col.TextField():cid(83):null(),
-        InventoryPCBVersion = Col.TextField():cid(84):null(),
-        InventoryManufacturer = Col.TextField():cid(85):null(),
-        AssetTag = Col.TextField():cid(86):null(),
-        InventoryPartNumber = Col.TextField():cid(87):null(),
-        ManufactureDate = Col.TextField():cid(88):null(),
-        Slot = Col.TextField():cid(89):null(),
-        InventoryUUID = Col.TextField():cid(90):null(),
-        InventoryModel = Col.TextField():cid(91):null(),
-        RefChip = Col.JsonField():cid(92):null(),
-        LockChip = Col.JsonField():cid(93):null(),
-        RefIdChip = Col.JsonField():cid(94):null(),
-        RefWPChip = Col.JsonField():cid(95):null(),
-        SerialRecordConnect = Col.JsonField():cid(96):null(),
-        RefFrudata = Col.JsonField():cid(97):null(),
-        IgnoreSerialCableAlarm = Col.BooleandField():cid(98):null():default(false),
-        CPUBoardName = Col.TextField():cid(99):null(),
-        NICBoardName = Col.TextField():cid(100):null(),
-        RefBMCChip = Col.JsonField():cid(101):null(),
-        RefCPLDChip = Col.JsonField():cid(102):null()
+        IndependentPowerControlEnabled = Col.BooleandField():cid(80):persistence_key('protect_power_off'):null()
+            :default(false),
+        AssetType = Col.TextField():cid(81):null(),
+        AssetName = Col.TextField():cid(82):null(),
+        InventorySerialNumber = Col.TextField():cid(83):null(),
+        InventoryFirmwareVersion = Col.TextField():cid(84):null(),
+        InventoryPCBVersion = Col.TextField():cid(85):null(),
+        InventoryManufacturer = Col.TextField():cid(86):null(),
+        AssetTag = Col.TextField():cid(87):null(),
+        InventoryPartNumber = Col.TextField():cid(88):null(),
+        ManufactureDate = Col.TextField():cid(89):null(),
+        Slot = Col.TextField():cid(90):null(),
+        InventoryUUID = Col.TextField():cid(91):null(),
+        InventoryModel = Col.TextField():cid(92):null(),
+        RefChip = Col.JsonField():cid(93):null(),
+        LockChip = Col.JsonField():cid(94):null(),
+        RefIdChip = Col.JsonField():cid(95):null(),
+        RefWPChip = Col.JsonField():cid(96):null(),
+        SerialRecordConnect = Col.JsonField():cid(97):null(),
+        RefFrudata = Col.JsonField():cid(98):null(),
+        IgnoreSerialCableAlarm = Col.BooleandField():cid(99):null():default(false),
+        CPUBoardName = Col.TextField():cid(100):null(),
+        NICBoardName = Col.TextField():cid(101):null(),
+        RefBMCChip = Col.JsonField():cid(102):null(),
+        RefCPLDChip = Col.JsonField():cid(103):null()
     }):create_if_not_exist(datas and datas['t_dpucard'])
     obj.FwUpdateCfgTable = db:Table('t_fw_cfg_info', {
         Id = Col.TextField():cid(1):primary_key(),

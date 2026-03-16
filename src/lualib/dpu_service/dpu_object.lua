@@ -58,11 +58,20 @@ local PCIE_CARD_SUBJECT_TYPE<const> = 0x08
 local CABLE_SUBJECT_TYPE<const> = 0x28
 local FUNCTION_CLASS_FOR_DPU<const> = 11
 local LOG_DUMP_MAX_TIME<const> = 120 -- sdi收集日志时间不超过2分钟
-
+local PCIE_COMPONENT_ID<const> = 8
+local DPU_POWER_STATE_OFF<const> = 0
+local DPU_POWER_STATE_ON<const> = 1
+local DPU_POWER_STATE_GRACEFUL_OFF<const> = 5
+local CPLD_NOTIFY_PORT_ID_SHIFT<const> = 8
+local CPLD_NOTIFY_SOCKET_ID_SHIFT<const> = 16
+local CPLD_NOTIFY_POWERSTATE_ON<const> = 2
+local CPLD_NOTIFY_POWERSTATE_OFF<const> = 1
 local PCIE_SENSOR_INVALID_READING<const> = 0x7fff
 local PCIE_SENSOR_NA_READING<const> = 0x7ffd
 local SENSOR_INVALID_READING<const> = 0x8000
 local SENSOR_NA_READING<const> = 0x4000
+local TIME_POST_DPU_POWER_ON_NOTIFY<const> = 2500
+local TIME_PRE_DPU_POWER_OFF_NOTIFY<const> = 200
 local BIOS_LOG_TYPE = {
     MRC     = 1,
     UEFI    = 2
@@ -196,7 +205,7 @@ function dpu_object.new(obj, position)
             f2 = string.format('vrd_%x.hex', obj['BoardID'])},
         mcu_err_list = {}, component_dpucard = nil, uid = obj['UID'],
         firmware_name = '', exact_conn = {}, mutex_conn = {}, dpu_type = '',
-        clear_task_flag = false
+        clear_task_flag = false, socket_id = nil, port_id = nil, hotplug = nil
     }, dpu_object)
 end
 
@@ -561,6 +570,15 @@ function dpu_object:get_pcb_id()
         -- ASCII码偏移64转成A/B/C
         self.pciecard['PcbVersion'] = '.' .. string.char(pcb_id + 64)
         self.dpucard_inventory['PCBVersion'] = self.pciecard['PcbVersion']
+    end)
+end
+
+function dpu_object:update_silk_info()
+    client:ForeachPcieAddrInfoObjects(function(pcie_obj)
+        if pcie_obj.ComponentType == PCIE_COMPONENT_ID and pcie_obj.SlotID == self.pciecard['SlotID'] then
+            self.port_id = pcie_obj.PortID
+            self.socket_id = pcie_obj.SocketID
+        end
     end)
 end
 
@@ -1410,10 +1428,86 @@ function dpu_object:set_dpu_nmi()
     end)
 end
 
-function dpu_object:set_dpu_power_state(data)
+function dpu_object:set_hotplug(hot_plug_obj)
+    self.hotplug = hot_plug_obj
+end
+
+function dpu_object:dpu_set_linkage_powerstate(power_state)
+    if self.inner and not self.inner.IndependentPowerControlEnabled then
+        log:notice('DPUCard powerstate is not independent from os, will modify its powerstate.')
+        self:set_dpu_power_state(power_state)
+        return
+    end
+    log:notice('DPUCard powerstate is independent from os, will not modify its powerstate.')
+end
+
+function dpu_object:is_dpu_powerstate_valid(power_state)
+    if power_state ~= DPU_POWER_STATE_OFF and power_state ~= DPU_POWER_STATE_ON
+        and (self.hotplug and power_state ~= DPU_POWER_STATE_GRACEFUL_OFF) then
+        return false
+    end
+    return true
+end
+
+function dpu_object:notify_cpld_dpu_powerstate(power_state)
+    local ok, err = false, nil
+    local times = 0
+    local rawdata = (self.socket_id << CPLD_NOTIFY_SOCKET_ID_SHIFT) + (self.port_id << CPLD_NOTIFY_PORT_ID_SHIFT)
+        + power_state
+    while not ok and times < 3 do
+        times = times + 1
+        ok, err = pcall(function()
+            self.hotplug.HotplugNotify = rawdata
+        end)
+        skynet.sleep(5)
+    end
+    if not ok then
+        log:error('notify cpld dpu power state changed failed, err: %s', err)
+    end
+end
+
+function dpu_object:dpu_post_power_on()
+    self:_set_dpu_power_state(DPU_POWER_STATE_ON)
+    skynet.fork_once(function()
+        skynet.sleep(TIME_POST_DPU_POWER_ON_NOTIFY)
+        self:notify_cpld_dpu_powerstate(CPLD_NOTIFY_POWERSTATE_ON)
+    end)
+end
+
+function dpu_object:dpu_pre_power_off()
+    -- 防止超时，ipmi有1s超时机制
+    skynet.fork_once(function()
+        self:notify_cpld_dpu_powerstate(CPLD_NOTIFY_POWERSTATE_OFF)
+        skynet.sleep(TIME_PRE_DPU_POWER_OFF_NOTIFY)
+        local ok, err = self:_set_dpu_power_state(DPU_POWER_STATE_GRACEFUL_OFF)
+        if not ok then
+            log:error('set dpu power state to GRACEFUL POWER OFF failed, err: %s, trying to force power off',
+                err)
+            ok, err = self:_set_dpu_power_state(DPU_POWER_STATE_OFF)
+            if not ok then
+                log:error('set dpu power state to FORCE POWER OFF failed, err: %s', err)
+            end
+        end
+    end)
+end
+
+function dpu_object:_set_dpu_power_state(data)
     return pcall(function()
         return self.std_smbus:SetSystemAC(string.char(data))
     end)
+end
+
+function dpu_object:set_dpu_power_state(data)
+    if not self.hotplug then
+        return self:_set_dpu_power_state(data)
+    end
+    if data == DPU_POWER_STATE_OFF or data == DPU_POWER_STATE_GRACEFUL_OFF then
+        self:dpu_pre_power_off()
+    end
+    if data == DPU_POWER_STATE_ON then
+        self:dpu_post_power_on()
+    end
+    return true, nil
 end
 
 function dpu_object:set_dpu_reset_linkage(data)

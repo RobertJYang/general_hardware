@@ -64,7 +64,6 @@ local LLDP_STATUS_TYPE<const> = 5
 local COMPUTING_BOARD_PORT1<const> = 4
 local COMPUTING_BOARD_PORT2<const> = 5
 local COMPUTING_BOARD_PORT_OFFSET<const> = 4
-
 local PUBLIC_KEY_URI_TYPE = 'URI'
 local PUBLIC_KEY_TEXT_TYPE = 'text'
 local SOL_SWITCH_TYPE = {
@@ -88,7 +87,8 @@ local BIOS_LOG_TYPE = {
 
 local POWER_STATE_TO_STR = {
     [0] = 'Off',
-    [1] = 'On'
+    [1] = 'On',
+    [5] = 'Graceful Off'
 }
 
 local dpu_service = {}
@@ -97,7 +97,7 @@ dpu_service.__index = dpu_service
 function dpu_service.new()
     return setmetatable({
         dpu_objects = {}, sr_upgrade_list = {}, dpu_objects_with_model = {}, has_collected = false,
-        dpu_detection_list = {}
+        dpu_detection_list = {}, hotplug = nil
         }, dpu_service)
 end
 
@@ -321,6 +321,7 @@ function dpu_service:update_info_task_internal(dpu_obj)
     dpu_obj:get_pcb_id()
     dpu_obj:get_extend_card_presence()
     dpu_obj:fetch_mcu_reset_time()
+    dpu_obj:update_silk_info()
 end
 
 function dpu_service:update_info_every_thirty_second(dpu_obj, position)
@@ -822,6 +823,9 @@ function dpu_service:on_add_default_dpu_object(dpu_object, object, position)
     if self.sr_upgrade_list[position] then
         dpu_obj:set_dpu_type(self.sr_upgrade_list[position].Type)
     end
+    if self.hotplug then
+        dpu_obj:set_hotplug(self.hotplug)
+    end
 end
 
 local function dpu_plug_log_operation_log(info, type)
@@ -960,6 +964,9 @@ function dpu_service:on_add_object(class_name, object, position)
             local dpu_obj = dpu_object.new(object, position)
             dpu_obj:start()
             self.dpu_objects_with_model[position] = dpu_obj
+            if self.hotplug then
+                dpu_obj:set_hotplug(self.hotplug)
+            end
         end,
         ['SRUpgrade'] = function ()
             self.sr_upgrade_list[position] = object
@@ -969,6 +976,12 @@ function dpu_service:on_add_object(class_name, object, position)
         end,
         ['SmartNICDetection'] = function ()
             self.dpu_detection_list[#self.dpu_detection_list + 1] = object
+        end,
+        ['DPUCardHotplug'] = function ()
+            self.hotplug = object
+            for _, dpu_obj in pairs(self.dpu_objects) do
+                dpu_obj:set_hotplug(object)
+            end
         end
     }
     if switch[class_name] then
@@ -1266,7 +1279,7 @@ function dpu_service:set_dpu_boot_option_rpc(obj, context, mode, enabled)
 end
 
 function dpu_service:set_power_state(obj, context, power_state)
-    if power_state ~= 0 and power_state ~= 1 then
+    if power_state ~= 0 and power_state ~= 1 and power_state ~= 5 then
         log:error("power state is invalid, value: %s", power_state)
         error(custom_messages.PropertyValueError('PowerState'))
     end
@@ -1298,25 +1311,25 @@ function dpu_service:set_dpu_power_state(req, ctx)
         log:error('[SDI_IPMI]request ManufactureId(%s) is invaild', req.ManufactureId)
         return msg.SetDpuPowerStateRsp.new(cc.InvalidFieldRequest, MANUFACTURE_ID)
     end
-    if req.PowerState ~= 0 and req.PowerState ~= 1 then
-        log:error('[SDI_IPMI] power state(%s) is vaild', req.PowerState)
-        return msg.SetDpuPowerStateRsp.new(cc.ParmOutOfRange, MANUFACTURE_ID)
-    end
     local dpu = self:get_dpu_obj_by_device_no(req.DeviceNo)
     if not dpu then
         log:error('[SDI_IPMI] get DPU Object by device_no(%s) fail', req.DeviceNo)
         return msg.SetDpuPowerStateRsp.new(cc.DataNotAvailable, MANUFACTURE_ID)
+    end
+    if dpu:is_dpu_powerstate_valid(req.PowerState) then
+        log:error('[SDI_IPMI] power state(%s) is vaild', req.PowerState)
+        return msg.SetDpuPowerStateRsp.new(cc.ParmOutOfRange, MANUFACTURE_ID)
     end
 
     local ok, err = dpu:set_dpu_power_state(req.PowerState)
     if not ok then
         log:error('set dpu power state failed, err: %s', err)
         ipmi.ipmi_operation_log(ctx, 'general_hardware', 'Set PCIeCard%s(%s) power %s failed',
-            dpu.pciecard['SlotID'], dpu.pciecard['Name'], req.PowerState == 0 and 'off' or 'on')
+            dpu.pciecard['SlotID'], dpu.pciecard['Name'], (req.PowerState == 0 or req.PowerState == 5) and 'off' or 'on')
         return msg.SetDpuPowerStateRsp.new(cc.UnspecifiedError, MANUFACTURE_ID)
     end
     ipmi.ipmi_operation_log(ctx, 'general_hardware', 'Set PCIeCard%s(%s) power %s successfully',
-        dpu.pciecard['SlotID'], dpu.pciecard['Name'], req.PowerState == 0 and 'off' or 'on')
+        dpu.pciecard['SlotID'], dpu.pciecard['Name'], (req.PowerState == 0 or req.PowerState == 5) and 'off' or 'on')
     return msg.SetDpuPowerStateRsp.new(cc.Success, MANUFACTURE_ID)
 end
 
@@ -1918,6 +1931,12 @@ function dpu_service:get_LLDP_status(obj, context, port_id)
     cur_status = dpu.LLDP_status or 255
     -- port4返回bit0的值，port5返回bit1的值
     return (cur_status >> (port_id - COMPUTING_BOARD_PORT_OFFSET)) & 1
+end
+
+function dpu_service:dpu_set_linkage_powerstate_cb(power_state)
+    for _, dpu_obj in pairs(self.dpu_objects) do
+        dpu_obj:dpu_set_linkage_powerstate(power_state)
+    end
 end
 
 local function dpu_register_observer(self)

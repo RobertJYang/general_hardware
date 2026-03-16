@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -24,6 +24,55 @@ EBiosBootStatus.BiosBootCompleted = EBiosBootStatus.new(2)
 EBiosBootStatus.BiosBootTimeout = EBiosBootStatus.new(3)
 
 System.BiosBootStatus = EBiosBootStatus
+
+---@class System.IndependentPowerControlEnabled
+---@field IndependentPowerControlEnabled boolean
+local TIndependentPowerControlEnabled = {}
+TIndependentPowerControlEnabled.__index = TIndependentPowerControlEnabled
+TIndependentPowerControlEnabled.group = {}
+
+local function TIndependentPowerControlEnabled_from_obj(obj)
+    return setmetatable(obj, TIndependentPowerControlEnabled)
+end
+
+function TIndependentPowerControlEnabled.new(IndependentPowerControlEnabled)
+    return TIndependentPowerControlEnabled_from_obj({
+        IndependentPowerControlEnabled = IndependentPowerControlEnabled or false
+    })
+end
+---@param obj System.IndependentPowerControlEnabled
+function TIndependentPowerControlEnabled:init_from_obj(obj)
+    self.IndependentPowerControlEnabled = obj.IndependentPowerControlEnabled or false
+end
+
+function TIndependentPowerControlEnabled:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TIndependentPowerControlEnabled.group)
+end
+
+TIndependentPowerControlEnabled.from_obj = TIndependentPowerControlEnabled_from_obj
+
+TIndependentPowerControlEnabled.proto_property = {'IndependentPowerControlEnabled'}
+
+TIndependentPowerControlEnabled.default = {false}
+
+TIndependentPowerControlEnabled.struct = {{name = 'IndependentPowerControlEnabled', is_array = false, struct = nil}}
+
+function TIndependentPowerControlEnabled:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'IndependentPowerControlEnabled', self.IndependentPowerControlEnabled, 'bool', false,
+        errs, need_convert)
+
+    TIndependentPowerControlEnabled:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TIndependentPowerControlEnabled.proto_property, errs, need_convert)
+    return self
+end
+
+function TIndependentPowerControlEnabled:unpack(_)
+    return self.IndependentPowerControlEnabled
+end
+
+System.IndependentPowerControlEnabled = TIndependentPowerControlEnabled
 
 ---@class System.SecureBootOptionEnabled
 ---@field SecureBootOptionEnabled boolean
@@ -263,7 +312,8 @@ System.interface = mdb.register_interface('bmc.kepler.Systems.DPUCard.System', {
     BiosBootStage = {'i', {'EMIT_CHANGE'}, true, nil},
     MemorySizeGiB = {'q', {}, true, nil},
     DiskCapacityGiB = {'q', {}, true, nil},
-    SecureBootOptionEnabled = {'b', {}, false, nil}
+    SecureBootOptionEnabled = {'b', {}, false, nil},
+    IndependentPowerControlEnabled = {'b', {'EMIT_CHANGE'}, false, false}
 }, {}, {})
 
 return System
