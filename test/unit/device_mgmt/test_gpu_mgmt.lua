@@ -44,14 +44,22 @@ end
 
 function TestGpuMgmtObj:test_listen_device_obj_property_change()
     local resource_obj = {}
-    local msg = {
+    -- message from Processor interface with PowerWatts
+    local msg_processor = {
         read = function()
-            return 'bmc.dev.Gpu.Power', {
+            return 'bmc.dev.Processor.Metrics', {
                 PowerWatts = {
                     value = function()
                         return 100
                     end
-                },
+                }
+            }
+        end
+    }
+    -- message from Gpu.Power interface with power related flags
+    local msg_gpu_power = {
+        read = function()
+            return 'bmc.dev.Gpu.Power', {
                 PowerBrakeState = {
                     value = function()
                         return 1
@@ -67,7 +75,8 @@ function TestGpuMgmtObj:test_listen_device_obj_property_change()
     }
     local bus = {
         match = function(self, property_changed_sig, cb)
-            cb(msg)
+            cb(msg_processor)
+            cb(msg_gpu_power)
             return 'sig'
         end
     }
@@ -95,7 +104,7 @@ function TestGpuMgmtObj:test_synchronize_property()
             if service == 'bmc.kepler.maca' then
                 return {
                     test_service = {
-                        'bmc.dev.Gpu.Power'
+                        'bmc.dev.Processor.Metrics'
                     }
                 }
             end
@@ -127,7 +136,7 @@ end
 
 function TestGpuMgmtObj:test_sync_dev_prop_to_resource_obj()
     local resource_obj = {}
-    local interface = 'bmc.dev.PCIeDevice'
+    local interface = 'bmc.dev.PCIeDevice.PCIeFunction'
     local prop = 'VendorId'
     local value = '1'
     pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
@@ -140,6 +149,7 @@ function TestGpuMgmtObj:test_sync_dev_prop_to_resource_obj()
     prop = 'SubSystemDeviceId'
     value = '4'
     pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
+    interface = 'bmc.dev.PCIeDevice'
     prop = 'Slot'
     value = 5
     pcall(gpu_mgmt.sync_dev_prop_to_resource_obj, gpu_mgmt, resource_obj, interface, prop, value)
@@ -241,8 +251,8 @@ function TestGpuMgmtObj:test_sync_all_resource_prop_to_dev_obj()
     local gpu_obj = {
         Utilization = 0
     }
-    local memory_obj = {
-        Utilization = 0
+    local memory_metrics_obj = {
+        MemoryUsagePercent = 0
     }
     local get_device_obj_by_path_mock = comm_fun.get_device_obj_by_path
     comm_fun.get_device_obj_by_path = function(_, path, interfaces)
@@ -250,8 +260,8 @@ function TestGpuMgmtObj:test_sync_all_resource_prop_to_dev_obj()
 
         if interface == 'bmc.dev.Gpu' then
             return gpu_obj
-        elseif interface == 'bmc.dev.Memory' then
-            return memory_obj
+        elseif interface == 'bmc.dev.Memory.Metrics' then
+            return memory_metrics_obj
         end
     end
 
@@ -263,7 +273,7 @@ function TestGpuMgmtObj:test_sync_all_resource_prop_to_dev_obj()
     gpu_mgmt:sync_all_resource_prop_to_dev_obj(resource_obj, '')
 
     lu.assertEquals(gpu_obj.Utilization, 6)
-    lu.assertEquals(memory_obj.Utilization, 5)
+    lu.assertEquals(memory_metrics_obj.MemoryUsagePercent, 5)
 
     comm_fun.get_device_obj_by_path = get_device_obj_by_path_mock
 end
@@ -272,8 +282,8 @@ function TestGpuMgmtObj:test_on_dev_prop_changed()
     local gpu_obj = {
         Utilization = 0
     }
-    local memory_obj = {
-        Utilization = 0
+    local memory_metrics_obj = {
+        MemoryUsagePercent = 0
     }
     local get_device_obj_by_path_mock = comm_fun.get_device_obj_by_path
     comm_fun.get_device_obj_by_path = function(_, path, interfaces)
@@ -281,8 +291,8 @@ function TestGpuMgmtObj:test_on_dev_prop_changed()
 
         if interface == 'bmc.dev.Gpu' then
             return gpu_obj
-        elseif interface == 'bmc.dev.Memory' then
-            return memory_obj
+        elseif interface == 'bmc.dev.Memory.Metrics' then
+            return memory_metrics_obj
         end
     end
 
@@ -293,13 +303,13 @@ function TestGpuMgmtObj:test_on_dev_prop_changed()
     gpu_mgmt:on_dev_prop_changed()
     gpu_service.get_instance().dev_prop_changed:emit('PCIeGpuCard_1_0101', 'aaa', 3)
     lu.assertEquals(gpu_obj.Utilization, 0)
-    lu.assertEquals(memory_obj.Utilization, 0)
+    lu.assertEquals(memory_metrics_obj.MemoryUsagePercent, 0)
 
     gpu_service.get_instance().dev_prop_changed:emit('PCIeGpuCard_1_0101', 'GPUUtilization', 3)
     lu.assertEquals(gpu_obj.Utilization, 3)
 
     gpu_service.get_instance().dev_prop_changed:emit('PCIeGpuCard_1_0101', 'MemoryUtilization', 2)
-    lu.assertEquals(memory_obj.Utilization, 2)
+    lu.assertEquals(memory_metrics_obj.MemoryUsagePercent, 2)
 
     comm_fun.get_device_obj_by_path = get_device_obj_by_path_mock
 end
@@ -312,7 +322,7 @@ function TestGpuMgmtObj:test_get_device_obj_by_path()
     mdb.get_object = function (_, device_path, interface)
         if interface == 'bmc.dev.Gpu' then
             return {'aaa'}
-        elseif interface == 'bmc.dev.Memory' then
+        elseif interface == 'bmc.dev.Memory.Metrics' then
             return {'bbb'}
         end
     end
@@ -342,7 +352,7 @@ function TestGpuMgmtObj:test_get_device_obj_by_path()
 
     bus = {
         call = function ()
-            return {{'bmc.dev.Memory'}}
+            return {{'bmc.dev.Memory.Metrics'}}
         end
     }
     dev_obj = comm_fun.get_device_obj_by_path(bus, '', {})
