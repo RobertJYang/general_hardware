@@ -38,6 +38,9 @@ local PROP_TABLE = {
             resource_obj["Slot"] = tostring(v)
             return resource_obj["Slot"] == tostring(v)
         end,
+        ['PartNumber'] = 'BoardPartNumber'
+    },
+    ["bmc.dev.PCIeDevice.PCIeFunction"] = {
         ['VendorId'] = function(resource_obj, v)
             resource_obj["VendorID"] = tonumber(v)
             return resource_obj["VendorID"] == tonumber(v)
@@ -59,7 +62,6 @@ local PROP_TABLE = {
         ['DevFunction'] = 'DevFunction'
     },
     ["bmc.dev.PCIeCard"] = {
-        ['PartNumber'] = 'BoardPartNumber',
         ['Name'] = 'Name',
         ['Health'] = 'Health'
     },
@@ -87,14 +89,16 @@ local PROP_TABLE = {
         ['SocketDesignation'] = 'SocketDesignation',
         ['Location'] = 'Position'
     },
+    ["bmc.dev.Processor.Metrics"] = {
+        ['TemperatureCelsius'] = 'PrimaryGPUTemperatureCelsius',
+        ['PowerWatts'] = 'PowerWatts'
+    },
     ["bmc.dev.Gpu"] = {
         ['InfoRomVersion'] = 'InfoRomVersion',
         ['BuildDate'] = 'BuildDate',
-        ['UUID'] = 'UUID',
-        ['TemperatureCelsius'] = 'PrimaryGPUTemperatureCelsius'
+        ['UUID'] = 'UUID'
     },
     ["bmc.dev.Gpu.Power"] = {
-        ['PowerWatts'] = 'PowerWatts',
         ['PowerBrakeState'] = 'PowerBrakeSet',
         ['ExternalPowerSufficient'] = 'ExternalPowerSufficient'
     },
@@ -120,9 +124,9 @@ local RESOURCE_PROP_TABLE = {
         ['Value'] = 'Utilization'
     },
     ["MemoryUtilization"] = {
-        ['Interface'] = comm_defs.MEMORY_INTERFACE,
+        ['Interface'] = comm_defs.MEMORY_METRICS_INTERFACE,
         ['ExtraPath'] = comm_defs.MEMORY_SUFFIX,
-        ['Value'] = 'Utilization'
+        ['Value'] = 'MemoryUsagePercent'
     }
 }
 
@@ -240,7 +244,6 @@ function gpu_mgmt:create_resource_obj(bus, device_path)
         log:notice('[device_mgmt]create_resource_obj, gpu_object_name is %s', gpu_object_name)
         local dev_pcie_obj = comm_fun.get_device_obj_by_path(self.bus, device_path, {comm_defs.PCIE_DEVICE_INTERFACE})
         local CardFirmwareVersion = comm_fun.get_prop(dev_pcie_obj, 'FirmwareVersion')
-        dev_pcie_obj = comm_fun.get_device_obj_by_path(self.bus, device_path, {comm_defs.PCIE_CARD_INTERFACE})
         local CardPartNumber = comm_fun.get_prop(dev_pcie_obj, 'PartNumber')
         local resource_obj = self.app:CreateGPU(1, gpu_object_name, function(obj)
             obj.ObjectName = gpu_object_name

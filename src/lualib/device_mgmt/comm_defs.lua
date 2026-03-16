@@ -15,11 +15,13 @@ comm_defs.PCIE_DEVICE_INTERFACE = 'bmc.dev.PCIeDevice'
 comm_defs.PCIE_CARD_INTERFACE = 'bmc.dev.PCIeCard'
 -- Gpu
 comm_defs.PROCESSOR_INTERFACE = 'bmc.dev.Processor'
+comm_defs.PROCESSOR_METRICS_INTERFACE = 'bmc.dev.Processor.Metrics'
 comm_defs.GPU_INTERFACE = 'bmc.dev.Gpu'
 comm_defs.GPU_POWER_INTERFACE = 'bmc.dev.Gpu.Power'
 comm_defs.GPU_STATUS_INTERFACE = 'bmc.dev.Gpu.Status'
 -- Memory
 comm_defs.MEMORY_INTERFACE = 'bmc.dev.Memory'
+comm_defs.MEMORY_METRICS_INTERFACE = 'bmc.dev.Memory.Metrics'
 
 comm_defs.GPU_CLASS_NAME = 'GPU'
 comm_defs.POSITION_INDEX = 4
@@ -39,8 +41,8 @@ comm_defs.INTERFACE_REGISTER_TABLE = {
     [comm_defs.GPU_INTERFACE] = {
         Utilization = {'q', nil, false, nil, false}
     },
-    [comm_defs.MEMORY_INTERFACE] = {
-        Utilization = {'q', nil, false, nil, false}
+    [comm_defs.MEMORY_METRICS_INTERFACE] = {
+        MemoryUsagePercent = {'q', nil, false, nil, false}
     }
 }
 
