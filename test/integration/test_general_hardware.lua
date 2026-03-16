@@ -100,7 +100,7 @@ end
 
 local function clear_test_data(exit_test)
     log:info('== clear test data')
-    local test_data_dir = skynet.getenv('TEST_DATA_DIR')
+    local test_data_dir = utils.realpath('.') .. '/' .. skynet.getenv('TEST_DATA_DIR')
     if exit_test then
         skynet.timeout(0, function()
             skynet.sleep(20)

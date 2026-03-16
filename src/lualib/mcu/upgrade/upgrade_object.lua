@@ -16,7 +16,7 @@ local utils_core = require 'utils.core'
 local file_sec = require 'utils.file'
 local cmn = require 'common'
 local chip_lock_singleton = require 'chip_lock'
-local defs = require 'mcu.upgrade.defs'
+local upgrade_strategies = require 'mcu.upgrade.upgrade_strategies'
 
 local ROOT_USER_GID = 0 -- root用户组id 0
 local OPERATOR_GID = 200 -- 操作者用户组id 200
@@ -160,41 +160,16 @@ function upgrade_object:init_upgrade(lib_size, bin_size, fw_info)
     return RET_OK
 end
 
-function upgrade_object:get_send_params(vendor, board_type, fw_type, sub_comp)
-    log:notice('[McuUpgrade]vendor:%s,BoardType:%s,fw_type:%s', vendor, board_type, fw_type)
-    -- 默认的MCU升级为写入内存,每写入2048btype等待10ms,每次写入96个字节
-    local send_params_list = {}
-    send_params_list.delay = 1 -- 等待时间(单位: 10ms)
-    send_params_list.subsection_size = 2048 -- 每次传输数据(单位：B)
-    send_params_list.smc_data_len = MCU_ENUMS.SMC_FILE_DATA_LEN -- smc传输数据长度(单位：B)
-    send_params_list.upgrade_mode = defs.UPGRADE_MODE.STANDARD -- 升级模式：0-标准模式，1-升级包只发送1次
+function upgrade_object:get_send_params(vendor, board_type, fw_type)
+    -- 默认参数配置：MCU升级写入内存,每写入2048byte等待10ms,每次写入96个字节
+    local send_params_list = {
+        delay = 1,                                      -- 等待时间(单位: 10ms)
+        subsection_size = 2048,                         -- 每次传输数据(单位：B)
+        smc_data_len = MCU_ENUMS.SMC_FILE_DATA_LEN      -- smc传输数据长度(单位：B)
+    }
 
-    if vendor and vendor == 1 and fw_type and fw_type == 0 and board_type ~= 'ACU' then
-        -- 写入flash为等待4s, 硬件建议每2304B等待
-        -- MCU:每次传包有效数据长度是96Byte，设置为2304Byte为96Byte的倍数，方便MCU将传入的数据写入内部flash
-        send_params_list.delay = 400
-        send_params_list.subsection_size = 2304
-    end
-    if vendor and vendor == 0 and fw_type == 0 and board_type == 'BCU' then
-        -- ST基础板的MCU升级硬件建议等待0.5s
-        send_params_list.delay = 50
-        send_params_list.subsection_size = 2304
-    end
-    if vendor and (vendor == 2 or vendor == 50) and fw_type == 2 and board_type == 'BCU' then
-        -- SD5005写入flash为等待400ms, 硬件建议每2304B等待
-        send_params_list.delay = 40
-        send_params_list.subsection_size = 2304
-        -- mcu诉求如果是SD5005 VRD，第0片VRD重试需要重新发包
-        if sub_comp and sub_comp.No == 0 and vendor == 2 then
-            send_params_list.upgrade_mode = defs.UPGRADE_MODE.STANDARD
-        else
-            send_params_list.upgrade_mode = defs.UPGRADE_MODE.SEND_ONLY_ONCE
-        end
-    end
-    -- NPU模组的MCU升级每次写入240个字节
-    if board_type == 'ACU' then
-        send_params_list.smc_data_len = MCU_ENUMS.NPU_SMC_FILE_DATA_LEN
-    end
+    -- 直接应用策略参数到表中
+    upgrade_strategies.apply_send_params_strategy(send_params_list, vendor, fw_type, board_type)
 
     return send_params_list
 end
@@ -214,11 +189,12 @@ function upgrade_object:send_upgrade_file(file_name, upg_prog_cb, upgrade_detail
         return RET_ERR
     end
     local sub_comp = self:get_ref_subcomp()
-    local vendor, fw_type, delay
+    local vendor, fw_type, delay, comp_no
     if sub_comp then
         vendor = sub_comp.Vendor
         fw_type = sub_comp.Type
-        delay = sub_comp.Delay -- 新MCU支持获取建议等待时间, 单位为100ms
+        delay = sub_comp.Delay -- MCU支持获取建议等待时间, 单位为100ms
+        comp_no = sub_comp.No
     end
     local board_type = obj:get_board_type()
     local send_params_list = self:get_send_params(vendor, board_type, fw_type, sub_comp)
@@ -236,8 +212,18 @@ function upgrade_object:send_upgrade_file(file_name, upg_prog_cb, upgrade_detail
         return RET_OK
     end
 
-    if send_params_list.upgrade_mode == defs.UPGRADE_MODE.SEND_ONLY_ONCE and upgrade_details.ever_send_file_success == 1 then
-        return RET_OK -- SD5005 VRD升级文件只需传输一次
+    -- 直接查询策略判断是否需要传包
+    if not upgrade_strategies.should_send_file({
+            vendor = vendor,
+            fw_type = fw_type,
+            board_type = board_type,
+            comp_no = comp_no,
+            upgrade_details = upgrade_details
+        }) then
+        log:notice(
+            "Skip sending upgrade file: vendor=%s, fw_type=%s,board_type=%s, comp_no=%s",
+            vendor, fw_type, board_type, comp_no)
+        return RET_OK
     end
     local ok = obj.interface:send_upgrade_file(self:get_ref_subcomp(), data, send_params_list, upg_prog_cb, self.skip_retry_quary_status)
     if not ok then
@@ -501,7 +487,8 @@ function upgrade_object:upgrade_effect_process(fw_info)
 
     log:notice("---MCU INDEX: %s, ---MCU ID:%s, ---Send mcu upgrade version",
         fw_info.fw_index, fw_info.fw_obj and fw_info.fw_obj.id or 'fw_obj is nil')
-    --等待读取版本信息并刷入upgrade_object
+
+    cmn.skynet.sleep(200) -- 延时2s再读取
     self:update_firmware_version()
     return ret
 end

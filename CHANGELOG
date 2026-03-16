@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.37] -2026-03-15
+支持mcu升级策略配置
+
 ## [1.100.36] -2026-03-15
 修复GPU csr2.0与1.0之间的配置差异
 
