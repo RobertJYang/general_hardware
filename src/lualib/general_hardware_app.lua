@@ -58,7 +58,8 @@ local factory = require 'factory'
 local signal_monitor = require 'signal_monitor'
 local security_check = require 'cpld_security_test.cpld_security_check'
 local smc_dump = require 'smc_dump'
-
+local DPU_POWER_STATE_OFF<const> = 0
+local DPU_POWER_STATE_ON<const> = 1
 local DFT_SWITCH<const> = {
     ['DftMemoryVolt'] = 1,
     ['Dft12V0Vlot'] = 1,
@@ -120,8 +121,10 @@ function gen_hw_app:register_listen_cb(sys_id)
         if values['PowerState'] and values['PowerState']:value() == 'OFF' then
             self.dpu_service:send_host_os_status_to_sdi_mcu(0)
             self.smc_dump_service:on_dump_cb_process(dest_path)
+            self.dpu_service:dpu_set_linkage_powerstate_cb(DPU_POWER_STATE_OFF)
         elseif values['PowerState'] and values['PowerState']:value() == 'ON' then
             self.dpu_service:send_host_os_status_to_sdi_mcu(1)
+            self.dpu_service:dpu_set_linkage_powerstate_cb(DPU_POWER_STATE_ON)
         end
     end)
 end

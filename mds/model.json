@@ -3887,6 +3887,20 @@
                                 "BasicSetting"
                             ]
                         }
+                    },
+                    "IndependentPowerControlEnabled": {
+                        "usage": [
+                            "PoweroffPer"
+                        ],
+                        "privilege": {
+                            "read": [
+                                "ReadOnly"
+                            ],
+                            "write": [
+                                "PowerMgmt"
+                            ]
+                        },
+                        "default": false
                     }
                 }
             },
@@ -4003,6 +4017,16 @@
                 ],
                 "baseType": "U8[]",
                 "refInterface": "bmc.kepler.Chip.BlockIO"
+            }
+        }
+    },
+    "DPUCardHotplug": {
+        "properties": {
+            "HotplugNotify": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U32"
             }
         }
     },

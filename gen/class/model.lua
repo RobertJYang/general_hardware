@@ -32,6 +32,7 @@ local mcu_firmware_class_types = require 'class.types.MCUFirmware'
 local retimer_class_types = require 'class.types.Retimer'
 local security_module_class_types = require 'class.types.SecurityModule'
 local dpu_card_class_types = require 'class.types.DPUCard'
+local dpu_card_hotplug_class_types = require 'class.types.DPUCardHotplug'
 local dft_memory_volt_class_types = require 'class.types.DftMemoryVolt'
 local dft12_v0_vlot_class_types = require 'class.types.Dft12V0Vlot'
 local dft5_v0_vlot_class_types = require 'class.types.Dft5V0Vlot'
@@ -6606,6 +6607,15 @@ local DPUCard = {
                 ['options'] = {['emitsChangedSignal'] = 'false'},
                 ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'BasicSetting'}},
                 ['validator'] = system_intf_types.SecureBootOptionEnabled
+            },
+            ['IndependentPowerControlEnabled'] = {
+                ['baseType'] = 'Boolean',
+                ['readOnly'] = false,
+                ['options'] = {['emitsChangedSignal'] = 'true'},
+                ['default'] = false,
+                ['usage'] = {'PoweroffPer'},
+                ['privilege'] = {['read'] = {'ReadOnly'}, ['write'] = {'PowerMgmt'}},
+                ['validator'] = system_intf_types.IndependentPowerControlEnabled
             }
         },
         ['bmc.kepler.Inventory.Hardware'] = {
@@ -6890,12 +6900,17 @@ local DPUCard = {
                 ['BiosBootStage'] = system_intf_types.BiosBootStage.default[1]:value(),
                 ['MemorySizeGiB'] = system_intf_types.MemorySizeGiB.default[1],
                 ['DiskCapacityGiB'] = system_intf_types.DiskCapacityGiB.default[1],
-                ['SecureBootOptionEnabled'] = system_intf_types.SecureBootOptionEnabled.default[1]
+                ['SecureBootOptionEnabled'] = system_intf_types.SecureBootOptionEnabled.default[1],
+                ['IndependentPowerControlEnabled'] = false
             },
             ['privileges'] = {
                 ['path'] = privilege.ReadOnly,
                 ['props'] = {
-                    ['SecureBootOptionEnabled'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.BasicSetting}
+                    ['SecureBootOptionEnabled'] = {['read'] = privilege.ReadOnly, ['write'] = privilege.BasicSetting},
+                    ['IndependentPowerControlEnabled'] = {
+                        ['read'] = privilege.ReadOnly,
+                        ['write'] = privilege.PowerMgmt
+                    }
                 }
             },
             ['interface_types'] = system_intf_types
@@ -6928,6 +6943,17 @@ local DPUCard = {
             ['interface_types'] = properties_intf_types
         }
     })
+}
+
+local DPUCardHotplug = {
+    ['prop_configs'] = {
+        ['HotplugNotify'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U32',
+            ['validator'] = dpu_card_hotplug_class_types.HotplugNotify
+        }
+    },
+    ['default_props'] = {['HotplugNotify'] = dpu_card_hotplug_class_types.HotplugNotify.default[1]}
 }
 
 local DftMemoryVolt = {
@@ -9994,6 +10020,7 @@ function M.init(bus)
     class('Retimer', Retimer):set_bus(bus)
     class('SecurityModule', SecurityModule):set_bus(bus)
     class('DPUCard', DPUCard):set_bus(bus)
+    class('DPUCardHotplug', DPUCardHotplug):set_bus(bus)
     class('DftMemoryVolt', DftMemoryVolt):set_bus(bus)
     class('Dft12V0Vlot', Dft12V0Vlot):set_bus(bus)
     class('Dft5V0Vlot', Dft5V0Vlot):set_bus(bus)

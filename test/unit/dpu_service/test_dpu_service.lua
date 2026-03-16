@@ -399,3 +399,57 @@ function TestDpuService:test_monitor_serial_connection()
     -- 还原
     mdb.get_object = original_get_object
 end
+
+function TestDpuService:test_dpu_set_linkage_powerstate()
+    local dpu_obj = {
+        inner = {
+            IndependentPowerControlEnabled = true
+        },
+        pciecard = {
+            ['SlotID'] = 5
+        },
+        port_id = 16,
+        socket_id = 0,
+        hotplug = {
+            HotplugNotify = 0
+        },
+        _set_dpu_power_state = function()
+            return true
+        end,
+        dpu_set_linkage_powerstate = function()
+            return true
+        end
+    }
+    local tmp_dpu_objects_1 = dpu_obj
+    dpu_service.dpu_objects = {
+        [1] = dpu_obj
+    }
+    local ok = pcall(function()
+        dpu_service:dpu_set_linkage_powerstate_cb(0)
+    end)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(dpu_obj.hotplug.HotplugNotify, 0)
+
+    dpu_service.dpu_objects[1] = tmp_dpu_objects_1
+end
+
+function TestDpuService:test_set_power_state()
+    local ok, _ = pcall(dpu_service.set_power_state, nil, nil, 2)
+    lu.assertEquals(ok, false)
+end
+
+function TestDpuService:test_on_add_object()
+    local obj = {
+        HotplugNotify = 0
+    }
+    local dpu_obj = {
+        set_hotplug = function(_)
+            return true
+        end
+    }
+    local tmp_dpu_objs = dpu_service.dpu_objects
+    dpu_service.dpu_objects = {dpu_obj}
+    local ok = pcall(dpu_service.on_add_object, dpu_service, 'DPUCardHotplug', obj, 'position')
+    lu.assertEquals(ok, true)
+    dpu_service.dpu_objects = tmp_dpu_objs
+end

@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.100.37",
+    "version": "1.100.38",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -261,6 +261,10 @@
         {
             "path": "/bmc/kepler/UpdateService/FirmwareRestore",
             "interface": "bmc.kepler.UpdateService.FirmwareRestore"
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Systems.PcieAddrInfo"
         }
     ],
     "options": {
