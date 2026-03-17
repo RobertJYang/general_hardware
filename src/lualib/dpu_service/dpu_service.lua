@@ -1008,15 +1008,26 @@ function dpu_service:on_delete_object(class_name, object, position)
             end, self, obj_info, position)
         end)
     end
-    if class_name == 'DPUCard' then
-        self.dpu_objects[position]:set_clear_task_flag()
-        self.dpu_objects[position] = nil
-        cmn.remove_ele_by_value(self.ordered_dpu_position_objects, position)
-        self.dpu_count = self.dpu_count - 1
-        if self.dpu_objects_with_model[position] and self.dpu_objects_with_model[position].stop then
-            self.dpu_objects_with_model[position]:stop()
-            self.dpu_objects_with_model[position] = nil
+    local switch = {
+        ['DPUCard'] = function ()
+            self.dpu_objects[position]:set_clear_task_flag()
+            self.dpu_objects[position] = nil
+            cmn.remove_ele_by_value(self.ordered_dpu_position_objects, position)
+            self.dpu_count = self.dpu_count - 1
+            if self.dpu_objects_with_model[position] and self.dpu_objects_with_model[position].stop then
+                self.dpu_objects_with_model[position]:stop()
+                self.dpu_objects_with_model[position] = nil
+            end
+        end,
+        ['SRUpgrade'] = function ()
+            self.sr_upgrade_list[position] = nil
+            if self.dpu_objects[position] then
+                self.dpu_objects[position]:set_dpu_type('')
+            end
         end
+    }
+    if switch[class_name] then
+        switch[class_name]()
     end
 end
 

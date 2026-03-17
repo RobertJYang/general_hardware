@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.40] -2026-03-17
+SRUpgrade对象卸载时清除副本
+
 ## [1.100.39] -2026-03-16
 根据文档调整gpu接口属性
 

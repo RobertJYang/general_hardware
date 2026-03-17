@@ -453,3 +453,71 @@ function TestDpuService:test_on_add_object()
     lu.assertEquals(ok, true)
     dpu_service.dpu_objects = tmp_dpu_objs
 end
+
+function TestDpuService:test_on_add_object_sr_upgrade_with_dpu_object()
+    local position = '0101'
+    local mock_sr_upgrade = { Type = 'BF3' }
+    local set_dpu_type_called = false
+    local set_dpu_type_arg = nil
+
+    dpu_service.sr_upgrade_list = {}
+    dpu_service.dpu_objects = {
+        [position] = {
+            set_dpu_type = function(_, dpu_type)
+                set_dpu_type_called = true
+                set_dpu_type_arg = dpu_type
+            end
+        }
+    }
+
+    dpu_service:on_add_object('SRUpgrade', mock_sr_upgrade, position)
+
+    lu.assertEquals(dpu_service.sr_upgrade_list[position], mock_sr_upgrade)
+    lu.assertTrue(set_dpu_type_called)
+    lu.assertEquals(set_dpu_type_arg, 'BF3')
+end
+
+function TestDpuService:test_on_add_object_sr_upgrade_without_dpu_object()
+    local position = '0102'
+    local mock_sr_upgrade = { Type = 'BF2' }
+
+    dpu_service.sr_upgrade_list = {}
+    dpu_service.dpu_objects = {}
+
+    dpu_service:on_add_object('SRUpgrade', mock_sr_upgrade, position)
+
+    lu.assertEquals(dpu_service.sr_upgrade_list[position], mock_sr_upgrade)
+end
+
+function TestDpuService:test_on_delete_object_sr_upgrade_with_dpu_object()
+    local position = '0101'
+    local set_dpu_type_called = false
+    local set_dpu_type_arg = nil
+
+    dpu_service.sr_upgrade_list = { [position] = { Type = 'BF3' } }
+    dpu_service.dpu_objects = {
+        [position] = {
+            set_dpu_type = function(_, dpu_type)
+                set_dpu_type_called = true
+                set_dpu_type_arg = dpu_type
+            end
+        }
+    }
+
+    dpu_service:on_delete_object('SRUpgrade', {}, position)
+
+    lu.assertNil(dpu_service.sr_upgrade_list[position])
+    lu.assertTrue(set_dpu_type_called)
+    lu.assertEquals(set_dpu_type_arg, '')
+end
+
+function TestDpuService:test_on_delete_object_sr_upgrade_without_dpu_object()
+    local position = '0102'
+
+    dpu_service.sr_upgrade_list = { [position] = { Type = 'BF2' } }
+    dpu_service.dpu_objects = {}
+
+    dpu_service:on_delete_object('SRUpgrade', {}, position)
+
+    lu.assertNil(dpu_service.sr_upgrade_list[position])
+end
