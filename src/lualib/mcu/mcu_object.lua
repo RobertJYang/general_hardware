@@ -27,6 +27,9 @@ local mcu_object = class(nil, nil, true)
 local VRD_COMPONENT_ID<const> = '23'
 local VRD_COMPONENT_ID_EX<const> = '125'
 
+local RETRY_INTERVAL<const> = 100
+local MAX_RETRY_TIMES<const> = 30
+
 function mcu_object:ctor(object, position, vrd_info_changed)
     object.Id = "MCU_" .. object.BoardType .. "_" .. position
     object.MajorVersion = ""
@@ -204,6 +207,32 @@ function mcu_object:register_mcu_firmware_inventory(bus)
     }
     obj:Add(context.new(), param, true, 1, 10)  -- MCU固件升级包最大为10MB
     log:notice('[McuUpgrade] register MCU version to FirmwareInventory done, %s', self.mcu.Id)
+end
+
+--- @function 向FirmwareInventory注销MCU版本信息
+function mcu_object:unregister_mcu_firmware_inventory(firmware_info_id)
+    if not firmware_info_id then
+        return
+    end
+    cmn.skynet.fork(function()
+        local retry_count = 0
+        while retry_count < MAX_RETRY_TIMES do
+            local ok, rsp = cmn.client:PFirmwareInventoryFirmwareInventoryDelete(context.new(), firmware_info_id)
+            if ok then
+                log:notice('[McuUpgrade] unregister firmware info success, Id=%s', firmware_info_id)
+                return
+            end
+            
+            retry_count = retry_count + 1
+            if retry_count < MAX_RETRY_TIMES then
+                log:info('[McuUpgrade] unregister firmware info failed, retry %s/%s, err:%s, Id=%s', retry_count, MAX_RETRY_TIMES, rsp, firmware_info_id)
+                cmn.skynet.sleep(RETRY_INTERVAL)
+            else
+                log:error('[McuUpgrade] unregister firmware info failed after %s retries, err:%s, Id=%s', MAX_RETRY_TIMES, rsp, firmware_info_id)
+                return
+            end
+        end
+    end)
 end
 
 function mcu_object:is_vrd_load()

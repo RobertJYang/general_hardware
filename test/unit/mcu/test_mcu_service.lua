@@ -334,11 +334,90 @@ end
 
 function TestMcuService:test_save_log_file()
     local old_move_file_s = file_sec.move_file_s
-    file_sec.move_file_s = function(src, dest) 
-        error('test') 
+    file_sec.move_file_s = function(src, dest)
+        error('test')
         return 0
     end
     local ret, _ = pcall(smc_collect.save_log_file, smc_collect, '/test', 'test_log')
     file_sec.move_file_s =  old_move_file_s
     lu.assertEquals(ret, true)
+end
+
+-- 测试 on_delete_object 删除 MCUFirmware 时调用 unregister_mcu_firmware_inventory 和 remove_ele_by_position
+function TestMcuService:test_on_delete_object_mcu_firmware_calls_unregister_and_remove()
+    local unregister_called = false
+    local unregister_id = nil
+    local remove_mcu_called = false
+    local remove_bcu_called = false
+    local remove_positions = {}
+
+    local mock_obj = {
+        get_position = function() return 3 end,
+        get_id = function() return 'MCU_BCU_3' end,
+        unregister_mcu_firmware_inventory = function(_, firmware_info_id)
+            unregister_called = true
+            unregister_id = firmware_info_id
+        end
+    }
+
+    local old_remove = cmn.remove_ele_by_position
+    cmn.remove_ele_by_position = function(collection, position)
+        table.insert(remove_positions, { collection = collection, position = position })
+        if collection == mcu_service.mcu_collection then
+            remove_mcu_called = true
+        end
+        if collection == mcu_service.bcu_mcu_collection then
+            remove_bcu_called = true
+        end
+    end
+
+    mcu_service.mcu_collection = { mock_obj }
+    mcu_service.bcu_mcu_collection = { mock_obj }
+
+    local ok = pcall(mcu_service.on_delete_object, mcu_service, 'MCUFirmware', nil, 3)
+
+    cmn.remove_ele_by_position = old_remove
+
+    lu.assertEquals(ok, true)
+    lu.assertTrue(unregister_called, 'unregister_mcu_firmware_inventory should be called')
+    lu.assertEquals(unregister_id, 'MCU_BCU_3')
+    lu.assertTrue(remove_mcu_called)
+    lu.assertTrue(remove_bcu_called)
+    lu.assertEquals(#remove_positions, 2)
+end
+
+-- 测试 on_delete_object 当 position 不匹配时不调用 unregister
+function TestMcuService:test_on_delete_object_position_mismatch_no_unregister()
+    local unregister_called = false
+
+    local mock_obj = {
+        get_position = function() return 5 end,
+        get_id = function() return 'MCU_BCU_5' end,
+        unregister_mcu_firmware_inventory = function()
+            unregister_called = true
+        end
+    }
+
+    mcu_service.mcu_collection = { mock_obj }
+    mcu_service.bcu_mcu_collection = {}
+
+    mcu_service.on_delete_object(mcu_service, 'MCUFirmware', nil, 3)
+
+    lu.assertFalse(unregister_called)
+end
+
+-- 测试 on_delete_object 当 class_name 不是 MCUFirmware 时不执行删除逻辑
+function TestMcuService:test_on_delete_object_non_mcu_firmware()
+    local remove_called = false
+
+    local old_remove = cmn.remove_ele_by_position
+    cmn.remove_ele_by_position = function()
+        remove_called = true
+    end
+
+    mcu_service.on_delete_object(mcu_service, 'OtherClass', nil, 1)
+
+    cmn.remove_ele_by_position = old_remove
+
+    lu.assertFalse(remove_called)
 end

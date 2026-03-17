@@ -17,6 +17,8 @@ local file_sec = require 'utils.file'
 local utils = require 'mc.utils'
 local mdb = require 'mc.mdb'
 local mcu_object = require 'mcu.mcu_object'
+local cmn = require 'common'
+local log = require 'mc.logging'
 
 local mcu_obj = {
     mcu = {
@@ -179,4 +181,123 @@ function TestMcuObject:test_register_mcu_firmware_inventory()
     local ok = pcall(mcu_object.register_mcu_firmware_inventory, mcu_object, nil)
 
     lu.assertEquals(ok, true)
+end
+
+-- 测试 unregister_mcu_firmware_inventory 当 firmware_info_id 为 nil 时直接返回
+function TestMcuObject:test_unregister_mcu_firmware_inventory_nil_id()
+    local client_called = false
+    local old_client_delete = cmn.client.PFirmwareInventoryFirmwareInventoryDelete
+    cmn.client.PFirmwareInventoryFirmwareInventoryDelete = function()
+        client_called = true
+    end
+
+    mcu_object:unregister_mcu_firmware_inventory(nil)
+
+    cmn.client.PFirmwareInventoryFirmwareInventoryDelete = old_client_delete
+
+    lu.assertFalse(client_called)
+end
+
+-- 测试 unregister_mcu_firmware_inventory 首次调用成功
+function TestMcuObject:test_unregister_mcu_firmware_inventory_success()
+    local old_fork = cmn.skynet.fork
+    local old_client_delete = cmn.client.PFirmwareInventoryFirmwareInventoryDelete
+    local old_notice = log.notice
+
+    local client_called = false
+    local notice_content = nil
+    cmn.skynet.fork = function(cb)
+        cb()
+    end
+    cmn.client.PFirmwareInventoryFirmwareInventoryDelete = function(_, firmware_info_id)
+        client_called = true
+        return true
+    end
+    log.notice = function(self, fmt, ...)
+        notice_content = string.format(fmt, ...)
+    end
+
+    mcu_object:unregister_mcu_firmware_inventory('MCU_BCU_1')
+
+    cmn.skynet.fork = old_fork
+    cmn.client.PFirmwareInventoryFirmwareInventoryDelete = old_client_delete
+    log.notice = old_notice
+
+    lu.assertTrue(client_called)
+    lu.assertStrContains(notice_content, 'unregister firmware info success')
+    lu.assertStrContains(notice_content, 'MCU_BCU_1')
+end
+
+-- 测试 unregister_mcu_firmware_inventory 重试后成功
+function TestMcuObject:test_unregister_mcu_firmware_inventory_retry_success()
+    local old_fork = cmn.skynet.fork
+    local old_sleep = cmn.skynet.sleep
+    local old_client_delete = cmn.client.PFirmwareInventoryFirmwareInventoryDelete
+    local old_info = log.info
+    local old_notice = log.notice
+
+    local call_count = 0
+    local notice_content = nil
+    cmn.skynet.fork = function(cb)
+        cb()
+    end
+    cmn.skynet.sleep = function() end
+    cmn.client.PFirmwareInventoryFirmwareInventoryDelete = function(_, firmware_info_id)
+        call_count = call_count + 1
+        if call_count < 2 then
+            return false, 'temporary error'
+        end
+        return true
+    end
+    log.info = function() end
+    log.notice = function(self, fmt, ...)
+        notice_content = string.format(fmt, ...)
+    end
+
+    mcu_object:unregister_mcu_firmware_inventory('MCU_BCU_2')
+
+    cmn.skynet.fork = old_fork
+    cmn.skynet.sleep = old_sleep
+    cmn.client.PFirmwareInventoryFirmwareInventoryDelete = old_client_delete
+    log.info = old_info
+    log.notice = old_notice
+
+    lu.assertEquals(call_count, 2)
+    lu.assertStrContains(notice_content, 'unregister firmware info success')
+end
+
+-- 测试 unregister_mcu_firmware_inventory 达到最大重试次数后失败
+function TestMcuObject:test_unregister_mcu_firmware_inventory_max_retry_failed()
+    local old_fork = cmn.skynet.fork
+    local old_sleep = cmn.skynet.sleep
+    local old_client_delete = cmn.client.PFirmwareInventoryFirmwareInventoryDelete
+    local old_info = log.info
+    local old_error = log.error
+
+    local call_count = 0
+    local error_content = nil
+    cmn.skynet.fork = function(cb)
+        cb()
+    end
+    cmn.skynet.sleep = function() end
+    cmn.client.PFirmwareInventoryFirmwareInventoryDelete = function()
+        call_count = call_count + 1
+        return false, 'persistent error'
+    end
+    log.info = function() end
+    log.error = function(self, fmt, ...)
+        error_content = string.format(fmt, ...)
+    end
+
+    mcu_object:unregister_mcu_firmware_inventory('MCU_BCU_3')
+
+    cmn.skynet.fork = old_fork
+    cmn.skynet.sleep = old_sleep
+    cmn.client.PFirmwareInventoryFirmwareInventoryDelete = old_client_delete
+    log.info = old_info
+    log.error = old_error
+
+    lu.assertEquals(call_count, 30)
+    lu.assertStrContains(error_content, 'unregister firmware info failed after 30 retries')
+    lu.assertStrContains(error_content, 'MCU_BCU_3')
 end
