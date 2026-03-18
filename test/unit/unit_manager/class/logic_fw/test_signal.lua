@@ -182,7 +182,33 @@ function TestLogicalFwSignal:test_active_callback_reset_bmc()
     lu.assertEquals(fw_upgrade.cpld_valid, true)
 
     active_success = false
+    signal.fw_list = nil
+    signal.active_callback(_, SYSTEM_ID, 'CPLD')
+    lu.assertEquals(active_success, true)
+    lu.assertEquals(smc_accessibility_change_flag, false)
+    lu.assertEquals(fw_upgrade.cpld_valid, true)
+
+    active_success = false
+    signal.fw_list = manager.logic_fw
+    signal.fw_list[1].smc_chip = nil
+    signal.active_callback(_, SYSTEM_ID, 'CPLD')
+    lu.assertEquals(active_success, true)
+    lu.assertEquals(smc_accessibility_change_flag, false)
+    lu.assertEquals(fw_upgrade.cpld_valid, true)
+
+    active_success = false
     signal.fw_list[1].valid_condition = defs.VALID_CONDITION.RESET_BMC
+    signal.fw_list[1].smc_chip = {}
+    signal.fw_list[1].smc_chip['bmc.kepler.Chip'] = {}
+    signal.fw_list[1].smc_chip['bmc.kepler.Chip'].SetAccessibility = function ()
+        local err_value = nil
+        err_value.err_index = 1
+    end
+    signal.active_callback(_, SYSTEM_ID, 'CPLD')
+    lu.assertEquals(active_success, true)
+    lu.assertEquals(smc_accessibility_change_flag, false)
+    lu.assertEquals(fw_upgrade.cpld_valid, true)
+
     signal.fw_list[1].smc_chip['bmc.kepler.Chip'].SetAccessibility = function ()
         smc_accessibility_change_flag = true
     end
