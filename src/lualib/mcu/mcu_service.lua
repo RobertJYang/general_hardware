@@ -82,6 +82,13 @@ end
 function mcu_service:on_delete_object(class_name, object, position)
     local switch = {
         ['MCUFirmware'] = function ()
+            for _, obj in pairs(self.mcu_collection) do
+                if obj:get_position() == position then
+                    obj:unregister_mcu_firmware_inventory(obj:get_id())
+                    break
+                end
+            end
+
             cmn.remove_ele_by_position(self.mcu_collection, position)
             cmn.remove_ele_by_position(self.bcu_mcu_collection, position)
         end
