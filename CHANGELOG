@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.42] -2026-03-18
+升级CPLD过程中，解除smc告警屏蔽的流程放在内层函数，防止因为fork执行导致时序异常
+
 ## [1.100.41] -2026-03-17
 修复MCUFirmware对象卸载时未删除资源树固件对象的问题
 

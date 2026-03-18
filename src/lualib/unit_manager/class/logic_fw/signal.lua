@@ -351,7 +351,38 @@ local function update_active_status(status)
     fw_mgmt_client:FirmwareActiveFirmwareActiveUpdateActiveStatus(context.new(), param)
 end
 
-local function active_single_host(system_id, firmware_type)
+local function set_smc_accessibility(logic_fw, smc_obj, accessibility, timeout)
+    if not smc_obj then
+        log:error('Set smc accessibility failed, smc_obj nil')
+        return
+    end
+    
+    local ok, error_msg = pcall(smc_obj['bmc.kepler.Chip'].SetAccessibility, smc_obj['bmc.kepler.Chip'], context.new(), accessibility, timeout)
+    if ok then
+        log:notice('set %s smc chip accessibility %s successfully', logic_fw.device_name, accessibility)
+    else
+        log:error('set %s smc chip accessibility %s failed, error: %s',
+            logic_fw.device_name, accessibility, error_msg)
+    end
+end
+
+local function set_all_smc_accessibility(system_id, all_logic_fw, accessibility, timeout, valid_condition)
+    log:notice('enter set_all_smc_accessibility')
+    if not all_logic_fw then
+        log:warn('set all smc accessibility failed, all_logic_fw nil')
+        return
+    end
+    for _, v in pairs(all_logic_fw) do
+        if (system_id == defs.ALL_SYSTEM_ID or v.system_id == system_id) and
+            ((v.valid_condition == defs.VALID_CONDITION.RESET_BMC and
+            valid_condition == defs.VALID_CONDITION_STR.RESET_BMC) or
+            v.valid_access_forbidden) then
+            set_smc_accessibility(v, v.smc_chip, accessibility, timeout)
+        end
+    end
+end
+
+local function active_single_host(system_id, firmware_type, valid_condition)
     log:notice("active_single_host system_id[%s] firmware_type[%s]", system_id, firmware_type)
     local ret = ret_ok
     skynet.fork(function ()
@@ -367,11 +398,13 @@ local function active_single_host(system_id, firmware_type)
         log:notice('[CPLD]----------END Active----------')
         -- 等待10s，防止相应过快firmware_mgmt没有收到回应
         cmn.skynet.sleep(1000)
+        -- 恢复CPLD的访问
+        set_all_smc_accessibility(system_id, signal.fw_list, true, 1, valid_condition)
         fw_mgmt_client:FirmwareActiveFirmwareActiveActiveProcessReply(context.new(), system_id, firmware_type, ret)
     end)
 end
 
-local function active_all_host(system_id, firmware_type)
+local function active_all_host(system_id, firmware_type, valid_condition)
     log:notice("active_all_host system_id[%s] firmware_type[%s]", system_id, firmware_type)
     local ret = ret_ok
     skynet.fork(function ()
@@ -390,38 +423,10 @@ local function active_all_host(system_id, firmware_type)
         log:notice('[CPLD]----------END Active----------')
         -- 等待10s，防止相应过快firmware_mgmt没有收到回应
         cmn.skynet.sleep(1000)
+        -- 恢复CPLD的访问
+        set_all_smc_accessibility(system_id, signal.fw_list, true, 1, valid_condition)
         fw_mgmt_client:FirmwareActiveFirmwareActiveActiveProcessReply(context.new(), system_id, firmware_type, ret)
     end)
-end
-
-local function set_smc_accessibility(logic_fw, smc_obj, accessibility, timeout)
-    if not smc_obj then
-        log:error('Set smc accessibility failed, smc_obj nil')
-        return
-    end
-    
-    local ok, error_msg = pcall(smc_obj['bmc.kepler.Chip'].SetAccessibility, smc_obj['bmc.kepler.Chip'], context.new(), accessibility, timeout)
-    if ok then
-        log:notice('set %s smc chip accessibility %s successfully', logic_fw.device_name, accessibility)
-    else
-        log:error('set %s smc chip accessibility %s failed, error: %s',
-            logic_fw.device_name, accessibility, error_msg)
-    end
-end
-
-local function set_all_smc_accessibility(system_id, all_logic_fw, accessibility, timeout, valid_condition)
-    if not all_logic_fw then
-        log:warn('set all smc accessibility failed, all_logic_fw nil')
-        return
-    end
-    for _, v in pairs(all_logic_fw) do
-        if (system_id == defs.ALL_SYSTEM_ID or v.system_id == system_id) and
-            ((v.valid_condition == defs.VALID_CONDITION.RESET_BMC and
-            valid_condition == defs.VALID_CONDITION_STR.RESET_BMC) or
-            v.valid_access_forbidden) then
-            set_smc_accessibility(v, v.smc_chip, accessibility, timeout)
-        end
-    end
 end
 
 function signal.active_callback(ctx, system_id, firmware_type)
@@ -452,18 +457,15 @@ function signal.active_callback(ctx, system_id, firmware_type)
 
     local ok, err = pcall(function()
         if system_id == defs.ALL_SYSTEM_ID then
-            active_all_host(system_id, firmware_type)
+            active_all_host(system_id, firmware_type, valid_condition)
         else
-            active_single_host(system_id, firmware_type)
+            active_single_host(system_id, firmware_type, valid_condition)
         end
     end)
     if not ok then
         log:error('[cpld] active failed, error: %s', err)
         fw_mgmt_client:FirmwareActiveFirmwareActiveActiveProcessReply(context.new(), system_id, firmware_type, ret_err)
     end
-
-    -- 恢复CPLD的访问
-    set_all_smc_accessibility(system_id, signal.fw_list, true, 1, valid_condition)
 
     defs.ACTIVING_CPLD = 0
 end
