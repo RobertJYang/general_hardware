@@ -57,9 +57,9 @@ local PROP_TABLE = {
             resource_obj["SubDeviceID"] = tonumber(v)
             return resource_obj["SubDeviceID"] == tonumber(v)
         end,
-        ['DevBus'] = 'DevBus',
-        ['DevDevice'] = 'DevDevice',
-        ['DevFunction'] = 'DevFunction'
+        ['BusNumber'] = 'DevBus',
+        ['DeviceNumber'] = 'DevDevice',
+        ['FunctionNumber'] = 'DevFunction'
     },
     ["bmc.dev.PCIeCard"] = {
         ['Name'] = 'Name',

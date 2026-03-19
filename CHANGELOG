@@ -1,6 +1,9 @@
 # Changelog
 All notable changes to this project will be documented in this file.
 ## [1.100.43] -2026-03-19
+修复gpu获取占用率失效的问题
+
+## [1.100.43] -2026-03-19
 cleancode问题扫描清理
 
 ## [1.100.42] -2026-03-18
