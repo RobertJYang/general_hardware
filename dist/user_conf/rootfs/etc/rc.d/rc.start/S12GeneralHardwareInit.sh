@@ -28,7 +28,7 @@ chown -R secbox:secbox /data/opt/bmc/up_cfg
 chown -R secbox:secbox /data/opt/bmc/hot_up_cfg
 touch /var/log/mem_info_hardware.csv
 chown secbox:secbox /var/log/mem_info_hardware.csv
-chmod 644 /var/log/mem_info_hardware.csv
+chmod 640 /var/log/mem_info_hardware.csv
 
 mkdir -p /data/var/log/general_hardware
 mkdir -p /data/var/log/socboard
