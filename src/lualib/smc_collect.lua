@@ -219,6 +219,7 @@ function smc_collect:collect_mcu_dump_info_task()
     -- 遍历所有MCU对象，执行对应的收集函数
     -- 不同MCU需要收集的日志类型不同，要分开保存
     skynet.fork_loop({count = 0}, function()
+        skynet.sleep(15000)
         ok, is_supported, type_list = pcall(function() return self:get_mcu_type_list() end)
         -- 查询type失败，例测时间修改到10min
         if not ok or not is_supported then

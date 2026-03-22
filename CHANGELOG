@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.45] -2026-03-22
+延迟smc收集任务执行，减少启动阶段CPU占用
+
 ## [1.100.43] -2026-03-19
 修复gpu获取占用率失效的问题
 
