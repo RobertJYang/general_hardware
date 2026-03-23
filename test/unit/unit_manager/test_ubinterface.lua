@@ -17,22 +17,35 @@ TestUBInterface = {}
 
 function TestUBInterface:test_add_and_delete_ubcard_obj()
     unit_manager.ubinterface_cards = {}
+    unit_manager.unit_collection = {}
     local ubinterface_card_obj = {
         Description = 'UB_Board',
         BoardType = 'UBInterfaceCard',
         DeviceName = 'UB_Board',
-        position = 1,
+        position = '0101',
+        Position = 'PCIeRiser1',
         get_prop = function ()
             return 'UB_Board'
+        end,
+        set_prop = function (str, obj)
+            return obj[str]
+        end
+    }
+    local riser_card_obj = {
+        DeviceName = 'PCIeRiser1',
+        get_prop = function ()
+            return 'PCIeRiser1'
         end
     }
     c_uninterface_card.new = function ()
         return ubinterface_card_obj
     end
-    unit_manager:on_add_object('UBInterfaceCard', ubinterface_card_obj, 1)
+    unit_manager.unit_collection['01'] = riser_card_obj
+    unit_manager:on_add_object('UBInterfaceCard', ubinterface_card_obj, '0101')
     lu.assertEquals(unit_manager.ubinterface_cards[1], ubinterface_card_obj)
     
-    unit_manager:on_delete_object('UBInterfaceCard', ubinterface_card_obj, 1)
+    unit_manager:on_delete_object('UBInterfaceCard', ubinterface_card_obj, '0101')
+    unit_manager.unit_collection['01'] = nil
     lu.assertEquals(#unit_manager.ubinterface_cards, 0)
 end
 

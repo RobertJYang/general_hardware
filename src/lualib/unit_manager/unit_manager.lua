@@ -237,6 +237,9 @@ end
 function unit_manager:add_ubinterfacecard_obj_cb(object, position)
     local obj = c_uninterface_card.new(self.bus, object, position, self.db)
     table.insert(self.ubinterface_cards, obj)
+    local parent = self:get_board_obj_by_position(string.sub(position, 1, -3))
+    local parent_devname = parent:get_prop('DeviceName')
+    obj:set_prop('Position', parent_devname)
     self.device_names[position] = obj:get_prop('DeviceName')
 end
 
