@@ -173,7 +173,7 @@ function mcu_service:on_dump_cb(ctx, path)
         return
     end
     self:on_dump_mcu_cb(ctx, path)
-    vrd_comm_method.on_dump_vrd_cb(ctx, path, self.bcu_mcu_collection)
+    vrd_comm_method:on_dump_vrd_cb(ctx, path, self.bcu_mcu_collection, vrd_comm_method.DUMP_CHIP_TYPE.MCU)
     self:on_dump_mcu_log_cb(ctx, path)
 end
 
