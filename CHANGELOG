@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.48] -2026-03-25
+修复资源全检包中有内容但是CSR中未配置全检对象导致直接抛错的问题
+
 ## [1.100.47] -2026-03-25
 CPLD的VRD日志收集修改为仅当检测到异常时触发寄存器收集
 
