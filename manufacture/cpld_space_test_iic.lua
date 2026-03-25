@@ -468,7 +468,7 @@ end
 function cpld_space_test_iic.load_test_cpld_with_lock_iic(logic_fw, cfg, release_path, system_id, firmware_type, parameters)
     local lock_time = 600
     local ret
-    if #logic_fw.test_object == 0 then
+    if not logic_fw.test_object or #logic_fw.test_object == 0 then
         log:error('get space test object list empty, fw id = %s.', logic_fw.id)
         cpld_space_test.save_cplds_test_result(logic_fw, logic_fw.test_chip_nums, cpld_space_test.STATUS.FAIL)
         return defs.RET.OK

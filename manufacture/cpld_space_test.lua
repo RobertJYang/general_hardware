@@ -367,7 +367,7 @@ end
 function cpld_space_test.load_test_cpld_with_lock(logic_fw, cfg, release_path, fw_list)
     local lock_time = 600
     local ret
-    if #logic_fw.test_object == 0 then
+    if not logic_fw.test_object or #logic_fw.test_object == 0 then
         log:error('get space test object list empty, fw id = %s.', logic_fw.id)
         cpld_space_test.save_cplds_test_result(logic_fw, logic_fw.test_chip_nums, cpld_space_test.STATUS.FAIL)
         return defs.RET.OK
@@ -440,6 +440,11 @@ function cpld_space_test.init(db)
 end
 
 function cpld_space_test.get_test_obj(logic_fw, position)
+    if not logic_fw.test_object or #logic_fw.test_object == 0 then
+        log:error('get space test object list empty, fw id = %s.', logic_fw.id)
+        return nil
+    end
+
     for _, test_obj in pairs(logic_fw.test_object) do
         if test_obj.CpldPosition and test_obj.CpldPosition == position then
             return test_obj
