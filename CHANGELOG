@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.47] -2026-03-25
+CPLD的VRD日志收集修改为仅当检测到异常时触发寄存器收集
+
 ## [1.100.46] -2026-03-23
 优化UB接口卡北向槽位显示
 

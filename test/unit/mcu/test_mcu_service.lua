@@ -76,7 +76,7 @@ function TestMcuService:test_on_dump_vrd_cb()
             end
         }
     }
-    local ok = pcall(vrd_comm_method.on_dump_vrd_cb, 1, '/vrd_reg_dump', mcu_service.bcu_mcu_collection)
+    local ok = pcall(vrd_comm_method.on_dump_vrd_cb, vrd_comm_method, 1, '/vrd_reg_dump', mcu_service.bcu_mcu_collection, 1)
     lu.assertEquals(ok, true)
 end
 

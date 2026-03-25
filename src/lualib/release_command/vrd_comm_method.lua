@@ -15,12 +15,19 @@ local cmn = require 'common'
 
 local vrd_comm_method = {}
 
-function vrd_comm_method.on_dump_vrd_cb(ctx, path, collection_table)
-    -- 单独收集每个mcu的日志，并进行格式化处理，将处理好的结果存放在对应收集次数的数组中
-    local mcu_id
-    for _, mcu in pairs(collection_table) do
-        mcu_id = mcu:get_id()
-        mcu:get_vrd_dump_info(mcu_id)
+vrd_comm_method.DUMP_CHIP_TYPE = {
+    MCU = 1,
+    CPLD = 2
+}
+
+function vrd_comm_method:on_dump_vrd_cb(ctx, path, collection_table, chip_type)
+    if chip_type == self.DUMP_CHIP_TYPE.MCU then
+        -- 单独收集每个mcu的日志，并进行格式化处理，将处理好的结果存放在对应收集次数的数组中
+        local mcu_id
+        for _, mcu in pairs(collection_table) do
+            mcu_id = mcu:get_id()
+            mcu:get_vrd_dump_info(mcu_id)
+        end
     end
 
     local print_data = ''

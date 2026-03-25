@@ -48,7 +48,7 @@ function ind_vrd_service:on_dump_cb(ctx, path)
     if next(self.smc_ind_vrd_collection) == nil then
         return
     end
-    vrd_comm_method.on_dump_vrd_cb(ctx, path, self.smc_ind_vrd_collection)
+    vrd_comm_method:on_dump_vrd_cb(ctx, path, self.smc_ind_vrd_collection, vrd_comm_method.DUMP_CHIP_TYPE.CPLD)
 end
 
 function ind_vrd_service:on_add_object(class_name, object, position)
