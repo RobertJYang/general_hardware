@@ -61,14 +61,14 @@ function vrd_comm_method:listen_vrd_abnormal(obj)
             retries = retries + 1
         else
             retries = 0
-            -- 第四位为基础板异常掉电事件
-            if value & 8 ~= 0 and not abnormal_flag then
+            -- 第四位为基础板异常掉电事件，第五位为基础板上电超时事件，两事件互斥
+            if value & 24 ~= 0 and not abnormal_flag then
                 log:notice('[Vrd]vrd abnormal appear, start get dump')
                 cmn.skynet.sleep(200) --硬件建议等待2s收集完成
                 obj:get_vrd_dump_info(mcu_id)
                 abnormal_flag = true
             -- 硬件确认故障后收集一次，直到故障消失
-            elseif value & 8 == 0 and abnormal_flag then
+            elseif value & 24 == 0 and abnormal_flag then
                 log:notice('[Vrd]vrd abnormal disappear, restart to listen')
                 abnormal_flag = false
             end
