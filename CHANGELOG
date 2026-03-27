@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.49] -2026-03-27
+上电超时也触发VRD日志收集
+
 ## [1.100.48] -2026-03-25
 修复资源全检包中有内容但是CSR中未配置全检对象导致直接抛错的问题
 
