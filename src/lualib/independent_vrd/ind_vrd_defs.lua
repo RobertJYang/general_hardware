@@ -41,4 +41,8 @@ ind_vrd_defs.CONVERT_COMPONENT = {
     }
 }
 
+-- 为支持暂存功能注册ComponentID、ComponentIDEx
+ind_vrd_defs.COMPONENT_ID = '23'
+ind_vrd_defs.COMPONENT_ID_EX = '385875970'
+
 return ind_vrd_defs

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.50] -2026-03-28
+修改独立VRD的ComponentID、ComponentIDEx
+
 ## [1.100.49] -2026-03-27
 上电超时也触发VRD日志收集
 

@@ -40,6 +40,8 @@ local function create_vrd_obj(object, pos)
         MinorVersion = "",
         Revision = "",
         SubCompList = {},
+        VrdComponentID = defs.COMPONENT_ID,
+        VrdComponentIDEx = defs.COMPONENT_ID_EX,
         object = object
     }
 end

@@ -126,8 +126,8 @@ function ind_vrd_manager:register_firmware_info(bus)
             Severity = 'Informational',
             StageSupported = 'true',
             RelatedItem = fw_manager:get_related_item_by_position(self.BoardType, self.position),
-            ComponentID = '255', -- 255(0xff)，默认注册值
-            SubComponentID = '4294967295', -- 4294967295(0xffffffff)，默认注册值
+            ComponentID = defs.COMPONENT_ID,
+            SubComponentID = defs.COMPONENT_ID_EX,
             TargetUIDs = self.UID,
             FirmwareType = 'INDEPENDENT_VRD'
         }

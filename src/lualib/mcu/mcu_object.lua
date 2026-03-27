@@ -58,8 +58,8 @@ function mcu_object:ctor(object, position, vrd_info_changed)
     self.vrd_info_changed = vrd_info_changed
     self.active_mode = self.interface:query_active_mode()
     self.uid = object.UID
-    self.vrd_component_id = VRD_COMPONENT_ID
-    self.vrd_component_id_ex = VRD_COMPONENT_ID_EX
+    self.vrd_component_id = object.VrdComponentID or VRD_COMPONENT_ID
+    self.vrd_component_id_ex = object.VrdComponentIDEx or VRD_COMPONENT_ID_EX
 end
 
 function mcu_object:init()
