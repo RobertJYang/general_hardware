@@ -321,7 +321,6 @@ function dpu_service:update_info_task_internal(dpu_obj)
     dpu_obj:get_pcb_id()
     dpu_obj:get_extend_card_presence()
     dpu_obj:fetch_mcu_reset_time()
-    dpu_obj:update_silk_info()
 end
 
 function dpu_service:update_info_every_thirty_second(dpu_obj, position)
