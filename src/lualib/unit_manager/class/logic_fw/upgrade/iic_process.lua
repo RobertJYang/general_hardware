@@ -152,14 +152,19 @@ local function set_flash_state(chip, index)
 end
 
 local function read_state(chip)
-    local data = '\xa3\x00\x00\x00'
+    local offset = 163
+    local data = '\x00\x00\x00'
     local ok, rsp = pcall(function ()
-        return chip:WriteRead(context.new(), data, 4)
+        return chip:ComboWriteRead(context.new(), offset, data, offset, 4)
     end)
     local wake, busy
     -- 第19位为是否wake,第21位为是否busy
     wake = string.sub(rsp, 3, 3):byte() & 16
     busy = string.sub(rsp, 3, 3):byte() & 4
+    if not ok then
+        log:warn('WriteRead failed: %s', rsp)
+        return 0, 0
+    end
     return wake, busy
 end
 
@@ -191,9 +196,9 @@ local function upgrade_cpld_pango(chip, upg_file_path)
     log:notice('[CPLD]step 3:start flash write')
     -- 判断状态开始写入
     local ctx = context.new()
-    ctx.Timeout = 300 --plug超时时间设置为5分钟
+    ctx.Timeout = 600 --plug超时时间设置为10分钟
     local ok = skynet.unpack(chip:PluginRequest(ctx, 'general_hardware', 'iic_upgrade_pango',
-        skynet.packstring(upg_file_path, I2C_WRITE_DELAY, I2C_WRITE_LEN)))
+        skynet.packstring(upg_file_path)))
     if not ok then
         log:error('[CPLD] write flash failed')
         set_flash_state(chip, 0)

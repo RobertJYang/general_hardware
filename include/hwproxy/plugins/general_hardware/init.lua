@@ -28,6 +28,7 @@ local I2C_WRITE_LEN = 256
 local FORWARD_I2C_WRITE_LEN = 128
 local I2C_WRITE_DELAY = 4
 local FORWARD_I2C_WRITE_DELAY = 2 --级联场景数据转接，20ms可以满足要求
+local FORWARD_I2C_WRITE_DELAY_PANGO = 3  --紫光级联场景数据转接，30ms可以满足要求
 
 local request_header_bs <const> = bs.new([[<<
     lun,
@@ -414,11 +415,27 @@ local pango_transfer_file_data = bs.new([[<<
     data/string
 >>]])
 
+local pango_transfer_file_data_front = bs.new([[<<
+    cmd:8/big,
+    offset:24/big,
+    data/string
+>>]])
+
 -- 通过chip有没有父chip判断是否级联smc
 function cmds.get_delay_and_write_len(l_chip)
     if l_chip then
         -- 级联场景需要额外header，data长度取128
         return FORWARD_I2C_WRITE_DELAY, FORWARD_I2C_WRITE_LEN
+    else
+        -- 非级联场景硬盘背板最大写入量为256
+        return I2C_WRITE_DELAY, I2C_WRITE_LEN
+    end
+end
+
+function cmds.get_delay_and_write_len_pango(l_chip)
+    if l_chip then
+        -- 级联场景需要额外header，data长度取128
+        return FORWARD_I2C_WRITE_DELAY_PANGO, FORWARD_I2C_WRITE_LEN
     else
         -- 非级联场景硬盘背板最大写入量为256
         return I2C_WRITE_DELAY, I2C_WRITE_LEN
@@ -468,8 +485,9 @@ end
 
 local START_WRITE_ADRESS <const> = 0x38800 --黄金区为0~0x38799，不允许写入
 local START_WRITE_CMD <const> = 0x040000 -- 活动区开始的堆页地址
-function cmds.iic_upgrade_pango(chip, upg_file_path, delay, written_len)
-    -- 写入区域，每次写入256字节,堆地址为[18:17],页地址为[16:8]，每个堆452个页
+function cmds.iic_upgrade_pango(chip, upg_file_path)
+    -- 写入区域，堆地址为[18:17],页地址为[16:8]，每个堆452个页
+    local delay, written_len = cmds.get_delay_and_write_len_pango(chip.l_chip)
     log:notice('Upgrade start, delay is %s, written_len is %s', delay, written_len)
     local offset = START_WRITE_ADRESS
     local cmd = 0x20
@@ -485,21 +503,49 @@ function cmds.iic_upgrade_pango(chip, upg_file_path, delay, written_len)
     end
     local data = utils.close(file, pcall(file.read, file, '*a'))
     local file_len = #data
+    local original_offset_width = chip.driver.offset_width
     while offset < file_len do
         str = string.sub(data, offset + 1, offset + written_len)
         write_adress = START_WRITE_CMD + (page_index << 8) + (heap_index << 17)
-        pack_data = pango_transfer_file_data:pack({
+        if chip.l_chip then
+            -- 级联场景数据处理
+            -- 前128
+            pack_data = pango_transfer_file_data_front:pack({
+                cmd = cmd,
+                offset = write_adress,
+                data = str
+            })
+            chip.driver.offset_width = 0
+            ok, err = retry_chip_write(10, 10, chip, cmd, pack_data)
+            if not ok then
+                log:error('[CPLD]write flash(%s) failed, error: %s', offset, err)
+                chip.driver.offset_width = original_offset_width
+                return false
+            end
+            skynet.sleep(delay)
+            log:info('offect:%s, page_index:%s, heap_index:%s', offset, page_index, heap_index)
+            offset = offset + written_len
+
+            -- 后128
+            str = string.sub(data, offset + 1, offset + written_len)
+            pack_data = str
+        else
+            pack_data = pango_transfer_file_data:pack({
             offset = write_adress,
             data = str
         })
+        end
+
         ok, err = retry_chip_write(10, 10, chip, cmd, pack_data)
         if not ok then
             log:error('[CPLD]write flash(%s) failed, error: %s', offset, err)
+            chip.driver.offset_width = original_offset_width
             return false
         end
         skynet.sleep(delay)
         log:info('offect:%s, page_index:%s, heap_index:%s', offset, page_index, heap_index)
         offset = offset + written_len
+
         if page_index + 1 == 452 then
             page_index = 0
             heap_index = heap_index + 1
@@ -507,6 +553,7 @@ function cmds.iic_upgrade_pango(chip, upg_file_path, delay, written_len)
             page_index = page_index + 1
         end
     end
+    chip.driver.offset_width = original_offset_width
     return true
 end
 
