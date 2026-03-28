@@ -699,6 +699,11 @@ function TestDpuObj:test_set_dpu_nmi_rpc()
 end
 
 function TestDpuObj:test_set_dpu_power_state()
+    local tmp_client_ForeachPcieAddrInfoObjects = client.ForeachPcieAddrInfoObjects
+    client.ForeachPcieAddrInfoObjects = function(obj, cb)
+        cb(obj)
+    end
+
     local ret = self.dpu_object:set_dpu_power_state(1)
     lu.assertEquals(ret, true)
 
@@ -707,6 +712,7 @@ function TestDpuObj:test_set_dpu_power_state()
     }
 
     local tmp_SlotID = self.dpu_object.pciecard['SlotID']
+    local tmp_pciecard = self.dpu_object.pciecard
     self.dpu_object.pciecard = {
         ['SlotID'] = 5
     }
@@ -736,6 +742,16 @@ function TestDpuObj:test_set_dpu_power_state()
     lu.assertEquals(ret, true)
     lu.assertEquals(self.dpu_object.hotplug.HotplugNotify, 4097)
 
+    self.dpu_object.port_id = 255
+    local tmp_try_send_silk_info = self.dpu_object.try_send_silk_info
+    self.dpu_object.try_send_silk_info = function()
+        return true
+    end
+    ret = self.dpu_object:set_dpu_power_state(0)
+    lu.assertEquals(ret, true)
+    self.dpu_object.port_id = 16
+    self.dpu_object.try_send_silk_info = tmp_try_send_silk_info
+
     local tmp_set_dpu_power_state = self.dpu_object._set_dpu_power_state
     self.dpu_object._set_dpu_power_state = function ()
         return false
@@ -748,6 +764,9 @@ function TestDpuObj:test_set_dpu_power_state()
     self.dpu_object._set_dpu_power_state = tmp_set_dpu_power_state
     skynet.fork_once = tmp_fork_once
     skynet.sleep = tmp_sleep
+    client.ForeachPcieAddrInfoObjects = tmp_client_ForeachPcieAddrInfoObjects
+    self.dpu_object.pciecard = tmp_pciecard
+    self.dpu_object.hotplug = nil
 end
 
 function TestDpuObj:test_set_dpu_reset_linkage()
@@ -1350,6 +1369,7 @@ function TestDpuObj:Test_set_hotplug()
     end)
     lu.assertEquals(ok, true)
     lu.assertEquals(self.dpu_object.hotplug.HotplugNotify, 123)
+    self.dpu_object.hotplug = nil
 end
 
 function TestDpuObj:Test_dpu_set_linkage_powerstate()
@@ -1370,6 +1390,16 @@ function TestDpuObj:Test_dpu_set_linkage_powerstate()
     end)
     lu.assertEquals(ok, true)
 
+    local tmp_is_silk_config_ready = self.dpu_object.is_silk_config_ready
+    self.dpu_object.is_silk_config_ready = function()
+        return false
+    end
+    ok = pcall(function()
+        self.dpu_object:dpu_set_linkage_powerstate(0)
+    end)
+    lu.assertEquals(ok, true)
+
+    self.dpu_object.is_silk_config_ready = tmp_is_silk_config_ready
     self.dpu_object.set_dpu_power_state = tmp_set_dpu_power_state
 end
 
@@ -1394,4 +1424,25 @@ function TestDpuObj:Test_update_silk_info()
     end)
     lu.assertEquals(ok, true)
     client.ForeachPcieAddrInfoObjects = tmp_client_ForeachPcieAddrInfoObjects
+end
+
+function TestDpuObj:Test_try_send_silk_info()
+    local tmp_port_id = self.dpu_object.port_id
+    self.dpu_object.port_id = 255
+    local tmp_is_silk_info_ready = self.dpu_object.is_silk_info_ready
+    self.dpu_object.is_silk_info_ready = function()
+        return false
+    end
+    local tmp_update_silk_info = self.dpu_object.update_silk_info
+    self.dpu_object.update_silk_info = function()
+        return
+    end
+    local ok, ret = pcall(function()
+        return self.dpu_object:try_send_silk_info()
+    end)
+    lu.assertEquals(ok, true)
+    lu.assertEquals(ret, false)
+    self.dpu_object.port_id = tmp_port_id
+    self.dpu_object.is_silk_info_ready = tmp_is_silk_info_ready
+    self.dpu_object.update_silk_info = tmp_update_silk_info
 end

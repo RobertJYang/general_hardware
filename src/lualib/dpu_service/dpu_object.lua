@@ -64,13 +64,14 @@ local DPU_POWER_STATE_ON<const> = 1
 local DPU_POWER_STATE_GRACEFUL_OFF<const> = 5
 local CPLD_NOTIFY_PORT_ID_SHIFT<const> = 8
 local CPLD_NOTIFY_SOCKET_ID_SHIFT<const> = 16
+local INVALID_PORT_ID<const> = 255
 local CPLD_NOTIFY_POWERSTATE_ON<const> = 2
 local CPLD_NOTIFY_POWERSTATE_OFF<const> = 1
 local PCIE_SENSOR_INVALID_READING<const> = 0x7fff
 local PCIE_SENSOR_NA_READING<const> = 0x7ffd
 local SENSOR_INVALID_READING<const> = 0x8000
 local SENSOR_NA_READING<const> = 0x4000
-local TIME_POST_DPU_POWER_ON_NOTIFY<const> = 2500
+local TIME_POST_DPU_POWER_ON_NOTIFY<const> = 25
 local TIME_PRE_DPU_POWER_OFF_NOTIFY<const> = 200
 local BIOS_LOG_TYPE = {
     MRC     = 1,
@@ -298,7 +299,7 @@ function dpu_object:add_prop_before_change_callback()
                 self.pciecard['SlotID'], self.pciecard['Name'], dpu_enums.pxe_option_log_table[value])
             else
                 log:operation(l_ctx:get_initiator(), 'general_hardware',
-                'Set the Https State of PCIeCard%s(%s) to %s succsessfully',
+                'Set the Https State of PCIeCard%s(%s) to %s successfully',
                 self.pciecard['SlotID'], self.pciecard['Name'], dpu_enums.pxe_option_log_table[value])
             end
             return ok
@@ -575,7 +576,8 @@ end
 
 function dpu_object:update_silk_info()
     client:ForeachPcieAddrInfoObjects(function(pcie_obj)
-        if pcie_obj.ComponentType == PCIE_COMPONENT_ID and pcie_obj.SlotID == self.pciecard['SlotID'] then
+        if pcie_obj.ComponentType == PCIE_COMPONENT_ID and pcie_obj.SlotID == self.pciecard['SlotID'] and
+            pcie_obj.ReadyToEnumerate == true then
             self.port_id = pcie_obj.PortID
             self.socket_id = pcie_obj.SocketID
         end
@@ -1449,11 +1451,32 @@ function dpu_object:is_dpu_powerstate_valid(power_state)
     return true
 end
 
+function dpu_object:is_silk_info_ready()
+    return self.port_id and self.port_id ~= INVALID_PORT_ID and self.socket_id
+end
+
+function dpu_object:try_send_silk_info()
+    if self:is_silk_info_ready() then
+        return true
+    end
+    self:update_silk_info()
+    if self:is_silk_info_ready() then
+        return true
+    end
+    return false
+end
+
 function dpu_object:notify_cpld_dpu_powerstate(power_state)
     local ok, err = false, nil
     local times = 0
+    if not self:is_silk_info_ready() then
+        log:error('DpuCard SocketId and PortId is not ready, wont send notice to cpld')
+        return
+    end
+
     local rawdata = (self.socket_id << CPLD_NOTIFY_SOCKET_ID_SHIFT) + (self.port_id << CPLD_NOTIFY_PORT_ID_SHIFT)
         + power_state
+    log:notice('sending notice to cpld, SocketId:%s, PortId:%s, rawdata:%s', self.socket_id, self.port_id, rawdata)
     while not ok and times < 3 do
         times = times + 1
         ok, err = pcall(function()
@@ -1467,14 +1490,29 @@ function dpu_object:notify_cpld_dpu_powerstate(power_state)
 end
 
 function dpu_object:dpu_post_power_on()
+    if not self:try_send_silk_info() then
+        return false, 'DPUCard silkconfig not ready'
+    end
     self:_set_dpu_power_state(DPU_POWER_STATE_ON)
     skynet.fork_once(function()
-        skynet.sleep(TIME_POST_DPU_POWER_ON_NOTIFY)
+        local time = 0
+        while time < TIME_POST_DPU_POWER_ON_NOTIFY do
+            if self.flag_powering_off then
+                return
+            end
+            skynet.sleep(100)
+            time = time + 1
+        end
         self:notify_cpld_dpu_powerstate(CPLD_NOTIFY_POWERSTATE_ON)
     end)
+    return true, nil
 end
 
 function dpu_object:dpu_pre_power_off()
+    if not self:try_send_silk_info() then
+        return false, 'DPUCard silkconfig not ready'
+    end
+    self.flag_powering_off = true
     -- 防止超时，ipmi有1s超时机制
     skynet.fork_once(function()
         self:notify_cpld_dpu_powerstate(CPLD_NOTIFY_POWERSTATE_OFF)
@@ -1488,7 +1526,9 @@ function dpu_object:dpu_pre_power_off()
                 log:error('set dpu power state to FORCE POWER OFF failed, err: %s', err)
             end
         end
+        self.flag_powering_off = false
     end)
+    return true, nil
 end
 
 function dpu_object:_set_dpu_power_state(data)
@@ -1502,12 +1542,11 @@ function dpu_object:set_dpu_power_state(data)
         return self:_set_dpu_power_state(data)
     end
     if data == DPU_POWER_STATE_OFF or data == DPU_POWER_STATE_GRACEFUL_OFF then
-        self:dpu_pre_power_off()
+        return self:dpu_pre_power_off()
     end
     if data == DPU_POWER_STATE_ON then
-        self:dpu_post_power_on()
+        return self:dpu_post_power_on()
     end
-    return true, nil
 end
 
 function dpu_object:set_dpu_reset_linkage(data)
