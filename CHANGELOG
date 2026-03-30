@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.53] -2026-03-30
+修复MP2882 VRD获取版本号切页失败时，版本号会显示为-1问题
+
 ## [1.100.52] -2026-03-25
 增加获取PortId失败时的重试
 
