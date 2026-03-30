@@ -310,7 +310,7 @@ function mp2882_pmbus:get_version()
     local ret_page = self:mp2882_select_page(self.obj.RefChip, MPS2882_USR_VERSION_PAGE, self.obj.Address)
     if ret_page ~= defs.RET.OK then
         log:error('[mp2882] Failed to select page, VrdId: %s', self.obj.VrdId)
-        return defs.RET.ERR
+        return ''
     end
 
     local ret, data = self:read_data(self.obj.RefChip, MPS2882_USR_VERSION_REG, 2, self.obj.Address)

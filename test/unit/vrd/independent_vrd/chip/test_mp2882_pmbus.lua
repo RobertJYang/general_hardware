@@ -132,6 +132,12 @@ function TestMp2882Pmbus:test_get_version()
     -- 版本号取高字节
     lu.assertEquals(version, 2)
 
+    instance.obj.RefChip.Read = function(self, ctx, cmd, len)
+            -- 切页回读失败
+            return string.char(0x00, 0x00)
+        end
+    version = instance:get_version()
+    lu.assertEquals(version, '')
     restore_mocks(originals)
 end
 
