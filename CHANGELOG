@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.55] -2026-04-02
+修复基础板单厂商cpld升级运行日志打印
+
 ## [1.100.54] -2026-04-02
 修复刷日志问题
 

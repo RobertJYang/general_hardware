@@ -498,3 +498,126 @@ function TestProcess:test_upgrade_component_cpld_same_version()
     lu.assertEquals(ret, defs.RET.SAME_VERSION)
 end
 
+function TestProcess:test_upgrade_bcu_cpld_single3_fail()
+    local fw = 
+        {
+            system_id = 1,
+            uid = 100,
+            name = 'CpuBoard1 CPLD1',
+            csr = {
+                Name = 'CPLD'
+            },
+            version = '1',
+            switch_to_firmware_route = function() end,
+            switch_to_default_route = function() end,
+            update_chip_lock = function() return true, 0 end,
+            update_chip_unlock = function() return true, 0 end
+        }
+    local cfg = 
+        {
+            name = 'Firmware1',
+            uid = 100,
+            check_fw_uid_exist = function(fw)
+                return true
+            end,
+            file_type = 'vme',
+            supplier_mode = 1,
+            chip_num = 3
+        }
+    local upgrade_list = nil
+    local one_fw_ret = defs.RET.ERR
+    process:record_logic_upgrade_running_log(fw.name,  cfg, upgrade_list, one_fw_ret)
+end
+
+function TestProcess:test_upgrade_bcu_cpld_single3_success()
+    local fw = 
+        {
+            system_id = 1,
+            uid = 100,
+            name = 'CpuBoard1 CPLD1',
+            csr = {
+                Name = 'CPLD'
+            },
+            version = '1',
+            switch_to_firmware_route = function() end,
+            switch_to_default_route = function() end,
+            update_chip_lock = function() return true, 0 end,
+            update_chip_unlock = function() return true, 0 end
+        }
+    local cfg = 
+        {
+            name = 'Firmware1',
+            uid = 100,
+            check_fw_uid_exist = function(fw)
+                return true
+            end,
+            file_type = 'vme',
+            supplier_mode = 1,
+            chip_num = 3
+        }
+    local upgrade_list = nil
+    local one_fw_ret = defs.RET.OK
+    process:record_logic_upgrade_running_log(fw.name,  cfg, upgrade_list, one_fw_ret)
+end
+
+function TestProcess:test_upgrade_bcu_cpld_single1_fail()
+    local fw = 
+        {
+            system_id = 1,
+            uid = 100,
+            name = 'CpuBoard1 CPLD1',
+            csr = {
+                Name = 'CPLD'
+            },
+            version = '1',
+            switch_to_firmware_route = function() end,
+            switch_to_default_route = function() end,
+            update_chip_lock = function() return true, 0 end,
+            update_chip_unlock = function() return true, 0 end
+        }
+    local cfg = 
+        {
+            name = 'Firmware1',
+            uid = 100,
+            check_fw_uid_exist = function(fw)
+                return true
+            end,
+            file_type = 'vme',
+            supplier_mode = 1,
+            chip_num = 1
+        }
+    local upgrade_list = nil
+    local one_fw_ret = defs.RET.ERR
+    process:record_logic_upgrade_running_log(fw.name,  cfg, upgrade_list, one_fw_ret)
+end
+
+function TestProcess:test_upgrade_bcu_cpld_single1_success()
+    local fw = 
+        {
+            system_id = 1,
+            uid = 100,
+            name = 'CpuBoard1 CPLD1',
+            csr = {
+                Name = 'CPLD'
+            },
+            version = '1',
+            switch_to_firmware_route = function() end,
+            switch_to_default_route = function() end,
+            update_chip_lock = function() return true, 0 end,
+            update_chip_unlock = function() return true, 0 end
+        }
+    local cfg = 
+        {
+            name = 'Firmware1',
+            uid = 100,
+            check_fw_uid_exist = function(fw)
+                return true
+            end,
+            file_type = 'vme',
+            supplier_mode = 1,
+            chip_num = 1
+        }
+    local upgrade_list = nil
+    local one_fw_ret = defs.RET.OK
+    process:record_logic_upgrade_running_log(fw.name,  cfg, upgrade_list, one_fw_ret)
+end

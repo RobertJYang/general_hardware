@@ -251,15 +251,21 @@ local function record_logic_multi_supplier_running_log(name, upgrade_list)
     end
 end
 
-local function record_logic_upgrade_running_log(name, upgrade_list, one_fw_ret)
+function process:record_logic_upgrade_running_log(name, cfg, upgrade_list, one_fw_ret)
     if name and upgrade_list and #upgrade_list ~= 0 then
         return record_logic_multi_supplier_running_log(name, upgrade_list)
     end
-    if one_fw_ret ~= defs.RET.OK then
-        log:running(log.RLOG_ERROR, 'Upgrade %s Firmware failed', name)
-        return
-    end
-    log:running(log.RLOG_INFO, 'Upgrade %s Firmware successfully', name)
+    local is_success = (one_fw_ret == defs.RET.OK)
+    local log_level = is_success and log.RLOG_INFO or log.RLOG_ERROR
+    local status_text = is_success and 'successfully' or 'failed'
+    if cfg.supplier_mode == defs.CPLD_SUPPLIER_MODE.SINGLE and cfg.chip_num > 1 then
+        local base_name = string.gsub(name, "%d+$", "")
+        for i = 1, cfg.chip_num do
+            log:running(log_level, 'Upgrade %s Firmware %s', base_name .. i, status_text)
+        end
+    else
+        log:running(log_level, 'Upgrade %s Firmware %s', name, status_text)
+    end 
 end
 
 function process:validate_upgarde_process(fw_list, cfg_list, file_path)
@@ -481,7 +487,7 @@ function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_p
             -- 启动升级
             g_success_list = {}
             one_fw_ret = load_cpld_with_lock(fw, cfg, release_path, upgrade_list, hot_upgrade)
-            record_logic_upgrade_running_log(fw.name, upgrade_list, one_fw_ret)
+            self:record_logic_upgrade_running_log(fw.name, cfg, upgrade_list, one_fw_ret)
             if one_fw_ret ~= defs.RET.OK then
                 final_ret = one_fw_ret
             end
