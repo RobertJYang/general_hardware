@@ -73,7 +73,7 @@ end
 
 local function is_bcu_position(pos)
     if not pos then
-        log:error('vrd position is nil')
+        log:debug('vrd position is nil')
         return false
     end
     local unit_manager = factory.get_obj("unit_manager")
