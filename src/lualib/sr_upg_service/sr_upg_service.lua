@@ -21,7 +21,7 @@ local cmn = require 'common'
 local utils = require 'mc.utils'
 local fw_manager = require 'fw_manager'
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
-
+local unit_manager = require 'unit_manager.unit_manager'
 local sr_upg_service = {}
 sr_upg_service.__index = sr_upg_service
 
@@ -101,6 +101,29 @@ function sr_upg_service:on_upgrade_prepare(context, system_id, firmware_type, cf
     client:UpdateServiceUpdateServicePrepareReply(ctx.new(), system_id, firmware_type, '', RET_OK, parameters)
 end
 
+function sr_upg_service:get_upgrade_list(targets)
+    local target_list = {}
+    local position_list = {}
+    local unit_collection = unit_manager.get_instance().unit_collection
+    for target in string.gmatch(targets, "([^,]+)") do
+        local node_id = string.match(target, '/redfish/v1/UpdateService/FirmwareInventory/(%w+)HWSR')
+        for _, board in pairs(unit_collection) do
+            if board:get_prop('NodeId') == node_id then
+                table.insert(position_list, board.position)
+                break
+            end
+        end
+    end
+    for _, position in pairs(position_list) do
+        for _, sr_upgrade in pairs(self.sr_upgrade_list) do
+            if position == sr_upgrade.position then
+                table.insert(target_list, sr_upgrade)
+                break
+            end
+        end
+    end
+    return target_list
+end
 -- 升级主任务
 function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parameters)
     local ret = RET_ERR
@@ -109,6 +132,15 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parame
     local name = string.sub(file_path, e + 1, -1)
     local upgrade_flag = false
     local no_upgrade_target = true
+    local target_list = self.sr_upgrade_list
+    if parameters.Targets and #parameters.Targets > 0 then
+        target_list = self:get_upgrade_list(parameters.Targets)
+        if not target_list or #target_list == 0 then
+            log:error("targets %s match sr upgrade list failed", parameters.Targets)
+            client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, ret, parameters)
+            return
+        end
+    end
     if not self.cfgs[name] then
         log:error('[SRUpgrade] file is not in upgrade configs, file path: %s', file_path)
         goto EXIT
@@ -123,7 +155,7 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parame
     -- 遍历升级对象，匹配二进制文件
     client:UpdateServiceUpdateServiceUpdateUpgradeStatus(ctx.new(), system_id, firmware_type, 0, 20, 'Running',
         parameters)
-    for _, sr_upgrade in pairs(self.sr_upgrade_list) do
+    for _, sr_upgrade in pairs(target_list) do
         -- 使用UID拼接出二进制文件名
         local file_name = sr_upgrade.mds_obj.UID .. '.bin'
         local bin_path = dir .. file_name
