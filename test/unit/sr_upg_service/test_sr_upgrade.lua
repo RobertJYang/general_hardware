@@ -13,6 +13,7 @@ local c_sr_upgrade = require 'sr_upg_service.class.sr_upgrade'
 local sr_upg_service = require 'sr_upg_service.sr_upg_service'
 local client = require 'general_hardware.client'
 local vos = require 'utils.vos'
+local unit_manager = require 'unit_manager.unit_manager'
 
 TestSrUpgrade = {}
 
@@ -175,4 +176,28 @@ function TestSrUpgrade:test_sr_upgrade_task_no_match_file()
     sr_upg_service:upgrade_task(1, 'HWSR', "/dev/shm/upgrade/Firmware1", {ForceUpdate = 'false', Version = '1'})
     vos.get_file_accessible = temp_func
     lu.assertEquals(upgrade_ret, RET_ERR)
+end
+
+function TestSrUpgrade:test_upgrade_task()
+    unit_manager.get_instance().unit_collection = {
+        {
+            get_prop = function ()
+                return '1'
+            end,
+            position = 1
+        }
+    }
+    sr_upg_service.sr_upgrade_list = {
+        {
+            position = 1
+        }
+    }
+    local ok, _ = pcall(function ()
+        sr_upg_service:upgrade_task(1, 'HWSR', "/dev/shm/upgrade/Firmware1", {ForceUpdate = 'true', Version = '1', Targets = '/redfish/v1/UpdateService/FirmwareInventory/2HWSR'})
+    end)
+    lu.assertEquals(ok, true)
+    ok, _ = pcall(function ()
+        sr_upg_service:upgrade_task(1, 'HWSR', "/dev/shm/upgrade/Firmware1", {ForceUpdate = 'true', Version = '1', Targets = '/redfish/v1/UpdateService/FirmwareInventory/1HWSR'})
+    end)
+    lu.assertEquals(ok, false)
 end
