@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.58] -2026-04-20
+固件注册时增加固件生效条件属性
+
 ## [1.100.57] -2026-04-16
 支持升级指定targets的NPU模组csr，注册dpu升级条件
 

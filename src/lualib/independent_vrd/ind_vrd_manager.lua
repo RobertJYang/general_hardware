@@ -129,7 +129,8 @@ function ind_vrd_manager:register_firmware_info(bus)
             ComponentID = defs.COMPONENT_ID,
             SubComponentID = defs.COMPONENT_ID_EX,
             TargetUIDs = self.UID,
-            FirmwareType = 'INDEPENDENT_VRD'
+            FirmwareType = 'INDEPENDENT_VRD',
+            ActiveCondition = 'PowerOff'
         }
         obj:Add(context.new(), param, true, 1, 90)
 

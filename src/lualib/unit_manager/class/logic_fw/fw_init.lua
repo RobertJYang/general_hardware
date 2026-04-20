@@ -33,6 +33,13 @@ local function get_stage_supported(obj)
     return cpld_stage_supported
 end
 
+function fw_info:get_active_condition()
+    if string.find(self.csr.Name, 'FPGA')  then
+        return self.csr.UpgradeType == defs.UPGRADE_FPGA_BY_JTAG and 'PowerOff' or 'None'
+    end
+    return self.valid_condition == defs.VALID_CONDITION.RESET_BMC and 'ResetBMC' or 'PowerOff'
+end
+
 function fw_info:register_logic_fw_info()
     -- BCU的CPLD对象在分发时，暂不注册，对象分发完毕之后统一注册
     if string.match(self.id, "^BCU_CPLD") or string.match(self.id, "^EXU_CPLD") then
@@ -62,7 +69,7 @@ function fw_info:register_logic_fw_info()
             State = 'Enabled', Severity = 'Informational', StageSupported = cpld_stage_supported,
             RelatedItem = self.node_id and '/redfish/v1/Chassis/1/Boards/' .. self.node_id or '',
             ComponentID = tostring(self.component_id), SubComponentID = tostring(self.component_id_ex), TargetUIDs = self.uid,
-            FirmwareType = 'CPLD'},
+            FirmwareType = 'CPLD', ActiveCondition = self:get_active_condition()},
             self.updateable, self.capability, 10)   -- CPLD固件包当前最大不超过10MB
 
         log:notice("register %s version to FirmwareInventory finish, version: %s, location: %s",
@@ -82,7 +89,8 @@ local function retry_add_logicfirmware(obj)
             State = 'Enabled', Severity = 'Informational', StageSupported = cpld_stage_supported,
             RelatedItem = obj.node_id and '/redfish/v1/Chassis/1/Boards/' .. obj.node_id or '',
             ComponentID = tostring(obj.component_id), SubComponentID = tostring(obj.component_id_ex), TargetUIDs = obj.uid,
-            FirmwareType = 'CPLD'},
+            FirmwareType = 'CPLD', ActiveCondition = obj.valid_condition == defs.VALID_CONDITION.RESET_BMC and
+                'ResetBMC' or 'PowerOff'},
             obj.updateable, obj.capability, 10)
         skynet.sleep(100)
         times = times - 1

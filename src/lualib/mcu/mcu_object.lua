@@ -203,7 +203,8 @@ function mcu_object:register_mcu_firmware_inventory(bus)
         ComponentID = '255', -- 255(0xff)，默认注册值
         SubComponentID = '4294967295', -- 4294967295(0xffffffff)，默认注册值
         TargetUIDs = self.mcu.UID,
-        FirmwareType = 'MCU'
+        FirmwareType = 'MCU',
+        ActiveCondition = self.active_mode == MCU_ENUMS.RESETAC and 'PowerOff' or 'None'
     }
     obj:Add(context.new(), param, true, 1, 10)  -- MCU固件升级包最大为10MB
     log:notice('[McuUpgrade] register MCU version to FirmwareInventory done, %s', self.mcu.Id)

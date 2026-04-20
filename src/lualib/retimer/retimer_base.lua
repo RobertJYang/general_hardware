@@ -132,7 +132,8 @@ function retimer:register_firmware_info()
             State = 'Enabled',
             Severity = 'Informational',
             StageSupported = 'false',
-            FirmwareType = 'Retimer'
+            FirmwareType = 'Retimer',
+            ActiveCondition = 'None'
         }
         local retries = 0
         local ok
