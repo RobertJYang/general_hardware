@@ -152,7 +152,8 @@ local function register_process(bus, id, name, version, software_id, object)
             ComponentID = object.vrd_component_id,
             SubComponentID = object.vrd_component_id_ex,
             TargetUIDs = object.uid,
-            FirmwareType = string.match(name, '([^_]+)') -- name形如type_no，获取type字段
+            FirmwareType = string.match(name, '([^_]+)'), -- name形如type_no，获取type字段
+            ActiveCondition = 'PowerOff'
         }
         obj:Add(context.new(), param, true, 1, 90)
     end)

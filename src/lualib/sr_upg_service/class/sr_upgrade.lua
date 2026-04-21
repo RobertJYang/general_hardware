@@ -60,7 +60,8 @@ function sr_upgrade:register_firmware_info()
             State = 'Enabled',
             Severity = 'Informational',
             StageSupported = 'false',
-            FirmwareType = 'HWSR'
+            FirmwareType = 'HWSR',
+            ActiveCondition = 'None'
         }
         local retries = 0
         local ok

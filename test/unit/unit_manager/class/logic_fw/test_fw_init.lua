@@ -110,6 +110,30 @@ function TestLogicalFwInit:test_check_update_ver()
     lu.assertEquals(obj.Version, "0.02")
 end
 
+function TestLogicalFwInit:test_get_active_condition()
+    local backup_name = self.fw_info.csr.Name
+    local backup_upgrade_type = self.fw_info.csr.UpgradeType
+    local backup_valid_condition = self.fw_info.valid_condition
+
+    self.fw_info.csr.Name = 'FPGA'
+    self.fw_info.csr.UpgradeType = defs.UPGRADE_FPGA_BY_JTAG
+    lu.assertEquals(self.fw_info:get_active_condition(), 'PowerOff')
+
+    self.fw_info.csr.UpgradeType = defs.UPGRADE_FPGA_BY_SFC
+    lu.assertEquals(self.fw_info:get_active_condition(), 'None')
+
+    self.fw_info.csr.Name = 'SEU_CPLD'
+    self.fw_info.valid_condition = defs.VALID_CONDITION.RESET_BMC
+    lu.assertEquals(self.fw_info:get_active_condition(), 'ResetBMC')
+
+    self.fw_info.valid_condition = defs.VALID_CONDITION.POWER_OFF
+    lu.assertEquals(self.fw_info:get_active_condition(), 'PowerOff')
+
+    self.fw_info.csr.Name = backup_name
+    self.fw_info.csr.UpgradeType = backup_upgrade_type
+    self.fw_info.valid_condition = backup_valid_condition
+end
+
 function TestLogicalFwInit:test_start_pll_hot_switch_listen()
     local object = {
         name = 'PllHotSwitchValuexxx',
