@@ -352,8 +352,8 @@ local function update_active_status(status)
 end
 
 local function set_smc_accessibility(logic_fw, smc_obj, accessibility, timeout)
-    if not smc_obj then
-        log:error('Set smc accessibility failed, smc_obj nil')
+    if not smc_obj or not smc_obj['bmc.kepler.Chip'] then
+        log:notice('%s smc chip accessibility setting is not supported', logic_fw.device_name)
         return
     end
     
@@ -366,23 +366,20 @@ local function set_smc_accessibility(logic_fw, smc_obj, accessibility, timeout)
     end
 end
 
-local function set_all_smc_accessibility(system_id, all_logic_fw, accessibility, timeout, valid_condition)
+local function set_all_smc_accessibility(system_id, all_logic_fw, accessibility, timeout)
     log:notice('enter set_all_smc_accessibility')
     if not all_logic_fw then
         log:warn('set all smc accessibility failed, all_logic_fw nil')
         return
     end
     for _, v in pairs(all_logic_fw) do
-        if (system_id == defs.ALL_SYSTEM_ID or v.system_id == system_id) and
-            ((v.valid_condition == defs.VALID_CONDITION.RESET_BMC and
-            valid_condition == defs.VALID_CONDITION_STR.RESET_BMC) or
-            v.valid_access_forbidden) then
+        if system_id == defs.ALL_SYSTEM_ID or v.system_id == system_id then
             set_smc_accessibility(v, v.smc_chip, accessibility, timeout)
         end
     end
 end
 
-local function active_single_host(system_id, firmware_type, valid_condition)
+local function active_single_host(system_id, firmware_type)
     log:notice("active_single_host system_id[%s] firmware_type[%s]", system_id, firmware_type)
     local ret = ret_ok
     skynet.fork(function ()
@@ -399,12 +396,12 @@ local function active_single_host(system_id, firmware_type, valid_condition)
         -- 等待10s，防止相应过快firmware_mgmt没有收到回应
         cmn.skynet.sleep(1000)
         -- 恢复CPLD的访问
-        set_all_smc_accessibility(system_id, signal.fw_list, true, 1, valid_condition)
+        set_all_smc_accessibility(system_id, signal.fw_list, true, 1)
         fw_mgmt_client:FirmwareActiveFirmwareActiveActiveProcessReply(context.new(), system_id, firmware_type, ret)
     end)
 end
 
-local function active_all_host(system_id, firmware_type, valid_condition)
+local function active_all_host(system_id, firmware_type)
     log:notice("active_all_host system_id[%s] firmware_type[%s]", system_id, firmware_type)
     local ret = ret_ok
     skynet.fork(function ()
@@ -424,7 +421,7 @@ local function active_all_host(system_id, firmware_type, valid_condition)
         -- 等待10s，防止相应过快firmware_mgmt没有收到回应
         cmn.skynet.sleep(1000)
         -- 恢复CPLD的访问
-        set_all_smc_accessibility(system_id, signal.fw_list, true, 1, valid_condition)
+        set_all_smc_accessibility(system_id, signal.fw_list, true, 1)
         fw_mgmt_client:FirmwareActiveFirmwareActiveActiveProcessReply(context.new(), system_id, firmware_type, ret)
     end)
 end
@@ -440,26 +437,14 @@ function signal.active_callback(ctx, system_id, firmware_type)
     log:notice('[CPLD]----------Start Active----------')
     update_active_status('Apply')
 
-    -- 如果生效条件是复位BMC触发的，则此时需要屏蔽CPLD的访问，首先获取生效条件
-    local valid_condition
-    local ok, active_info_obj = pcall(function()
-        return fw_mgmt_client:GetFirmwareActiveInfoFirmwareActiveInfoObject({Id = 'CPLD'})
-    end)
-    if not ok then
-        log:warn('get active info failed, do not disable cpld accessibility')
-        valid_condition = defs.VALID_CONDITION_STR.POWER_OFF
-    else
-        valid_condition = active_info_obj.ActiveCondition
-    end
-
     -- 屏蔽CPLD的访问
-    set_all_smc_accessibility(system_id, signal.fw_list, false, 300, valid_condition)
+    set_all_smc_accessibility(system_id, signal.fw_list, false, 300)
 
     local ok, err = pcall(function()
         if system_id == defs.ALL_SYSTEM_ID then
-            active_all_host(system_id, firmware_type, valid_condition)
+            active_all_host(system_id, firmware_type)
         else
-            active_single_host(system_id, firmware_type, valid_condition)
+            active_single_host(system_id, firmware_type)
         end
     end)
     if not ok then

@@ -155,25 +155,11 @@ function TestLogicalFwSignal:teardownClass()
     process_handle.validate_upgarde_process = self.old_validate_upgarde_process
 end
 
--- 测试CPLD升级生效流程，生效条件为下电
-function TestLogicalFwSignal:test_active_callback_power_off()
-    active_success = false
-    fw_mgmt_client.GetFirmwareActiveInfoFirmwareActiveInfoObject= function()
-        return {ActiveCondition = defs.VALID_CONDITION_STR.POWER_OFF}
-    end
-    signal.active_callback(_, SYSTEM_ID, 'CPLD')
-    lu.assertEquals(active_success, true)
-    lu.assertEquals(fw_upgrade.cpld_valid, true)
-end
-
--- 测试CPLD升级生效流程，生效条件为复位BMC
+-- 测试CPLD升级生效流程
 function TestLogicalFwSignal:test_active_callback_reset_bmc()
     local smc_accessibility_change_flag = false
     local temp_logic_fw = signal.fw_list
     signal.fw_list = manager.logic_fw
-    fw_mgmt_client.GetFirmwareActiveInfoFirmwareActiveInfoObject= function()
-        return {ActiveCondition = defs.VALID_CONDITION_STR.RESET_BMC}
-    end
 
     active_success = false
     signal.active_callback(_, SYSTEM_ID, 'CPLD')
@@ -220,24 +206,31 @@ function TestLogicalFwSignal:test_active_callback_reset_bmc()
     signal.fw_list = temp_logic_fw
 end
 
--- 测试CPLD升级生效流程，生效条件获取失败
-function TestLogicalFwSignal:test_active_callback_get_fail()
-    local smc_accessibility_change_flag = false
+function TestLogicalFwSignal:test_active_callback_all_system_id()
+    local utils = require 'mc.utils'
     local temp_logic_fw = signal.fw_list
-    signal.fw_list = manager.logic_fw
-    fw_mgmt_client.GetFirmwareActiveInfoFirmwareActiveInfoObject= nil
-
-    active_success = false
-    signal.fw_list[1].valid_condition = defs.VALID_CONDITION.RESET_BMC
-    signal.fw_list[1].smc_chip['bmc.kepler.Chip'].SetAccessibility = function ()
-        smc_accessibility_change_flag = true
+    local temp_get_list = valid_handle.get_system_id_list
+    local old_remove_file = utils.remove_file
+    utils.remove_file = function()
     end
-    signal.active_callback(_, SYSTEM_ID, 'CPLD')
-    lu.assertEquals(active_success, true)
-    lu.assertEquals(smc_accessibility_change_flag, false)
-    lu.assertEquals(fw_upgrade.cpld_valid, true)
 
+    signal.fw_list = manager.logic_fw
+    valid_handle.get_system_id_list = function()
+        return { [SYSTEM_ID] = SYSTEM_ID }
+    end
+
+    defs.ACTIVING_CPLD = 0
+    fw_upgrade.cpld_valid = true
+    active_success = false
+    signal.active_callback(_, defs.ALL_SYSTEM_ID, 'CPLD')
+
+    lu.assertEquals(active_success, true)
+    lu.assertEquals(fw_upgrade.cpld_valid, false)
+
+    utils.remove_file = old_remove_file
+    valid_handle.get_system_id_list = temp_get_list
     signal.fw_list = temp_logic_fw
+    fw_upgrade.cpld_valid = true
 end
 
 -- 测试CPLD升级prepare流程

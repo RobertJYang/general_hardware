@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.61] -2026-04-23
+支持cpld固件生效阶段屏蔽访问
+
 ## [1.100.60] -2026-04-23
 LogicFirmware下新增私有属性
 
