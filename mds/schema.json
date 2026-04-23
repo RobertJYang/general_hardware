@@ -4350,7 +4350,8 @@
                     "LinkSpeedCapability",
                     "LinkWidth",
                     "LinkSpeed",
-                    "SFPMaxTemperatureCelsius"
+                    "SFPMaxTemperatureCelsius",
+                    "PowerMilliWatts"
                 ],
                 "bmc.kepler.Object.Properties": []
             },
@@ -4398,6 +4399,76 @@
                     "allOf": [
                         {
                             "$ref": "base.json#/U8"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
+        },
+        "CpldRestoreReg": {
+            "properties": {
+                "RestoreReg": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "RestoreValue": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "RestoreValueState": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "RestoreDefaultValue": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "RestoreType": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "RefLogicFirmware": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
+                        }
+                    ]
+                }
+            },
+            "type": "object",
+            "interfaces": {},
+            "additionalProperties": false
+        },
+        "CpldReadSignalReg": {
+            "properties": {
+                "Reg": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "RefLogicFirmware": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8[]"
                         }
                     ]
                 }
@@ -4622,24 +4693,38 @@
                         }
                     ]
                 },
-                "VaildBeforeAction": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/U8"
-                        }
-                    ]
-                },
-                "VaildBeforeActionStatus": {
-                    "allOf": [
-                        {
-                            "$ref": "base.json#/U8"
-                        }
-                    ]
-                },
                 "ValidAccessForbidden": {
                     "allOf": [
                         {
                             "$ref": "base.json#/Boolean"
+                        }
+                    ]
+                },
+                "ValidBeforeAction": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "ValidBeforeActionStatus": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "WriteSignalReg": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "UpgradeGpioIndex": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
                         }
                     ]
                 }
@@ -8952,6 +9037,12 @@
         },
         "^CpldReset_": {
             "$ref": "#/defs/CpldReset"
+        },
+        "^CpldRestoreReg_": {
+            "$ref": "#/defs/CpldRestoreReg"
+        },
+        "^CpldReadSignalReg_": {
+            "$ref": "#/defs/CpldReadSignalReg"
         },
         "^LogicFirmware_": {
             "$ref": "#/defs/LogicFirmware"

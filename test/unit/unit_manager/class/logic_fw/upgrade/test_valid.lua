@@ -159,8 +159,8 @@ function TestValid:test_cpld_hot_valid()
                 name = 'CPLD',
                 csr = {
                     Name = "CPLD",
-                    VaildBeforeAction = 0,
-                    VaildBeforeActionStatus = 1
+                    ValidBeforeAction = 0,
+                    ValidBeforeActionStatus = 1
                 },
                 chip_info = {
                     SetBypassMode = function(self, ctx, enable)
@@ -207,8 +207,8 @@ function TestValid:test_cpld_hot_valid()
                 name = 'CPLD',
                 csr = {
                     Name = "CPLD",
-                    VaildBeforeAction = 0,
-                    VaildBeforeActionStatus = 1
+                    ValidBeforeAction = 0,
+                    ValidBeforeActionStatus = 1
                 },
                 chip_info = {
                     SetBypassMode = function(self, ctx, enable)
@@ -238,7 +238,7 @@ function TestValid:test_cpld_hot_valid()
                 name = 'CPLD',
                 csr = {
                     Name = "FPGA",
-                    VaildBeforeActionStatus = 1
+                    ValidBeforeActionStatus = 1
                 },
                 chip_info = {
                     SetBypassMode = function(self, ctx, enable)
@@ -276,8 +276,8 @@ function TestValid:test_cpld_hot_valid()
                 name = 'CPLD',
                 csr = {
                     Name = "CPLD",
-                    VaildBeforeAction = 0,
-                    VaildBeforeActionStatus = 0
+                    ValidBeforeAction = 0,
+                    ValidBeforeActionStatus = 0
                 },
                 chip_info = {
                     SetBypassMode = function(self, ctx, enable)
@@ -306,11 +306,11 @@ function TestValid:test_cpld_hot_valid()
         return 'ON'
     end
     valid.cpld_hot_valid(1, signal, true)
-    lu.assertEquals(signal.fw_list[1].csr.VaildBeforeAction, 1)
+    lu.assertEquals(signal.fw_list[1].csr.ValidBeforeAction, 1)
     fructl.is_multihost_type = function()
         return false
     end
     valid.cpld_hot_valid(1, signal, true)
 
-    lu.assertEquals(signal.fw_list[1].csr.VaildBeforeAction, 1)
+    lu.assertEquals(signal.fw_list[1].csr.ValidBeforeAction, 1)
 end

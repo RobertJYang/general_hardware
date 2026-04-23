@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -248,7 +248,8 @@ Time.interface = mdb.register_interface('bmc.kepler.Managers.Time', {
     DateTimeLocalOffset = {'s', nil, true, nil},
     TimeZoneName = {'s', nil, false, nil},
     SyncStatus = {'b', {['emitsChangedSignal'] = 'false'}, true, nil},
-    DSTEnabled = {'b', {['emitsChangedSignal'] = 'false'}, true, nil}
+    DSTEnabled = {'b', {['emitsChangedSignal'] = 'false'}, true, nil},
+    TimeJumpStatus = {'b', {['emitsChangedSignal'] = 'true'}, true, false}
 }, {
     SetDateTime = {'a{ss}a{ss}', '', TSetDateTimeReq, TSetDateTimeRsp},
     SetRtcTime = {'a{ss}t', '', TSetRtcTimeReq, TSetRtcTimeRsp}

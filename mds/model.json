@@ -2554,6 +2554,72 @@
             }
         }
     },
+    "CpldRestoreReg": {
+        "properties": {
+            "RestoreReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "CPLD无感升级后需要恢复的寄存器"
+            },
+            "RestoreValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "CPLD无感升级后需要恢复的寄存器值。升级前保存该值，升级后写入RestoreReg"
+            },
+            "RestoreValueState": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0,
+                "description": "CPLD无感升级后需要恢复值的状态。0：正常。非0：异常"
+            },
+            "RestoreDefaultValue": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "CPLD无感升级后读值状态异常时恢复的默认值"
+            },
+            "RestoreType": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "default": 0,
+                "description": "CPLD无感升级后恢复类型。0：state异常时，使用默认值进行恢复。1：state异常时无动作。其他值：不处理"
+            },
+            "RefLogicFirmware": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "description": "引用CPLD升级对象，对象分发时关联该寄存器和对应的LogicFirmware"
+            }
+        }
+    },
+    "CpldReadSignalReg": {
+        "properties": {
+            "Reg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "CPLD无感升级过程中，各个消费模块用于通知BMC准备开始无感升级的寄存器"
+            },
+            "RefLogicFirmware": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8[]",
+                "description": "引用CPLD升级对象，对象分发时关联该寄存器和对应的LogicFirmware"
+            }
+        }
+    },
     "LogicFirmware": {
         "properties": {
             "UId": {
@@ -2760,22 +2826,6 @@
                 "baseType": "U8",
                 "default": 255
             },
-            "VaildBeforeAction": {
-                "usage": [
-                    "CSR"
-                ],
-                "baseType": "U8",
-                "description":"通知cpld即将开始写入生效文件，关联寄存器，用于无感升级",
-                "default": 255
-            },
-            "VaildBeforeActionStatus": {
-                "usage": [
-                    "CSR"
-                ],
-                "baseType": "U8",
-                "description":"用于查询cpld是否准备好接收生效文件，关联硬件寄存器，用于无感升级",
-                "default": 255
-            },
             "ValidAccessForbidden": {
                 "usage": [
                     "CSR"
@@ -2783,6 +2833,38 @@
                 "baseType": "Boolean",
                 "description":"用于标志cpld升级生效过程中是否需要屏蔽cpld访问，默认值为false，表示不屏蔽cpld访问",
                 "default": false
+            },
+            "ValidBeforeAction": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "通知cpld即将开始写入生效文件，关联寄存器，用于无感升级",
+                "default": 255
+            },
+            "ValidBeforeActionStatus": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "用于查询cpld是否准备好接收生效文件，关联硬件寄存器，用于无感升级",
+                "default": 255
+            },
+            "WriteSignalReg": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "cpld无感升级过程中，BMC用于通知各个消费模块准备开始无感升级的寄存器",
+                "default": 255
+            },
+            "UpgradeGpioIndex": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "cpld无感升级过程中使用的专用GPIO",
+                "default": 255
             }
         }
     },

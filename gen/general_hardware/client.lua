@@ -2067,6 +2067,50 @@ function general_hardware_client:PFileFileAccess(ctx, path_params, Path, Mode)
     end)
 end
 
+---@param DstDir string
+---@param DirMode integer
+---@param Uid integer
+---@param Gid integer
+---@param Parents boolean
+---@return File.MkdirRsp
+function general_hardware_client:FileFileMkdir(ctx, path_params, DstDir, DirMode, Uid, Gid, Parents)
+    local req = File.MkdirReq.new(DstDir, DirMode, Uid, Gid, Parents):validate()
+    local obj = self:GetFileFileObject(path_params)
+
+    return File.MkdirRsp.new(obj:Mkdir(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PFileFileMkdir(ctx, path_params, DstDir, DirMode, Uid, Gid, Parents)
+    return pcall(function()
+        local req = File.MkdirReq.new(DstDir, DirMode, Uid, Gid, Parents):validate()
+        local obj = self:GetFileFileObject(path_params)
+
+        return File.MkdirRsp.new(obj:Mkdir(ctx, req:unpack(true)))
+    end)
+end
+
+---@param Mode string
+---@param Options string
+---@param Archive string
+---@param WorkDir string
+---@param Files string[]
+---@return File.TarRsp
+function general_hardware_client:FileFileTar(ctx, path_params, Mode, Options, Archive, WorkDir, Files)
+    local req = File.TarReq.new(Mode, Options, Archive, WorkDir, Files):validate()
+    local obj = self:GetFileFileObject(path_params)
+
+    return File.TarRsp.new(obj:Tar(ctx, req:unpack(true)))
+end
+
+function general_hardware_client:PFileFileTar(ctx, path_params, Mode, Options, Archive, WorkDir, Files)
+    return pcall(function()
+        local req = File.TarReq.new(Mode, Options, Archive, WorkDir, Files):validate()
+        local obj = self:GetFileFileObject(path_params)
+
+        return File.TarRsp.new(obj:Tar(ctx, req:unpack(true)))
+    end)
+end
+
 ---@param Request string
 ---@return Sms.SetForwardWhiteListRsp
 function general_hardware_client:SmsSmsSetForwardWhiteList(ctx, path_params, Request)

@@ -33,7 +33,8 @@ FirmwareInfo.interface = mdb.register_interface('bmc.kepler.UpdateService.Firmwa
     EstimatedDuration = {'u', {['emitsChangedSignal'] = 'false'}, true, nil},
     FirmwareType = {'s', nil, true, nil},
     StageSupported = {'b', {['emitsChangedSignal'] = 'false'}, true, nil},
-    RelatedItem = {'as', {['emitsChangedSignal'] = 'false'}, true, nil}
+    RelatedItem = {'as', {['emitsChangedSignal'] = 'false'}, true, nil},
+    ActiveCondition = {'as', {['emitsChangedSignal'] = 'false'}, true, nil}
 }, {}, {})
 
 return FirmwareInfo
