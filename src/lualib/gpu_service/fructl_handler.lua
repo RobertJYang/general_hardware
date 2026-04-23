@@ -73,7 +73,7 @@ function fructl_handler.get_power_status(bus, system_id)
         log:error('get_power_status: get system_id(%s) power object failed', system_id)
         return nil
     end
-    log:notice('get_power_state: get power power %s', obj.PowerState)
+    log:info('get_power_state: get power power %s', obj.PowerState)
     return obj.PowerState
 end
 

@@ -12,6 +12,20 @@ local fructl = require 'mcu.upgrade.fructl_handler'
 
 TestFructrlHandler = {}
 
+function TestFructrlHandler:test_get_power_status()
+    fructl.get_fructl_obj = function ()
+        return { PowerState = 'On' }
+    end
+    local ret = fructl.get_power_status(bus, 1)
+    lu.assertEquals(ret, 'On')
+
+    fructl.get_fructl_obj = function ()
+        return nil
+    end
+    ret = fructl.get_power_status(bus, 1)
+    lu.assertEquals(ret, nil)
+end
+
 function TestFructrlHandler:test_set_chassis_power_state()
     local obj = {
         pcall = {
