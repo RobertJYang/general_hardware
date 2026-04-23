@@ -4727,6 +4727,27 @@
                             "$ref": "base.json#/U8"
                         }
                     ]
+                },
+                "HotUpgradeFailedProcess": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "HotUpgradeSupport": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/U8"
+                        }
+                    ]
+                },
+                "PrepareHotUpgrade": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String[]"
+                        }
+                    ]
                 }
             },
             "type": "object",

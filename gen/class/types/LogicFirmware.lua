@@ -12,6 +12,145 @@ local utils = require 'mc.utils'
 
 local MLogicFirmware = {}
 
+---@class MLogicFirmware.PrepareHotUpgrade
+---@field PrepareHotUpgrade string[]
+local TPrepareHotUpgrade = {}
+TPrepareHotUpgrade.__index = TPrepareHotUpgrade
+TPrepareHotUpgrade.group = {}
+
+local function TPrepareHotUpgrade_from_obj(obj)
+    return setmetatable(obj, TPrepareHotUpgrade)
+end
+
+function TPrepareHotUpgrade.new(PrepareHotUpgrade)
+    return TPrepareHotUpgrade_from_obj({PrepareHotUpgrade = PrepareHotUpgrade})
+end
+---@param obj MLogicFirmware.PrepareHotUpgrade
+function TPrepareHotUpgrade:init_from_obj(obj)
+    self.PrepareHotUpgrade = obj.PrepareHotUpgrade
+end
+
+function TPrepareHotUpgrade:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TPrepareHotUpgrade.group)
+end
+
+TPrepareHotUpgrade.from_obj = TPrepareHotUpgrade_from_obj
+
+TPrepareHotUpgrade.proto_property = {'PrepareHotUpgrade'}
+
+TPrepareHotUpgrade.default = {{}}
+
+TPrepareHotUpgrade.struct = {{name = 'PrepareHotUpgrade', is_array = true, struct = nil}}
+
+function TPrepareHotUpgrade:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.OptionalArray(prefix .. 'PrepareHotUpgrade', self.PrepareHotUpgrade, 'string', false, errs, need_convert)
+
+    TPrepareHotUpgrade:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TPrepareHotUpgrade.proto_property, errs, need_convert)
+    return self
+end
+
+function TPrepareHotUpgrade:unpack(_)
+    return self.PrepareHotUpgrade
+end
+
+MLogicFirmware.PrepareHotUpgrade = TPrepareHotUpgrade
+
+---@class MLogicFirmware.HotUpgradeSupport
+---@field HotUpgradeSupport integer
+local THotUpgradeSupport = {}
+THotUpgradeSupport.__index = THotUpgradeSupport
+THotUpgradeSupport.group = {}
+
+local function THotUpgradeSupport_from_obj(obj)
+    return setmetatable(obj, THotUpgradeSupport)
+end
+
+function THotUpgradeSupport.new(HotUpgradeSupport)
+    return THotUpgradeSupport_from_obj({HotUpgradeSupport = HotUpgradeSupport or 0})
+end
+---@param obj MLogicFirmware.HotUpgradeSupport
+function THotUpgradeSupport:init_from_obj(obj)
+    self.HotUpgradeSupport = obj.HotUpgradeSupport or 0
+end
+
+function THotUpgradeSupport:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, THotUpgradeSupport.group)
+end
+
+THotUpgradeSupport.from_obj = THotUpgradeSupport_from_obj
+
+THotUpgradeSupport.proto_property = {'HotUpgradeSupport'}
+
+THotUpgradeSupport.default = {0}
+
+THotUpgradeSupport.struct = {{name = 'HotUpgradeSupport', is_array = false, struct = nil}}
+
+function THotUpgradeSupport:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'HotUpgradeSupport', self.HotUpgradeSupport, 'uint8', false, errs, need_convert)
+
+    THotUpgradeSupport:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, THotUpgradeSupport.proto_property, errs, need_convert)
+    return self
+end
+
+function THotUpgradeSupport:unpack(_)
+    return self.HotUpgradeSupport
+end
+
+MLogicFirmware.HotUpgradeSupport = THotUpgradeSupport
+
+---@class MLogicFirmware.HotUpgradeFailedProcess
+---@field HotUpgradeFailedProcess integer
+local THotUpgradeFailedProcess = {}
+THotUpgradeFailedProcess.__index = THotUpgradeFailedProcess
+THotUpgradeFailedProcess.group = {}
+
+local function THotUpgradeFailedProcess_from_obj(obj)
+    return setmetatable(obj, THotUpgradeFailedProcess)
+end
+
+function THotUpgradeFailedProcess.new(HotUpgradeFailedProcess)
+    return THotUpgradeFailedProcess_from_obj({HotUpgradeFailedProcess = HotUpgradeFailedProcess or 0})
+end
+---@param obj MLogicFirmware.HotUpgradeFailedProcess
+function THotUpgradeFailedProcess:init_from_obj(obj)
+    self.HotUpgradeFailedProcess = obj.HotUpgradeFailedProcess or 0
+end
+
+function THotUpgradeFailedProcess:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, THotUpgradeFailedProcess.group)
+end
+
+THotUpgradeFailedProcess.from_obj = THotUpgradeFailedProcess_from_obj
+
+THotUpgradeFailedProcess.proto_property = {'HotUpgradeFailedProcess'}
+
+THotUpgradeFailedProcess.default = {0}
+
+THotUpgradeFailedProcess.struct = {{name = 'HotUpgradeFailedProcess', is_array = false, struct = nil}}
+
+function THotUpgradeFailedProcess:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'HotUpgradeFailedProcess', self.HotUpgradeFailedProcess, 'uint8', false, errs,
+        need_convert)
+
+    THotUpgradeFailedProcess:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, THotUpgradeFailedProcess.proto_property, errs, need_convert)
+    return self
+end
+
+function THotUpgradeFailedProcess:unpack(_)
+    return self.HotUpgradeFailedProcess
+end
+
+MLogicFirmware.HotUpgradeFailedProcess = THotUpgradeFailedProcess
+
 ---@class MLogicFirmware.UpgradeGpioIndex
 ---@field UpgradeGpioIndex integer
 local TUpgradeGpioIndex = {}

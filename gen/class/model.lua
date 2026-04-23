@@ -4949,6 +4949,23 @@ local LogicFirmware = {
             ['baseType'] = 'U8',
             ['default'] = 255,
             ['validator'] = logic_firmware_class_types.UpgradeGpioIndex
+        },
+        ['HotUpgradeFailedProcess'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = logic_firmware_class_types.HotUpgradeFailedProcess
+        },
+        ['HotUpgradeSupport'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = logic_firmware_class_types.HotUpgradeSupport
+        },
+        ['PrepareHotUpgrade'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'String[]',
+            ['validator'] = logic_firmware_class_types.PrepareHotUpgrade
         }
     },
     ['default_props'] = {
@@ -4987,7 +5004,10 @@ local LogicFirmware = {
         ['ValidBeforeAction'] = 255,
         ['ValidBeforeActionStatus'] = 255,
         ['WriteSignalReg'] = 255,
-        ['UpgradeGpioIndex'] = 255
+        ['UpgradeGpioIndex'] = 255,
+        ['HotUpgradeFailedProcess'] = 0,
+        ['HotUpgradeSupport'] = 0,
+        ['PrepareHotUpgrade'] = logic_firmware_class_types.PrepareHotUpgrade.default[1]
     }
 }
 

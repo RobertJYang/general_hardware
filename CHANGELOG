@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.60] -2026-04-23
+LogicFirmware下新增私有属性
+
 ## [1.100.59] -2026-04-23
 新增支持无感升级的属性和对象
 
