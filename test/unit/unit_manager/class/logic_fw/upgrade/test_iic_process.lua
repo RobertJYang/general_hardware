@@ -132,9 +132,9 @@ function TestIICProcess:test_iic_upgrade_cpld_no_match_component()
     local cfg_list = {
         {
             name = 'Firmware',
-            uid = 200,  -- 不匹配的UID
+            uid = 200,
             check_fw_uid_exist = function(fw)
-                return false  -- 返回false，导致没有匹配的组件
+                return false
             end
         }
     }
@@ -143,12 +143,16 @@ function TestIICProcess:test_iic_upgrade_cpld_no_match_component()
     local firmware_type = 0
     local parameters = {}
 
-    local ret, is_need_valid = iic_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_id, firmware_type, parameters)
+    local upgrade_input = {
+        fw_list = fw_list,
+        cfg_list = cfg_list,
+        file_path = file_path
+    }
+    local ret, is_need_valid = iic_process:iic_upgrade_cpld(db, upgrade_input, system_id, firmware_type, parameters)
     lu.assertEquals(ret, defs.RET.MATCH_FAIL)
     lu.assertEquals(is_need_valid, false)
 end
 
--- 测试upgrade_component_cpld函数，待升级固件版本与当前版本一致，返回失败
 function TestIICProcess:test_iic_upgrade_cpld_same_version()
     local db = {}
     local system_id = 1
@@ -175,9 +179,14 @@ function TestIICProcess:test_iic_upgrade_cpld_same_version()
     local file_path = '/dev/shm/upgrade/Firmware'
     local firmware_type = 0
 
-    local ret, _ = iic_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_id, firmware_type,
+    local upgrade_input = {
+        fw_list = fw_list,
+        cfg_list = cfg_list,
+        file_path = file_path
+    }
+    local ret, _ = iic_process:iic_upgrade_cpld(db, upgrade_input, system_id, firmware_type,
         {ForceUpdate = 'false', Version = '1'})
-    lu.assertEquals(ret, defs.RET.SAME_VERSION)
+lu.assertEquals(ret, defs.RET.SAME_VERSION)
 end
 
 return TestIICProcess

@@ -21,7 +21,7 @@ local fw_mgmt_client = require 'general_hardware.client'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local cmn = require 'common'
 local fw_info_collector = require 'upgrade_subject.fw_info_collector'
-local comm_method = require 'unit_manager.class.logic_fw.comm_method'
+local comm_process = require 'unit_manager.class.logic_fw.upgrade.comm_process'
 
 local ret_ok <const> = 0
 local ret_err <const> = -1
@@ -227,9 +227,8 @@ function signal.upgrade_process_callback(ctx, system_id, firmware_type, file_pat
 end
 
 local function start_upgrade_single_host(system_id, firmware_type, valid_flag, parameters)
-    local ret
     local ok, error = pcall(function ()
-        ret = fw_upgrade.finish_upgrade(signal, system_id, firmware_type)
+        fw_upgrade.finish_upgrade(signal, system_id, firmware_type)
     end)
 
     if not ok then
@@ -238,7 +237,7 @@ local function start_upgrade_single_host(system_id, firmware_type, valid_flag, p
         valid_handle:remove_vaild_file_by_system_id(system_id, false)
         valid_handle:remove_vaild_file_by_system_id(system_id, true)
     end
-    if (valid_flag and not fw_upgrade.hot_upgrade) or (not ret and fw_upgrade.full_hot_valid) then
+    if valid_flag and not fw_upgrade.hot_upgrade then
         log:notice('[cpld] Register active action of reset AC')
         register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Ready', firmware_type)
     end
@@ -263,11 +262,12 @@ local function upgrade_single_host(system_id, firmware_type, power_state, parame
 
     -- 上电执行生效注册
     if valid_flag then
-        defs.UPGRADING_CPLD = 0
         register_fw_active_info(system_id, signal.db, parameters.FirmwareIndex, 'Idle', firmware_type)
-        fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret,
-            parameters)
     end
+
+    defs.UPGRADING_CPLD = 0
+    fw_mgmt_client:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, g_upgrade_ret,
+        parameters)
 end
 
 local function start_upgrade_all_host(system_id, firmware_type, system_id_list, parameters)
@@ -322,13 +322,24 @@ local function upgrade_all_host(system_id, firmware_type, power_state, parameter
         parameters)
 end
 
+local function get_power_state()
+    local power_state
+    -- multihost场景，获取整机电源状态
+    if fructl.is_multihost_type(signal.bus) then
+        power_state = fructl.get_chassis_power_status(signal.bus, 1)
+    else
+        power_state = fructl.get_power_status(signal.bus, 1)
+    end
+    return power_state
+end
+
 function signal.upgrade_finish_callback(ctx, system_id, firmware_type, parameters)
     log:notice("[cpld]Start the system[%s] %s upgrade finish phase", system_id, firmware_type)
     fw_mgmt_client:UpdateServiceUpdateServiceUpdateUpgradeStatus(context.new(),
         system_id, firmware_type, ret_ok, 90, 'Running', parameters)
 
     local ok, err = pcall(function()
-        local power_state = comm_method.get_power_state(signal.bus)
+        local power_state = get_power_state()
         if system_id == defs.ALL_SYSTEM_ID then
             upgrade_all_host(system_id, firmware_type, power_state, parameters)
         else
@@ -351,21 +362,6 @@ local function update_active_status(status)
     fw_mgmt_client:FirmwareActiveFirmwareActiveUpdateActiveStatus(context.new(), param)
 end
 
-local function set_smc_accessibility(logic_fw, smc_obj, accessibility, timeout)
-    if not smc_obj or not smc_obj['bmc.kepler.Chip'] then
-        log:notice('%s smc chip accessibility setting is not supported', logic_fw.device_name)
-        return
-    end
-    
-    local ok, error_msg = pcall(smc_obj['bmc.kepler.Chip'].SetAccessibility, smc_obj['bmc.kepler.Chip'], context.new(), accessibility, timeout)
-    if ok then
-        log:notice('set %s smc chip accessibility %s successfully', logic_fw.device_name, accessibility)
-    else
-        log:error('set %s smc chip accessibility %s failed, error: %s',
-            logic_fw.device_name, accessibility, error_msg)
-    end
-end
-
 local function set_all_smc_accessibility(system_id, all_logic_fw, accessibility, timeout)
     log:notice('enter set_all_smc_accessibility')
     if not all_logic_fw then
@@ -374,7 +370,7 @@ local function set_all_smc_accessibility(system_id, all_logic_fw, accessibility,
     end
     for _, v in pairs(all_logic_fw) do
         if system_id == defs.ALL_SYSTEM_ID or v.system_id == system_id then
-            set_smc_accessibility(v, v.smc_chip, accessibility, timeout)
+            comm_process.set_smc_accessibility(v, v.smc_chip, accessibility, timeout)
         end
     end
 end

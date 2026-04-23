@@ -11,13 +11,14 @@
 local log = require 'mc.logging'
 local context = require 'mc.context'
 local fw_mgmt_client = require 'general_hardware.client'
-local factory = require 'factory'
 local cmn = require 'common'
 local cfg = require 'unit_manager.class.logic_fw.upgrade.fw_cfgs'
 local process_handle = require 'unit_manager.class.logic_fw.upgrade.process'
 local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
 local iic_upgrade = require 'unit_manager.class.logic_fw.upgrade.iic_process'
+local hot_upgrade = require 'unit_manager.class.logic_fw.upgrade.hot_upgrade.hot_upgrade'
+local comm_process = require 'unit_manager.class.logic_fw.upgrade.comm_process'
 
 local fw_upgrade = {}
 local g_cpld_upgrade_list
@@ -44,11 +45,7 @@ local function check_hot_upgrade(cfg_list, index)
     if #cfg_list[index].hot_valid_list ~= 0 then
         fw_upgrade.hot_upgrade = true
         g_cpld_upgrade_list = cfg_list[index].hot_valid_list
-        if cfg_list[index].full_hot_valid == 1 then
-            fw_upgrade.full_hot_valid = true
-            log:notice("cpld supports full hot upgrade")
-        end
-        log:notice("cpld hot upgrade, upgrade list = %s, full hot flag = %s", cmn.join(g_cpld_upgrade_list, ", "), fw_upgrade.full_hot_valid)
+        log:notice("cpld hot upgrade, upgrade list = %s", cmn.join(g_cpld_upgrade_list, ", "))
         return defs.RET.OK
     end
     fw_upgrade.hot_upgrade = false
@@ -167,70 +164,112 @@ function fw_upgrade.prepare_upgrade(signal, system_id, firmware_type, cfg_path, 
         parameters)
 end
 
-function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path, parameters)
-    local ret, is_need_valid, ok
-    local index = get_firmware_index(signal, parameters)
-    if signal.upg_cfg_list[index].update_link and signal.upg_cfg_list[index].update_link == '1' then
-        log:notice('[CPLD] start i2c cpld upgrade')
-        ok, ret, is_need_valid = pcall(function()
-            return iic_upgrade:iic_upgrade_cpld(signal.db, signal.fw_list, signal.upg_cfg_list,
-                file_path, system_id, firmware_type, parameters)
-        end)
-        if not ok then
-            log:error('[CPLD] i2c upgrade failed, error:%s', ret)
-            ret = defs.RET.ERR
-        end
-    else
-        log:notice('[CPLD] start jtag cpld upgrade')
-        ok, ret, is_need_valid = pcall(function()
-            return process_handle:upgrade_component_cpld(signal.db, system_id, signal.fw_list,
-                signal.upg_cfg_list, file_path, g_cpld_upgrade_list, fw_upgrade.hot_upgrade, parameters, firmware_type)
-        end)
-        if not ok then
-            log:error('[CPLD] jtag upgrade failed, error:%s', ret)
-            ret = defs.RET.ERR
-        end
+local function process_upgrade_hot(signal, system_id, firmware_type, file_path, parameters)
+    log:notice('cpld supports full hot upgrade')
+    local upgrade_input = {
+        fw_list = signal.fw_list,
+        cfg_list = signal.upg_cfg_list,
+        upgrade_list = g_cpld_upgrade_list,
+        file_path = file_path,
+        hot_upgrade = fw_upgrade.hot_upgrade
+    }
+    local ok, ret, is_need_valid = pcall(function()
+        return hot_upgrade:hot_upgrade_process(signal.db, system_id, upgrade_input, parameters, firmware_type)
+    end)
+
+    if not ok then
+        log:error('[CPLD] full hot upgrade failed, error:%s', ret)
+        ret = defs.RET.ERR
     end
+
+    return ret, is_need_valid
+end
+
+local function process_upgrade_i2c(signal, system_id, firmware_type, file_path, parameters)
+    log:notice('[CPLD] start i2c cpld upgrade')
+    local upgrade_input = {
+        fw_list = signal.fw_list,
+        cfg_list = signal.upg_cfg_list,
+        file_path = file_path
+    }
+    local ok, ret, is_need_valid = pcall(function()
+        return iic_upgrade:iic_upgrade_cpld(signal.db, upgrade_input, system_id, firmware_type, parameters)
+    end)
+
+    if not ok then
+        log:error('[CPLD] i2c upgrade failed, error:%s', ret)
+        ret = defs.RET.ERR
+    end
+
+    return ret, is_need_valid
+end
+
+local function process_upgrade_jtag(signal, system_id, firmware_type, file_path, parameters)
+    log:notice('[CPLD] start jtag cpld upgrade')
+    local upgrade_input = {
+        fw_list = signal.fw_list,
+        cfg_list = signal.upg_cfg_list,
+        upgrade_list = g_cpld_upgrade_list,
+        file_path = file_path,
+        hot_upgrade = fw_upgrade.hot_upgrade
+    }
+    local ok, ret, is_need_valid = pcall(function()
+        return process_handle:upgrade_component_cpld(signal.db, system_id, upgrade_input, parameters, firmware_type)
+    end)
+
+    if not ok then
+        log:error('[CPLD] jtag upgrade failed, error:%s', ret)
+        ret = defs.RET.ERR
+    end
+
+    return ret, is_need_valid
+end
+
+local function process_upgrade_finish(result, is_need_valid, system_id, firmware_type, parameters)
     -- 升级失败清CPLD升级标记
-    if ret ~= defs.RET.OK then
+    if result ~= defs.RET.OK then
         fw_upgrade.hot_upgrade = false
         defs.UPGRADING_CPLD = 0
     end
     -- 如果至少有一个cpld升级成功，说明需要生效，process阶段不能返回失败，否则无法进入finish阶段的生效流程
     -- 如果至少有一个cpld升级失败，需要给用户返回升级失败，在finish阶段整合process阶段的结果
     fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type,
-        is_need_valid and defs.RET.OK or ret, parameters)
-    return ret
+        is_need_valid and defs.RET.OK or result, parameters)
+    return result
 end
 
-local function finish_hot_upgrade(signal, system_id, full_hot_valid)
-    local manager = factory.get_obj("unit_manager")
-    local ret = valid_handle.cpld_hot_valid(system_id, signal, full_hot_valid)
-    for _, v in pairs(manager.cpu_boards) do
-        if v:get_system_id() == system_id then
-            v:task_update_logic_version()
-        end
+function fw_upgrade.process_upgrade(signal, system_id, firmware_type, file_path, parameters)
+    local result, is_need_valid
+    local index = get_firmware_index(signal, parameters)
+
+    -- 全新无感升级
+    if signal.upg_cfg_list[index].hot_valid_type and signal.upg_cfg_list[index].hot_valid_type ~= 0 then
+        result, is_need_valid = process_upgrade_hot(signal, system_id, firmware_type, file_path, parameters)
+        return process_upgrade_finish(result, is_need_valid, system_id, firmware_type, parameters)
     end
-    for _, v in pairs(manager.exp_boards) do
-        if v:get_system_id() == system_id then
-            v:task_update_logic_version()
-        end
+
+    -- i2c升级
+    if signal.upg_cfg_list[index].update_link and signal.upg_cfg_list[index].update_link == '1' then
+        result, is_need_valid = process_upgrade_i2c(signal, system_id, firmware_type, file_path, parameters)
+        return process_upgrade_finish(result, is_need_valid, system_id, firmware_type, parameters)
     end
-    if manager.logic_fw and type(manager.logic_fw) == "table" then
-        for _, v in pairs(manager.logic_fw) do
-            if v.system_id == system_id then
-                v:check_update_ver()
-            end
-        end
-    end
-    return ret
+
+    -- jtag升级
+    result, is_need_valid = process_upgrade_jtag(signal, system_id, firmware_type, file_path, parameters)
+    return process_upgrade_finish(result, is_need_valid, system_id, firmware_type, parameters)
+end
+
+local function finish_hot_upgrade(signal, system_id)
+    valid_handle.cpld_hot_valid(system_id, signal)
+    comm_process.update_logic_version(system_id)
+    return true
 end
 
 function fw_upgrade.finish_upgrade(signal, system_id, firmware_type)
     log:notice('[cpld] finish upgrade system_id[%s] firmware_type[%s]', system_id, firmware_type)
     -- 无感升级需要拉低管脚复位cpld
     if fw_upgrade.hot_upgrade then
-        return finish_hot_upgrade(signal, system_id, fw_upgrade.full_hot_valid)
+        return finish_hot_upgrade(signal, system_id)
     end
     -- 生效期间禁止其它CPLD进行升级
     fw_upgrade.cpld_valid = true

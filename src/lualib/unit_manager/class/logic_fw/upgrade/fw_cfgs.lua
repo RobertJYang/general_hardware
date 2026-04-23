@@ -31,7 +31,6 @@ function cfg.new(obj, group_name)
         end
     end
     local hot_list = {}
-    local full_hot_valid_flag = tonumber(obj.HotValidType) or 0
     for w in string.gmatch(obj.HotValidList or "", "%d+") do
         idx = tonumber(w)
         if idx > 0 and idx <= chip_num then
@@ -51,8 +50,8 @@ function cfg.new(obj, group_name)
         chip_num = chip_num, -- CPLD的的芯片数目，非标字段可能为空
         cold_valid_list = cold_list, -- 冷升级CPLD芯片列表
         hot_valid_list = hot_list, -- 无感升级CPLD芯片列表
-        full_hot_valid = full_hot_valid_flag, -- 完全无感升级标志位
         update_link = obj.UpdateLink,
+        hot_valid_type = obj.HotValidType,
         file_type = obj.UpdateFileType or 'vme' -- 默认vme格式
     }, cfg)
 end

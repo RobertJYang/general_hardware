@@ -20,16 +20,6 @@ local ctx = require 'mc.context'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local FRUCTL_LOCK_TIME<const> = 300
 local factory = require 'factory'
-local client = require 'general_hardware.client'
-local comm_method = require 'unit_manager.class.logic_fw.comm_method'
-
-local FLASH_WRITE_COMPLETED <const> = 1
-local DEFAULT_STATUS <const> = 255
-local RETRY_TIMES <const> = 3
-local TIMEOUT_SECONDS <const> = 300
-local SMBIOS_WRITE_PREPARE <const> = 0
-local SMBIOS_WRITE_DATA <const> = 1
-local SMBIOS_STATUS_PROPERTY <const> = "SmBiosStatus"
 
 local valid = {}
 
@@ -49,24 +39,6 @@ function valid:init_valid_file(logic_fw, chip_index, source_file, file_type, hot
         return
     end
     local target_path = string.format('%s/valid_%s_%x_%s.%s',
-                                      file_dir,
-                                      logic_fw.uid, chip_index, logic_fw.system_id, file_type)
-    utils.copy_file(source_file, target_path)
-end
-
-function valid:init_bypass_file(logic_fw, chip_index, source_file, file_type)
-    if string.find(logic_fw.csr.Name, 'FPGA') then
-        return
-    end
-    local file_dir = defs.HOT_UPGRADE_CPLD_VALID_FILE_DIR
-    if not vos.get_file_accessible(file_dir) then
-        utils.mkdir_with_parents(file_dir, utils.S_IRUSR | utils.S_IWUSR | utils.S_IXUSR | utils.S_IRGRP)
-    end
-    if not logic_fw.system_id or not logic_fw.uid then
-        log:error('[cpld]unsupport firmware: system_id or uid not exist')
-        return
-    end
-    local target_path = string.format('%s/bypass_%s_%x_%s.%s',
                                       file_dir,
                                       logic_fw.uid, chip_index, logic_fw.system_id, file_type)
     utils.copy_file(source_file, target_path)
@@ -158,9 +130,6 @@ function valid:get_valid_file_list(system_id, hot_upgrade)
         table.insert(valid_list, file_info)
         ::continue::
     end
-    table.sort(valid_list, function(a, b)
-        return a.chip_index < b.chip_index
-    end)
     return valid_list
 end
 
@@ -279,86 +248,15 @@ local function lock_until_success(bus, sys_id, time, reason)
     end
 end
 
-local function hot_valid(valid_files, system_id, signal, full_hot_valid_flag)
+function valid.cpld_hot_valid(system_id, signal)
+    local valid_files = valid:get_valid_file_list(system_id, true)
     local valid_fw = {}
     for _, file in ipairs(valid_files) do
         make_cpld_upg_valid(system_id, signal.fw_list, file, valid_fw)
-        if full_hot_valid_flag then
-            -- 每生效1个文件等待10ms
-            skynet.sleep(1)
-        else
-            -- 每生效1个文件等待500ms
-            skynet.sleep(50)
-        end
+        -- 每生效1个文件等待500ms
+        skynet.sleep(50)
         utils.remove_file(file.path)
     end
-end
-
-local function full_hot_valid_prepare(valid_files, fw_list, system_id)
-    local ret = false
-    for index, file in ipairs(valid_files) do
-        for _, fw in ipairs(fw_list) do
-            for index = 1, RETRY_TIMES do
-                if fw.system_id ~= system_id or fw.uid ~= file.uid then
-                    break
-                end
-                local ok, err = pcall(function ()
-                    fw.csr.ValidBeforeAction = FLASH_WRITE_COMPLETED
-                end)
-                if fw.csr.ValidBeforeActionStatus == DEFAULT_STATUS then
-                    break
-                end
-                skynet.sleep(2)
-                if ok and (fw.csr.ValidBeforeActionStatus == FLASH_WRITE_COMPLETED) then
-                    ret = true
-                    break
-                elseif ok then
-                    log:error('Fail to enable cpld[%s] data persistence, retry time:%s', fw.name, index)
-                else
-                    log:error('Fail to enable cpld[%s] data persistence, retry time:%s, err:%s', fw.name, index, err)
-                end
-            end
-        end
-    end
-    return ret
-end
-
-local function check_bios_is_starting()
-    local post_flag = false
-    client:ForeachSmBiosObjects(function (obj)
-        if (obj[SMBIOS_STATUS_PROPERTY] == SMBIOS_WRITE_PREPARE) or (obj[SMBIOS_STATUS_PROPERTY] == SMBIOS_WRITE_DATA) then
-            post_flag = true
-        end
-    end)
-    if post_flag then
-        return false
-    end
-    return true
-end
-
-function valid.cpld_hot_valid(system_id, signal, full_hot_valid_flag)
-    local valid_files = valid:get_valid_file_list(system_id, true)
-    if full_hot_valid_flag then
-        local wait_time_second = 0
-        log:notice('checking whether the system is in the post state')
-        while wait_time_second < TIMEOUT_SECONDS do
-            wait_time_second = wait_time_second + 1
-            skynet.sleep(100)
-            if check_bios_is_starting() then
-                break
-            end
-        end
-        log:notice('start to enable cpld data persistence')
-        local ret = full_hot_valid_prepare(valid_files, signal.fw_list, system_id)
-        if (not ret) and (comm_method.get_power_state(signal.bus) ~= 'OFF') then
-            log:notice('hot valid failed')
-            valid:remove_vaild_file_by_system_id(system_id, true)
-            return ret
-        end
-    end
-    log:notice('start to write valid files')
-    hot_valid(valid_files, system_id, signal, full_hot_valid_flag)
-    return true
 end
 
 function valid.cpld_valid_task(signal, system_id)

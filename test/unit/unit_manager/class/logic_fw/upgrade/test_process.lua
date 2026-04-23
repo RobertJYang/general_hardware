@@ -74,9 +74,12 @@ function TestProcess:setupClass()
     end
 
     vos.get_file_accessible = function(file_path)
-        if file_path ~= '/dev/mtd0' then
-            return 0
+        if file_path == '/dev/mtd0' then
+            return nil
+        elseif string.find(file_path, '/dev/shm/upgrade/') then
+            return 1
         end
+        return 0
     end
 
     spi_flash.insmod_driver = function(driver_name, mhz, device_name, client, insmod_cb)
@@ -442,24 +445,31 @@ function TestProcess:test_upgrade_component_cpld_no_match_component()
     local cfg_list = {
         {
             name = 'Firmware1',
-            uid = 200,  -- 不匹配的UID
+            uid = 200,
             check_fw_uid_exist = function(fw)
-                return false  -- 返回false，导致没有匹配的组件
+                return false
             end,
             file_type = 'vme',
-            chip_num = 1
+            chip_num = 1,
+            supplier_mode = 1
         }
     }
     local file_path = '/dev/shm/upgrade/Firmware1'
     local upgrade_list = {1}
     local hot_upgrade = false
 
-    local ret, is_need_valid = process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade)
+    local upgrade_input = {
+        fw_list = fw_list,
+        cfg_list = cfg_list,
+        file_path = file_path,
+        upgrade_list = upgrade_list,
+        hot_upgrade = hot_upgrade
+    }
+    local ret, is_need_valid = process:upgrade_component_cpld(db, system_id, upgrade_input, {}, 'CPLD')
     lu.assertEquals(ret, defs.RET.MATCH_FAIL)
     lu.assertEquals(is_need_valid, false)
 end
 
--- 测试upgrade_component_cpld函数，待升级固件版本与当前版本一致，返回失败
 function TestProcess:test_upgrade_component_cpld_same_version()
     local db = {}
     local system_id = 1
@@ -486,16 +496,23 @@ function TestProcess:test_upgrade_component_cpld_same_version()
                 return true
             end,
             file_type = 'vme',
-            chip_num = 1
+            chip_num = 1,
+            supplier_mode = 1
         }
     }
     local file_path = '/dev/shm/upgrade/Firmware1'
     local upgrade_list = {1}
     local hot_upgrade = false
 
-    local ret, _ = process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade,
-        {ForceUpdate = 'false', Version = '1'})
-    lu.assertEquals(ret, defs.RET.SAME_VERSION)
+    local upgrade_input = {
+        fw_list = fw_list,
+        cfg_list = cfg_list,
+        file_path = file_path,
+        upgrade_list = upgrade_list,
+        hot_upgrade = hot_upgrade
+    }
+    local ret, _ = process:upgrade_component_cpld(db, system_id, upgrade_input, {ForceUpdate = 'false', Version = '1'}, 'CPLD')
+lu.assertEquals(ret, defs.RET.SAME_VERSION)
 end
 
 function TestProcess:test_upgrade_bcu_cpld_single3_fail()

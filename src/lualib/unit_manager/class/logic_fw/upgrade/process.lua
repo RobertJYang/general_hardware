@@ -25,69 +25,16 @@ local _, file_sec = pcall(require, 'utils.file')
 local _, mtd_api = pcall(require, 'mtd.drv')
 local _, spi_flash = pcall(require, 'libmgmt_protocol.bios.infrastructure.spi_flash')
 local fw_info_collector = require 'upgrade_subject.fw_info_collector'
+local comm_process = require 'unit_manager.class.logic_fw.upgrade.comm_process'
 
 local MAX_CPLD_UPDATE_FILE_NUM = 32 -- 8家厂商，4片为例
 local process = {}
 
 local g_success_list = {}
 
-local function get_applicable_component_fw(system_id, cfg, component_fw_list)
-    local update_obj_list = {}
-    if not cfg.uid then
-        log:error('unsupport firmware: uid not exist')
-        return update_obj_list
-    end
-    -- 比较所有组件的UId是否跟该升级包支持的UId匹配
-    for _, fw in ipairs(component_fw_list) do
-        if (system_id == defs.ALL_SYSTEM_ID or system_id == fw.system_id) and
-            cfg:check_fw_uid_exist(fw) then
-            log:notice('cpld fw matched, system_id = %s, fw.uid = %s, fw.csr.Name = %s',
-                system_id, fw.uid, fw.csr.Name)
-            table.insert(update_obj_list, fw)
-        end
-    end
-    return update_obj_list
-end
 
--- 加载cpld,将升级文件拷贝到cpld flash中
-local function load_cpld_single(obj_fw, upg_file, file_type)
-    local CPLD_UPGRADE_LOAD_MODE = 0
-    local file_name_len = #upg_file
-    local MAX_CPLD_LEN = 0x300000 -- 驱动限制为3M
-    local file_len = vos.get_file_length(upg_file)
-    if (file_len > MAX_CPLD_LEN or file_len <= 0) and file_type ~= 'svf' then
-        log:error('file len:0x%x(Max:0x%x) invalid!', file_len, MAX_CPLD_LEN)
-        return defs.RET.ERR
-    end
-    log:notice('load file[0x%x]', file_len)
-    local upg_info = {
-        mode = CPLD_UPGRADE_LOAD_MODE,
-        product_id = 0,
-        board_id = 0,
-        pcb = 0x43, -- V2中用字符C赋值，这里直接用ascii码0x43表示
-        component_id = 0, -- V3采用CSR配置每一种JTAG链路模式，不用再进行链路选择，cid默认填0
-        file_type = file_type,
-        filename_len = file_name_len,
-        filename = upg_file
-    }
-    -- 按照V2 CPLD_UPG_FILE_S结构体小端对齐封装
-    -- V2的CPLD_UPG_FILE_S结构体设计未考虑字节序对齐，mode需要修改为4字节
-    local CPLD_UPG_FILE_DESC = string.format(
-                                   '<<mode:4/unit:8, product_id:4/little-unit:8, ' ..
-                                       'board_id:4/little-unit:8, ' ..
-                                       'pcb:4/little-unit:8, component_id:4/little-unit:8, ' ..
-                                       'file_type:3/string, filename_len:4/little-unit:8, filename:%d/binary>>',
-                                       file_name_len)
-    local info = bs.new(CPLD_UPG_FILE_DESC):pack(upg_info)
-    local ok, error = pcall(obj_fw.update_chip.Write, obj_fw.update_chip,
-                            require'mc.context'.new(), 0, info)
-    if not ok then
-        log:error('[cpld]block_write fail:%s', error)
-        return defs.RET.ERR
-    end
-    log:notice('[cpld]%s update success!', upg_file)
-    return defs.RET.OK
-end
+
+
 
 local function get_upg_valid_file_cnt(file_path, file_type)
     local valid_vme_path
@@ -127,14 +74,18 @@ local function load_cpld_with_chip_id(logic_fw, cpld_info, upg_cfg, file_path, u
         -- cpld升级文件均为vme
         valid_vme_path = string.format('%svalid%02d.%s', file_path, file_id, upg_cfg.file_type)
         cpld_vme_path = string.format('%scpld%02d.%s', file_path, file_id, upg_cfg.file_type)
-        bypass_vme_path = string.format('%sbypass%02d.%s', file_path, file_id, upg_cfg.file_type)
         if vos.get_file_accessible(valid_vme_path) and
             vos.get_file_accessible(cpld_vme_path) then
             log:notice('[cpld]update file id:%s', file_id)
-            if load_cpld_single(logic_fw, cpld_vme_path, upg_cfg.file_type) == defs.RET.OK then
+            if comm_process.load_cpld_single(logic_fw, cpld_vme_path, upg_cfg.file_type) == defs.RET.OK then
                 -- 保存valid文件
-                valid:init_valid_file(logic_fw, i, valid_vme_path, upg_cfg.file_type, hot_upgrade)
-                valid:init_bypass_file(logic_fw, i, bypass_vme_path, upg_cfg.file_type)
+                -- 如果升级包为无感升级包，且当前CPLD逻辑为不支持无感升级，说明是从有感升级CPLD首次升级至无感CPLD，不能通过写valid文件的方式生效，必须AC
+                if (upg_cfg.hot_valid_type and upg_cfg.hot_valid_type ~= 0) and
+                   (not logic_fw.csr.HotUpgradeSupport or logic_fw.csr.HotUpgradeSupport ~= 1) then
+                    log:notice('first hot upgrade cpld, no valid file')
+                else
+                    valid:init_valid_file(logic_fw, i, valid_vme_path, upg_cfg.file_type, hot_upgrade)
+                end
                 success_times = success_times + 1
                 table.insert(g_success_list, i)
             end
@@ -165,13 +116,11 @@ local function load_cpld_with_file_nums(logic_fw, cfg, file_path)
     for i = 1, MAX_CPLD_UPDATE_FILE_NUM do
         valid_vme_path = string.format('%svalid%02d.%s', file_path, i, cfg.file_type)
         cpld_vme_path = string.format('%scpld%02d.%s', file_path, i, cfg.file_type)
-        bypass_vme_path = string.format('%sbypass%02d.%s', file_path, i, cfg.file_type)
         if vos.get_file_accessible(valid_vme_path) and
             vos.get_file_accessible(cpld_vme_path) then
-            if load_cpld_single(logic_fw, cpld_vme_path, cfg.file_type) == defs.RET.OK then
+            if comm_process.load_cpld_single(logic_fw, cpld_vme_path, cfg.file_type) == defs.RET.OK then
                 -- 保存valid文件
                 valid:init_valid_file(logic_fw, i, valid_vme_path, cfg.file_type)
-                valid:init_bypass_file(logic_fw, i, bypass_vme_path, cfg.file_type)
                 success_times = success_times + 1
                 table.insert(g_success_list, i)
             end
@@ -202,10 +151,9 @@ local function load_cpld(logic_fw, cfg, file_path, upgrade_list, hot_upgrade)
     if cfg.supplier_mode <= defs.CPLD_SUPPLIER_MODE.SINGLE then
         log:notice('[cpld]_____load_cpld_single_____')
         -- 单一厂商固件包归一
-        local ret = load_cpld_single(logic_fw, file_path .. 'cpld.' .. cfg.file_type, cfg.file_type)
+        local ret = comm_process.load_cpld_single(logic_fw, file_path .. 'cpld.' .. cfg.file_type, cfg.file_type)
         if ret == defs.RET.OK then
             valid:init_valid_file(logic_fw, 1, file_path .. 'valid.' .. cfg.file_type, cfg.file_type)
-            valid:init_bypass_file(logic_fw, 1, file_path .. 'bypass.' .. cfg.file_type, cfg.file_type)
         end
         return ret
     else
@@ -361,7 +309,7 @@ function process:find_fpga_fw_with_uid(fpga_signal, fw_name)
         if cfg.name ~= fw_name then -- 找到与文件名匹配的cfg节点
             goto continue
         end
-        local component_fw_list = get_applicable_component_fw(1, cfg, fpga_signal.fw_list) -- 通过uid找到组件
+        local component_fw_list = comm_process.get_applicable_component_fw(1, cfg, fpga_signal.fw_list) -- 通过uid找到组件
         if #component_fw_list == 0 then
             error(string.format('no match component: firmware uid = %s', cfg.uid))
         end
@@ -450,65 +398,22 @@ function process:upgrade_fpga_by_flash(fpga_signal, file_path)
     return defs.RET.OK
 end
 
-function process:upgrade_component_cpld(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade, parameters, firmware_type)
-    -- 输入路径/dev/shm/upgrade/Firmware
-    local release_path, fw_name = self:extract_upgrade_file(file_path) --加载升级文件
-    local one_fw_ret
-    local final_ret = defs.RET.OK
-    local is_need_valid = false
-    local upgrade_flag = false
-    for _, cfg in ipairs(cfg_list) do
-        if cfg.name ~= fw_name then
-            goto continue
+function process:upgrade_component_cpld(db, system_id, upgrade_input, parameters, firmware_type)
+    local upgrade_handler = function(fw, cfg, release_path, params)
+        fw:switch_to_firmware_route()
+        g_success_list = {}
+        local one_fw_ret = load_cpld_with_lock(fw, cfg, release_path, upgrade_input.upgrade_list, upgrade_input.hot_upgrade)
+        self:record_logic_upgrade_running_log(fw.name, cfg, upgrade_input.upgrade_list, one_fw_ret)
+        local is_need_valid = false
+        if one_fw_ret == defs.RET.OK and not upgrade_input.hot_upgrade and not string.find(fw.csr.Name, 'FPGA') then
+            fw_info_collector:insert_fw_info(firmware_type, fw.component_id, fw.component_id_ex, fw.uid)
+            valid_handle:set_validating_flag(db, fw.system_id, 1)
+            is_need_valid = true
         end
-        -- 找到与文件名匹配cfg的节点
-        -- 通过Uid找到适用的组件对象
-        local component_fw_list = get_applicable_component_fw(system_id, cfg, fw_list)
-        if #component_fw_list == 0 then
-            log:error('no match component: firmware uid = %s', cfg.uid)
-            return defs.RET.MATCH_FAIL, is_need_valid
-        end
-        -- uid适用情况下，解压在与Firmware同级文件夹
-        utils.secure_tar_unzip(
-            file_path,
-            release_path,
-            0x6400000, -- 最大解压限制100M
-            1024
-        )
-        log:notice('[cpld]get cpld packages successful')
-        for _, fw in ipairs(component_fw_list) do
-            if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == fw.version then
-                -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
-                log:warn('fw %s version is already %s', fw.name, fw.version)
-                goto upgrade_continue
-            end
-            upgrade_flag = true
-            fw:switch_to_firmware_route()
-            -- 启动升级
-            g_success_list = {}
-            one_fw_ret = load_cpld_with_lock(fw, cfg, release_path, upgrade_list, hot_upgrade)
-            self:record_logic_upgrade_running_log(fw.name, cfg, upgrade_list, one_fw_ret)
-            if one_fw_ret ~= defs.RET.OK then
-                final_ret = one_fw_ret
-            end
-            -- 设置生效标志
-            if one_fw_ret == defs.RET.OK and not hot_upgrade and not string.find(fw.csr.Name, 'FPGA') then
-                fw_info_collector:insert_fw_info(firmware_type, fw.component_id, fw.component_id_ex, fw.uid)
-                valid_handle:set_validating_flag(db, fw.system_id, 1)
-                is_need_valid = true
-            end
-            fw:switch_to_default_route()
-            ::upgrade_continue::
-        end
-        -- 目前框架一次只发一个Firmware，使用完就可以退出了
-        break
-        ::continue::
+        fw:switch_to_default_route()
+        return one_fw_ret, is_need_valid
     end
-    if not upgrade_flag then
-        -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
-        final_ret = defs.RET.SAME_VERSION
-    end
-    return final_ret, is_need_valid
+    return comm_process.upgrade_logic_fw(system_id, upgrade_input, upgrade_handler, parameters)
 end
 
 return process

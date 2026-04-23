@@ -344,7 +344,10 @@ function fw_info.new(csr, pos, bus, device_name, node_id)
         valid_mode = csr.ValidMode,
         valid_condition = csr.ValidCondition,
         sub_component_sku = csr.SubComponentSku,
-        valid_access_forbidden = csr.ValidAccessForbidden
+        valid_access_forbidden = csr.ValidAccessForbidden,
+        upgrade_gpio_index = csr.UpgradeGpioIndex,
+        hot_upgrade_failed_process = csr.HotUpgradeFailedProcess,
+        prepare_hot_upgrade = csr.PrepareHotUpgrade
     }, fw_info)
 end
 

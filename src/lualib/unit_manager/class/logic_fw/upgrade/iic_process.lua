@@ -20,6 +20,7 @@ local file_sec = require 'utils.file'
 local valid_handle = require 'unit_manager.class.logic_fw.upgrade.valid'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
 local fw_info_collector = require 'upgrade_subject.fw_info_collector'
+local comm_process = require 'unit_manager.class.logic_fw.upgrade.comm_process'
 
 local I2C_SET_SPI = 0x01
 local I2C_UPGRADE_CMD = 0x02
@@ -36,22 +37,6 @@ local MANUFACTURE <const> = {
 local I2C_UPGRADE_MODE <const> = 3
 
 local i2c_process = {}
-
-local function get_applicable_component_fw(system_id, cfg, component_fw_list)
-    local update_obj_list = {}
-    if not cfg.uid then
-        log:error('unsupport firmware: uid not exist')
-        return update_obj_list
-    end
-    -- 比较所有组件的UId是否跟该升级包支持的UId匹配
-    for _, fw in ipairs(component_fw_list) do
-        if (system_id == defs.ALL_SYSTEM_ID or system_id == fw.system_id) and
-            cfg:check_fw_uid_exist(fw) then
-            table.insert(update_obj_list, fw)
-        end
-    end
-    return update_obj_list
-end
 
 local function retry_chip_write(wait, retries, chip, cmd, data)
     local ok = false
@@ -209,6 +194,7 @@ local function upgrade_cpld_pango(chip, upg_file_path)
     -- 休眠寄存器
     set_flash_state(chip, 0)
     wake, busy =  read_state(chip)
+    log:notice('[CPLD]after sleep chip: wake chip:%s, busy:%s', wake, busy)
     --写去使能
     set_bypass(chip, 1)
     return defs.RET.OK
@@ -231,6 +217,9 @@ function i2c_process.i2c_load_cpld(fw, release_path, system_id, firmware_type, p
     ok, manufacture, sku_id = pcall(function ()
         return smc_itf:get_cpld_manufature()
     end)
+    if not ok then
+        log:error('[CPLD]get_cpld_manufature fail, err: %s', manufacture)
+    end
 
     -- 解决老cpld版本兼容性问题，避免cpld不支持get_cpld_manufature获取sku_id能力导致升级失败
     if fw.sub_component_sku and fw.sub_component_sku ~= 255 then -- SubComponentSku默认值为255
@@ -274,72 +263,22 @@ local function check_and_upgrade(fw, release_path, system_id, firmware_type, par
     return defs.RET.ERR
 end
 
-function i2c_process:iic_upgrade_cpld(db, fw_list, cfg_list, file_path, system_id, firmware_type, parameters)
-    if not fw_list or not cfg_list then
-        log:error('firmware or cfg not exist')
-        return defs.RET.ERR, false
-    end
-    if (not file_path) or (not vos.get_file_accessible(file_path)) then
-        log:error('error file_path')
-        return defs.RET.ERR, false
-    end
-    -- 输入路径/dev/shm/upgrade/Firmware
-    local s, e = string.find(file_path, '/.+/')
-    local release_path = string.sub(file_path, s, e) -- 提取路径/dev/shm/upgrade/
-    local fw_name = string.sub(file_path, e + 1, string.len(file_path)) -- 提取文件名Firmware
-    local one_fw_ret = defs.RET.OK
-    local final_ret = defs.RET.OK
-    local is_need_valid = false
-    local upgrade_flag = false
-    for _, cfg in ipairs(cfg_list) do
-        -- 找到与文件名匹配cfg的节点
-        if cfg.name ~= fw_name then
-            goto continue
+function i2c_process:iic_upgrade_cpld(db, upgrade_input, system_id, firmware_type, parameters)
+    local upgrade_handler = function(fw, cfg, release_path, params)
+        local one_fw_ret = check_and_upgrade(fw, release_path, system_id, firmware_type, parameters)
+        local is_need_valid = false
+        if one_fw_ret == defs.RET.OK then
+            log:running(log.RLOG_INFO, 'Upgrade %s Firmware successfully', fw.name)
+            valid_handle:set_validating_flag(db, fw.system_id, 1)
+            is_need_valid = true
+            fw_info_collector:insert_fw_info(firmware_type, fw.component_id, fw.component_id_ex, fw.uid)
         end
-        -- 通过Uid找到适用的组件对象
-        local component_fw_list = get_applicable_component_fw(system_id, cfg, fw_list)
-        if #component_fw_list == 0 then
-            log:error('no match component: firmware uid = %s', cfg.uid)
-            return defs.RET.MATCH_FAIL, is_need_valid
+        if one_fw_ret == defs.RET.ERR then
+            log:running(log.RLOG_ERROR, 'Upgrade %s Firmware failed', fw.name)
         end
-        -- uid适用情况下，解压在与Firmware同级文件夹
-        utils.secure_tar_unzip(
-            file_path,
-            release_path,
-            0x6400000, -- 最大解压限制100M
-            1024
-        )
-        log:notice('[cpld]get cpld packages successful')
-        for _, fw in ipairs(component_fw_list) do
-            if parameters.ForceUpdate and parameters.ForceUpdate == 'false' and parameters.Version == fw.version then
-                -- 如果入参有ForceUpdate参数为false，且版本号和待升级的固件版本号一致，则不执行升级动作，直接判断下一个固件
-                log:warn('fw %s version is already %s', fw.name, fw.version)
-                goto upgrade_continue
-            end
-            upgrade_flag = true
-            one_fw_ret = check_and_upgrade(fw, release_path, system_id, firmware_type, parameters)
-            -- 设置生效标志
-            if one_fw_ret == defs.RET.OK then
-                log:running(log.RLOG_INFO, 'Upgrade %s Firmware successfully', fw.name)
-                valid_handle:set_validating_flag(db, fw.system_id, 1)
-                is_need_valid = true
-                fw_info_collector:insert_fw_info(firmware_type, fw.component_id, fw.component_id_ex, fw.uid)
-            end
-            if one_fw_ret == defs.RET.ERR then
-                log:running(log.RLOG_ERROR, 'Upgrade %s Firmware failed', fw.name)
-                final_ret = one_fw_ret
-            end
-            ::upgrade_continue::
-        end
-        -- 目前框架一次只发一个Firmware，使用完就可以退出了
-        break
-        ::continue::
+        return one_fw_ret, is_need_valid
     end
-    if not upgrade_flag then
-        -- 所有待升级固件都因为版本号一致而未升级，不能返回OK
-        final_ret = defs.RET.SAME_VERSION
-    end
-    return final_ret, is_need_valid
+    return comm_process.upgrade_logic_fw(system_id, upgrade_input, upgrade_handler, parameters)
 end
 
 return i2c_process
