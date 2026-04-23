@@ -2865,6 +2865,29 @@
                 "baseType": "U8",
                 "description": "cpld无感升级过程中使用的专用GPIO",
                 "default": 255
+            },
+            "HotUpgradeFailedProcess": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "cpld无感升级失败后的处理方法。0：报错返回失败；1：回退至冷升级场景重新进行升级操作；其他值：报错返回失败",
+                "default": 0
+            },
+            "HotUpgradeSupport": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "U8",
+                "description": "关联cpld寄存器，用于判断cpld逻辑是否支持无感升级。0：不支持，1：支持",
+                "default": 0
+            },
+            "PrepareHotUpgrade": {
+                "usage": [
+                    "CSR"
+                ],
+                "baseType": "String[]",
+                "description": "cpld无感升级需要的前置处理，数组每个内容为一个需要的前置处理项。WaitBiosStart：等待bios启动完成"
             }
         }
     },
