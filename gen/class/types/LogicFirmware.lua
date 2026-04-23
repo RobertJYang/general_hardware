@@ -12,6 +12,191 @@ local utils = require 'mc.utils'
 
 local MLogicFirmware = {}
 
+---@class MLogicFirmware.UpgradeGpioIndex
+---@field UpgradeGpioIndex integer
+local TUpgradeGpioIndex = {}
+TUpgradeGpioIndex.__index = TUpgradeGpioIndex
+TUpgradeGpioIndex.group = {}
+
+local function TUpgradeGpioIndex_from_obj(obj)
+    return setmetatable(obj, TUpgradeGpioIndex)
+end
+
+function TUpgradeGpioIndex.new(UpgradeGpioIndex)
+    return TUpgradeGpioIndex_from_obj({UpgradeGpioIndex = UpgradeGpioIndex or 255})
+end
+---@param obj MLogicFirmware.UpgradeGpioIndex
+function TUpgradeGpioIndex:init_from_obj(obj)
+    self.UpgradeGpioIndex = obj.UpgradeGpioIndex or 255
+end
+
+function TUpgradeGpioIndex:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TUpgradeGpioIndex.group)
+end
+
+TUpgradeGpioIndex.from_obj = TUpgradeGpioIndex_from_obj
+
+TUpgradeGpioIndex.proto_property = {'UpgradeGpioIndex'}
+
+TUpgradeGpioIndex.default = {0}
+
+TUpgradeGpioIndex.struct = {{name = 'UpgradeGpioIndex', is_array = false, struct = nil}}
+
+function TUpgradeGpioIndex:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'UpgradeGpioIndex', self.UpgradeGpioIndex, 'uint8', false, errs, need_convert)
+
+    TUpgradeGpioIndex:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TUpgradeGpioIndex.proto_property, errs, need_convert)
+    return self
+end
+
+function TUpgradeGpioIndex:unpack(_)
+    return self.UpgradeGpioIndex
+end
+
+MLogicFirmware.UpgradeGpioIndex = TUpgradeGpioIndex
+
+---@class MLogicFirmware.WriteSignalReg
+---@field WriteSignalReg integer
+local TWriteSignalReg = {}
+TWriteSignalReg.__index = TWriteSignalReg
+TWriteSignalReg.group = {}
+
+local function TWriteSignalReg_from_obj(obj)
+    return setmetatable(obj, TWriteSignalReg)
+end
+
+function TWriteSignalReg.new(WriteSignalReg)
+    return TWriteSignalReg_from_obj({WriteSignalReg = WriteSignalReg or 255})
+end
+---@param obj MLogicFirmware.WriteSignalReg
+function TWriteSignalReg:init_from_obj(obj)
+    self.WriteSignalReg = obj.WriteSignalReg or 255
+end
+
+function TWriteSignalReg:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TWriteSignalReg.group)
+end
+
+TWriteSignalReg.from_obj = TWriteSignalReg_from_obj
+
+TWriteSignalReg.proto_property = {'WriteSignalReg'}
+
+TWriteSignalReg.default = {0}
+
+TWriteSignalReg.struct = {{name = 'WriteSignalReg', is_array = false, struct = nil}}
+
+function TWriteSignalReg:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'WriteSignalReg', self.WriteSignalReg, 'uint8', false, errs, need_convert)
+
+    TWriteSignalReg:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TWriteSignalReg.proto_property, errs, need_convert)
+    return self
+end
+
+function TWriteSignalReg:unpack(_)
+    return self.WriteSignalReg
+end
+
+MLogicFirmware.WriteSignalReg = TWriteSignalReg
+
+---@class MLogicFirmware.ValidBeforeActionStatus
+---@field ValidBeforeActionStatus integer
+local TValidBeforeActionStatus = {}
+TValidBeforeActionStatus.__index = TValidBeforeActionStatus
+TValidBeforeActionStatus.group = {}
+
+local function TValidBeforeActionStatus_from_obj(obj)
+    return setmetatable(obj, TValidBeforeActionStatus)
+end
+
+function TValidBeforeActionStatus.new(ValidBeforeActionStatus)
+    return TValidBeforeActionStatus_from_obj({ValidBeforeActionStatus = ValidBeforeActionStatus or 255})
+end
+---@param obj MLogicFirmware.ValidBeforeActionStatus
+function TValidBeforeActionStatus:init_from_obj(obj)
+    self.ValidBeforeActionStatus = obj.ValidBeforeActionStatus or 255
+end
+
+function TValidBeforeActionStatus:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TValidBeforeActionStatus.group)
+end
+
+TValidBeforeActionStatus.from_obj = TValidBeforeActionStatus_from_obj
+
+TValidBeforeActionStatus.proto_property = {'ValidBeforeActionStatus'}
+
+TValidBeforeActionStatus.default = {0}
+
+TValidBeforeActionStatus.struct = {{name = 'ValidBeforeActionStatus', is_array = false, struct = nil}}
+
+function TValidBeforeActionStatus:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ValidBeforeActionStatus', self.ValidBeforeActionStatus, 'uint8', false, errs,
+        need_convert)
+
+    TValidBeforeActionStatus:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TValidBeforeActionStatus.proto_property, errs, need_convert)
+    return self
+end
+
+function TValidBeforeActionStatus:unpack(_)
+    return self.ValidBeforeActionStatus
+end
+
+MLogicFirmware.ValidBeforeActionStatus = TValidBeforeActionStatus
+
+---@class MLogicFirmware.ValidBeforeAction
+---@field ValidBeforeAction integer
+local TValidBeforeAction = {}
+TValidBeforeAction.__index = TValidBeforeAction
+TValidBeforeAction.group = {}
+
+local function TValidBeforeAction_from_obj(obj)
+    return setmetatable(obj, TValidBeforeAction)
+end
+
+function TValidBeforeAction.new(ValidBeforeAction)
+    return TValidBeforeAction_from_obj({ValidBeforeAction = ValidBeforeAction or 255})
+end
+---@param obj MLogicFirmware.ValidBeforeAction
+function TValidBeforeAction:init_from_obj(obj)
+    self.ValidBeforeAction = obj.ValidBeforeAction or 255
+end
+
+function TValidBeforeAction:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TValidBeforeAction.group)
+end
+
+TValidBeforeAction.from_obj = TValidBeforeAction_from_obj
+
+TValidBeforeAction.proto_property = {'ValidBeforeAction'}
+
+TValidBeforeAction.default = {0}
+
+TValidBeforeAction.struct = {{name = 'ValidBeforeAction', is_array = false, struct = nil}}
+
+function TValidBeforeAction:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'ValidBeforeAction', self.ValidBeforeAction, 'uint8', false, errs, need_convert)
+
+    TValidBeforeAction:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TValidBeforeAction.proto_property, errs, need_convert)
+    return self
+end
+
+function TValidBeforeAction:unpack(_)
+    return self.ValidBeforeAction
+end
+
+MLogicFirmware.ValidBeforeAction = TValidBeforeAction
+
 ---@class MLogicFirmware.ValidAccessForbidden
 ---@field ValidAccessForbidden boolean
 local TValidAccessForbidden = {}
@@ -57,99 +242,6 @@ function TValidAccessForbidden:unpack(_)
 end
 
 MLogicFirmware.ValidAccessForbidden = TValidAccessForbidden
-
----@class MLogicFirmware.VaildBeforeActionStatus
----@field VaildBeforeActionStatus integer
-local TVaildBeforeActionStatus = {}
-TVaildBeforeActionStatus.__index = TVaildBeforeActionStatus
-TVaildBeforeActionStatus.group = {}
-
-local function TVaildBeforeActionStatus_from_obj(obj)
-    return setmetatable(obj, TVaildBeforeActionStatus)
-end
-
-function TVaildBeforeActionStatus.new(VaildBeforeActionStatus)
-    return TVaildBeforeActionStatus_from_obj({VaildBeforeActionStatus = VaildBeforeActionStatus or 255})
-end
----@param obj MLogicFirmware.VaildBeforeActionStatus
-function TVaildBeforeActionStatus:init_from_obj(obj)
-    self.VaildBeforeActionStatus = obj.VaildBeforeActionStatus or 255
-end
-
-function TVaildBeforeActionStatus:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TVaildBeforeActionStatus.group)
-end
-
-TVaildBeforeActionStatus.from_obj = TVaildBeforeActionStatus_from_obj
-
-TVaildBeforeActionStatus.proto_property = {'VaildBeforeActionStatus'}
-
-TVaildBeforeActionStatus.default = {0}
-
-TVaildBeforeActionStatus.struct = {{name = 'VaildBeforeActionStatus', is_array = false, struct = nil}}
-
-function TVaildBeforeActionStatus:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.Optional(prefix .. 'VaildBeforeActionStatus', self.VaildBeforeActionStatus, 'uint8', false, errs,
-        need_convert)
-
-    TVaildBeforeActionStatus:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TVaildBeforeActionStatus.proto_property, errs, need_convert)
-    return self
-end
-
-function TVaildBeforeActionStatus:unpack(_)
-    return self.VaildBeforeActionStatus
-end
-
-MLogicFirmware.VaildBeforeActionStatus = TVaildBeforeActionStatus
-
----@class MLogicFirmware.VaildBeforeAction
----@field VaildBeforeAction integer
-local TVaildBeforeAction = {}
-TVaildBeforeAction.__index = TVaildBeforeAction
-TVaildBeforeAction.group = {}
-
-local function TVaildBeforeAction_from_obj(obj)
-    return setmetatable(obj, TVaildBeforeAction)
-end
-
-function TVaildBeforeAction.new(VaildBeforeAction)
-    return TVaildBeforeAction_from_obj({VaildBeforeAction = VaildBeforeAction or 255})
-end
----@param obj MLogicFirmware.VaildBeforeAction
-function TVaildBeforeAction:init_from_obj(obj)
-    self.VaildBeforeAction = obj.VaildBeforeAction or 255
-end
-
-function TVaildBeforeAction:remove_error_props(errs, obj)
-    utils.remove_obj_error_property(obj, errs, TVaildBeforeAction.group)
-end
-
-TVaildBeforeAction.from_obj = TVaildBeforeAction_from_obj
-
-TVaildBeforeAction.proto_property = {'VaildBeforeAction'}
-
-TVaildBeforeAction.default = {0}
-
-TVaildBeforeAction.struct = {{name = 'VaildBeforeAction', is_array = false, struct = nil}}
-
-function TVaildBeforeAction:validate(prefix, errs, need_convert)
-    prefix = prefix or ''
-
-    validate.Optional(prefix .. 'VaildBeforeAction', self.VaildBeforeAction, 'uint8', false, errs, need_convert)
-
-    TVaildBeforeAction:remove_error_props(errs, self)
-    validate.CheckUnknowProperty(self, TVaildBeforeAction.proto_property, errs, need_convert)
-    return self
-end
-
-function TVaildBeforeAction:unpack(_)
-    return self.VaildBeforeAction
-end
-
-MLogicFirmware.VaildBeforeAction = TVaildBeforeAction
 
 ---@class MLogicFirmware.PllHotSwitchValue
 ---@field PllHotSwitchValue integer

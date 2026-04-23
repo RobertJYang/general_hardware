@@ -23,6 +23,8 @@ local m2_transfer_card_class_types = require 'class.types.M2TransferCard'
 local board_slot_config_class_types = require 'class.types.BoardSlotConfig'
 local drive_start_slot_config_class_types = require 'class.types.DriveStartSlotConfig'
 local cpld_reset_class_types = require 'class.types.CpldReset'
+local cpld_restore_reg_class_types = require 'class.types.CpldRestoreReg'
+local cpld_read_signal_reg_class_types = require 'class.types.CpldReadSignalReg'
 local logic_firmware_class_types = require 'class.types.LogicFirmware'
 local cpld_space_test_class_types = require 'class.types.CpldSpaceTest'
 local cpld_validating_class_types = require 'class.types.CpldValidating'
@@ -4517,6 +4519,13 @@ local BoardPCIeCard = {
                 ['readOnly'] = true,
                 ['options'] = {['emitsChangedSignal'] = 'true'},
                 ['validator'] = network_adapter_metrics_intf_types.SFPMaxTemperatureCelsius
+            },
+            ['PowerMilliWatts'] = {
+                ['baseType'] = 'U32',
+                ['readOnly'] = true,
+                ['default'] = 4294967295,
+                ['options'] = {['emitsChangedSignal'] = 'false'},
+                ['validator'] = network_adapter_metrics_intf_types.PowerMilliWatts
             }
         },
         ['bmc.kepler.Object.Properties'] = {
@@ -4655,7 +4664,8 @@ local BoardPCIeCard = {
                 ['LinkSpeedCapability'] = 'N/A',
                 ['LinkWidth'] = 'N/A',
                 ['LinkSpeed'] = 'N/A',
-                ['SFPMaxTemperatureCelsius'] = network_adapter_metrics_intf_types.SFPMaxTemperatureCelsius.default[1]
+                ['SFPMaxTemperatureCelsius'] = network_adapter_metrics_intf_types.SFPMaxTemperatureCelsius.default[1],
+                ['PowerMilliWatts'] = 4294967295
             },
             ['privileges'] = {['path'] = privilege.ReadOnly},
             ['interface_types'] = network_adapter_metrics_intf_types
@@ -4705,6 +4715,66 @@ local CpldReset = {
         ['Bcu'] = {['usage'] = {'CSR'}, ['baseType'] = 'U8', ['validator'] = cpld_reset_class_types.Bcu}
     },
     ['default_props'] = {['Bcu'] = cpld_reset_class_types.Bcu.default[1]}
+}
+
+local CpldRestoreReg = {
+    ['prop_configs'] = {
+        ['RestoreReg'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['validator'] = cpld_restore_reg_class_types.RestoreReg
+        },
+        ['RestoreValue'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['validator'] = cpld_restore_reg_class_types.RestoreValue
+        },
+        ['RestoreValueState'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = cpld_restore_reg_class_types.RestoreValueState
+        },
+        ['RestoreDefaultValue'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['validator'] = cpld_restore_reg_class_types.RestoreDefaultValue
+        },
+        ['RestoreType'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 0,
+            ['validator'] = cpld_restore_reg_class_types.RestoreType
+        },
+        ['RefLogicFirmware'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['validator'] = cpld_restore_reg_class_types.RefLogicFirmware
+        }
+    },
+    ['default_props'] = {
+        ['RestoreReg'] = cpld_restore_reg_class_types.RestoreReg.default[1],
+        ['RestoreValue'] = cpld_restore_reg_class_types.RestoreValue.default[1],
+        ['RestoreValueState'] = 0,
+        ['RestoreDefaultValue'] = cpld_restore_reg_class_types.RestoreDefaultValue.default[1],
+        ['RestoreType'] = 0,
+        ['RefLogicFirmware'] = cpld_restore_reg_class_types.RefLogicFirmware.default[1]
+    }
+}
+
+local CpldReadSignalReg = {
+    ['prop_configs'] = {
+        ['Reg'] = {['usage'] = {'CSR'}, ['baseType'] = 'U8', ['validator'] = cpld_read_signal_reg_class_types.Reg},
+        ['RefLogicFirmware'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8[]',
+            ['validator'] = cpld_read_signal_reg_class_types.RefLogicFirmware
+        }
+    },
+    ['default_props'] = {
+        ['Reg'] = cpld_read_signal_reg_class_types.Reg.default[1],
+        ['RefLogicFirmware'] = cpld_read_signal_reg_class_types.RefLogicFirmware.default[1]
+    }
 }
 
 local LogicFirmware = {
@@ -4850,23 +4920,35 @@ local LogicFirmware = {
             ['default'] = 255,
             ['validator'] = logic_firmware_class_types.PllHotSwitchValue
         },
-        ['VaildBeforeAction'] = {
-            ['usage'] = {'CSR'},
-            ['baseType'] = 'U8',
-            ['default'] = 255,
-            ['validator'] = logic_firmware_class_types.VaildBeforeAction
-        },
-        ['VaildBeforeActionStatus'] = {
-            ['usage'] = {'CSR'},
-            ['baseType'] = 'U8',
-            ['default'] = 255,
-            ['validator'] = logic_firmware_class_types.VaildBeforeActionStatus
-        },
         ['ValidAccessForbidden'] = {
             ['usage'] = {'CSR'},
             ['baseType'] = 'Boolean',
             ['default'] = false,
             ['validator'] = logic_firmware_class_types.ValidAccessForbidden
+        },
+        ['ValidBeforeAction'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['validator'] = logic_firmware_class_types.ValidBeforeAction
+        },
+        ['ValidBeforeActionStatus'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['validator'] = logic_firmware_class_types.ValidBeforeActionStatus
+        },
+        ['WriteSignalReg'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['validator'] = logic_firmware_class_types.WriteSignalReg
+        },
+        ['UpgradeGpioIndex'] = {
+            ['usage'] = {'CSR'},
+            ['baseType'] = 'U8',
+            ['default'] = 255,
+            ['validator'] = logic_firmware_class_types.UpgradeGpioIndex
         }
     },
     ['default_props'] = {
@@ -4901,9 +4983,11 @@ local LogicFirmware = {
         ['UpgradeType'] = 'JTAG',
         ['FlashSizeKiB'] = 0,
         ['PllHotSwitchValue'] = 255,
-        ['VaildBeforeAction'] = 255,
-        ['VaildBeforeActionStatus'] = 255,
-        ['ValidAccessForbidden'] = false
+        ['ValidAccessForbidden'] = false,
+        ['ValidBeforeAction'] = 255,
+        ['ValidBeforeActionStatus'] = 255,
+        ['WriteSignalReg'] = 255,
+        ['UpgradeGpioIndex'] = 255
     }
 }
 
@@ -10007,6 +10091,8 @@ function M.init(bus)
     class('BoardSlotConfig', BoardSlotConfig):set_bus(bus)
     class('DriveStartSlotConfig', DriveStartSlotConfig):set_bus(bus)
     class('CpldReset', CpldReset):set_bus(bus)
+    class('CpldRestoreReg', CpldRestoreReg):set_bus(bus)
+    class('CpldReadSignalReg', CpldReadSignalReg):set_bus(bus)
     class('LogicFirmware', LogicFirmware):set_bus(bus)
     class('CpldSpaceTest', CpldSpaceTest):set_bus(bus)
     class('CpldValidating', CpldValidating):set_bus(bus)

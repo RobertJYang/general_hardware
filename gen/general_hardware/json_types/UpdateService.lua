@@ -240,6 +240,98 @@ end
 
 UpdateService.ParallelUpgradePackages = TParallelUpgradePackages
 
+---@class UpdateService.FullImageUnpackRsp
+---@field TaskId integer
+local TFullImageUnpackRsp = {}
+TFullImageUnpackRsp.__index = TFullImageUnpackRsp
+TFullImageUnpackRsp.group = {}
+
+local function TFullImageUnpackRsp_from_obj(obj)
+    return setmetatable(obj, TFullImageUnpackRsp)
+end
+
+function TFullImageUnpackRsp.new(TaskId)
+    return TFullImageUnpackRsp_from_obj({TaskId = TaskId})
+end
+---@param obj UpdateService.FullImageUnpackRsp
+function TFullImageUnpackRsp:init_from_obj(obj)
+    self.TaskId = obj.TaskId
+end
+
+function TFullImageUnpackRsp:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TFullImageUnpackRsp.group)
+end
+
+TFullImageUnpackRsp.from_obj = TFullImageUnpackRsp_from_obj
+
+TFullImageUnpackRsp.proto_property = {'TaskId'}
+
+TFullImageUnpackRsp.default = {0}
+
+TFullImageUnpackRsp.struct = {{name = 'TaskId', is_array = false, struct = nil}}
+
+function TFullImageUnpackRsp:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'TaskId', self.TaskId, 'uint32', false, errs, need_convert)
+
+    TFullImageUnpackRsp:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TFullImageUnpackRsp.proto_property, errs, need_convert)
+    return self
+end
+
+function TFullImageUnpackRsp:unpack(_)
+    return self.TaskId
+end
+
+UpdateService.FullImageUnpackRsp = TFullImageUnpackRsp
+
+---@class UpdateService.FullImageUnpackReq
+---@field FilePath string
+local TFullImageUnpackReq = {}
+TFullImageUnpackReq.__index = TFullImageUnpackReq
+TFullImageUnpackReq.group = {}
+
+local function TFullImageUnpackReq_from_obj(obj)
+    return setmetatable(obj, TFullImageUnpackReq)
+end
+
+function TFullImageUnpackReq.new(FilePath)
+    return TFullImageUnpackReq_from_obj({FilePath = FilePath})
+end
+---@param obj UpdateService.FullImageUnpackReq
+function TFullImageUnpackReq:init_from_obj(obj)
+    self.FilePath = obj.FilePath
+end
+
+function TFullImageUnpackReq:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TFullImageUnpackReq.group)
+end
+
+TFullImageUnpackReq.from_obj = TFullImageUnpackReq_from_obj
+
+TFullImageUnpackReq.proto_property = {'FilePath'}
+
+TFullImageUnpackReq.default = {''}
+
+TFullImageUnpackReq.struct = {{name = 'FilePath', is_array = false, struct = nil}}
+
+function TFullImageUnpackReq:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'FilePath', self.FilePath, 'string', false, errs, need_convert)
+
+    TFullImageUnpackReq:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TFullImageUnpackReq.proto_property, errs, need_convert)
+    return self
+end
+
+function TFullImageUnpackReq:unpack(_)
+    return self.FilePath
+end
+
+UpdateService.FullImageUnpackReq = TFullImageUnpackReq
+
 ---@class UpdateService.DiscardStagedFirmwaresRsp
 ---@field TaskId integer
 ---@field SubTaskIds integer[]
@@ -1781,7 +1873,8 @@ UpdateService.interface = mdb.register_interface('bmc.kepler.UpdateService', {
     ParallelSupported = {'b', nil, true, nil},
     UpgradeMode = {'s', {['emitsChangedSignal'] = 'false'}, true, nil},
     TimeoutPolicy = {'y', {['emitsChangedSignal'] = 'false'}, true, nil},
-    ManufacturerValidateEnabled = {'b', {['emitsChangedSignal'] = 'false'}, false, nil}
+    ManufacturerValidateEnabled = {'b', {['emitsChangedSignal'] = 'false'}, false, nil},
+    MultipartUriSuffix = {'s', {['emitsChangedSignal'] = 'false'}, false, nil}
 }, {
     StartUpgrade = {'a{ss}sa{ss}', 'u', TStartUpgradeReq, TStartUpgradeRsp},
     ParallelUpdate = {'a{ss}a{ss}a(sa{ss})', 'uau', TParallelUpdateReq, TParallelUpdateRsp},
@@ -1797,7 +1890,8 @@ UpdateService.interface = mdb.register_interface('bmc.kepler.UpdateService', {
     CheckFirmwareType = {'a{ss}ss', 'b', TCheckFirmwareTypeReq, TCheckFirmwareTypeRsp},
     ParseFirmwarePackage = {'a{ss}s', 'ss', TParseFirmwarePackageReq, TParseFirmwarePackageRsp},
     ActiveStagedFirmwares = {'a{ss}as', 'uau', TActiveStagedFirmwaresReq, TActiveStagedFirmwaresRsp},
-    DiscardStagedFirmwares = {'a{ss}as', 'uau', TDiscardStagedFirmwaresReq, TDiscardStagedFirmwaresRsp}
+    DiscardStagedFirmwares = {'a{ss}as', 'uau', TDiscardStagedFirmwaresReq, TDiscardStagedFirmwaresRsp},
+    FullImageUnpack = {'a{ss}s', 'u', TFullImageUnpackReq, TFullImageUnpackRsp}
 }, {
     UpgradePrepareSignal = 'a{ss}isssa{ss}',
     UpgradeProcessSignal = 'a{ss}issa{ss}',

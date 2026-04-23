@@ -1,4 +1,4 @@
--- Copyright (c) 2024 Huawei Technologies Co., Ltd.
+-- Copyright (c) 2026 Huawei Technologies Co., Ltd.
 -- openUBMC is licensed under Mulan PSL v2.
 -- You can use this software according to the terms and conditions of the Mulan PSL v2.
 -- You may obtain a copy of Mulan PSL v2 at:
@@ -12,6 +12,52 @@ local utils = require 'mc.utils'
 local mdb = require 'mc.mdb'
 
 local NetworkAdapterMetrics = {}
+
+---@class NetworkAdapterMetrics.PowerMilliWatts
+---@field PowerMilliWatts integer
+local TPowerMilliWatts = {}
+TPowerMilliWatts.__index = TPowerMilliWatts
+TPowerMilliWatts.group = {}
+
+local function TPowerMilliWatts_from_obj(obj)
+    return setmetatable(obj, TPowerMilliWatts)
+end
+
+function TPowerMilliWatts.new(PowerMilliWatts)
+    return TPowerMilliWatts_from_obj({PowerMilliWatts = PowerMilliWatts or 4294967295})
+end
+---@param obj NetworkAdapterMetrics.PowerMilliWatts
+function TPowerMilliWatts:init_from_obj(obj)
+    self.PowerMilliWatts = obj.PowerMilliWatts or 4294967295
+end
+
+function TPowerMilliWatts:remove_error_props(errs, obj)
+    utils.remove_obj_error_property(obj, errs, TPowerMilliWatts.group)
+end
+
+TPowerMilliWatts.from_obj = TPowerMilliWatts_from_obj
+
+TPowerMilliWatts.proto_property = {'PowerMilliWatts'}
+
+TPowerMilliWatts.default = {0}
+
+TPowerMilliWatts.struct = {{name = 'PowerMilliWatts', is_array = false, struct = nil}}
+
+function TPowerMilliWatts:validate(prefix, errs, need_convert)
+    prefix = prefix or ''
+
+    validate.Optional(prefix .. 'PowerMilliWatts', self.PowerMilliWatts, 'uint32', true, errs, need_convert)
+
+    TPowerMilliWatts:remove_error_props(errs, self)
+    validate.CheckUnknowProperty(self, TPowerMilliWatts.proto_property, errs, need_convert)
+    return self
+end
+
+function TPowerMilliWatts:unpack(_)
+    return self.PowerMilliWatts
+end
+
+NetworkAdapterMetrics.PowerMilliWatts = TPowerMilliWatts
 
 ---@class NetworkAdapterMetrics.SFPMaxTemperatureCelsius
 ---@field SFPMaxTemperatureCelsius integer
@@ -249,7 +295,8 @@ NetworkAdapterMetrics.interface = mdb.register_interface('bmc.kepler.Systems.Net
     LinkSpeedCapability = {'s', nil, true, 'N/A'},
     LinkWidth = {'s', nil, true, 'N/A'},
     LinkSpeed = {'s', nil, true, 'N/A'},
-    SFPMaxTemperatureCelsius = {'n', {'EMIT_CHANGE'}, true, nil}
+    SFPMaxTemperatureCelsius = {'n', {'EMIT_CHANGE'}, true, nil},
+    PowerMilliWatts = {'u', {}, true, 4294967295}
 }, {}, {})
 
 return NetworkAdapterMetrics

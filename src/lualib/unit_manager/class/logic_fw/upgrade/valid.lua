@@ -303,13 +303,13 @@ local function full_hot_valid_prepare(valid_files, fw_list, system_id)
                     break
                 end
                 local ok, err = pcall(function ()
-                    fw.csr.VaildBeforeAction = FLASH_WRITE_COMPLETED
+                    fw.csr.ValidBeforeAction = FLASH_WRITE_COMPLETED
                 end)
-                if fw.csr.VaildBeforeActionStatus == DEFAULT_STATUS then
+                if fw.csr.ValidBeforeActionStatus == DEFAULT_STATUS then
                     break
                 end
                 skynet.sleep(2)
-                if ok and (fw.csr.VaildBeforeActionStatus == FLASH_WRITE_COMPLETED) then
+                if ok and (fw.csr.ValidBeforeActionStatus == FLASH_WRITE_COMPLETED) then
                     ret = true
                     break
                 elseif ok then
