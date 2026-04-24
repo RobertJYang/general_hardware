@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.63] -2026-04-24
+支持CPLD无感升级UT
+
 ## [1.100.62] -2026-04-24
 支持CPLD无感升级详设
 
