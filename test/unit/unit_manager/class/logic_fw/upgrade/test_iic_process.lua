@@ -157,7 +157,10 @@ function TestIICProcess:test_iic_upgrade_cpld_same_version()
             system_id = 1,
             uid = 100,
             name = 'test_fw',
-            version = '1'
+            version = '1',
+            csr = {
+                Name = 'test_fw'
+            }
         }
     }
     local cfg_list = {
