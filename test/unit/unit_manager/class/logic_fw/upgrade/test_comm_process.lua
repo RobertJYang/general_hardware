@@ -10,7 +10,7 @@
 
 local lu = require 'luaunit'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
-local process_comm_func = require 'unit_manager.class.logic_fw.upgrade.process_comm_func'
+local comm_process = require 'unit_manager.class.logic_fw.upgrade.comm_process'
 local vos = require 'utils.vos'
 local utils = require 'mc.utils'
 local context = require 'mc.context'
@@ -117,7 +117,7 @@ function TestProcessCommFunc:test_load_cpld_single_empty_file()
             end
         }
     }
-    local ret = process_comm_func.load_cpld_single(obj_fw, '/test/empty.svf', 'svf')
+    local ret = comm_process.load_cpld_single(obj_fw, '/test/empty.svf', 'svf')
     lu.assertEquals(ret, defs.RET.OK)
 end
 
@@ -129,7 +129,7 @@ function TestProcessCommFunc:test_load_cpld_single_file_too_large()
             end
         }
     }
-    local ret = process_comm_func.load_cpld_single(obj_fw, '/test/large.vme', 'vme')
+    local ret = comm_process.load_cpld_single(obj_fw, '/test/large.vme', 'vme')
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
@@ -141,7 +141,7 @@ function TestProcessCommFunc:test_load_cpld_single_svf_ignore_size()
             end
         }
     }
-    local ret = process_comm_func.load_cpld_single(obj_fw, '/test/large.vme', 'svf')
+    local ret = comm_process.load_cpld_single(obj_fw, '/test/large.vme', 'svf')
     lu.assertEquals(ret, defs.RET.OK)
 end
 
@@ -153,7 +153,7 @@ function TestProcessCommFunc:test_load_cpld_single_write_fail()
             end
         }
     }
-    local ret = process_comm_func.load_cpld_single(obj_fw, '/test/valid.svf', 'svf')
+    local ret = comm_process.load_cpld_single(obj_fw, '/test/valid.svf', 'svf')
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
@@ -165,7 +165,7 @@ function TestProcessCommFunc:test_load_cpld_single_success()
             end
         }
     }
-    local ret = process_comm_func.load_cpld_single(obj_fw, '/test/normal.svf', 'svf')
+    local ret = comm_process.load_cpld_single(obj_fw, '/test/normal.svf', 'svf')
     lu.assertEquals(ret, defs.RET.OK)
 end
 
@@ -179,7 +179,7 @@ function TestProcessCommFunc:test_set_smc_accessibility_no_valid_access()
             SetAccessibility = function() end
         }
     }
-    process_comm_func.set_smc_accessibility(logic_fw, smc_obj, true, 10)
+    comm_process.set_smc_accessibility(logic_fw, smc_obj, true, 10)
 end
 
 function TestProcessCommFunc:test_set_smc_accessibility_no_smc_obj()
@@ -187,7 +187,7 @@ function TestProcessCommFunc:test_set_smc_accessibility_no_smc_obj()
         valid_access_forbidden = true,
         device_name = 'test_device'
     }
-    process_comm_func.set_smc_accessibility(logic_fw, nil, true, 10)
+    comm_process.set_smc_accessibility(logic_fw, nil, true, 10)
 end
 
 function TestProcessCommFunc:test_set_smc_accessibility_success()
@@ -202,7 +202,7 @@ function TestProcessCommFunc:test_set_smc_accessibility_success()
             end
         }
     }
-    process_comm_func.set_smc_accessibility(logic_fw, smc_obj, true, 10)
+    comm_process.set_smc_accessibility(logic_fw, smc_obj, true, 10)
 end
 
 function TestProcessCommFunc:test_set_smc_accessibility_fail()
@@ -217,18 +217,18 @@ function TestProcessCommFunc:test_set_smc_accessibility_fail()
             end
         }
     }
-    process_comm_func.set_smc_accessibility(logic_fw, smc_obj, true, 10)
+    comm_process.set_smc_accessibility(logic_fw, smc_obj, true, 10)
 end
 
 function TestProcessCommFunc:test_update_logic_version()
     local system_id = 1
-    process_comm_func.update_logic_version(system_id)
+    comm_process.update_logic_version(system_id)
 end
 
 function TestProcessCommFunc:test_get_applicable_component_fw_no_uid()
     local cfg = {}
     local component_fw_list = {}
-    local result = process_comm_func.get_applicable_component_fw(1, cfg, component_fw_list)
+    local result = comm_process.get_applicable_component_fw(1, cfg, component_fw_list)
     lu.assertEquals(#result, 0)
 end
 
@@ -246,7 +246,7 @@ function TestProcessCommFunc:test_get_applicable_component_fw_match()
             csr = { Name = 'CPLD1' }
         }
     }
-    local result = process_comm_func.get_applicable_component_fw(1, cfg, component_fw_list)
+    local result = comm_process.get_applicable_component_fw(1, cfg, component_fw_list)
     lu.assertEquals(#result, 1)
     lu.assertEquals(result[1].uid, 100)
 end
@@ -265,7 +265,7 @@ function TestProcessCommFunc:test_get_applicable_component_fw_system_id_all()
             csr = { Name = 'CPLD1' }
         }
     }
-    local result = process_comm_func.get_applicable_component_fw(defs.ALL_SYSTEM_ID, cfg, component_fw_list)
+    local result = comm_process.get_applicable_component_fw(defs.ALL_SYSTEM_ID, cfg, component_fw_list)
     lu.assertEquals(#result, 1)
 end
 
@@ -283,18 +283,19 @@ function TestProcessCommFunc:test_get_applicable_component_fw_no_match()
             csr = { Name = 'CPLD1' }
         }
     }
-    local result = process_comm_func.get_applicable_component_fw(1, cfg, component_fw_list)
+    local result = comm_process.get_applicable_component_fw(1, cfg, component_fw_list)
     lu.assertEquals(#result, 0)
 end
 
 function TestProcessCommFunc:test_upgrade_logic_fw_no_fw_list()
-    local ret, is_need_valid = process_comm_func.upgrade_logic_fw(1, nil, {}, '/path/Firmware', function() end, {})
+    local ret, is_need_valid = comm_process.upgrade_logic_fw(1, nil, function() end, {})
     lu.assertEquals(ret, defs.RET.ERR)
     lu.assertEquals(is_need_valid, false)
 end
 
 function TestProcessCommFunc:test_upgrade_logic_fw_no_cfg_list()
-    local ret, is_need_valid = process_comm_func.upgrade_logic_fw(1, {}, nil, '/path/Firmware', function() end, {})
+    local upgrade_input = { fw_list = {}, cfg_list = nil, file_path = '/valid/path/Firmware' }
+    local ret, is_need_valid = comm_process.upgrade_logic_fw(1, upgrade_input, function() end, {})
     lu.assertEquals(ret, defs.RET.ERR)
     lu.assertEquals(is_need_valid, false)
 end
@@ -302,7 +303,8 @@ end
 function TestProcessCommFunc:test_upgrade_logic_fw_invalid_file_path()
     local fw_list = { { system_id = 1, uid = 100 } }
     local cfg_list = { { uid = 100 } }
-    local ret, is_need_valid = process_comm_func.upgrade_logic_fw(1, fw_list, cfg_list, '/invalid/path', function() end, {})
+    local upgrade_input = { fw_list = fw_list, cfg_list = cfg_list, file_path = '/invalid/path' }
+    local ret, is_need_valid = comm_process.upgrade_logic_fw(1, upgrade_input, function() end, {})
     lu.assertEquals(ret, defs.RET.ERR)
     lu.assertEquals(is_need_valid, false)
 end
@@ -329,7 +331,8 @@ function TestProcessCommFunc:test_upgrade_logic_fw_no_match_component()
     local upgrade_handler = function(fw, cfg, release_path, params)
         return defs.RET.OK, false
     end
-    local ret, _ = process_comm_func.upgrade_logic_fw(1, fw_list, cfg_list, '/valid/path/Firmware', upgrade_handler, {})
+    local upgrade_input = { fw_list = fw_list, cfg_list = cfg_list, file_path = '/valid/path/Firmware' }
+    local ret, _ = comm_process.upgrade_logic_fw(1, upgrade_input, upgrade_handler, {})
     lu.assertEquals(ret, defs.RET.MATCH_FAIL)
 end
 
@@ -356,7 +359,8 @@ function TestProcessCommFunc:test_upgrade_logic_fw_same_version()
         return defs.RET.OK, false
     end
     local parameters = { ForceUpdate = 'false', Version = '1.0' }
-    local ret, _ = process_comm_func.upgrade_logic_fw(1, fw_list, cfg_list, '/valid/path/Firmware', upgrade_handler, parameters)
+    local upgrade_input = { fw_list = fw_list, cfg_list = cfg_list, file_path = '/valid/path/Firmware' }
+    local ret, _ = comm_process.upgrade_logic_fw(1, upgrade_input, upgrade_handler, parameters)
     lu.assertEquals(ret, defs.RET.SAME_VERSION)
 end
 
@@ -382,7 +386,8 @@ function TestProcessCommFunc:test_upgrade_logic_fw_success()
     local upgrade_handler = function(fw, cfg, release_path, params)
         return defs.RET.OK, true
     end
-    local ret, is_need_valid = process_comm_func.upgrade_logic_fw(1, fw_list, cfg_list, '/valid/path/Firmware', upgrade_handler, {})
+    local upgrade_input = { fw_list = fw_list, cfg_list = cfg_list, file_path = '/valid/path/Firmware' }
+    local ret, is_need_valid = comm_process.upgrade_logic_fw(1, upgrade_input, upgrade_handler, {})
     lu.assertEquals(ret, defs.RET.OK)
     lu.assertEquals(is_need_valid, true)
 end
@@ -409,7 +414,8 @@ function TestProcessCommFunc:test_upgrade_logic_fw_handler_fail()
     local upgrade_handler = function(fw, cfg, release_path, params)
         return defs.RET.ERR, false
     end
-    local ret, is_need_valid = process_comm_func.upgrade_logic_fw(1, fw_list, cfg_list, '/valid/path/Firmware', upgrade_handler, {})
+    local upgrade_input = { fw_list = fw_list, cfg_list = cfg_list, file_path = '/valid/path/Firmware' }
+    local ret, is_need_valid = comm_process.upgrade_logic_fw(1, upgrade_input, upgrade_handler, {})
     lu.assertEquals(ret, defs.RET.ERR)
     lu.assertEquals(is_need_valid, false)
 end

@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.65] -2026-04-25
+无感升级UT适配
+
 ## [1.100.64] -2026-04-24
 修复get_power_state日志刷屏的问题
 
