@@ -9,31 +9,31 @@
 
 local lu = require 'luaunit'
 local defs = require 'unit_manager.class.logic_fw.comm_defs'
-local hot_upgrade_process = require 'unit_manager.class.logic_fw.upgrade.hot_upgrade_process'
-local process_comm_func = require 'unit_manager.class.logic_fw.upgrade.process_comm_func'
+local hot_upgrade = require 'unit_manager.class.logic_fw.upgrade.hot_upgrade.hot_upgrade'
+local comm_process = require 'unit_manager.class.logic_fw.upgrade.comm_process'
 local process = require 'unit_manager.class.logic_fw.upgrade.process'
 local drivers = require 'unit_manager.class.logic_fw.upgrade.drivers_api'
 local skynet = require 'skynet'
 local gpio = require 'libsoc_adapter.gpio'
 local client = require 'general_hardware.client'
 
-TestHotUpgradeProcess = {}
+TestHotUpgrade = {}
 
 local original_skynet_sleep
 local original_gpio_new
 local original_drivers_get_cpld_device_info
 local original_drivers_set_upg_cpld_chip
-local original_process_comm_func_load_cpld_single
-local original_process_comm_func_set_smc_accessibility
+local original_comm_process_load_cpld_single
+local original_comm_process_set_smc_accessibility
 local original_client_ForeachSmBiosObjects
 
-function TestHotUpgradeProcess:setupClass()
+function TestHotUpgrade:setupClass()
     original_skynet_sleep = skynet.sleep
     original_gpio_new = gpio.new
     original_drivers_get_cpld_device_info = drivers.get_cpld_device_info
     original_drivers_set_upg_cpld_chip = drivers.set_upg_cpld_chip
-    original_process_comm_func_load_cpld_single = process_comm_func.load_cpld_single
-    original_process_comm_func_set_smc_accessibility = process_comm_func.set_smc_accessibility
+    original_comm_process_load_cpld_single = comm_process.load_cpld_single
+    original_comm_process_set_smc_accessibility = comm_process.set_smc_accessibility
     original_client_ForeachSmBiosObjects = client.ForeachSmBiosObjects
 
     skynet.sleep = function(time)
@@ -57,14 +57,14 @@ function TestHotUpgradeProcess:setupClass()
     drivers.set_upg_cpld_chip = function(chip_info, index)
     end
 
-    process_comm_func.load_cpld_single = function(fw, file_path, file_type)
+    comm_process.load_cpld_single = function(fw, file_path, file_type)
         if string.find(file_path, 'fail') then
             return defs.RET.ERR
         end
         return defs.RET.OK
     end
 
-    process_comm_func.set_smc_accessibility = function(logic_fw, smc_obj, accessibility, timeout)
+    comm_process.set_smc_accessibility = function(logic_fw, smc_obj, accessibility, timeout)
     end
 
     client.ForeachSmBiosObjects = function(self, callback)
@@ -72,7 +72,7 @@ function TestHotUpgradeProcess:setupClass()
     end
 end
 
-function TestHotUpgradeProcess:teardownClass()
+function TestHotUpgrade:teardownClass()
     if original_skynet_sleep then
         skynet.sleep = original_skynet_sleep
     end
@@ -85,11 +85,11 @@ function TestHotUpgradeProcess:teardownClass()
     if original_drivers_set_upg_cpld_chip then
         drivers.set_upg_cpld_chip = original_drivers_set_upg_cpld_chip
     end
-    if original_process_comm_func_load_cpld_single then
-        process_comm_func.load_cpld_single = original_process_comm_func_load_cpld_single
+    if original_comm_process_load_cpld_single then
+        comm_process.load_cpld_single = original_comm_process_load_cpld_single
     end
-    if original_process_comm_func_set_smc_accessibility then
-        process_comm_func.set_smc_accessibility = original_process_comm_func_set_smc_accessibility
+    if original_comm_process_set_smc_accessibility then
+        comm_process.set_smc_accessibility = original_comm_process_set_smc_accessibility
     end
     if original_client_ForeachSmBiosObjects then
         client.ForeachSmBiosObjects = original_client_ForeachSmBiosObjects
@@ -134,14 +134,14 @@ local function create_mock_cfg()
     }
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_single_supplier_mode()
+function TestHotUpgrade:test_hot_upgrade_cpld_single_supplier_mode()
     local fw = create_mock_fw()
     local cfg = { supplier_mode = 1, chip_num = 1, file_type = 'svf' }
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_get_info_fail()
+function TestHotUpgrade:test_hot_upgrade_cpld_get_info_fail()
     local original_get_info = drivers.get_cpld_device_info
     drivers.get_cpld_device_info = function(chip_info, cpld_info)
         return defs.RET.ERR
@@ -149,36 +149,36 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_get_info_fail()
 
     local fw = create_mock_fw()
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
 
     drivers.get_cpld_device_info = original_get_info
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_load_cpld_fail()
-    local original_load = process_comm_func.load_cpld_single
-    process_comm_func.load_cpld_single = function(fw, file_path, file_type)
+function TestHotUpgrade:test_hot_upgrade_cpld_load_cpld_fail()
+    local original_load = comm_process.load_cpld_single
+    comm_process.load_cpld_single = function(fw, file_path, file_type)
         return defs.RET.ERR
     end
 
     local fw = create_mock_fw()
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/fail/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/fail/path/', {1})
 
-    process_comm_func.load_cpld_single = original_load
+    comm_process.load_cpld_single = original_load
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_prepare_fail()
+function TestHotUpgrade:test_hot_upgrade_cpld_prepare_fail()
     local fw = create_mock_fw()
     fw.csr.ValidBeforeActionStatus = 0
     fw.hot_upgrade_failed_process = 1
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_write_signal_reg_fail()
+function TestHotUpgrade:test_hot_upgrade_cpld_write_signal_reg_fail()
     local fw = create_mock_fw()
     -- 创建proxy csr对象，让WriteSignalReg后续赋值触发错误
     local real_csr = {
@@ -203,19 +203,19 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_write_signal_reg_fail()
     fw.restore_regs = nil
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_gpio_fail()
+function TestHotUpgrade:test_hot_upgrade_cpld_gpio_fail()
     local fw = create_mock_fw()
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_wait_signal_timeout()
+function TestHotUpgrade:test_hot_upgrade_cpld_wait_signal_timeout()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0xFF } }
     fw.hot_upgrade_failed_process = 1
@@ -223,14 +223,14 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_wait_signal_timeout()
     fw.upgrade_gpio_index = 255
     fw.restore_regs = nil
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_load_valid_fail()
+function TestHotUpgrade:test_hot_upgrade_cpld_load_valid_fail()
     local call_count = 0
-    local original_load = process_comm_func.load_cpld_single
-    process_comm_func.load_cpld_single = function(fw, file_path, file_type)
+    local original_load = comm_process.load_cpld_single
+    comm_process.load_cpld_single = function(fw, file_path, file_type)
         call_count = call_count + 1
         if call_count > 1 then
             return defs.RET.ERR
@@ -241,52 +241,62 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_load_valid_fail()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0x55 } }
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
 
-    process_comm_func.load_cpld_single = original_load
+    comm_process.load_cpld_single = original_load
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_process_normal_upgrade()
-    local original_upgrade_logic_fw = process_comm_func.upgrade_logic_fw
+function TestHotUpgrade:test_hot_upgrade_normal_upgrade()
+    local original_upgrade_logic_fw = comm_process.upgrade_logic_fw
     local original_process_upgrade = process.upgrade_component_cpld
 
-    process_comm_func.upgrade_logic_fw = function(system_id, fw_list, cfg_list, file_path, handler, params)
+    comm_process.upgrade_logic_fw = function(system_id, upgrade_input, handler, params)
         return defs.RET.NORMAL_UPGRADE, false
     end
     
-    process.upgrade_component_cpld = function(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade, parameters, firmware_type)
+    process.upgrade_component_cpld = function(db, system_id, upgrade_input, parameters, firmware_type)
         return defs.RET.SAME_VERSION, false
     end
 
-    local fw_list = { create_mock_fw() }
-    local cfg_list = { create_mock_cfg() }
-    local ret, _ = hot_upgrade_process:hot_upgrade_process(nil, 1, fw_list, cfg_list, '/test/path/Firmware', {1}, false, {}, 'CPLD')
+    local upgrade_input = {
+        fw_list = { create_mock_fw() },
+        cfg_list = { create_mock_cfg() },
+        file_path = '/test/path/Firmware',
+        upgrade_list = {1},
+        hot_upgrade = false
+    }
+    local ret, _ = hot_upgrade:hot_upgrade_process(nil, 1, upgrade_input, {}, 'CPLD')
 
-    process_comm_func.upgrade_logic_fw = original_upgrade_logic_fw
+    comm_process.upgrade_logic_fw = original_upgrade_logic_fw
     process.upgrade_component_cpld = original_process_upgrade
 
     lu.assertEquals(ret, defs.RET.SAME_VERSION)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_process_fail()
-    local original_upgrade_logic_fw = process_comm_func.upgrade_logic_fw
+function TestHotUpgrade:test_hot_upgrade_fail()
+    local original_upgrade_logic_fw = comm_process.upgrade_logic_fw
 
-    process_comm_func.upgrade_logic_fw = function(system_id, fw_list, cfg_list, file_path, handler, params)
+    comm_process.upgrade_logic_fw = function(system_id, upgrade_input, handler, params)
         return defs.RET.ERR, false
     end
 
-    local fw_list = { create_mock_fw() }
-    local cfg_list = { create_mock_cfg() }
-    local ret, is_need_valid = hot_upgrade_process:hot_upgrade_process(nil, 1, fw_list, cfg_list, '/test/path/Firmware', {1}, false, {}, 'CPLD')
+    local upgrade_input = {
+        fw_list = { create_mock_fw() },
+        cfg_list = { create_mock_cfg() },
+        file_path = '/test/path/Firmware',
+        upgrade_list = {1},
+        hot_upgrade = false
+    }
+    local ret, is_need_valid = hot_upgrade:hot_upgrade_process(nil, 1, upgrade_input, {}, 'CPLD')
 
-    process_comm_func.upgrade_logic_fw = original_upgrade_logic_fw
+    comm_process.upgrade_logic_fw = original_upgrade_logic_fw
 
     lu.assertEquals(ret, defs.RET.ERR)
     lu.assertEquals(is_need_valid, false)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_with_prepare_hot_upgrade()
+function TestHotUpgrade:test_hot_upgrade_cpld_with_prepare_hot_upgrade()
     local fw = create_mock_fw()
     fw.prepare_hot_upgrade = { 'WaitBiosStart' }
     fw.read_signal_regs = nil
@@ -301,13 +311,13 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_with_prepare_hot_upgrade()
     end
     
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     
     client.ForeachSmBiosObjects = original_client_foreach
     lu.assertEquals(ret, defs.RET.OK)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_data_persistence_fail()
+function TestHotUpgrade:test_hot_upgrade_cpld_data_persistence_fail()
     local fw = create_mock_fw()
     fw.csr.ValidBeforeAction = 1
     fw.csr.ValidBeforeActionStatus = 0
@@ -316,11 +326,11 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_data_persistence_fail()
     fw.restore_regs = nil
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_data_persistence_fail_with_fallback()
+function TestHotUpgrade:test_hot_upgrade_cpld_data_persistence_fail_with_fallback()
     local fw = create_mock_fw()
     fw.csr.ValidBeforeAction = 1
     fw.csr.ValidBeforeActionStatus = 0
@@ -329,11 +339,11 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_data_persistence_fail_with_
     fw.restore_regs = nil
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_restore_type1_fail()
+function TestHotUpgrade:test_hot_upgrade_cpld_restore_type1_fail()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0x55 } }
     fw.restore_regs = {
@@ -343,11 +353,11 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_restore_type1_fail()
     fw.csr.ValidBeforeAction = 255
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_restore_type1_fail_with_fallback()
+function TestHotUpgrade:test_hot_upgrade_cpld_restore_type1_fail_with_fallback()
     local fw = create_mock_fw()
     fw.read_signal_regs = nil
     fw.restore_regs = {
@@ -358,11 +368,11 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_restore_type1_fail_with_fal
     fw.csr.ValidBeforeAction = 255
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_restore_regs_type_other()
+function TestHotUpgrade:test_hot_upgrade_cpld_restore_regs_type_other()
     local fw = create_mock_fw()
     fw.read_signal_regs = nil
     fw.restore_regs = {
@@ -372,11 +382,11 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_restore_regs_type_other()
     fw.csr.ValidBeforeAction = 255
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.OK)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_write_signal_reg_first_fail()
+function TestHotUpgrade:test_hot_upgrade_cpld_write_signal_reg_first_fail()
     local fw = create_mock_fw()
     local write_count = 0
     fw.csr.WriteSignalReg = function()
@@ -391,11 +401,11 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_write_signal_reg_first_fail
     fw.restore_regs = nil
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_gpio_write_fail()
+function TestHotUpgrade:test_hot_upgrade_cpld_gpio_write_fail()
     local original_gpio_new = gpio.new
     gpio.new = function()
         return {
@@ -413,35 +423,35 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_gpio_write_fail()
     fw.restore_regs = nil
     fw.csr.ValidBeforeAction = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     
     gpio.new = original_gpio_new
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_wait_signal_reg_timeout()
+function TestHotUpgrade:test_hot_upgrade_cpld_wait_signal_reg_timeout()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0xAA } }
     fw.hot_upgrade_failed_process = 0
     fw.csr.ValidBeforeAction = 255
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_wait_signal_reg_timeout_with_fallback()
+function TestHotUpgrade:test_hot_upgrade_cpld_wait_signal_reg_timeout_with_fallback()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0xAA } }
     fw.hot_upgrade_failed_process = 1
     fw.csr.ValidBeforeAction = 255
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_handshake_after_fail()
+function TestHotUpgrade:test_hot_upgrade_cpld_handshake_after_fail()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0x55 } }
     fw.restore_regs = {
@@ -450,11 +460,11 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_handshake_after_fail()
     fw.csr.ValidBeforeAction = 255
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_bios_timeout()
+function TestHotUpgrade:test_hot_upgrade_cpld_bios_timeout()
     local fw = create_mock_fw()
     fw.prepare_hot_upgrade = { 'WaitBiosStart' }
     fw.hot_upgrade_failed_process = 0
@@ -470,13 +480,13 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_bios_timeout()
     end
     
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     
     client.ForeachSmBiosObjects = original_client_foreach
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_bios_timeout_with_fallback()
+function TestHotUpgrade:test_hot_upgrade_cpld_bios_timeout_with_fallback()
     local fw = create_mock_fw()
     fw.prepare_hot_upgrade = { 'WaitBiosStart' }
     fw.hot_upgrade_failed_process = 1
@@ -492,13 +502,13 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_bios_timeout_with_fallback(
     end
     
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     
     client.ForeachSmBiosObjects = original_client_foreach
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_no_signal_regs_config()
+function TestHotUpgrade:test_hot_upgrade_cpld_no_signal_regs_config()
     local fw = create_mock_fw()
     fw.read_signal_regs = nil
     fw.csr.WriteSignalReg = nil
@@ -506,11 +516,11 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_no_signal_regs_config()
     fw.csr.ValidBeforeAction = 255
     fw.upgrade_gpio_index = 255
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     lu.assertEquals(ret, defs.RET.OK)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_cpld_full_success_with_all_config()
+function TestHotUpgrade:test_hot_upgrade_cpld_full_success_with_all_config()
     local fw = create_mock_fw()
     fw.prepare_hot_upgrade = {}
     fw.csr.ValidBeforeAction = 255
@@ -526,32 +536,37 @@ function TestHotUpgradeProcess:test_hot_upgrade_cpld_full_success_with_all_confi
     end
     
     local cfg = create_mock_cfg()
-    local ret = hot_upgrade_process:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
+    local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     
     client.ForeachSmBiosObjects = original_client_foreach
     lu.assertEquals(ret, defs.RET.OK)
 end
 
-function TestHotUpgradeProcess:test_hot_upgrade_process_not_supported()
-    local original_upgrade_logic_fw = process_comm_func.upgrade_logic_fw
+function TestHotUpgrade:test_hot_upgrade_not_supported()
+    local original_upgrade_logic_fw = comm_process.upgrade_logic_fw
     local original_process_upgrade = process.upgrade_component_cpld
     
-    process_comm_func.upgrade_logic_fw = function(system_id, fw_list, cfg_list, file_path, handler, params)
-        local handler_ret = handler(fw_list[1], cfg_list[1], file_path, params)
+    comm_process.upgrade_logic_fw = function(system_id, upgrade_input, handler, params)
+        local handler_ret = handler(upgrade_input.fw_list[1], upgrade_input.cfg_list[1], upgrade_input.file_path, params)
         return handler_ret, false
     end
     
-    process.upgrade_component_cpld = function(db, system_id, fw_list, cfg_list, file_path, upgrade_list, hot_upgrade, parameters, firmware_type)
+    process.upgrade_component_cpld = function(db, system_id, upgrade_input, parameters, firmware_type)
         return defs.RET.SAME_VERSION, false
     end
     
     local fw = create_mock_fw()
     fw.csr.HotUpgradeSupport = 0
-    local fw_list = { fw }
-    local cfg_list = { create_mock_cfg() }
-    local ret, _ = hot_upgrade_process:hot_upgrade_process(nil, 1, fw_list, cfg_list, '/test/path/Firmware', {1}, false, {}, 'CPLD')
+    local upgrade_input = {
+        fw_list = { fw },
+        cfg_list = { create_mock_cfg() },
+        file_path = '/test/path/Firmware',
+        upgrade_list = {1},
+        hot_upgrade = false
+    }
+    local ret, _ = hot_upgrade:hot_upgrade_process(nil, 1, upgrade_input, {}, 'CPLD')
     
-    process_comm_func.upgrade_logic_fw = original_upgrade_logic_fw
+    comm_process.upgrade_logic_fw = original_upgrade_logic_fw
     process.upgrade_component_cpld = original_process_upgrade
     lu.assertEquals(ret, defs.RET.SAME_VERSION)
 end
