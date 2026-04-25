@@ -23,6 +23,7 @@ local client = require 'general_hardware.client'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local gen_hw_bus = require 'general_hardware_bus'
 local gpio = require 'libsoc_adapter.gpio'
+local comm_process = require 'unit_manager.class.logic_fw.upgrade.comm_process'
 
 local cpld_space_test = {}
 
@@ -120,50 +121,10 @@ local function get_cpld_check_result(logic_fw, test_obj, chip_index, case_index)
 end
 
 
--- 加载cpld,将升级文件拷贝到cpld flash中
-local function load_cpld_single(obj_fw, upg_file, file_type)
-    local CPLD_UPGRADE_LOAD_MODE = 0
-    local file_name_len = #upg_file
-    local MAX_CPLD_LEN = 0x300000 -- 驱动限制为3M
-    local file_len = vos.get_file_length(upg_file)
-    if (file_len > MAX_CPLD_LEN or file_len <= 0) and file_type ~= 'svf' then
-        log:error('file %s len:0x%x(Max:0x%x) invalid!', upg_file, file_len, MAX_CPLD_LEN)
-        return defs.RET.ERR
-    end
-    log:notice('load file[0x%x]', file_len)
-    local upg_info = {
-        mode = CPLD_UPGRADE_LOAD_MODE,
-        product_id = 0,
-        board_id = 0,
-        pcb = 0x43,       -- V2中用字符C赋值，这里直接用ascii码0x43表示
-        component_id = 0, -- V3采用CSR配置每一种JTAG链路模式，不用再进行链路选择，cid默认填0
-        file_type = file_type,
-        filename_len = file_name_len,
-        filename = upg_file
-    }
-    -- 按照V2 CPLD_UPG_FILE_S结构体小端对齐封装
-    -- V2的CPLD_UPG_FILE_S结构体设计未考虑字节序对齐，mode需要修改为4字节
-    local CPLD_UPG_FILE_DESC = string.format(
-        '<<mode:4/unit:8, product_id:4/little-unit:8, ' ..
-        'board_id:4/little-unit:8, ' ..
-        'pcb:4/little-unit:8, component_id:4/little-unit:8, ' ..
-        'file_type:3/string, filename_len:4/little-unit:8, filename:%d/binary>>',
-        file_name_len)
-    local info = bs.new(CPLD_UPG_FILE_DESC):pack(upg_info)
-    local ok, error = pcall(obj_fw.update_chip.Write, obj_fw.update_chip,
-        require 'mc.context'.new(), 0, info)
-    if not ok then
-        log:error('[cpld]block_write fail:%s', error)
-        return defs.RET.ERR
-    end
-    log:notice('[cpld]%s update success!', upg_file)
-    return defs.RET.OK
-end
-
 -- 将CPLD检测用的case文件加载到SRAM中， 每个case最多重试3次
 local function load_test_case_single(logic_fw, cpld_case_path, file_type)
     for count = 1, 3 do
-        local ret = load_cpld_single(logic_fw, cpld_case_path, file_type)
+        local ret = comm_process.load_cpld_single(logic_fw, cpld_case_path, file_type)
         if ret == defs.RET.OK then
             return ret
         end
@@ -210,7 +171,7 @@ local function recover_cpld_process(logic_fw, test_obj, file_path, file_type)
     --CPLD 的chip序号从0开始
     drivers:set_upg_cpld_chip(logic_fw.chip_info, test_obj.CpldIndex - 1)
     local recover_path = string.format('%s%s', file_path, test_obj.RefreshFirmware)
-    local ret = load_cpld_single(logic_fw, recover_path, file_type)
+    local ret = comm_process.load_cpld_single(logic_fw, recover_path, file_type)
     local result = (ret == defs.RET.OK and 'successfully' or 'failed')
     log:notice('update %s %s.', recover_path, result)
     log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, '%s cpld%s recover %s.',
@@ -251,7 +212,7 @@ local function action_for_cpld_test(cfg, release_path, fw_list, action_type)
         end
         local file_id = chip:get_cpld_upgrade_file_id(cpld_info['device1_id'], 1, 1)
         local action_file_path = string.format('%s%s%02d.%s', release_path, cfg[action_type], file_id, cfg.file_type)
-        local ret = load_cpld_single(toolboard_logicfw, action_file_path, cfg.file_type)
+        local ret = comm_process.load_cpld_single(toolboard_logicfw, action_file_path, cfg.file_type)
         toolboard_logicfw:switch_to_default_route()
 
         log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, '%s write %s cpld %s.',

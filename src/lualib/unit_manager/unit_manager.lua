@@ -265,6 +265,25 @@ function unit_manager:delete_logicselftest_obj_cb(object, position)
     self.logic_self_test[object.name] = nil
 end
 
+function unit_manager:add_logic_firmware_additional_obj(object, position, prop_name)
+    local retry_times = 10
+    for _ = 1, retry_times do
+        local refname = string.format('%s', object.RefLogicFirmware)
+        for _, v in ipairs(self.logic_fw) do
+            if v.csr.name == refname then
+                if not v[prop_name] then
+                    v[prop_name] = {}
+                end
+                table.insert(v[prop_name], object)
+                return
+            end
+        end
+        skynet.sleep(500)
+    end
+    log:error('test obj %s not found ref logic fw.', object.name)
+    return
+end
+
 -- 需要记录插拔操作日志的板卡类别
 local operation_log_classes = {
     ['CpuBoard'] = true,
@@ -334,6 +353,16 @@ function unit_manager:on_add_object(class_name, object, position)
         end,
         ['LogicSelfTest'] = function ()
             self:add_logicselftest_obj_cb(object, position)
+        end,
+        ['CpldReadSignalReg'] = function()
+            cmn.skynet.fork(function()
+                self:add_logic_firmware_additional_obj(object, position, 'read_signal_regs')
+            end)
+        end,
+        ['CpldRestoreReg'] = function()
+            cmn.skynet.fork(function()
+                self:add_logic_firmware_additional_obj(object, position, 'restore_regs')
+            end)
         end
     }
 

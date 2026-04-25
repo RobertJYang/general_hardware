@@ -136,10 +136,8 @@ function TestLogicalFwUpgrade:setupClass()
     -- Mock process handlers
     local process_handle = require 'unit_manager.class.logic_fw.upgrade.process'
     self.old_upgrade_component_cpld = process_handle.upgrade_component_cpld
-    process_handle.upgrade_component_cpld = function(self, db, system_id, fw_list, cfg_list, file_path, upgrade_list,
-                                                     hot_upgrade)
-        -- Always return success for these tests
-        if fw_list == 1 then
+    process_handle.upgrade_component_cpld = function(self, db, system_id, upgrade_input, parameters, firmware_type)
+        if upgrade_input.fw_list == 1 then
             error('error')
         end
         return defs.RET.OK, true
@@ -147,9 +145,7 @@ function TestLogicalFwUpgrade:setupClass()
 
     local iic_upgrade = require 'unit_manager.class.logic_fw.upgrade.iic_process'
     self.old_iic_upgrade_cpld = iic_upgrade.iic_upgrade_cpld
-    iic_upgrade.iic_upgrade_cpld = function(self,
-        db, fw_list, cfg_list, file_path, system_id, firmware_type, parameters)
-        -- Always return success for i2c upgrade tests
+    iic_upgrade.iic_upgrade_cpld = function(self, db, upgrade_input, system_id, firmware_type, parameters)
         return defs.RET.OK, true
     end
 
