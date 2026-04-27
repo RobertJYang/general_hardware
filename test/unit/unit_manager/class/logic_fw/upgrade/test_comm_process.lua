@@ -109,6 +109,9 @@ function TestProcessCommFunc:teardownClass()
     end
 end
 
+-- 测试场景：加载空CPLD固件文件(文件长度为0)
+-- 预期结果：返回 defs.RET.OK，空文件被认为不需要加载
+-- 测试点：验证空文件情况下的处理逻辑
 function TestProcessCommFunc:test_load_cpld_single_empty_file()
     local obj_fw = {
         update_chip = {
@@ -121,6 +124,9 @@ function TestProcessCommFunc:test_load_cpld_single_empty_file()
     lu.assertEquals(ret, defs.RET.OK)
 end
 
+-- 测试场景：加载过大VME格式固件文件(超过4MB)
+-- 预期结果：返回 defs.RET.ERR，VME格式文件大小超过限制
+-- 测试点：验证VME格式文件大小限制检查(0x400000=4MB)
 function TestProcessCommFunc:test_load_cpld_single_file_too_large()
     local obj_fw = {
         update_chip = {
@@ -133,6 +139,9 @@ function TestProcessCommFunc:test_load_cpld_single_file_too_large()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：加载SVF格式固件文件，忽略大小限制
+-- 预期结果：返回 defs.RET.OK，SVF格式忽略文件大小检查
+-- 测试点：验证SVF格式文件不进行大小限制检查
 function TestProcessCommFunc:test_load_cpld_single_svf_ignore_size()
     local obj_fw = {
         update_chip = {
@@ -145,6 +154,9 @@ function TestProcessCommFunc:test_load_cpld_single_svf_ignore_size()
     lu.assertEquals(ret, defs.RET.OK)
 end
 
+-- 测试场景：写入固件失败(update_chip.Write抛出异常)
+-- 预期结果：返回 defs.RET.ERR，固件写入失败
+-- 测试点：验证固件写入失败时的错误处理
 function TestProcessCommFunc:test_load_cpld_single_write_fail()
     local obj_fw = {
         update_chip = {
@@ -157,6 +169,9 @@ function TestProcessCommFunc:test_load_cpld_single_write_fail()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：正常加载CPLD固件文件
+-- 预期结果：返回 defs.RET.OK，固件加载成功
+-- 测试点：验证正常情况下的固件加载流程
 function TestProcessCommFunc:test_load_cpld_single_success()
     local obj_fw = {
         update_chip = {
@@ -169,6 +184,9 @@ function TestProcessCommFunc:test_load_cpld_single_success()
     lu.assertEquals(ret, defs.RET.OK)
 end
 
+-- 测试场景：设置SMC可访问性，但固件未禁止访问(valid_access_forbidden=false)
+-- 预期结果：函数正常执行，不进行任何操作
+-- 测试点：验证未配置禁止访问时不调用SetAccessibility
 function TestProcessCommFunc:test_set_smc_accessibility_no_valid_access()
     local logic_fw = {
         valid_access_forbidden = false,
@@ -182,6 +200,9 @@ function TestProcessCommFunc:test_set_smc_accessibility_no_valid_access()
     comm_process.set_smc_accessibility(logic_fw, smc_obj, true, 10)
 end
 
+-- 测试场景：设置SMC可访问性，但没有SMC对象(smc_obj=nil)
+-- 预期结果：函数正常执行，不进行任何操作
+-- 测试点：验证无SMC对象时的安全处理
 function TestProcessCommFunc:test_set_smc_accessibility_no_smc_obj()
     local logic_fw = {
         valid_access_forbidden = true,
@@ -190,6 +211,9 @@ function TestProcessCommFunc:test_set_smc_accessibility_no_smc_obj()
     comm_process.set_smc_accessibility(logic_fw, nil, true, 10)
 end
 
+-- 测试场景：设置SMC可访问性成功
+-- 预期结果：函数正常执行，SetAccessibility调用成功
+-- 测试点：验证正常情况下的SMC可访问性设置
 function TestProcessCommFunc:test_set_smc_accessibility_success()
     local logic_fw = {
         valid_access_forbidden = true,
@@ -205,6 +229,9 @@ function TestProcessCommFunc:test_set_smc_accessibility_success()
     comm_process.set_smc_accessibility(logic_fw, smc_obj, true, 10)
 end
 
+-- 测试场景：设置SMC可访问性失败(SetAccessibility抛出异常)
+-- 预期结果：函数正常执行，异常被捕获处理
+-- 测试点：验证SetAccessibility失败时的错误捕获
 function TestProcessCommFunc:test_set_smc_accessibility_fail()
     local logic_fw = {
         valid_access_forbidden = true,
@@ -220,11 +247,17 @@ function TestProcessCommFunc:test_set_smc_accessibility_fail()
     comm_process.set_smc_accessibility(logic_fw, smc_obj, true, 10)
 end
 
+-- 测试场景：更新固件版本信息
+-- 预期结果：函数正常执行，版本信息更新成功
+-- 测试点：验证update_logic_version函数的基本功能
 function TestProcessCommFunc:test_update_logic_version()
     local system_id = 1
     comm_process.update_logic_version(system_id)
 end
 
+-- 测试场景：获取适用的固件组件，但配置中没有UID
+-- 预期结果：返回空列表(#result=0)
+-- 测试点：验证无UID配置时无法匹配固件组件
 function TestProcessCommFunc:test_get_applicable_component_fw_no_uid()
     local cfg = {}
     local component_fw_list = {}
@@ -232,6 +265,9 @@ function TestProcessCommFunc:test_get_applicable_component_fw_no_uid()
     lu.assertEquals(#result, 0)
 end
 
+-- 测试场景：获取适用的固件组件，UID匹配成功
+-- 预期结果：返回包含1个元素的列表，uid=100
+-- 测试点：验证UID匹配成功时的固件组件筛选
 function TestProcessCommFunc:test_get_applicable_component_fw_match()
     local cfg = {
         uid = 100,
@@ -251,6 +287,9 @@ function TestProcessCommFunc:test_get_applicable_component_fw_match()
     lu.assertEquals(result[1].uid, 100)
 end
 
+-- 测试场景：获取适用的固件组件，system_id为ALL_SYSTEM_ID(匹配所有系统)
+-- 预期结果：返回包含1个元素的列表，忽略system_id差异
+-- 测试点：验证ALL_SYSTEM_ID参数时匹配所有系统的固件组件
 function TestProcessCommFunc:test_get_applicable_component_fw_system_id_all()
     local cfg = {
         uid = 100,
@@ -269,6 +308,9 @@ function TestProcessCommFunc:test_get_applicable_component_fw_system_id_all()
     lu.assertEquals(#result, 1)
 end
 
+-- 测试场景：获取适用的固件组件，UID不匹配
+-- 预期结果：返回空列表(#result=0)
+-- 测试点：验证UID不匹配时返回空列表
 function TestProcessCommFunc:test_get_applicable_component_fw_no_match()
     local cfg = {
         uid = 100,
@@ -287,12 +329,18 @@ function TestProcessCommFunc:test_get_applicable_component_fw_no_match()
     lu.assertEquals(#result, 0)
 end
 
+-- 测试场景：升级逻辑固件，但没有fw_list
+-- 预期结果：返回 defs.RET.ERR，is_need_valid=false
+-- 测试点：验证参数校验，无固件列表时返回错误
 function TestProcessCommFunc:test_upgrade_logic_fw_no_fw_list()
     local ret, is_need_valid = comm_process.upgrade_logic_fw(1, nil, function() end, {})
     lu.assertEquals(ret, defs.RET.ERR)
     lu.assertEquals(is_need_valid, false)
 end
 
+-- 测试场景：升级逻辑固件，但没有cfg_list
+-- 预期结果：返回 defs.RET.ERR，is_need_valid=false
+-- 测试点：验证参数校验，无配置列表时返回错误
 function TestProcessCommFunc:test_upgrade_logic_fw_no_cfg_list()
     local upgrade_input = { fw_list = {}, cfg_list = nil, file_path = '/valid/path/Firmware' }
     local ret, is_need_valid = comm_process.upgrade_logic_fw(1, upgrade_input, function() end, {})
@@ -300,6 +348,9 @@ function TestProcessCommFunc:test_upgrade_logic_fw_no_cfg_list()
     lu.assertEquals(is_need_valid, false)
 end
 
+-- 测试场景：升级逻辑固件，但文件路径无效
+-- 预期结果：返回 defs.RET.ERR，is_need_valid=false
+-- 测试点：验证参数校验，文件路径无效时返回错误
 function TestProcessCommFunc:test_upgrade_logic_fw_invalid_file_path()
     local fw_list = { { system_id = 1, uid = 100 } }
     local cfg_list = { { uid = 100 } }
@@ -309,6 +360,9 @@ function TestProcessCommFunc:test_upgrade_logic_fw_invalid_file_path()
     lu.assertEquals(is_need_valid, false)
 end
 
+-- 测试场景：升级逻辑固件，但没有匹配的固件组件
+-- 预期结果：返回 defs.RET.MATCH_FAIL，固件UID与配置UID不匹配
+-- 测试点：验证固件匹配失败时的返回值
 function TestProcessCommFunc:test_upgrade_logic_fw_no_match_component()
     local fw_list = {
         {
@@ -336,6 +390,9 @@ function TestProcessCommFunc:test_upgrade_logic_fw_no_match_component()
     lu.assertEquals(ret, defs.RET.MATCH_FAIL)
 end
 
+-- 测试场景：升级逻辑固件，版本相同(固件版本=参数版本，ForceUpdate=false)
+-- 预期结果：返回 defs.RET.SAME_VERSION，版本相同无需升级
+-- 测试点：验证版本相同且未强制更新时的返回值
 function TestProcessCommFunc:test_upgrade_logic_fw_same_version()
     local fw_list = {
         {
@@ -364,6 +421,9 @@ function TestProcessCommFunc:test_upgrade_logic_fw_same_version()
     lu.assertEquals(ret, defs.RET.SAME_VERSION)
 end
 
+-- 测试场景：升级逻辑固件成功，且需要生效确认(is_need_valid=true)
+-- 预期结果：返回 defs.RET.OK，is_need_valid=true
+-- 测试点：验证升级成功且需要生效确认时的返回值
 function TestProcessCommFunc:test_upgrade_logic_fw_success()
     local fw_list = {
         {
@@ -392,6 +452,9 @@ function TestProcessCommFunc:test_upgrade_logic_fw_success()
     lu.assertEquals(is_need_valid, true)
 end
 
+-- 测试场景：升级逻辑固件失败，升级处理器返回错误
+-- 预期结果：返回 defs.RET.ERR，is_need_valid=false
+-- 测试点：验证升级处理器返回错误时的返回值
 function TestProcessCommFunc:test_upgrade_logic_fw_handler_fail()
     local fw_list = {
         {

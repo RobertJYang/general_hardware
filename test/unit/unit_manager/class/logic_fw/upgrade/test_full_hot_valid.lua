@@ -141,6 +141,8 @@ function TestHotUpgrade:test_hot_upgrade_cpld_single_supplier_mode()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：获取CPLD设备信息失败时，热升级应返回错误
+-- 预期结果：返回 defs.RET.ERR，drivers.get_cpld_device_info 返回错误
 function TestHotUpgrade:test_hot_upgrade_cpld_get_info_fail()
     local original_get_info = drivers.get_cpld_device_info
     drivers.get_cpld_device_info = function(chip_info, cpld_info)
@@ -155,6 +157,8 @@ function TestHotUpgrade:test_hot_upgrade_cpld_get_info_fail()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：加载CPLD固件文件失败时，热升级应返回错误
+-- 预期结果：返回 defs.RET.ERR，comm_process.load_cpld_single 返回错误
 function TestHotUpgrade:test_hot_upgrade_cpld_load_cpld_fail()
     local original_load = comm_process.load_cpld_single
     comm_process.load_cpld_single = function(fw, file_path, file_type)
@@ -169,6 +173,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_load_cpld_fail()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：热升级准备阶段失败，且配置了降级处理(hot_upgrade_failed_process=1)
+-- 预期结果：返回 defs.RET.NORMAL_UPGRADE，表示降级到普通升级模式
+-- 测试点：ValidBeforeActionStatus=0 表示准备阶段检查失败
 function TestHotUpgrade:test_hot_upgrade_cpld_prepare_fail()
     local fw = create_mock_fw()
     fw.csr.ValidBeforeActionStatus = 0
@@ -178,6 +185,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_prepare_fail()
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
+-- 测试场景：写入信号寄存器失败，且配置了降级处理(hot_upgrade_failed_process=1)
+-- 预期结果：返回 defs.RET.NORMAL_UPGRADE，表示降级到普通升级模式
+-- 测试点：通过proxy对象模拟WriteSignalReg写入失败
 function TestHotUpgrade:test_hot_upgrade_cpld_write_signal_reg_fail()
     local fw = create_mock_fw()
     -- 创建proxy csr对象，让WriteSignalReg后续赋值触发错误
@@ -207,6 +217,8 @@ function TestHotUpgrade:test_hot_upgrade_cpld_write_signal_reg_fail()
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
+-- 测试场景：GPIO操作失败(gpio_index=255会触发错误)
+-- 预期结果：返回 defs.RET.ERR，GPIO写入失败导致热升级终止
 function TestHotUpgrade:test_hot_upgrade_cpld_gpio_fail()
     local fw = create_mock_fw()
     fw.upgrade_gpio_index = 255
@@ -215,6 +227,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_gpio_fail()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：等待信号超时，且配置了降级处理(hot_upgrade_failed_process=1)
+-- 预期结果：返回 defs.RET.NORMAL_UPGRADE，表示降级到普通升级模式
+-- 测试点：read_signal_regs中Reg=0xFF表示无法匹配到正确信号值，导致等待超时
 function TestHotUpgrade:test_hot_upgrade_cpld_wait_signal_timeout()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0xFF } }
@@ -227,6 +242,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_wait_signal_timeout()
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
+-- 测试场景：加载生效阶段固件失败(load_cpld_single第二次调用失败)
+-- 预期结果：返回 defs.RET.ERR，生效阶段固件加载失败
+-- 测试点：第一次加载成功后，第二次加载生效固件失败
 function TestHotUpgrade:test_hot_upgrade_cpld_load_valid_fail()
     local call_count = 0
     local original_load = comm_process.load_cpld_single
@@ -247,6 +265,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_load_valid_fail()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：热升级流程返回需要普通升级(NORMAL_UPGRADE)，后续走普通升级流程
+-- 预期结果：最终返回 defs.RET.SAME_VERSION，因为普通升级检测到版本相同
+-- 测试点：验证热升级失败后能正确降级到普通升级
 function TestHotUpgrade:test_hot_upgrade_normal_upgrade()
     local original_upgrade_logic_fw = comm_process.upgrade_logic_fw
     local original_process_upgrade = process.upgrade_component_cpld
@@ -274,6 +295,9 @@ function TestHotUpgrade:test_hot_upgrade_normal_upgrade()
     lu.assertEquals(ret, defs.RET.SAME_VERSION)
 end
 
+-- 测试场景：热升级流程失败，返回错误状态
+-- 预期结果：返回 defs.RET.ERR，is_need_valid=false 表示不需要生效确认
+-- 测试点：验证热升级失败时的返回值正确性
 function TestHotUpgrade:test_hot_upgrade_fail()
     local original_upgrade_logic_fw = comm_process.upgrade_logic_fw
 
@@ -296,6 +320,9 @@ function TestHotUpgrade:test_hot_upgrade_fail()
     lu.assertEquals(is_need_valid, false)
 end
 
+-- 测试场景：配置了prepare_hot_upgrade为WaitBiosStart，等待BIOS启动成功
+-- 预期结果：返回 defs.RET.OK，热升级成功
+-- 测试点：验证prepare_hot_upgrade阶段等待BIOS启动(SmBiosStatus=2表示启动完成)
 function TestHotUpgrade:test_hot_upgrade_cpld_with_prepare_hot_upgrade()
     local fw = create_mock_fw()
     fw.prepare_hot_upgrade = { 'WaitBiosStart' }
@@ -317,6 +344,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_with_prepare_hot_upgrade()
     lu.assertEquals(ret, defs.RET.OK)
 end
 
+-- 测试场景：数据持久化失败(ValidBeforeActionStatus=0表示数据持久化状态未就绪)，且未配置降级处理
+-- 预期结果：返回 defs.RET.ERR，因为hot_upgrade_failed_process=0不允许降级
+-- 测试点：验证数据持久化检查失败时的错误处理
 function TestHotUpgrade:test_hot_upgrade_cpld_data_persistence_fail()
     local fw = create_mock_fw()
     fw.csr.ValidBeforeAction = 1
@@ -330,6 +360,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_data_persistence_fail()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：数据持久化失败，但配置了降级处理(hot_upgrade_failed_process=1)
+-- 预期结果：返回 defs.RET.NORMAL_UPGRADE，表示降级到普通升级模式
+-- 测试点：验证配置降级处理时，数据持久化失败能正确降级
 function TestHotUpgrade:test_hot_upgrade_cpld_data_persistence_fail_with_fallback()
     local fw = create_mock_fw()
     fw.csr.ValidBeforeAction = 1
@@ -343,6 +376,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_data_persistence_fail_with_fallbac
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
+-- 测试场景：RestoreType=1的恢复寄存器操作失败(RestoreValueState=1表示值状态异常)，且未配置降级处理
+-- 预期结果：返回 defs.RET.ERR，因为hot_upgrade_failed_process=0不允许降级
+-- 测试点：验证RestoreType=1类型寄存器恢复失败时的错误处理
 function TestHotUpgrade:test_hot_upgrade_cpld_restore_type1_fail()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0x55 } }
@@ -357,6 +393,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_restore_type1_fail()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：RestoreType=1的恢复寄存器操作失败，但配置了降级处理(hot_upgrade_failed_process=1)
+-- 预期结果：返回 defs.RET.NORMAL_UPGRADE，表示降级到普通升级模式
+-- 测试点：验证配置降级处理时，RestoreType=1恢复失败能正确降级
 function TestHotUpgrade:test_hot_upgrade_cpld_restore_type1_fail_with_fallback()
     local fw = create_mock_fw()
     fw.read_signal_regs = nil
@@ -372,6 +411,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_restore_type1_fail_with_fallback()
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
+-- 测试场景：RestoreType=2(其他类型)的恢复寄存器操作
+-- 预期结果：返回 defs.RET.OK，热升级成功
+-- 测试点：验证RestoreType为其他类型(非0/1)时的正常处理流程
 function TestHotUpgrade:test_hot_upgrade_cpld_restore_regs_type_other()
     local fw = create_mock_fw()
     fw.read_signal_regs = nil
@@ -386,6 +428,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_restore_regs_type_other()
     lu.assertEquals(ret, defs.RET.OK)
 end
 
+-- 测试场景：写入信号寄存器第一次失败，且未配置降级处理
+-- 预期结果：返回 defs.RET.ERR，因为hot_upgrade_failed_process=0不允许降级
+-- 测试点：验证WriteSignalReg第一次写入失败时的错误处理
 function TestHotUpgrade:test_hot_upgrade_cpld_write_signal_reg_first_fail()
     local fw = create_mock_fw()
     local write_count = 0
@@ -405,6 +450,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_write_signal_reg_first_fail()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：GPIO写入失败(gpio_index=100触发错误)
+-- 预期结果：返回 defs.RET.ERR，GPIO写入失败导致热升级终止
+-- 测试点：验证GPIO写入操作失败时的错误处理
 function TestHotUpgrade:test_hot_upgrade_cpld_gpio_write_fail()
     local original_gpio_new = gpio.new
     gpio.new = function()
@@ -425,10 +473,13 @@ function TestHotUpgrade:test_hot_upgrade_cpld_gpio_write_fail()
     local cfg = create_mock_cfg()
     local ret = hot_upgrade:hot_upgrade_cpld(fw, cfg, '/test/path/', {1})
     
-    gpio.new = original_gpio_new
+gpio.new = original_gpio_new
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：等待信号寄存器超时，且未配置降级处理(hot_upgrade_failed_process=0)
+-- 预期结果：返回 defs.RET.ERR，因为等待信号超时且不允许降级
+-- 测试点：read_signal_regs中Reg=0xAA表示无法匹配到正确信号值
 function TestHotUpgrade:test_hot_upgrade_cpld_wait_signal_reg_timeout()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0xAA } }
@@ -440,6 +491,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_wait_signal_reg_timeout()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：等待信号寄存器超时，但配置了降级处理(hot_upgrade_failed_process=1)
+-- 预期结果：返回 defs.RET.NORMAL_UPGRADE，表示降级到普通升级模式
+-- 测试点：验证配置降级处理时，等待信号超时能正确降级
 function TestHotUpgrade:test_hot_upgrade_cpld_wait_signal_reg_timeout_with_fallback()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0xAA } }
@@ -451,6 +505,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_wait_signal_reg_timeout_with_fallb
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
+-- 测试场景：握手后的恢复操作失败
+-- 预期结果：返回 defs.RET.ERR，恢复寄存器操作失败导致热升级失败
+-- 测试点：验证信号读取成功后，恢复寄存器值写入失败的处理
 function TestHotUpgrade:test_hot_upgrade_cpld_handshake_after_fail()
     local fw = create_mock_fw()
     fw.read_signal_regs = { { Reg = 0x55 } }
@@ -464,6 +521,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_handshake_after_fail()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：等待BIOS启动超时(SmBiosStatus=0表示未启动)，且未配置降级处理
+-- 预期结果：返回 defs.RET.ERR，因为BIOS未启动且不允许降级
+-- 测试点：验证prepare_hot_upgrade阶段等待BIOS启动超时的处理
 function TestHotUpgrade:test_hot_upgrade_cpld_bios_timeout()
     local fw = create_mock_fw()
     fw.prepare_hot_upgrade = { 'WaitBiosStart' }
@@ -486,6 +546,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_bios_timeout()
     lu.assertEquals(ret, defs.RET.ERR)
 end
 
+-- 测试场景：等待BIOS启动超时，但配置了降级处理(hot_upgrade_failed_process=1)
+-- 预期结果：返回 defs.RET.NORMAL_UPGRADE，表示降级到普通升级模式
+-- 测试点：验证配置降级处理时，BIOS启动超时能正确降级
 function TestHotUpgrade:test_hot_upgrade_cpld_bios_timeout_with_fallback()
     local fw = create_mock_fw()
     fw.prepare_hot_upgrade = { 'WaitBiosStart' }
@@ -508,6 +571,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_bios_timeout_with_fallback()
     lu.assertEquals(ret, defs.RET.NORMAL_UPGRADE)
 end
 
+-- 测试场景：未配置信号寄存器(read_signal_regs=nil)，简化热升级流程
+-- 预期结果：返回 defs.RET.OK，热升级成功
+-- 测试点：验证无信号寄存器配置时的简化热升级流程
 function TestHotUpgrade:test_hot_upgrade_cpld_no_signal_regs_config()
     local fw = create_mock_fw()
     fw.read_signal_regs = nil
@@ -520,6 +586,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_no_signal_regs_config()
     lu.assertEquals(ret, defs.RET.OK)
 end
 
+-- 测试场景：完整的热升级成功场景，所有配置正确，BIOS启动完成
+-- 预期结果：返回 defs.RET.OK，热升级成功
+-- 测试点：验证所有条件满足时的完整热升级流程
 function TestHotUpgrade:test_hot_upgrade_cpld_full_success_with_all_config()
     local fw = create_mock_fw()
     fw.prepare_hot_upgrade = {}
@@ -542,6 +611,9 @@ function TestHotUpgrade:test_hot_upgrade_cpld_full_success_with_all_config()
     lu.assertEquals(ret, defs.RET.OK)
 end
 
+-- 测试场景：固件不支持热升级(HotUpgradeSupport=0)，走普通升级流程
+-- 预期结果：返回 defs.RET.SAME_VERSION，因为普通升级检测到版本相同
+-- 测试点：验证固件不支持热升级时能正确降级到普通升级
 function TestHotUpgrade:test_hot_upgrade_not_supported()
     local original_upgrade_logic_fw = comm_process.upgrade_logic_fw
     local original_process_upgrade = process.upgrade_component_cpld
