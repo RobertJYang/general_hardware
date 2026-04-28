@@ -39,7 +39,8 @@ function TestRetimerAgent5902:test_retimer_monitor_read_fail()
         if length == 2 then
             return false, false
         end
-        return true, 0x068EB006068EB006068EB006068E1234
+        return true, string.char(0x06, 0x8E, 0xB0, 0x06, 0x06, 0x8E, 0xB0, 0x06,
+            0x06, 0x8E, 0xB0, 0x06, 0x06, 0x8E, 0x12, 0x34)
     end
     agent:update_retimer_info(retimer)
     lu.assertEquals(retimer.retimer.retimer_obj['TemperatureCelsius'], 0)

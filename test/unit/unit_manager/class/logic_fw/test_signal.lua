@@ -233,7 +233,8 @@ end
 
 -- 测试CPLD升级process流程
 function TestLogicalFwSignal:test_upgrade_process_callback()
-    local ok = pcall(signal.upgrade_process_callback, _, SYSTEM_ID, 'Cpld', '', {Verison = ''})
+    local ok = pcall(signal.upgrade_process_callback, _, SYSTEM_ID, 'Cpld', '',
+        {TaskId = 1201, Version = ''})
     lu.assertEquals(ok, true)
 end
 
@@ -251,10 +252,12 @@ function TestLogicalFwSignal:test_upgrade_finish_callback()
     end
     fw_mgmt_client.UpdateServiceUpdateServiceFinishReply = function()
     end
-    local ok = pcall(signal.upgrade_finish_callback, _, 255, 'Cpld')
+    local ok = pcall(signal.upgrade_finish_callback, _, 255, 'Cpld',
+        {TaskId = 1202, FirmwareIndex = 'Firmware1'})
     lu.assertEquals(ok, true)
 
-    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
+    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld',
+        {TaskId = 1203, FirmwareIndex = 'Firmware1'})
     lu.assertEquals(ok, true)
 
     fructl.get_chassis_power_status = function()
@@ -286,7 +289,8 @@ function TestLogicalFwSignal:test_upgrade_finish_callback()
             end
         }
     }
-    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
+    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld',
+        {TaskId = 1204, FirmwareIndex = 'Firmware1'})
     lu.assertEquals(ok, true)
 
     signal.fw_list = {
@@ -294,7 +298,8 @@ function TestLogicalFwSignal:test_upgrade_finish_callback()
             valid_mode = 3
         }
     }
-    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld')
+    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld',
+        {TaskId = 1205, FirmwareIndex = 'Firmware1'})
     lu.assertEquals(ok, true)
 
     valid_handle.get_system_id_list = temp_handle
@@ -337,7 +342,8 @@ function TestLogicalFwSignal:test_upgrade_finish_callback_register()
             register_active_flag = true
         end
     end
-    local ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld', {FirmwareIndex = 'Firmware1'})
+    local ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld',
+        {TaskId = 1206, FirmwareIndex = 'Firmware1'})
     lu.assertEquals(ok, true)
     lu.assertEquals(register_active_flag, true)
 
@@ -349,7 +355,8 @@ function TestLogicalFwSignal:test_upgrade_finish_callback_register()
             register_active_flag = true
         end
     end
-    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld', {FirmwareIndex = 'Firmware1'})
+    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld',
+        {TaskId = 1207, FirmwareIndex = 'Firmware1'})
     lu.assertEquals(ok, true)
     lu.assertEquals(register_active_flag, true)
 
@@ -364,7 +371,8 @@ function TestLogicalFwSignal:test_upgrade_finish_callback_register()
             register_active_flag = true
         end
     end
-    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld', {FirmwareIndex = 'Firmware1'})
+    ok = pcall(signal.upgrade_finish_callback, _, SYSTEM_ID, 'Cpld',
+        {TaskId = 1208, FirmwareIndex = 'Firmware1'})
     lu.assertEquals(ok, true)
     lu.assertEquals(register_active_flag, true)
 

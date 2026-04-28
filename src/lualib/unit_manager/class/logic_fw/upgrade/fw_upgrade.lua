@@ -19,7 +19,7 @@ local defs = require 'unit_manager.class.logic_fw.comm_defs'
 local iic_upgrade = require 'unit_manager.class.logic_fw.upgrade.iic_process'
 local hot_upgrade = require 'unit_manager.class.logic_fw.upgrade.hot_upgrade.hot_upgrade'
 local comm_process = require 'unit_manager.class.logic_fw.upgrade.comm_process'
-
+local fw_info_collector = require 'upgrade_subject.fw_info_collector'
 local fw_upgrade = {}
 local g_cpld_upgrade_list
 
@@ -233,6 +233,9 @@ local function process_upgrade_finish(result, is_need_valid, system_id, firmware
     end
     -- 如果至少有一个cpld升级成功，说明需要生效，process阶段不能返回失败，否则无法进入finish阶段的生效流程
     -- 如果至少有一个cpld升级失败，需要给用户返回升级失败，在finish阶段整合process阶段的结果
+    if result ~= defs.RET.OK then
+        fw_info_collector:clean(parameters.TaskId)
+    end
     fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type,
         is_need_valid and defs.RET.OK or result, parameters)
     return result

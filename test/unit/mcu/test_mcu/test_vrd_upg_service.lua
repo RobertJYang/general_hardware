@@ -280,9 +280,10 @@ function TestVrdUpgService:test_upgrade_vrd()
     stub_functions()
     upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1', {})
+    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1',
+        {TaskId = 1301})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_finish(context.new(), 1, 'Vrd')
+    upgrade_service_handle:on_upgrade_finish(context.new(), 1, 'Vrd', {TaskId = 1301})
     lu.assertEquals(upgrade_ret, RET_OK)
     recover_functions()
 end
@@ -319,7 +320,8 @@ function TestVrdUpgService:test_poweroff_upgrade_vrd()
     end
     upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1', {})
+    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1',
+        {TaskId = 1302})
     lu.assertEquals(upgrade_ret, RET_OK)
     recover_functions()
 end
@@ -332,7 +334,8 @@ function TestVrdUpgService:test_serial_upgrade_vrd()
     upgrade_service_vrd.mcu_collection[1].mcu.LockChip.SetLockStatus = nil
     upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1', {})
+    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1',
+        {TaskId = 1303})
     lu.assertEquals(upgrade_ret, RET_OK)
     recover_functions()
     upgrade_service_mcu.get_instance().mcu_collection[1].mcu.LockChip.SetLockStatus = old_function.SetLockStatus
@@ -384,7 +387,8 @@ function TestVrdUpgService:test_upgrade_vrd_same_version_fail()
     stub_functions()
     upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1', {ForceUpdate = 'false', Version = '6'})
+    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1',
+        {TaskId = 1304, ForceUpdate = 'false', Version = '6'})
     lu.assertEquals(upgrade_ret, SAME_VERSION)
     recover_functions()
 end
@@ -395,9 +399,10 @@ function TestVrdUpgService:test_upgrade_vrd_same_version_succ()
     stub_functions()
     upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1', {ForceUpdate = 'true', Version = '6'})
+    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1',
+        {TaskId = 1305, ForceUpdate = 'true', Version = '6'})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_finish(context.new(), 1, 'Vrd')
+    upgrade_service_handle:on_upgrade_finish(context.new(), 1, 'Vrd', {TaskId = 1305})
     lu.assertEquals(upgrade_ret, RET_OK)
     recover_functions()
 end
@@ -408,9 +413,10 @@ function TestVrdUpgService:test_upgrade_vrd_low_version_succ()
     stub_functions()
     upgrade_service_handle:on_upgrade_prepare(context.new(), 1, 'Vrd', '', '', {})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1', {})
+    upgrade_service_handle:on_upgrade_process(context.new(), 1, 'Vrd', '/dev/shm/upgrad/valid/123456/Firmware1',
+        {TaskId = 1306})
     lu.assertEquals(upgrade_ret, RET_OK)
-    upgrade_service_handle:on_upgrade_finish(context.new(), 1, 'Vrd')
+    upgrade_service_handle:on_upgrade_finish(context.new(), 1, 'Vrd', {TaskId = 1306})
     lu.assertEquals(upgrade_ret, RET_OK)
     recover_functions()
 end

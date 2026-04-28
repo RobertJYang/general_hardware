@@ -23,6 +23,8 @@ local fpga_self_test = require 'unit_manager.class.logic_fw.fpga.fpga_self_test'
 local factory = require 'factory'
 local upgrade_subject = require 'upgrade_subject.upgrade_subject'
 local process = require 'unit_manager.class.logic_fw.upgrade.process'
+local mc_utils = require 'mc.utils'
+local fw_info_collector = require 'upgrade_subject.fw_info_collector'
 
 local fpga_active_register_list<const> ={
     {Key = 'FirmwareId', Value = 'FPGA'},
@@ -126,14 +128,10 @@ function fpga_signal.upgrade_prepare_callback(ctx, system_id, firmware_type, cfg
     end)
 end
 
-function fpga_signal:get_fpga_type(file_path)
-    local release_path, fw_name = process:extract_upgrade_file(file_path)
+function fpga_signal:get_fpga_fw_list(file_path)
+    local _, fw_name = process:extract_upgrade_file(file_path)
     local fpga_fw_list = process:find_fpga_fw_with_uid(fpga_signal, fw_name)
-    if #fpga_fw_list == 0 then
-        log:error('get fpga type failed')
-        return
-    end
-    fpga_signal.fpga_upgrade_type = fpga_fw_list[1].csr.UpgradeType
+    return fpga_fw_list
 end
 
 function fpga_signal.upgrade_process_callback(ctx, system_id, firmware_type, file_path, parameters)
@@ -145,12 +143,19 @@ function fpga_signal.upgrade_process_callback(ctx, system_id, firmware_type, fil
         return
     end
 
-    fpga_signal:get_fpga_type(file_path)
+    local fpga_fw_list = fpga_signal:get_fpga_fw_list(file_path)
+    if fpga_fw_list and #fpga_fw_list ~= 0 then
+        fpga_signal.fpga_upgrade_type = fpga_fw_list[1].csr.UpgradeType
+    end
     -- fpga升级在os上电状态、且在jtag升级方式下，直接返回升级成功
     if check_chassis_status_power_on() and fpga_signal.fpga_upgrade_type == defs.UPGRADE_FPGA_BY_JTAG then
         log:notice('[FPGA]The power status is not off, not start upgrade process')
         fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_ok, parameters)
         fpga_signal.is_need_register_active = true
+        fw_info_collector:insert_hpm_version(parameters.TaskId, parameters.Version)
+        for _, fw in ipairs(fpga_fw_list) do
+            fw_info_collector:insert_fw_info(parameters.TaskId, fw.component_id, fw.component_id_ex, fw.uid, nil)
+        end
         return
     end
 
@@ -162,13 +167,26 @@ function fpga_signal.upgrade_process_callback(ctx, system_id, firmware_type, fil
         if not ok then
             log:error('upgrade process stage failed, err: %s', rsp)
             fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_err, parameters)
+            fw_info_collector:clean(parameters.TaskId)
         end
     end)
 end
 
-local function fpga_register_active_action()
+local function fpga_register_active_action(parameters)
+    local register_list = mc_utils.table_copy(fpga_active_register_list)
+    local hpm_version = fw_info_collector:get_hpm_version(parameters.TaskId)
+    register_list[#register_list+1] = {Key = 'TargetVersion', Value = hpm_version}
+    local component_id, component_id_ex, uid_list, related_item_list =
+        fw_info_collector:get_register_info_from_fw_info_list(parameters.TaskId)
+    register_list[#register_list+1] = {Key = 'ComponentID', Value = component_id}
+    register_list[#register_list+1] = {Key = 'SubComponentID', Value = component_id_ex}
+    register_list[#register_list+1] = {Key = 'TargetUIDs', Value = uid_list}
+    register_list[#register_list + 1] = {Key = 'Targets', Value = related_item_list}
+    log:notice('[FPGA]Register Active Action, TargetVersion: %s, ComponentID: %s, SubComponentID: %s, ' ..
+        'TargetUIDs: %s, Targets: %s', hpm_version, component_id, component_id_ex, uid_list,
+        related_item_list)
     local ok, err = pcall(function()
-        fw_mgmt_client:FirmwareActiveFirmwareActiveRegisterActiveAction(context.new(), fpga_active_register_list)
+        fw_mgmt_client:FirmwareActiveFirmwareActiveRegisterActiveAction(context.new(), register_list)
     end)
     if not ok then
         log:error('[FPGA]register active action fail, err = %s', err)
@@ -186,7 +204,8 @@ function fpga_signal.upgrade_finish_callback(ctx, system_id, firmware_type, para
 
     -- FPGA注册生效策略
     if fpga_signal.is_need_register_active then
-        fpga_register_active_action()
+        fpga_register_active_action(parameters)
+        fw_info_collector:clean(parameters.TaskId)
     end
 end
 

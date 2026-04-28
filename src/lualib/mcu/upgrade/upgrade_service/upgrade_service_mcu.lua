@@ -21,6 +21,9 @@ local defs = require 'mcu.upgrade.defs'
 local parser_cfg = require 'mcu.upgrade.parser_cfg'
 local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_service_comm'
 local retimer_service = require 'retimer.retimer_service'
+local mc_utils = require 'mc.utils'
+local fw_info_collector = require 'upgrade_subject.fw_info_collector'
+local fw_manager = require 'fw_manager'
 
 local upgrade_service_mcu = {}
 upgrade_service_mcu.__index = upgrade_service_mcu
@@ -144,6 +147,9 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters)
 
         -- 开始执行升级
         skynet.fork_once(function ()
+            fw_info_collector:insert_fw_info(parameters.TaskId, upg_obj_info.fw_obj:get_ref_mcu().vrd_component_id,
+                upg_obj_info.fw_obj:get_ref_mcu().vrd_component_id_ex, upg_obj_info.fw_obj:get_ref_mcu().uid,
+                fw_manager:get_related_item_by_position(upg_obj_info.fw_obj.ref_mcu.board_type, upg_obj_info.fw_obj.ref_mcu.position))
             upgrade_service_comm.upgrade_one_fw(self.bus, upg_obj_info, upgrade_details)
         end)
 
@@ -183,6 +189,9 @@ local function serial_upgrade_fw(self, upgrade_details, parameters)
         end
         upgrade_flag = true
         upgrade_service_comm.upgrade_one_fw(self.bus, upg_obj_info, upgrade_details)
+        fw_info_collector:insert_fw_info(parameters.TaskId, upg_obj_info.fw_obj:get_ref_mcu().vrd_component_id,
+                upg_obj_info.fw_obj:get_ref_mcu().vrd_component_id_ex, upg_obj_info.fw_obj:get_ref_mcu().uid,
+                fw_manager:get_related_item_by_position(upg_obj_info.fw_obj:get_ref_mcu().board_type, upg_obj_info.fw_obj:get_ref_mcu().position))
         ::upgrade_continue::
     end
 
@@ -292,15 +301,27 @@ local function clear_mcu_upgrade_resource(self)
     self.is_mcu_upgrading = false
 end
 
-local function register_mcu_active_action(bus, upgrade_list)
+local function register_mcu_active_action(bus, upgrade_list, parameters)
     mcu_active_register_list[3] = {Key = 'ActiveCondition',
         Value = fructl.is_multihost_type(bus) and 'ChassisPowerOff' or 'PowerOff'}
+    local param = mc_utils.table_copy(mcu_active_register_list)
+    local component_id, component_id_ex, uid_list, related_item_list =
+        fw_info_collector:get_register_info_from_fw_info_list(parameters.TaskId)
+    local hpm_version = fw_info_collector:get_hpm_version(parameters.TaskId)
+    param[#param+1] = {Key = 'TargetVersion', Value = hpm_version}
+    param[#param+1] = {Key = 'ComponentID', Value = component_id}
+    param[#param+1] = {Key = 'SubComponentID', Value = component_id_ex}
+    param[#param+1] = {Key = 'TargetUIDs', Value = uid_list}
+    param[#param + 1] = {Key = 'Targets', Value = related_item_list}
+    log:notice('[MCU]Register Active Action, TargetVersion: %s, ComponentID: %s, SubComponentID: %s, ' ..
+        'TargetUIDs: %s, Targets: %s', hpm_version, component_id, component_id_ex, uid_list,
+        related_item_list)
 
     for _, upg_obj in pairs(upgrade_list) do
         local active_mode = upg_obj:query_active_mode()
         -- AC生效模式下需要注册生效流程
         if active_mode == MCU_ENUMS.RESETAC then
-            fw_mgmt:FirmwareActiveFirmwareActiveRegisterActiveAction(context.new(), mcu_active_register_list)
+            fw_mgmt:FirmwareActiveFirmwareActiveRegisterActiveAction(context.new(), param)
             log:notice('[Mcu] register active action successfully')
             return
         end
@@ -354,6 +375,7 @@ function upgrade_service_mcu:on_upgrade_process(system_id, firmware_type, file_p
     end
 
     skynet.fork(function ()
+        fw_info_collector:insert_hpm_version(parameters.TaskId, parameters.Version)
         local ok, ret_code = pcall(function ()
             return mcu_upgrade_task(self, system_id, firmware_type, file_path, parameters)
         end)
@@ -370,6 +392,7 @@ function upgrade_service_mcu:on_upgrade_process(system_id, firmware_type, file_p
             end
             log:error('[Mcu] upgrade process failed, firmware_type:%s, ok:%s, ret_code: %s', firmware_type,
                 tostring(ok), ret_code)
+            fw_info_collector:clean(parameters.TaskId)
         end
         fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret_code, parameters)
     end)
@@ -389,16 +412,18 @@ function upgrade_service_mcu:on_upgrade_finish(system_id, firmware_type, paramet
             log:error('[Mcu] upgrade finish failed, err: %s', err)
             fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, defs.RET.ERR,
                 parameters)
+            fw_info_collector:clean(parameters.TaskId)
             return
         end
 
         -- 上电升级MCU注册生效策略
         ok, err = pcall(function ()
-            register_mcu_active_action(self.bus, self.upgrade_list)
+            register_mcu_active_action(self.bus, self.upgrade_list, parameters)
         end)
         if not ok then
             log:notice('[Mcu] try to register active action failed, err: %s', err)
         end
+        fw_info_collector:clean(parameters.TaskId)
         fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type,
             self.upgrade_final_ret, parameters)
         clear_mcu_upgrade_resource(self)
