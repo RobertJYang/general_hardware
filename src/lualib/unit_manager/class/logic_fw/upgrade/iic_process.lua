@@ -271,7 +271,7 @@ function i2c_process:iic_upgrade_cpld(db, upgrade_input, system_id, firmware_typ
             log:running(log.RLOG_INFO, 'Upgrade %s Firmware successfully', fw.name)
             valid_handle:set_validating_flag(db, fw.system_id, 1)
             is_need_valid = true
-            fw_info_collector:insert_fw_info(firmware_type, fw.component_id, fw.component_id_ex, fw.uid)
+            fw_info_collector:insert_fw_info(parameters.TaskId, fw.component_id, fw.component_id_ex, fw.uid, nil)
         end
         if one_fw_ret == defs.RET.ERR then
             log:running(log.RLOG_ERROR, 'Upgrade %s Firmware failed', fw.name)

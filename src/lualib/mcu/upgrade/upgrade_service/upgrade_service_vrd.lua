@@ -23,6 +23,7 @@ local upgrade_service_comm = require 'mcu.upgrade.upgrade_service.upgrade_servic
 local MCU_ENUMS = require 'mcu.enum.mcu_enums'
 local cmn = require 'common'
 local fw_info_collector = require 'upgrade_subject.fw_info_collector'
+local fw_manager = require 'fw_manager'
 
 
 local upgrade_service_vrd = {}
@@ -47,13 +48,14 @@ function upgrade_service_vrd.new(bus, db, mcu_collection)
     }, upgrade_service_vrd)
 end
 
-local function fill_register_active_list(firmware_type)
+local function fill_register_active_list(firmware_type, parameters)
     local fw_type = string.upper(firmware_type)
-    local component_id_list, component_id_ex_list, uid_list = 
-        fw_info_collector:get_register_info_from_fw_info_list(firmware_type)
-    local hpm_version = fw_info_collector:get_hpm_version(firmware_type)
-    log:notice('[VRD]Register Active Action, TargetVersion: %s, ComponentID: %s, SubComponentID: %s, TargetUIDs: %s',
-               hpm_version, component_id_list, component_id_ex_list, uid_list)
+    local component_id, component_id_ex, uid_list, related_item_list =
+        fw_info_collector:get_register_info_from_fw_info_list(parameters.TaskId)
+    local hpm_version = fw_info_collector:get_hpm_version(parameters.TaskId)
+    log:notice('[VRD]Register Active Action, TargetVersion: %s, ComponentID: %s, SubComponentID: %s,' ..
+        'TargetUIDs: %s, Targets: %s', hpm_version, component_id, component_id_ex, uid_list,
+        related_item_list)
     return {
         {Key = 'FirmwareId', Value = fw_type},
         {Key = 'FirmwareType', Value = fw_type},
@@ -61,10 +63,10 @@ local function fill_register_active_list(firmware_type)
         {Key = 'ActiveMode', Value = 'None'},
         {Key = 'ActiveStatus', Value = 'Idle'},
         {Key = 'TargetVersion', Value = hpm_version},
-        {Key = 'ComponentID', Value = component_id_list},
-        {Key = 'SubComponentID', Value = component_id_ex_list},
-        {Key = 'TargetUIDs', Value = uid_list}
-        
+        {Key = 'ComponentID', Value = component_id},
+        {Key = 'SubComponentID', Value = component_id_ex},
+        {Key = 'TargetUIDs', Value = uid_list},
+        {Key = 'Targets', Value = related_item_list}
     }
 end
 
@@ -306,9 +308,10 @@ local function paraller_upgrade_fw(self, upgrade_details, parameters, firmware_t
 
         ::continue::
         if upg_obj_info then
-            fw_info_collector:insert_fw_info(firmware_type, upg_obj_info.fw_obj.ref_mcu.vrd_component_id,
-                                             upg_obj_info.fw_obj.ref_mcu.vrd_component_id_ex,
-                                             upg_obj_info.fw_obj.ref_mcu.uid)
+            fw_info_collector:insert_fw_info(parameters.TaskId, upg_obj_info.fw_obj.ref_mcu.vrd_component_id,
+                                             upg_obj_info.fw_obj.ref_mcu.vrd_component_id_ex, upg_obj_info.fw_obj.ref_mcu.uid,
+                                             fw_manager:get_related_item_by_position(upg_obj_info.fw_obj.ref_mcu.board_type,
+                                             upg_obj_info.fw_obj.ref_mcu.position))
         end
         skynet.sleep(100)
         -- progress过程进度从20%到85%
@@ -350,9 +353,10 @@ local function serial_upgrade_fw(self, upgrade_details, parameters, firmware_typ
         else
             upgrade_service_comm.upgrade_one_fw(self.bus, upg_obj_info, upgrade_details)
         end
-        fw_info_collector:insert_fw_info(firmware_type, upg_obj_info.fw_obj.ref_mcu.vrd_component_id,
-                                              upg_obj_info.fw_obj.ref_mcu.vrd_component_id_ex,
-                                              upg_obj_info.fw_obj.ref_mcu.uid)
+        fw_info_collector:insert_fw_info(parameters.TaskId, upg_obj_info.fw_obj.ref_mcu.vrd_component_id,
+                                              upg_obj_info.fw_obj.ref_mcu.vrd_component_id_ex, upg_obj_info.fw_obj.ref_mcu.uid,
+                                              fw_manager:get_related_item_by_position(upg_obj_info.fw_obj.ref_mcu.board_type,
+                                              upg_obj_info.fw_obj.ref_mcu.position))
         ::upgrade_continue::
     end
 
@@ -510,6 +514,7 @@ local function vrd_upgrade_process_reply(self, system_id, firmware_type, ret_cod
     local process_stage_ret = is_need_active_vrd(self.is_vrd_cached) and defs.RET.OK or ret_code
     if process_stage_ret ~= defs.RET.OK then
         clear_vrd_upgrade_resource(self)
+        fw_info_collector:clean(parameters.TaskId)
         log:error('[Vrd] upgrade process failed, firmware_type:%s, ret_code: %s', firmware_type, ret_code)
     end
     fw_mgmt:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, process_stage_ret,
@@ -537,13 +542,13 @@ local function save_db_cfg(self, firmware_type)
 end
 
 -- 根据system_id注册VRD生效任务
-function upgrade_service_vrd:register_vrd_active_action(firmware_type)
+function upgrade_service_vrd:register_vrd_active_action(firmware_type, parameters)
     -- 判断是否存在VRD生效缓存文件
     if not next(utils_core.dir(defs.FW_VALID_FILE_DIR[firmware_type])) then
         log:notice('[Vrd] no cached vrd hpm found, dont register vrd active')
         return
     end
-    local active_register_list = fill_register_active_list(firmware_type)
+    local active_register_list = fill_register_active_list(firmware_type, parameters)
     local active_condition = fructl.is_multihost_type(self.bus) and 'ChassisPowerOff' or 'PowerOff'
     active_register_list[3] = {Key = 'ActiveCondition', Value = active_condition}
     fw_mgmt:FirmwareActiveFirmwareActiveRegisterActiveAction(context.new(), active_register_list)
@@ -597,8 +602,7 @@ function upgrade_service_vrd:on_upgrade_process(system_id, firmware_type, file_p
 
     skynet.fork(function ()
         local ok, ret_code = pcall(function ()
-            fw_info_collector:clean(firmware_type)
-            fw_info_collector:insert_hpm_version(firmware_type, parameters.Version)
+            fw_info_collector:insert_hpm_version(parameters.TaskId, parameters.Version)
             return vrd_upgrade_task(self, system_id, firmware_type, file_path, parameters)
         end)
         if not ok then
@@ -627,12 +631,13 @@ function upgrade_service_vrd:on_upgrade_finish(system_id, firmware_type, paramet
             log:error('[Vrd] upgrade finish failed, err: %s', err)
             fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type, defs.RET.ERR,
                 parameters)
+            fw_info_collector:clean(parameters.TaskId)
             return
         end
 
         -- VRD注册生效策略
         ok, err = pcall(function ()
-            self:register_vrd_active_action(firmware_type)
+            self:register_vrd_active_action(firmware_type, parameters)
         end)
         if not ok then
             log:notice('[Vrd] try to register active action failed, err: %s', err)
@@ -640,6 +645,7 @@ function upgrade_service_vrd:on_upgrade_finish(system_id, firmware_type, paramet
             save_db_cfg(self, firmware_type)
         end
 
+        fw_info_collector:clean(parameters.TaskId)
         fw_mgmt:UpdateServiceUpdateServiceFinishReply(context.new(), system_id, firmware_type,
             self.upgrade_final_ret, parameters)
         clear_vrd_upgrade_resource(self)

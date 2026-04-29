@@ -406,7 +406,7 @@ function process:upgrade_component_cpld(db, system_id, upgrade_input, parameters
         self:record_logic_upgrade_running_log(fw.name, cfg, upgrade_input.upgrade_list, one_fw_ret)
         local is_need_valid = false
         if one_fw_ret == defs.RET.OK and not upgrade_input.hot_upgrade and not string.find(fw.csr.Name, 'FPGA') then
-            fw_info_collector:insert_fw_info(firmware_type, fw.component_id, fw.component_id_ex, fw.uid)
+            fw_info_collector:insert_fw_info(parameters.TaskId, fw.component_id, fw.component_id_ex, fw.uid, nil)
             valid_handle:set_validating_flag(db, fw.system_id, 1)
             is_need_valid = true
         end

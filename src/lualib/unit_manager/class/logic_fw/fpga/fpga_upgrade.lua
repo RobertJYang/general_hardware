@@ -17,7 +17,7 @@ local fpga_process = require 'unit_manager.class.logic_fw.fpga.fpga_process'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local cmn = require 'common'
 local vos = require 'utils.vos'
-
+local fw_info_collector = require 'upgrade_subject.fw_info_collector'
 local MAX_WAIT_COUNTS<const> = 60
 local FRUCTL_FPGA_LOCK_TIME<const> = 300
 local FRUCTL_FPGA_UNLOCK_TIME<const> = 300
@@ -107,21 +107,25 @@ end
 
 function fpga_upgrade.process_upgrade(fpga_signal, system_id, firmware_type, file_path, parameters)
     defs.UPGRADING_FPGA = 1
+    local ret = defs.RET.ERR
     if fpga_signal.fpga_upgrade_type == defs.UPGRADE_FPGA_BY_JTAG then
         -- 上电锁
         fpga_upgrade.lock_until_success(fpga_signal.bus, 1, 'fpga')
         -- 开始升级, 成功则保存升级配置信息
-        local ret = fpga_process.get_instance():process_upgrade_fpga(fpga_signal, file_path)
+        ret = fpga_process.get_instance():process_upgrade_fpga(fpga_signal, file_path)
         -- 解上电锁
         fpga_upgrade.unlock_until_success(fpga_signal.bus, 1, 'fpga')
         -- 升级响应
         fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret, parameters)
     elseif fpga_signal.fpga_upgrade_type == defs.UPGRADE_FPGA_BY_SFC then
-        local ret = fpga_process.get_instance():process_upgrade_fpga(fpga_signal, file_path)
+        ret = fpga_process.get_instance():process_upgrade_fpga(fpga_signal, file_path)
         -- 升级响应
         fw_mgmt_client:UpdateServiceUpdateServiceProcessReply(context.new(), system_id, firmware_type, ret, parameters)
     end
     defs.UPGRADING_FPGA = 0
+    if ret ~= defs.RET.OK then
+        fw_info_collector:clean(parameters.TaskId)
+    end
 end
 
 function fpga_upgrade.finish_upgrade(system_id, firmware_type, parameters)

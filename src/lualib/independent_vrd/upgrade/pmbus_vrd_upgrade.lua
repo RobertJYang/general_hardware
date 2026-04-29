@@ -149,18 +149,23 @@ local function update_active_status(firmware_id, firmware_type, status)
 end
 
 -- 填充生效注册列表
-local function fill_register_active_list()
+local function fill_register_active_list(self, version)
     return {
         { Key = 'FirmwareId',      Value = defs.FIRMWARE_TYPE.ACTIVE },
         { Key = 'FirmwareType',    Value = defs.FIRMWARE_TYPE.ACTIVE },
         { Key = 'ActiveCondition', Value = 'PowerOff' },
         { Key = 'ActiveMode',      Value = 'None' },
-        { Key = 'ActiveStatus',    Value = 'Idle' }
+        { Key = 'ActiveStatus',    Value = 'Idle' },
+        { Key = 'TargetVersion', Value = version },
+        { Key = 'ComponentID', Value = defs.COMPONENT_ID },
+        { Key = 'SubComponentID', Value = defs.COMPONENT_ID_EX },
+        { Key = 'TargetUIDs',    Value = self.upgrade_vrd_manager.UID },
+        { Key = 'Targets', Value = ''}
     }
 end
 
 -- 注册VRD生效任务
-local function register_vrd_active_action()
+local function register_vrd_active_action(self, version)
     -- 判断是否存在VRD生效缓存文件
     local cache_dir = defs.FW_VALID_FILE_DIR[defs.FIRMWARE_TYPE.UPGRADE]
     if not vos.get_file_accessible(cache_dir) or not next(utils_core.dir(cache_dir)) then
@@ -168,7 +173,7 @@ local function register_vrd_active_action()
         return
     end
 
-    local active_register_list = fill_register_active_list()
+    local active_register_list = fill_register_active_list(self, version)
     fw_mgmt:FirmwareActiveFirmwareActiveRegisterActiveAction(context.new(), active_register_list)
     log:notice('[PMBus_Vrd] Register active action successfully, ActiveCondition = %s', 'PowerOff')
 end
@@ -375,11 +380,11 @@ local function pmbus_vrd_upgrade_process(self, system_id, firmware_type, file_pa
 end
 
 -- 升级完成阶段
-local function pmbus_vrd_upgrade_finish(self)
+local function pmbus_vrd_upgrade_finish(self, version)
     log:notice('[PMBus_Vrd] Upgrade finish start')
     -- VRD注册生效策略
     local ok, err = pcall(function()
-        register_vrd_active_action()
+        register_vrd_active_action(self, version)
     end)
     if not ok then
         log:error('[PMBus_Vrd] Try to register active action failed, err: %s', err)
@@ -468,7 +473,7 @@ function pmbus_vrd_upgrade:on_upgrade_finish(_, system_id, firmware_type, parame
     firmware_type = defs.FIRMWARE_TYPE.UPGRADE
     cmn.skynet.fork_once(function()
         local ok, ret_code = pcall(function()
-            return pmbus_vrd_upgrade_finish(self)
+            return pmbus_vrd_upgrade_finish(self, parameters.Version)
         end)
 
         if not ok then
