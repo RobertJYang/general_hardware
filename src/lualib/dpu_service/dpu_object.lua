@@ -1438,7 +1438,7 @@ function dpu_object:set_hotplug(hot_plug_obj)
 end
 
 function dpu_object:dpu_set_linkage_powerstate(power_state)
-    if self.inner and not self.inner.IndependentPowerControlEnabled then
+    if self:is_dpu_card() and self.inner and not self.inner.IndependentPowerControlEnabled then
         log:notice('DPUCard powerstate is not independent from os, will modify its powerstate.')
         self:set_dpu_power_state(power_state)
         return
@@ -1541,7 +1541,7 @@ function dpu_object:_set_dpu_power_state(data)
 end
 
 function dpu_object:set_dpu_power_state(data)
-    if not self.hotplug then
+    if not self.hotplug or not self:is_dpu_card() then
         return self:_set_dpu_power_state(data)
     end
     if data == DPU_POWER_STATE_OFF or data == DPU_POWER_STATE_GRACEFUL_OFF then
