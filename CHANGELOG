@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.70] - 2026-04-29
+redfish复位NPU板新增Slot记录
+
 ## [1.100.69] - 2026-04-29
 优化升级指定targets csr
 

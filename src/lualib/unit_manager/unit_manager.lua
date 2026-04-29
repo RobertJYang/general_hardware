@@ -1009,7 +1009,7 @@ function unit_manager:reset_npu_region(npu_board, context, region_id)
         skynet.sleep(10)
         self:post_reset(npu_board, prop)
         log:operation(context:get_initiator(), 'general_hardware',
-            'Reset NPU Board %s Domain failed', prop[REGION_NAME_IDNEX])
+            'Reset NPU Board %s %s Domain failed', npu_board:get_prop('Slot'), prop[REGION_NAME_IDNEX])
         error(base_messages.InternalError())
     else
         -- 解复位之前等待CPLD写入结束
@@ -1017,11 +1017,11 @@ function unit_manager:reset_npu_region(npu_board, context, region_id)
         ok = self:post_reset(npu_board, prop)
         if not ok then
             log:operation(context:get_initiator(), 'general_hardware',
-                'Reset NPU Board %s Domain failed', prop[REGION_NAME_IDNEX])
+                'Reset NPU Board %s %s Domain failed', npu_board:get_prop('Slot'), prop[REGION_NAME_IDNEX])
             error(base_messages.InternalError())
         else
             log:operation(context:get_initiator(), 'general_hardware',
-                'Reset NPU Board %s Domain successfully', prop[REGION_NAME_IDNEX])
+                'Reset NPU Board %s %s Domain successfully', npu_board:get_prop('Slot'), prop[REGION_NAME_IDNEX])
         end
     end
 end
