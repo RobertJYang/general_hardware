@@ -418,6 +418,9 @@ function TestDpuService:test_dpu_set_linkage_powerstate()
         end,
         dpu_set_linkage_powerstate = function()
             return true
+        end,
+        is_dpu_card = function()
+            return true
         end
     }
     local tmp_dpu_objects_1 = dpu_obj
