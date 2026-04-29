@@ -145,6 +145,12 @@ function TestUnitManager:test_reset_npu_region()
     local npu_board = {
         set_prop = function()
             return true
+        end,
+        get_prop = function(self, prop)
+            if prop == 'Slot' then
+                return 1
+            end
+            return nil
         end
     }
     local ok, res = pcall(function()
@@ -156,6 +162,33 @@ function TestUnitManager:test_reset_npu_region()
     npu_board = {
         set_prop = function()
             error('set fail')
+        end,
+        get_prop = function(self, prop)
+            if prop == 'Slot' then
+                return 2
+            end
+            return nil
+        end
+    }
+    ok, res = pcall(function()
+        unit_manager:reset_npu_region(npu_board, construct_ctx(), 0x0)
+    end)
+    lu.assertEquals(ok, false)
+    lu.assertEquals(res.name, base_messages.InternalErrorMessage.Name)
+
+    local index = 1
+    npu_board = {
+        set_prop = function()
+            if index >= 4 then
+                error('set fail')
+            end
+            index = index + 1
+        end,
+        get_prop = function(self, prop)
+            if prop == 'Slot' then
+                return 3
+            end
+            return nil
         end
     }
     ok, res = pcall(function()
@@ -167,6 +200,12 @@ function TestUnitManager:test_reset_npu_region()
     npu_board = {
         set_prop = function()
             return true
+        end,
+        get_prop = function(self, prop)
+            if prop == 'Slot' then
+                return 4
+            end
+            return nil
         end
     }
     ok = pcall(function()
