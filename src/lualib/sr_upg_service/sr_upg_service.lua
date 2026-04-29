@@ -103,26 +103,34 @@ end
 
 function sr_upg_service:get_upgrade_list(targets)
     local target_list = {}
-    local position_list = {}
+    local failed_targets = {}
     local unit_collection = unit_manager.get_instance().unit_collection
-    for target in string.gmatch(targets, "([^,]+)") do
-        local node_id = string.match(target, '/redfish/v1/UpdateService/FirmwareInventory/(%w+)HWSR')
+    
+    local node_id_to_sr_upgrade = {}
+    for _, sr_upgrade in pairs(self.sr_upgrade_list) do
         for _, board in pairs(unit_collection) do
-            if board:get_prop('NodeId') == node_id then
-                table.insert(position_list, board.position)
+            if board.position == sr_upgrade.position then
+                local node_id = board:get_prop('NodeId')
+                node_id_to_sr_upgrade[node_id] = sr_upgrade
                 break
             end
         end
     end
-    for _, position in pairs(position_list) do
-        for _, sr_upgrade in pairs(self.sr_upgrade_list) do
-            if position == sr_upgrade.position then
+
+    for target in string.gmatch(targets, "([^,]+)") do
+        local node_id = string.match(target, '^/redfish/v1/UpdateService/FirmwareInventory/(%w+)HWSR$')
+        if node_id then
+            local sr_upgrade = node_id_to_sr_upgrade[node_id]
+            if sr_upgrade then
                 table.insert(target_list, sr_upgrade)
-                break
+            else
+                table.insert(failed_targets, target)
             end
+        else
+            table.insert(failed_targets, target)
         end
     end
-    return target_list
+    return target_list, failed_targets
 end
 -- 升级主任务
 function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parameters)
@@ -134,9 +142,10 @@ function sr_upg_service:upgrade_task(system_id, firmware_type, file_path, parame
     local no_upgrade_target = true
     local target_list = self.sr_upgrade_list
     if parameters.Targets and #parameters.Targets > 0 then
-        target_list = self:get_upgrade_list(parameters.Targets)
-        if not target_list or #target_list == 0 then
-            log:error("targets %s match sr upgrade list failed", parameters.Targets)
+        local failed_targets
+        target_list, failed_targets = self:get_upgrade_list(parameters.Targets)
+        if failed_targets and #failed_targets > 0 then
+            log:error("targets %s match failed", table.concat(failed_targets, ", "))
             client:UpdateServiceUpdateServiceProcessReply(ctx.new(), system_id, firmware_type, ret, parameters)
             return
         end

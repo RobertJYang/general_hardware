@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.69] - 2026-04-29
+优化升级指定targets csr
+
 ## [1.100.68] - 2026-04-28
 支持固件注册携带生效条件及注册固件生效任务时携带固件信息
 
