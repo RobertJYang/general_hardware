@@ -886,8 +886,8 @@ function unit_manager:paraller_collect_npu_log()
         if bus_type ~= I3C_BUS_TYPE then
             return
         end
+        npu_board_obj.dump_log_finish = false
         skynet.fork_once(function ()
-            npu_board_obj.dump_log_finish = false
             npu_board_obj:collect_i3c_log()
         end)
     end

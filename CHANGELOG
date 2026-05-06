@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.72] -2026-05-06
+修复i3c日志收集权限问题
+
 ## [1.100.71] -2026-04-29
 增加联动上下电和优雅下电中对DPU卡类型的判断
 
