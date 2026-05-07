@@ -12,6 +12,10 @@ local event = require 'infrastructure.event'
 local lu = require 'luaunit'
 local i3c = require 'protocol.i3c'
 local mdb = require 'mc.mdb'
+local utils = require 'mc.utils'
+local utils_core = require 'utils.core'
+local file_sec = require 'utils.file'
+local vos = require 'utils.vos'
 
 TestNpuBoard = {}
 
@@ -98,7 +102,7 @@ function TestNpuBoard:test_monitor_npu_board_health()
     lu.assertEquals(npu_board.assert, 1)
     lu.assertEquals(npu_board.fault_code, '0x80000001')
 
-    -- 告警码变化 
+    -- 告警码变化
     i3c.get_npuboard_error_code = function()
         return '0x80000001, 0x80000002, 0x80000003'
     end
@@ -129,7 +133,7 @@ function TestNpuBoard:test_monitor_npu_board_health()
     lu.assertEquals(npu_board.health, 0)
     lu.assertEquals(npu_board.assert, 0)
     lu.assertEquals(npu_board.fault_code, '')
-    
+
     -- 告警码为空
     i3c.get_npuboard_error_code = function()
         return ''
@@ -144,3 +148,40 @@ function TestNpuBoard:test_monitor_npu_board_health()
     lu.assertEquals(npu_board.fault_code, 'Failed to get error code')
 end
 
+function TestNpuBoard:test_update_dump_log_permission()
+    local mkdir_permission = nil
+    local test_bus_type = 0
+
+    local old_mkdir_with_parents = utils.mkdir_with_parents
+    local old_get_prop = npu_board.get_prop
+    local old_update_dump_info = npu_board.update_dump_info
+
+    utils.mkdir_with_parents = function(path, permission)
+        mkdir_permission = permission
+        return true
+    end
+
+    npu_board.get_prop = function(prop)
+        if prop == 'BusType' then
+            return test_bus_type
+        end
+        return nil
+    end
+
+    npu_board.update_dump_info = function(self, log_type, file_path, bus_type)
+    end
+
+    npu_board.mds_obj = {
+        ['DeviceName'] = 'test_device',
+        ['Name'] = 'test_board'
+    }
+
+    npu_board:update_dump_log()
+
+    lu.assertNotNil(mkdir_permission)
+    lu.assertEquals(mkdir_permission, utils.S_IRWXU | utils.S_IRGRP | utils.S_IXGRP)
+
+    utils.mkdir_with_parents = old_mkdir_with_parents
+    npu_board.get_prop = old_get_prop
+    npu_board.update_dump_info = old_update_dump_info
+end

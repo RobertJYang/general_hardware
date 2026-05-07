@@ -270,7 +270,7 @@ function c_npu_board:update_dump_log()
     end
     local file_path = string.format('/data/var/log/socboard/%s_%s/',
         self.mds_obj.DeviceName, self.mds_obj.Name)
-    utils.mkdir_with_parents(file_path, utils.S_IRUSR | utils.S_IWUSR | utils.S_IRGRP)
+    utils.mkdir_with_parents(file_path, utils.S_IRWXU | utils.S_IRGRP | utils.S_IXGRP)
     local ok, err
     for k, _ in pairs(log_type_lists[bus_type]) do
         ok, err = pcall(function ()
