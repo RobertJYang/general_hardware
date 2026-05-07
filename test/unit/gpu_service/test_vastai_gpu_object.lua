@@ -60,7 +60,7 @@ function TestVastaiGpu:test_get_vastai_power_failed()
         end
     }
     local power = vastai_gpu_object.get_vastai_power(vastai_gpu_object, chip)
-    lu.assertEquals(power, 0)
+    lu.assertEquals(power, 32768)
 end
 
 function TestVastaiGpu:test_get_vastai_power_verify_data_failed()
@@ -70,7 +70,7 @@ function TestVastaiGpu:test_get_vastai_power_verify_data_failed()
         end
     }
     local power = vastai_gpu_object.get_vastai_power(vastai_gpu_object, chip)
-    lu.assertEquals(power, 0)
+    lu.assertEquals(power, 32768)
 end
 
 function TestVastaiGpu:test_get_vastai_power_success()
@@ -131,4 +131,23 @@ end
 function TestVastaiGpu:test_stop_action_task()
     vastai_gpu_object.stop_action_task(vastai_gpu_object)
     vastai_gpu_object.stop_action_task(vastai_gpu_object)
+end
+
+function TestVastaiGpu:test_change_vastai_info_action_task_false()
+    local power_set_value = nil
+    vastai_gpu_object.gpu = {
+        RefChip = nil
+    }
+    vastai_gpu_object.set_prop = function(self, key, value)
+        if key == 'PowerWatts' then
+            power_set_value = value
+            error('stop loop')
+        end
+    end
+    vastai_gpu_object.action_task = false
+    vastai_gpu_object.init_fork_vastai_info = true
+    
+    local ok = pcall(vastai_gpu_object.change_vastai_info, vastai_gpu_object)
+    lu.assertFalse(ok)
+    lu.assertEquals(power_set_value, 0)
 end
