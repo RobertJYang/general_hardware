@@ -69,12 +69,12 @@ end
 function c_vastai_gpu:get_vastai_power(chip)
     local ok, data = retry_chip_read(10, 10, chip, GET_POWER_OFFSET, GET_POWER_LEN)
     if not ok then
-        log:error('[VastaiGPU]get power failed, error: %s', data)
-        return 0
+        log:debug('[VastaiGPU]get power failed, error: %s', data)
+        return SENSOR_INVALID_READING
     end
     if not vastai_verify_data(data) then
-        log:error('[VastaiGPU]pwoer verify data failed, data is %s', utils.to_hex(data))
-        return 0
+        log:debug('[VastaiGPU]pwoer verify data failed, data is %s', utils.to_hex(data))
+        return SENSOR_INVALID_READING
     end
     local power_data = bs.new([[<<verify:8, power:32>>]]):unpack(data, true).power
     -- 功耗为有效值时需从uW转换成W
@@ -102,6 +102,8 @@ function c_vastai_gpu:change_vastai_info()
             end
             power = self:get_vastai_power(self.gpu.RefChip)
             self:set_prop('PowerWatts', power)
+        else
+            self:set_prop('PowerWatts', 0)
         end
         skynet.sleep(1000)
     end
