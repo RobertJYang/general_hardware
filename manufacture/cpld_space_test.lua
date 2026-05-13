@@ -22,8 +22,9 @@ local chip = require 'unit_manager.class.logic_fw.cpld_chip'
 local client = require 'general_hardware.client'
 local fructl = require 'mcu.upgrade.fructl_handler'
 local gen_hw_bus = require 'general_hardware_bus'
-local gpio = require 'libsoc_adapter.gpio'
 local comm_process = require 'unit_manager.class.logic_fw.upgrade.comm_process'
+local context = require 'mc.context'
+local cpld_space_test_check_result = require 'cpld_space_test_check_result'
 
 local cpld_space_test = {}
 
@@ -94,25 +95,9 @@ end
 local function get_cpld_check_result(logic_fw, test_obj, chip_index, case_index)
     local ok, result
     if test_obj and test_obj.RefMode == 'GPIO' then
-        ok, result = pcall(gpio.read, test_obj.RefBusIndex, 0)
-        if not ok then
-            log:error('Read gpio failed, %s', result)
-        end
+        ok, result = cpld_space_test_check_result:get_cpld_check_result_by_gpio(logic_fw.device_name, test_obj.RefBusIndex)
     else
-        local retry = 0
-        ok, result = pcall(function()
-            return test_obj.CpldResultRegister
-        end)
-        while not ok do
-            skynet.sleep(300)
-            ok, result = pcall(function()
-                return test_obj.CpldResultRegister
-            end)
-            retry = retry + 1
-            if retry == 3 then
-                break
-            end
-        end
+        ok, result = cpld_space_test_check_result:get_cpld_check_result_by_register(test_obj.CpldResultRegister)
     end
     local check_result = (ok and result == 0) and true or false
     log:maintenance(log.MLOG_INFO, log.FC__PUBLIC_OK, '%s cpld%s test case%s %s.',
