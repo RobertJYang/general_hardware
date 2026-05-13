@@ -19,6 +19,7 @@ local get_non_virtual_interface_objects = mdb_service.get_non_virtual_interface_
 local foreach_non_virtual_interface_objects = mdb_service.foreach_non_virtual_interface_objects
 
 local SystemControl = require 'general_hardware.json_types.SystemControl'
+local GPIO = require 'general_hardware.json_types.GPIO'
 local SystemsFruCtrl = require 'general_hardware.json_types.SystemsFruCtrl'
 local UpdateService = require 'general_hardware.json_types.UpdateService'
 local FirmwareInventory = require 'general_hardware.json_types.FirmwareInventory'
@@ -59,6 +60,14 @@ local PcieAddrInfo = require 'general_hardware.json_types.PcieAddrInfo'
 
 ---@class general_hardware_client: BasicClient
 local general_hardware_client = class(app_base.Client)
+
+function general_hardware_client:GetGPIOObjects()
+    return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.SOC.GPIO', true)
+end
+
+function general_hardware_client:ForeachGPIOObjects(cb)
+    return foreach_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Managers.SOC.GPIO', cb, true)
+end
 
 function general_hardware_client:GetSystemsFruCtrlObjects()
     return get_non_virtual_interface_objects(self:get_bus(), 'bmc.kepler.Systems.FruCtrl', true)
@@ -268,6 +277,16 @@ function general_hardware_client:OnSystemControlInterfacesRemoved(cb)
     local path_namespace = '/bmc/kepler/MacaService'
     self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), path_namespace,
         cb, 'bmc.kepler.SystemControl')
+end
+
+function general_hardware_client:OnGPIOInterfacesAdded(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_added(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Managers.SOC.GPIO')
+end
+
+function general_hardware_client:OnGPIOInterfacesRemoved(cb)
+    self.signal_slots[#self.signal_slots + 1] = subscribe_signal.on_interfaces_removed(self:get_bus(), '/bmc', cb,
+        'bmc.kepler.Managers.SOC.GPIO')
 end
 
 function general_hardware_client:OnSystemsFruCtrlPropertiesChanged(cb)
@@ -2326,6 +2345,13 @@ function general_hardware_client:PFirmwareRestoreFirmwareRestoreFirmwareRestoreC
         local obj = self:GetFirmwareRestoreFirmwareRestoreObject()
 
         return FirmwareRestore.FirmwareRestoreCheckReplyRsp.new(obj:FirmwareRestoreCheckReply(ctx, req:unpack(true)))
+    end)
+end
+
+function general_hardware_client:SubscribeGPIOACLost(cb)
+    local sig = match_rule.signal('ACLost', 'bmc.kepler.Managers.SOC.GPIO')
+    self.signal_slots[#self.signal_slots + 1] = self:get_bus():match(sig, function(msg)
+        cb(msg:read())
     end)
 end
 

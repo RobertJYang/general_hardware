@@ -1,6 +1,6 @@
 {
     "name": "general_hardware",
-    "version": "1.100.74",
+    "version": "1.100.75",
     "type": "application",
     "deployConfig": "hardware.service",
     "author": "Huawei",
@@ -67,6 +67,11 @@
         {
             "path": "/bmc/kepler/MacaService",
             "interface": "bmc.kepler.SystemControl",
+            "properties": {}
+        },
+        {
+            "path": "*",
+            "interface": "bmc.kepler.Managers.SOC.GPIO",
             "properties": {}
         },
         {
