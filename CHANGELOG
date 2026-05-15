@@ -1,5 +1,8 @@
 # Changelog
 All notable changes to this project will be documented in this file.
+## [1.100.76] -2026-05-15
+修复BoardPCIeCard对象Type属性未添加usage的问题
+
 ## [1.100.75] -2026-05-13
 适配CPLD全资源自检的GPIO驱动
 
