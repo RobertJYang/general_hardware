@@ -4227,7 +4227,12 @@ local BoardPCIeCard = {
                 ['usage'] = {'CSR'},
                 ['validator'] = unit_intf_types.UID
             },
-            ['Type'] = {['baseType'] = 'String', ['readOnly'] = true, ['validator'] = unit_intf_types.Type},
+            ['Type'] = {
+                ['baseType'] = 'String',
+                ['readOnly'] = true,
+                ['usage'] = {'CSR'},
+                ['validator'] = unit_intf_types.Type
+            },
             ['HWSRVersion'] = {
                 ['baseType'] = 'String',
                 ['readOnly'] = true,

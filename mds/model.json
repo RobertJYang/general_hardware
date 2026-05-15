@@ -2445,7 +2445,11 @@
                             "CSR"
                         ]
                     },
-                    "Type": {}
+                    "Type": {
+                        "usage": [
+                            "CSR"
+                        ]
+                    }
                 }
             },
             "bmc.kepler.Systems.NetworkAdapter": {

@@ -4205,6 +4205,16 @@
                         }
                     ]
                 },
+                "Type": {
+                    "allOf": [
+                        {
+                            "$ref": "base.json#/String"
+                        },
+                        {
+                            "example": "BCU"
+                        }
+                    ]
+                },
                 "AssociatedResource": {
                     "allOf": [
                         {
